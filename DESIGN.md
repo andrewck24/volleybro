@@ -123,12 +123,6 @@ components:
     typography: "{typography.label}"
     height: 2.25rem
     padding: 0.5rem 0.875rem
-  button-destructive:
-    backgroundColor: "{colors.destructive}"
-    textColor: "{colors.destructive-foreground}"
-    rounded: "{rounded.md}"
-    height: 2.25rem
-    padding: 0.5rem 0.875rem
   button-court:
     backgroundColor: "{colors.court}"
     textColor: "{colors.court-foreground}"
@@ -325,7 +319,7 @@ Two tokens in `globals.css` carry those heights: `--control-size` (36px, 44px on
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Page primary action and every form submit | lg, including submits inside dialogs                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | In-section action and AlertDialog actions | default                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Buttons side by side                      | Same size; variant shows importance (default/destructive over outline/secondary), except a confirmation's destructive action (see Dialog kinds)                                                                                                                                                                                                                                                                                                                                  |
+| Buttons side by side                      | Same size; variant shows importance (default over outline/secondary), except a confirmation's destructive action (see Dialog kinds)                                                                                                                                                                                                                                                                                                                                              |
 | Header/back/close icon control            | icon with the circular `glass` variant: 44×44 CSS px for touch, 36 under pointer: fine, no outline                                                                                                                                                                                                                                                                                                                                                                               |
 | Back / close glyph                        | RiArrowLeftSLine / RiCloseLine                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Segmented choice                          | `SegmentedPicker` for up to about 5 short options in a header: one 32px recessed `background` track, 44×28 segments with a 44px tap area, and a `primary` thumb that slides under the choice (at least 3:1 against the track in both themes). Longer sets (statistics by set) use a centred-title pager with previous/next text buttons. Other single-select uses: Button `segmented` variant, secondary at rest, primary when `aria-pressed` or radio checked; 44px under touch |
@@ -342,6 +336,8 @@ Glass belongs only to floating header, back and close controls; other icon actio
 The [Overlays Feature](blueprint/content/features/platform/design-system/overlays/index.mdx) documents how each kind opens and closes.
 
 ### Item-first data surfaces
+
+A destructive entry on a page (sign out, leave team, delete player, transfer ownership) is a red text row, never a filled button, since it only opens a confirmation: an `outline` Item over a button with a centred `text-base` label in `destructive-text`, in its own group at the end of the page or card. A disabled entry drops the red and keeps Item's disabled opacity; its reason sits below as muted footnote text tied by `aria-describedby`. The confirmation it opens holds the destructive action: an `AlertDialog` (Dialog kinds), or for sign out, which deletes no data, an action-sheet `Drawer` with the red action above 「取消」. No Button variant fills with `destructive`.
 
 Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`asChild` over a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): `bg-card + shadow-sm + ring-1 ring-transparent`. Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
 

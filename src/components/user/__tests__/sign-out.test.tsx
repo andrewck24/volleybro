@@ -1,7 +1,13 @@
 import User from "@/components/user";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { authClient } from "@/lib/auth-client";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -30,6 +36,12 @@ const ActiveTeam = () => {
   return <output aria-label="active team">{teamId}</output>;
 };
 
+const confirmSignOut = async () => {
+  await userEvent.click(screen.getByRole("button", { name: "登出" }));
+  const sheet = await screen.findByRole("dialog", { name: "登出" });
+  fireEvent.click(within(sheet).getByRole("button", { name: "登出" }));
+};
+
 afterEach(() => jest.restoreAllMocks());
 
 describe("User sign-out", () => {
@@ -37,6 +49,24 @@ describe("User sign-out", () => {
     localStorage.clear();
     mockRouterPush.mockReset();
     server.use(http.get("/api/users", () => HttpResponse.json(createUser())));
+  });
+
+  it("asks for confirmation and stays signed in when cancelled", async () => {
+    render(
+      <SwrIsolation>
+        <User />
+      </SwrIsolation>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "登出" }));
+    const sheet = await screen.findByRole("dialog", { name: "登出" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "取消" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(authClient.signOut).not.toHaveBeenCalled();
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
   it("clears SWR cache before clearing active-team preference", async () => {
@@ -69,7 +99,7 @@ describe("User sign-out", () => {
         <User />
       </SwrIsolation>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "登出" }));
+    await confirmSignOut();
 
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
     expect(cacheAtPreferenceClear?.data).toBeUndefined();
@@ -96,7 +126,7 @@ describe("User sign-out", () => {
     );
     const setItem = jest.spyOn(Storage.prototype, "setItem");
 
-    await userEvent.click(screen.getByRole("button", { name: "登出" }));
+    await confirmSignOut();
     await waitFor(() => expect(authClient.signOut).toHaveBeenCalled());
     await waitFor(() =>
       expect(screen.getByLabelText("active team")).toBeEmptyDOMElement(),

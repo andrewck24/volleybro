@@ -13,7 +13,6 @@ const children = (
 
 const variants = [
   "default",
-  "destructive",
   "court",
   "outline",
   "outline-destructive",
@@ -76,7 +75,7 @@ export const States: Story = {
       <Button {...args} loading loadingText="Saving..." />
       <Button
         {...args}
-        variant="destructive"
+        variant="outline-destructive"
         loading
         loadingText="Deleting..."
       />
