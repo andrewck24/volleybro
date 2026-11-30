@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "0152",
+  "title": "Stories render real components; domain stories guard layout risks only",
+  "capabilities": ["platform/testing"],
+  "decision": "A story renders the real component and never retypes a component's copy or structure. A component under a domain folder of src/components may have a story only when its layout changes with width or content length in a way Jest cannot verify; the story's name states the risk it guards, a width or a state. Such a story is allowed, not required, and lives in src/stories/<domain>/. Stories of ui and custom components stay required.",
+  "context": "Stories had grown two kinds of drift. Some stories rebuilt a real dialog by retyping its title, description and buttons, so a wording or structure change in the component left the story showing the old dialog without failing anything. Other domain stories showed states whose behaviour Jest already proves and whose layout does not change with width, so they cost upkeep without guarding anything a reviewer could not see in the app. The testing strategy said domain components get no story, while several layout-sensitive domain stories were in use.",
+  "alternatives": [
+    {
+      "option": "Keep copies of real dialogs as stories",
+      "reason": "A copy drifts silently from the component it imitates, so the story shows a dialog the app no longer renders."
+    },
+    {
+      "option": "No story for any domain component",
+      "reason": "Width and content-length defects in domain components, such as a header at 320 px, are invisible to Jest and would then be caught only on a device."
+    },
+    {
+      "option": "A story for every domain component",
+      "reason": "Most domain states add no layout risk beyond what Jest proves, so the stories cost upkeep without catching anything."
+    }
+  ],
+  "consequences": [
+    "Generic confirmation layouts are shown in the AlertDialog stories with neutral copy; the real confirmation dialogs are covered by Jest only.",
+    "Each domain story's name must say which width or state it guards, and a reviewer can delete one whose risk Jest can prove.",
+    "A layout regression in a domain component without a story is caught only by PR screenshots or by someone seeing it."
+  ],
+  "revisitTriggers": [
+    "A layout regression ships in a domain component whose risk a story would have shown.",
+    "Domain stories again accumulate variants whose names state no width or state."
+  ]
+}

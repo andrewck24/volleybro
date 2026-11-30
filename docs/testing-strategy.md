@@ -147,6 +147,7 @@ Frontend component tests are split across two tools with distinct responsibiliti
 - Stories are the component catalogue and living documentation; the static-assets Cloudflare Worker `volleybro-storybook` (`.storybook/wrangler.jsonc`) deploys `main` and a preview for every other branch. Workers Builds builds only pushes that touch one of the watch paths set on its Cloudflare triggers, so a docs-only pull request gets no new preview
 - In the toolbar, every story can switch between the viewports `.storybook/preview.tsx` defines. A story that pins one width sets `globals.viewport`, which locks the toolbar
 - No hosted pixel diff runs (ADR-0151). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
+- A story renders the real component; it never retypes a component's copy or structure (ADR-0152)
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
 - The behavioral ↔ visual split is intentional: Jest + RTL owns interactions, Storybook and PR screenshots own appearance
@@ -215,13 +216,13 @@ The replica set starts in global setup because the driver that initiates it cann
 
 ## Story Coverage Requirements
 
-| Layer                                | Story required                                 | Story location        |
-| ------------------------------------ | ---------------------------------------------- | --------------------- |
-| `ui/`                                | **Yes** — every component                      | `src/stories/ui/`     |
-| `custom/`                            | **Yes** — cross-domain composites              | `src/stories/custom/` |
-| `{domain}/` (e.g., `team/`, `user/`) | No — Jest covers behaviour; no visual coverage | —                     |
+| Layer                                | Story required                              | Story location          |
+| ------------------------------------ | ------------------------------------------- | ----------------------- |
+| `ui/`                                | **Yes** — every component                   | `src/stories/ui/`       |
+| `custom/`                            | **Yes** — cross-domain composites           | `src/stories/custom/`   |
+| `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (ADR-0152) | `src/stories/{domain}/` |
 
-New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. Domain components are exercised through their parent feature flows.
+New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. A domain component may have a story only when its layout changes with width or content length in a way Jest cannot verify, and the story's name states the width or state it guards (ADR-0152).
 
 ---
 
@@ -249,7 +250,7 @@ Each run replaces `.verify-logs/` with every lane's full output (`<lane>.log`, g
 | Repository or transaction behaviour      | `test/integration/persistence/*.itest.ts`   | Classical | Auth services (DI doubles)      |
 | React component (visual)                 | Storybook story                             | —         | —                               |
 | New `ui/` or `custom/` component         | Story **required**                          | —         | —                               |
-| New domain component                     | No story required (Jest covers behaviour)   | —         | —                               |
+| New domain component                     | Story optional, layout-sensitive only       | —         | —                               |
 
 **Do:** Assert on rendered output and resulting state.  
 **Don't:** Assert on CSS class names or implementation call order (unless Controller layer).
