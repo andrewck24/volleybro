@@ -11,7 +11,7 @@
 
 [![CI][ci-badge]][ci-url] [![Version][version-badge]][changelog-url]
 
-[**Live App**](https://volleybro.vercel.app/) · [**Blueprint**][blueprint-url] · [**Component Library**](https://volleybro-storybook.pages.dev) · [**Report a Bug**][issues-url] · [**Discussions**][discussions-url]
+[**Live App**](https://volleybro.vercel.app/) · [**Blueprint**][blueprint-url] · [**Component Library**](https://volleybro-storybook.andrewck24.workers.dev) · [**Report a Bug**][issues-url] · [**Discussions**][discussions-url]
 
 📖 **[繁體中文](./README.zh-TW.md)**
 
