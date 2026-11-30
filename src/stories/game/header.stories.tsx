@@ -2,7 +2,7 @@ import { GameHeader } from "@/components/game/header";
 import { EntryType, MoveType } from "@/entities/game";
 import {
   PendingWritesContext,
-  usePendingWrites,
+  type PendingWritesApi,
 } from "@/hooks/use-pending-writes";
 import { PENDING_WRITE_UNSENT_ATTEMPTS } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
@@ -14,17 +14,10 @@ import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 import { fn } from "storybook/test";
 
-const PendingWritesDecorator = ({
-  children,
-}: {
-  children: React.ReactNode;
-}) => {
-  const pendingWrites = usePendingWrites(gameId);
-  return (
-    <PendingWritesContext.Provider value={pendingWrites}>
-      {children}
-    </PendingWritesContext.Provider>
-  );
+const stubQueue: PendingWritesApi = {
+  enqueue: fn(),
+  flush: fn(async () => ({ ok: true as const })),
+  retry: fn(async () => ({ ok: true as const })),
 };
 
 const gameId = "game-1";
@@ -103,9 +96,9 @@ const meta = {
         }}
       >
         <Provider store={store}>
-          <PendingWritesDecorator>
+          <PendingWritesContext.Provider value={stubQueue}>
             <Story />
-          </PendingWritesDecorator>
+          </PendingWritesContext.Provider>
         </Provider>
       </SWRConfig>
     ),

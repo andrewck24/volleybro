@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const meta = {
   title: "Design System/Atoms/Item",
   component: Item,
-  parameters: { layout: "centered" },
+  parameters: { layout: "padded" },
   tags: ["autodocs"],
   argTypes: {
     variant: {
@@ -40,7 +40,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div style={{ width: "320px" }}>
+      <div className="max-w-80">
         <Story />
       </div>
     ),
