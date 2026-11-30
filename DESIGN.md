@@ -351,15 +351,16 @@ Prefer Item composition for scannable data rows and for tappable list rows such 
 
 `background` is the page plane; `accent` is hover/highlight only. Hover must darken relative to rest rather than dissolve into the page background.
 
-| Context                                         | Rest                      | Hover / selected   | Avoid                                                           |
-| ----------------------------------------------- | ------------------------- | ------------------ | --------------------------------------------------------------- |
-| On body                                         | card or transparent       | hover:bg-muted/50  | hover:bg-accent or accent opacity variants                      |
-| Inside card/modal                               | card                      | hover:bg-accent/30 | full hover:bg-accent                                            |
-| Ghost on body                                   | transparent               | hover:bg-muted/50  | hover:bg-accent                                                 |
-| Outline, outline-destructive, ghost-destructive | background or transparent | hover:bg-muted/40  | a tint above muted/40, which drops destructive text below 4.5:1 |
-| Selected navigation on body                     | transparent               | bg-muted/60        | bg-accent/80                                                    |
+| Context                      | Rest                | Hover / selected   | Avoid                                                                                   |
+| ---------------------------- | ------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| On body                      | card or transparent | hover:bg-muted/50  | hover:bg-accent or accent opacity variants                                              |
+| Inside card/modal            | card                | hover:bg-accent/30 | full hover:bg-accent                                                                    |
+| Ghost on body                | transparent         | hover:bg-muted/50  | hover:bg-accent                                                                         |
+| Outline, outline-destructive | background          | hover:bg-muted/40  | a tint above muted/40, which drops destructive text below 4.5:1                         |
+| Ghost-destructive            | transparent         | hover:bg-muted/30  | muted/40, which on the page background drops destructive text below 4.5:1 once rendered |
+| Selected navigation on body  | transparent         | bg-muted/60        | bg-accent/80                                                                            |
 
-Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline, outline-destructive and ghost-destructive Buttons muted/40; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
+Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 
 ## Do's and Don'ts
 

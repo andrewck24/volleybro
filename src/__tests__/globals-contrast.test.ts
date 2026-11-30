@@ -98,13 +98,18 @@ describe("globals.css colour tokens", () => {
     expect(contrast(theme, fg, bg)).toBeGreaterThanOrEqual(min);
   });
 
-  it.each(BOTH)(
-    "%s: destructive-text on the outline hover (muted/40 over background) reaches 4.5:1",
-    (theme) => {
+  it.each(
+    BOTH.flatMap((theme) => [
+      { theme, button: "outline", alpha: 0.4 },
+      { theme, button: "ghost", alpha: 0.3 },
+    ]),
+  )(
+    "$theme: destructive-text on the $button hover (muted at $alpha over background) reaches 4.5:1",
+    ({ theme, alpha }) => {
       const background = toRgb(app[theme], "background");
       const muted = toRgb(app[theme], "muted");
       const hover = background.map(
-        (channel, i) => channel * 0.6 + muted[i]! * 0.4,
+        (channel, i) => channel * (1 - alpha) + muted[i]! * alpha,
       ) as Rgb;
       expect(
         ratio(toRgb(app[theme], "destructive-text"), hover),
