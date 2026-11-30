@@ -11,7 +11,7 @@ const PROBE_VALUE = "1";
 
 export type PendingWritesStorage = {
   load(): Promise<unknown>;
-  save(snapshot: PersistedQueue): Promise<void>;
+  save(snapshot: PersistedQueue): void;
   clear(): Promise<void>;
   probe(): Promise<void>;
 };
@@ -64,7 +64,7 @@ export const localStoragePendingWrites: PendingWritesStorage = {
       return raw;
     }
   },
-  async save(snapshot) {
+  save(snapshot) {
     localStorage.setItem(PENDING_WRITES_KEY, JSON.stringify(snapshot));
   },
   async clear() {

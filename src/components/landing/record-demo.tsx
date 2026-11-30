@@ -28,7 +28,7 @@ import { SWRConfig } from "swr";
 
 const noStorage: PendingWritesStorage = {
   load: async () => undefined,
-  save: async () => {},
+  save: () => {},
   clear: async () => {},
   probe: async () => {},
 };
