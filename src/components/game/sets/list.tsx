@@ -1,7 +1,8 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
+import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
-import { SetEdit } from "@/components/game/sets/edit";
+import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
 import {
   Accordion,
   AccordionContent,
@@ -69,9 +70,13 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
           isNewSet={setIndex === game?.sets.length}
         />
       </Dialog>
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <SetEdit gameId={gameId} setIndex={setIndex} />
-      </Dialog>
+      <SetSummaryDrawer
+        gameId={gameId}
+        setIndex={setIndex}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
+      {editOpen && <EntriesEditDialog gameId={gameId} />}
     </>
   );
 };

@@ -3,7 +3,7 @@ import { gameActions } from "@/lib/features/game/game-slice";
 import { game, rally } from "@test/support/fixtures/editing-game";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
@@ -56,10 +56,33 @@ describe("SetsList entry editing", () => {
 
     await user.click(await screen.findByText("第 1 局"));
     await user.click(await screen.findByRole("button", { name: "查看紀錄" }));
-    await user.click(await screen.findByText("比賽開始"));
     const [entry] = await screen.findAllByText("發球");
-    await user.click(entry!);
+    fireEvent.click(entry!);
 
     expect(await screen.findByText("編輯逐球紀錄")).toBeInTheDocument();
+  });
+
+  it("returns to the set's entry list when the editor closes", async () => {
+    const user = userEvent.setup();
+    const { gameLoaded } = renderGame(
+      <PendingWritesOwner>
+        <SetsList gameId={finishedGame.id} />
+      </PendingWritesOwner>,
+      finishedGame,
+    );
+    await gameLoaded();
+
+    await user.click(await screen.findByText("第 1 局"));
+    await user.click(await screen.findByRole("button", { name: "查看紀錄" }));
+    const [entry] = await screen.findAllByText("發球");
+    fireEvent.click(entry!);
+    fireEvent.click(await screen.findByRole("button", { name: "關閉" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("編輯逐球紀錄")).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "第 1 局逐球記錄" }),
+    ).toBeVisible();
   });
 });
