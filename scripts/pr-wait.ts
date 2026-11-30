@@ -147,7 +147,7 @@ async function readChecks(number: string): Promise<Check[]> {
 
 function option(argv: string[], name: string, fallback: string): string {
   const index = argv.indexOf(name);
-  return index === -1 ? fallback : (argv[index + 1] ?? fallback);
+  return index === -1 ? fallback : (argv[index + 1] ?? "");
 }
 
 async function main(): Promise<void> {

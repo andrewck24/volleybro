@@ -15,7 +15,7 @@ export function validatePrBody({
   authorLogin,
 }: PrBody): string | undefined {
   if (!body?.trim()) return "Enter a PR description or release notes.";
-  if (authorLogin === "dependabot[bot]") return undefined;
+  if (authorLogin === "dependabot[bot]") return;
 
   const lastSection = fromMarkdown(body).children.findLast(
     (node) => node.type === "heading" && node.depth <= 2,
@@ -32,7 +32,6 @@ export function validatePrBody({
   if (headRef.startsWith("fast/") && !/\bFast path\b/.test(body)) {
     return 'Mention "Fast path" in the PR description.';
   }
-  return undefined;
 }
 
 if (

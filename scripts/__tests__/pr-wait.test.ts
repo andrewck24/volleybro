@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { assessReadiness, parseGhOutput } from "../pr-wait.ts";
 
+const script = fileURLToPath(new URL("../pr-wait.ts", import.meta.url));
 const head = "abc123";
 const open = { state: "OPEN", headRefOid: head, mergeStateStatus: "CLEAN" };
 const passing = [
@@ -27,7 +28,6 @@ console.log(JSON.stringify(process.argv[3] === "view" ? ${JSON.stringify(pr)} : 
     { mode: 0o755 },
   );
 
-  const script = fileURLToPath(new URL("../pr-wait.ts", import.meta.url));
   return spawnSync(
     process.execPath,
     [script, "123", "--head", head, "--interval", "0.01", "--timeout", "0.1"],
@@ -55,6 +55,16 @@ test("exits ready and reports non-required checks when GitHub reports UNSTABLE",
   assert.match(result.stdout, /Preview comment is SUCCESS/);
   assert.match(result.stdout, /ready: abc123/);
   assert.ok(result.stderr.includes(`warning: UI Tests is FAILURE: ${link}`));
+});
+
+test("a trailing option without its value is rejected before reading the PR", () => {
+  const result = spawnSync(
+    process.execPath,
+    [script, "123", "--timeout", "0.1", "--interval"],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /--interval and --timeout take positive seconds/);
 });
 
 test("waits while the aggregate Verify check does not exist yet", () => {
