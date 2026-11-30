@@ -45,7 +45,7 @@ The Vercel project's Root Directory stays `./`, because `stage` checks only the 
 
 ## Environments and data
 
-- Daily `main` pushes deploy no app release; only the Storybook catalogue updates. Native Git deployment of `main` is disabled in `vercel.json`, so an ordinary merge cannot move the production domain. PR previews and the fixed manual `volleybro-test.vercel.app` environment remain available ([deploying it](release-runbook.md#test-project-deployment)).
+- Daily `main` pushes deploy no app release; only the Storybook catalogue and the Blueprint renderer update. Native Git deployment of `main` is disabled in `vercel.json`, so an ordinary merge cannot move the production domain. PR previews and the fixed manual `volleybro-test.vercel.app` environment remain available ([deploying it](release-runbook.md#test-project-deployment)).
 - Production uses the Atlas `production` database and its scoped DB user; previews, Development and `volleybro-test` use `test` through a separate DB user scoped to that database. Each environment has its own auth secret. The production database was activated before v1.0 with every existing record retained (ADR-0141).
 - Integration tests keep their isolated `mongodb-memory-server` replica set. Never reset the shared test database for a PR.
 - Run any data migration from a developer machine with a dedicated credential in `MIGRATION_MONGODB_URI`; the application must never read that credential.
