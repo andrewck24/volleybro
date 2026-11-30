@@ -1,14 +1,30 @@
 # Issue tracker adapter
 
-Linear owns intake, execution status, dependencies, milestones and dispatch eligibility. `WORKFLOW.md` owns lifecycle and human gates. Repository knowledge remains understandable without tracker IDs or URLs.
+GitHub issues in `andrewck24/volleybro` own intake, execution status, dependencies and dispatch eligibility. `WORKFLOW.md` owns lifecycle and human gates. Repository knowledge remains understandable without tracker IDs or URLs.
+
+## GitHub issues and the Atelier Dev project
+
+- Dependencies use native relations: a blocked issue is marked blocked by its blocker, and a Mapped Change's decision tickets are sub-issues of its parent. Write no dependency as label or prose alone.
+- Milestones group themed work. Every issue is added to the Atelier Dev project (`gh project item-add 1 --owner andrewck24 --url <issue-url>`), which holds the fields:
+
+| Field     | Values                                              |
+| --------- | --------------------------------------------------- |
+| Status    | Backlog, Todo, In progress, In review, Done         |
+| Track     | the product track the work advances                 |
+| Priority  | P0 (highest) to P3                                  |
+| Estimate  | points, set as Estimation and capacity below states |
+| Iteration | the 1-week cycle the work is planned in             |
+
+- Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. A commit names its issue in a `Refs: #<N>` trailer; a pull request closes it with `Closes #<N>`.
+- Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
 ## Specification and G1
 
-The Linear execution issue description is the working spec; do not create a parallel Team Doc specification. A Fast path issue's description is its spec, confirmed once at intake. G1 is the developer switching the issue's label from `ready-for-human` to `ready-for-agent`; Linear's activity log is the record, and nothing is written to EmDash or the issue description for it. G1 acceptance authorizes implementation through G2; it does not authorize production resource setup or platform activation.
+The GitHub execution issue description is the working spec; do not create a parallel specification document. A Fast path issue's description is its spec, confirmed once at intake. G1 is the developer switching the issue's label from `ready-for-human` to `ready-for-agent`; the issue's timeline is the record, and nothing is written to EmDash or the issue description for it. G1 acceptance authorizes implementation through G2; it does not authorize production resource setup or platform activation.
 
 ## Blueprint Change page
 
-A Blueprint Change page is written only for (a) a major UI change, such as a design-system change, or (b) a flow change that needs a Pele interactive flowchart. It is an EmDash entry at the Change's stable kebab-case slug, written as Portable Text and versioned typed blocks directly through EmDash MCP, and reviewed through a signed private EmDash preview at the same Blueprint route before it is published. The entry's `linear_issue` field is optional. Publishing needs no Linear call. If page content changes after the developer accepted G1, create a new draft, preview it and renew G1; do not overwrite the accepted page.
+A Blueprint Change page is written only for (a) a major UI change, such as a design-system change, or (b) a flow change that needs a Pele interactive flowchart. It is an EmDash entry at the Change's stable kebab-case slug, written as Portable Text and versioned typed blocks directly through EmDash MCP, and reviewed through a signed private EmDash preview at the same Blueprint route before it is published. The entry's `linear_issue` field is optional. Publishing needs no tracker call. If page content changes after the developer accepted G1, create a new draft, preview it and renew G1; do not overwrite the accepted page.
 
 GitHub is the source for status, merge dates and PR statistics; EmDash stores no manual copies. A page may publish with an empty `pull_requests` list; it appears as **進行中** without PR-derived metrics until its PR URLs are added. G2 evidence belongs to the GitHub PR. G2 reviews code only; it does not require a new EmDash publication. See `docs/agents/blueprint.md` for private preview and publication behavior.
 
@@ -46,14 +62,14 @@ Estimate in points, set in two steps:
 | **Final**       | `plan-tickets`                                                         | Slice count plus 1, capped at 8; a one-session Change without slices is 2. Not changed afterwards                                                                                                                                          |
 
 - Estimate again provisionally when a Fast path is upgraded to a Change.
-- A slice that turns out larger than expected does not change the final value; the gap stays in Linear's activity log for calibration.
-- After two cycles, compare provisional and final values and adjust the tiers if they drift.
+- A slice that turns out larger than expected does not change the final value; the gap stays in the issue's timeline for calibration.
+- After two Iterations, compare provisional and final values and adjust the tiers if they drift.
 
-A cycle holds 20 points (cycles 2–4 averaged about 23; the figure is lowered for weekly dev-notes and articles); revisit it after a few more cycles. A Change whose slices landed in an earlier cycle counts only its remaining point.
+An Iteration holds 20 points (Linear cycles 2–4 averaged about 23; the figure is lowered for weekly dev-notes and articles); revisit it after a few more Iterations. A Change whose slices landed in an earlier Iteration counts only its remaining point.
 
-## Per-Cycle maintenance
+## Per-Iteration maintenance
 
-Each Cycle runs one recurring tracker issue (title prefix `[Cycle]`) that reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Cycle retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. Its description is the single home of the routine's steps, and Linear's recurrence setting is its schedule.
+One standing issue, andrewck24/hq#19 (title prefix `[Cycle]`), reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Iteration retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. Its description is the single home of the routine's steps. It runs at the end of each Atelier Dev Iteration, and each run adds a comment on that issue with the Iteration's specifics; nothing schedules it automatically.
 
 ## Grill decisions
 

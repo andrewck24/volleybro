@@ -7,12 +7,12 @@ delivery:
     change_comprehension:
       adapter: blueprint
     release_planning:
-      adapter: linear
+      adapter: github
       mode: milestone
     versioning:
       adapter: changesets
     workpad:
-      adapter: linear-comment
+      adapter: github-comment
     scm:
       adapter: github
     review:
@@ -40,13 +40,13 @@ This file is VolleyBro's canonical provider-neutral delivery contract. A develop
 | Targeted repository gate               | Narrowest applicable tests, lint, and type checks                                                                                                         |
 | Section gate                           | `pnpm verify` — format, design document, lint, type checks, unit tests, workflow conformance                                                              |
 | Final gate                             | `pnpm verify:all` — static checks and the lanes reached by the diff against the remote default integration branch; `--full` runs all; CI runs every check |
-| Intake and active work                 | Linear issues, statuses, relations, dependencies, priority, milestones                                                                                    |
-| Change specification and G1            | The Linear execution issue; G1 is defined under Linear intake. A Blueprint Change page (EmDash) exists only on demand, see Lifecycle                      |
+| Intake and active work                 | GitHub issues, relations, dependencies and milestones; Atelier Dev project status, priority and estimate                                                  |
+| Change specification and G1            | The GitHub execution issue; G1 is defined under Intake. A Blueprint Change page (EmDash) exists only on demand, see Lifecycle                             |
 | Code review surface                    | GitHub PR at G2; G2 reviews code and does not republish a Change page                                                                                     |
 | Canonical current capability knowledge | `blueprint/content/features/`                                                                                                                             |
-| Execution plan                         | Slice checklist on the Linear execution issue, written by `plan-tickets`; its schema lives in `docs/agents/issue-tracker.md`                              |
+| Execution plan                         | Slice checklist on the GitHub execution issue, written by `plan-tickets`; its schema lives in `docs/agents/issue-tracker.md`                              |
 | Version and changelog evidence         | `.changeset/` through Changesets                                                                                                                          |
-| Provider-neutral workpad               | One persistent Linear comment, kept only by unattended runs                                                                                               |
+| Provider-neutral workpad               | One persistent comment on the GitHub execution issue, kept only by unattended runs                                                                        |
 | Optional orchestration                 | Symphony run evidence with `ephemeral_text` processing                                                                                                    |
 
 The delivery profile selects responsibilities, not a fixed skill suite. Matt Pocock skills are the current engineering playbooks; a future compatible skill may replace them without changing the artifact authority or human gates defined here.
@@ -67,8 +67,8 @@ Vendored skills and their `skills-lock.json` entries are vendor-managed. Do not 
 
 ## Authority and retention
 
-- Linear owns intake and current operational state. Issues may be archived or deleted after the development lifecycle, so durable repository knowledge must not depend on Linear URLs or IDs. Name other work by its Change slug, or by a short description of it when it has no slug yet.
-- Linear owns execution state and the working specification: the execution issue description is the spec, with no parallel Team Doc spec. Research uses separate Team Docs. Read `docs/agents/issue-tracker.md` before producing or consuming these artifacts.
+- GitHub issues and the Atelier Dev project own intake and current operational state. Durable repository knowledge must not depend on tracker URLs or IDs; Linear is read-only history. Name other work by its Change slug, or by a short description of it when it has no slug yet.
+- The GitHub execution issue owns execution state and the working specification: its description is the spec, with no parallel specification document. Research is kept where `docs/agents/artifact-lifecycle.md` places it. Read `docs/agents/issue-tracker.md` before producing or consuming these artifacts.
 - GitHub PRs own G2 code review and acceptance evidence. A Change page, when one exists, is published from EmDash and derives delivery status and statistics from GitHub.
 - Blueprint Features own current capability and sub-capability behavior and constraints, and render the decision records whose `capabilities` name them; the records themselves belong to the repository, not to any Feature page.
 - Code and tests own actual system behavior.
@@ -76,7 +76,7 @@ Vendored skills and their `skills-lock.json` entries are vendor-managed. Do not 
 - Symphony owns polling, claims, concurrency, retries, isolated workspaces, and structured run evidence only when its runtime is enabled.
 - Provider prompts, responses, reasoning, and transcripts remain ephemeral and are never required for handoff or resumption.
 
-## Linear intake
+## Intake
 
 Manual and Symphony execution use the same intake process. Before creating or materially changing work, compare relevant open and completed issues, Blueprint Changes and Features, repository docs, and current code. Decide whether the idea is:
 
@@ -121,7 +121,7 @@ A developer-owned row follows the consent rule above. A run that needs the devel
 
 ## Lifecycle
 
-Every Change has a stable kebab-case slug and each batch has one integration branch. **G1** accepts a complete specification before implementation, as the label switch defined under Linear intake; **G2** accepts the reviewed revision on its open GitHub PR. G1 authorizes all following steps through G2 without another permission request. Stop earlier only for missing authority or an unresolved choice that invalidates the accepted contract.
+Every Change has a stable kebab-case slug and each batch has one integration branch. **G1** accepts a complete specification before implementation, as the label switch defined under Intake; **G2** accepts the reviewed revision on its open GitHub PR. G1 authorizes all following steps through G2 without another permission request. Stop earlier only for missing authority or an unresolved choice that invalidates the accepted contract.
 
 ### 1. Discuss, specify and accept (G1)
 
@@ -131,7 +131,7 @@ Every Change has a stable kebab-case slug and each batch has one integration bra
 4. Write a Blueprint Change page only when the Change needs one: (a) a major UI change, such as a design-system change, or (b) a flow change that needs a Pele interactive flowchart. Create it as an EmDash draft and read it back through the signed private preview at the same Blueprint route. Otherwise the spec stays on the issue and no Change page exists.
 5. Invoke `plan-tickets` (the agent entry point for `to-tickets`) for every Change, including each Change a Mapped Change yields. It writes the slice checklist on the execution issue, none when the Change fits one session, and sets the final estimate per `docs/agents/issue-tracker.md`.
 6. Run one pre-G1 plan review before asking for acceptance: a single fresh-context agent capable of checking scope, conflicts and verifiable acceptance criteria reads the spec and the slice checklist once and returns at most 5 findings, each tagged `cut`, `simplify`, `add` or `conflict`. It checks, in priority order: (1) conflicts with ADRs, Features, glossary terms, in-flight issues and branches, and between the Change's own slices; (2) missed reach — callers, tests, data and docs; (3) leanness, as `CODING_STANDARDS.md` defines it; (4) never-cut items — trust-boundary validation, data loss, security and accessibility; (5) acceptance criteria that can be verified. The review does not rewrite the draft and does not loop to a fixed point; the developer decides at G1 which findings to adopt.
-7. The developer accepts G1 (Linear intake); Linear's activity log is the record. Passing a tool check, answering individual questions or saving a draft is not G1 acceptance. When a Change page exists, the developer publishes it after reviewing the private preview, and any content change after acceptance needs a new draft and renewed G1.
+7. The developer accepts G1 (Intake); the issue's timeline is the record. Passing a tool check, answering individual questions or saving a draft is not G1 acceptance. When a Change page exists, the developer publishes it after reviewing the private preview, and any content change after acceptance needs a new draft and renewed G1.
 
 G1 accepts the spec and the slice checklist together: the design, scope, batch boundaries, acceptance criteria and slices. It authorizes implementation through the next G2; it does not authorize platform activation.
 
@@ -229,19 +229,19 @@ A Change is either a **structure** change (a behavior-preserving refactor, whose
 
 A **Mapped Change** starts as a `wayfinder` map of decision tickets. Each Change the map yields is specified, ticketed and accepted on its own, like any Change.
 
-A shard belongs to a single Change. A Change whose one accepted specification and G1 need several independently releasable delivery batches is delivered in shards: the specification covers the shared design, shard list, order, per-batch verification and completion criteria, and every acceptance scenario names its proving shard. Each independently releasable shard has a `<prefix>/<slug>-s<N>` branch, pull request and G2, the first included. Inseparable proposed shards form one delivery shard and share its branch and pull request; internal slices may still track their execution. A single Linear tracking issue owns the shared Change and its slice checklist. Shards do not create separate slugs, specifications, G1s or repeated decision records.
+A shard belongs to a single Change. A Change whose one accepted specification and G1 need several independently releasable delivery batches is delivered in shards: the specification covers the shared design, shard list, order, per-batch verification and completion criteria, and every acceptance scenario names its proving shard. Each independently releasable shard has a `<prefix>/<slug>-s<N>` branch, pull request and G2, the first included. Inseparable proposed shards form one delivery shard and share its branch and pull request; internal slices may still track their execution. A single GitHub tracking issue owns the shared Change and its slice checklist. Shards do not create separate slugs, specifications, G1s or repeated decision records.
 
 ### Fast path
 
 Fast path sits beside Change and Mapped Change for work that fits in one session. Urgency alone grants no exemption from Change gates. `hotfix/*` remains a separate route for an isolated production repair, not a Fast-path synonym.
 
 1. Eligibility follows size, not fix type, semantic version impact or whether a decision is involved. A change may qualify whether it restores existing behavior, changes behavior, updates docs or configuration, or changes dependencies (including a major pnpm upgrade). Work exceeding the Change soft size targets needs a delivery-boundary assessment; work too large or foggy for one spec uses Mapped Change, while independent goals use separate Changes.
-2. The agent proposes Fast path during intake; the developer confirms it once — on the tracker issue when the work came from one, or in the session when it did not. For auth, session, production-gate or secrets work the confirmation lists the risks. The Linear issue description is the spec; work that has no issue, including a bug fix under item 8, uses its pull request body.
+2. The agent proposes Fast path during intake; the developer confirms it once — on the tracker issue when the work came from one, or in the session when it did not. For auth, session, production-gate or secrets work the confirmation lists the risks. The GitHub issue description is the spec; work that has no issue, including a bug fix under item 8, uses its pull request body.
 3. Kept: run the Pre-PR gate against that spec. Keep migration verification when applicable. Bug work also keeps a regression demonstrating failure before repair and success after it.
 4. Skipped: Change page, `plan-spec` and `plan-tickets`, G1 and slices. Assess and update affected current knowledge on the same branch before review; unchanged pages need no edit.
 5. The only human gate is the pull request: its body names Fast path and carries a short verification summary; the developer explicitly authorizes exact-revision merge and cleanup in the conversation after reviewing the PR; direct human merging is acceptance.
 6. Upgrade to a Change — plan it, pass the pre-G1 review and G1 — when the work grows beyond one session, and estimate it again per `docs/agents/issue-tracker.md`. A decision record, including editing its `decision` body or setting `supersededBy`, takes the mode its size calls for. Editing a `decision` body is therefore no reason on its own to upgrade. A new decision must be stated explicitly by the developer, on the issue or in the session, before implementation; the pull request body names any decision it supersedes.
-7. A Fast-path commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not; either way it omits `Implements`, `Linear-Issue` and `Blueprint-Change`, and the body states what triggered the work.
+7. A Fast-path commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not; either way it omits `Implements` and `Blueprint-Change`, and the body states what triggered the work.
 8. A bug found while working on something else is fixed through its own Fast-path pull request rather than parked, unless the fix needs a developer judgement. A choice that follows established practice — atomic or idempotent writes, a retryable failure order, Clean Architecture layering, matching the existing pattern — needs no confirmation; the pull request names the practice. Such a fix's pull request is the Fast-path confirmation: the issue or pull request body is its spec, and the fix goes no further than that bug. A bug in auth, session, production-gate or secrets work is the exception: its risks are confirmed first, as item 2 requires.
 
 ## Decision-record contract
@@ -252,17 +252,17 @@ Read `docs/agents/domain.md` before changing vocabulary or adopted decisions. It
 
 One delivery batch uses one integration branch from the first slice commit through delivery. Each completed slice is a separate reviewable commit; use temporary slice branches only when truly independent work must run in parallel, then integrate them back into that batch's branch before final verification.
 
-Every commit on a Change branch carries a `Linear-Issue: <ID>` trailer naming its execution issue; a slice commit also carries `Implements: S0X`, the stable slice ID in that issue's checklist. A `Blueprint-Change: <slug>` trailer is added only when a Change page exists. A shard's commits add `Shard: <N>` (see Change scope), and a Fast-path commit carries its own trailers instead (see Fast path). `CONTRIBUTING.md` covers how to write a trailer so git parses it.
+Every commit on a Change branch carries a `Refs: #<N>` trailer naming its execution issue; a slice commit also carries `Implements: S0X`, the stable slice ID in that issue's checklist. A `Blueprint-Change: <slug>` trailer is added only when a Change page exists. A shard's commits add `Shard: <N>` (see Change scope), and a Fast-path commit carries its own trailers instead (see Fast path). `CONTRIBUTING.md` covers how to write a trailer so git parses it.
 
 Change-page content lives in EmDash, not the Change branch. Git contains the Astro renderer, block schemas, publication policy and tests. EmDash content events request an automated SSG build without a Git commit. The build stages revision-bound public and private HTML in a separate private R2 bucket before deploying its matching renderer; requests stream only the currently authorized revision. Push the Change branch when another session or Symphony must resume it.
 
-Merge a Change into `main` with a merge commit. Squashing collapses the per-slice commits and discards the `Implements` and `Linear-Issue` trailers that make delivery traceable, which is exactly the evidence Pre-PR code review and Archive depend on. Every pull request to `main` merges this way, so a merged branch stays an ancestor of `main` and its commits keep their trailers.
+Merge a Change into `main` with a merge commit. Squashing collapses the per-slice commits and discards the `Implements` and `Refs` trailers that make delivery traceable, which is exactly the evidence Pre-PR code review and Archive depend on. Every pull request to `main` merges this way, so a merged branch stays an ancestor of `main` and its commits keep their trailers.
 
 ## Execution modes
 
 ### Manual workflow
 
-The developer invokes Apply directly after the developer accepts G1. Resume from the execution issue, Linear state, repository artifacts, git state and verification evidence. No Symphony process, claim, dashboard or workspace manager is required.
+The developer invokes Apply directly after the developer accepts G1. Resume from the execution issue, its project status, repository artifacts, git state and verification evidence. No Symphony process, claim, dashboard or workspace manager is required.
 
 Before Manual Apply starts for an issue that may be visible to Symphony:
 
