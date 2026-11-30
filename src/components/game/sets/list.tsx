@@ -1,7 +1,8 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
+import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
-import { SetEdit } from "@/components/game/sets/edit";
+import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +30,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
   const { game } = useGame(gameId);
   const [setIndex, setSetIndex] = useState<number>(0);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
-  const [editOpen, setEditOpen] = useState<boolean>(false);
+  const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
 
   const handleOptionsOpen = (setIndex: number) => {
     setSetIndex(setIndex);
@@ -40,7 +41,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
     dispatch(gameActions.closeEntryEdit());
     dispatch(gameActions.initialize({ game: game!, setIndex }));
     setSetIndex(setIndex);
-    setEditOpen(true);
+    setSummaryOpen(true);
   };
 
   return (
@@ -69,9 +70,13 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
           isNewSet={setIndex === game?.sets.length}
         />
       </Dialog>
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <SetEdit gameId={gameId} setIndex={setIndex} />
-      </Dialog>
+      <SetSummaryDrawer
+        gameId={gameId}
+        setIndex={setIndex}
+        open={summaryOpen}
+        onOpenChange={setSummaryOpen}
+      />
+      {summaryOpen && <EntriesEditDialog gameId={gameId} />}
     </>
   );
 };

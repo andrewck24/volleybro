@@ -275,6 +275,8 @@ Three distinct tonal layers express depth; no two share a value within a theme. 
 
 All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal is separated by shadow, not another background layer; a route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
 
+The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar.
+
 ### No-Ring scope
 
 The rule governs container elevation only: do not convey depth with a decorative ring or border. Overlay-backed surfaces use the scrim; non-overlay floats use the popover step plus `shadow-md`; in-flow Card/Item surfaces use the card step and shadow. Same-color nested containers use shadow, never a decorative ring.
