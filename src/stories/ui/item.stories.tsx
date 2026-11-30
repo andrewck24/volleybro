@@ -115,25 +115,21 @@ export const TeamLoadingState: Story = {
   ),
 };
 
-export const InvitationOverlayPattern: Story = {
+export const OverlayLinkPattern: Story = {
   render: (args) => (
     <Item className="relative items-start hover:bg-accent/50" {...args}>
-      <Link
-        href="/team/456"
-        className="absolute inset-0 z-0"
-        aria-label="前往隊伍"
-      />
+      <Link href="#" className="absolute inset-0 z-0" aria-label="開啟項目" />
       <ItemMedia variant="icon">
         <RiGroupLine className="h-4 w-4" />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle className="h-8">Thunder</ItemTitle>
+        <ItemTitle className="h-8">項目名稱</ItemTitle>
         <ItemFooter className="relative z-10 w-fit">
           <Button className="pr-3 pl-2" onClick={() => {}}>
-            接受邀請
+            主要動作
           </Button>
           <Button variant="secondary" className="pr-3 pl-2" onClick={() => {}}>
-            拒絕邀請
+            次要動作
           </Button>
         </ItemFooter>
       </ItemContent>
