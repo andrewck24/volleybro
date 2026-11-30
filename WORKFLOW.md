@@ -55,7 +55,7 @@ The delivery profile selects responsibilities, not a fixed skill suite. Matt Poc
 
 `main` is the integration trunk. Ordinary Change and `fast/*` pull requests target the verified remote default; production is an explicitly selected deployment, not the branch tip. Refresh `origin/HEAD` after changing the default. Never rewrite shared history to rename the integration branch.
 
-Merging deploys nothing. [`docs/release-contract.md`](docs/release-contract.md) owns release policy: who authorizes a release, its configuration, source and candidate evidence, post-promotion acceptance, recovery, and the hotfix route with its merge-back. Read it before release, hotfix, recovery or release-controller work; [`docs/release-runbook.md`](docs/release-runbook.md) holds the operating steps.
+Merging deploys no app release; only the Storybook catalogue updates. [`docs/release-contract.md`](docs/release-contract.md) owns release policy: who authorizes a release, its configuration, source and candidate evidence, post-promotion acceptance, recovery, and the hotfix route with its merge-back. Read it before release, hotfix, recovery or release-controller work; [`docs/release-runbook.md`](docs/release-runbook.md) holds the operating steps.
 
 Platform activation follows the owning Change’s accepted checklist and requires separate authorization, configuration read-back and recovery verification. Each delivery batch still requires G2 and green PR checks before merge.
 
