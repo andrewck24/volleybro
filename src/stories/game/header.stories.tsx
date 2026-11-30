@@ -4,7 +4,10 @@ import {
   PendingWritesContext,
   type PendingWritesApi,
 } from "@/hooks/use-pending-writes";
-import { PENDING_WRITE_UNSENT_ATTEMPTS } from "@/lib/features/game/pending-writes";
+import {
+  PENDING_WRITE_UNSENT_ATTEMPTS,
+  writeKey,
+} from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
@@ -116,18 +119,20 @@ export const Width320: Story = {
   globals: { viewport: { value: "mobile320", isRotated: false } },
 };
 
+const pendingRally = {
+  type: EntryType.RALLY,
+  id: "pending-1",
+  seq: 1,
+  at: "2026-10-27T01:02:03.000Z",
+  win: true,
+  home: { score: 7, type: MoveType.ATTACK, num: 4 },
+  away: { score: 3, type: MoveType.DEFENSE, num: 7 },
+} as const;
+
 const queueRally = () =>
   store.dispatch(
     pendingWritesActions.enqueued({
-      entry: {
-        type: EntryType.RALLY,
-        id: "pending-1",
-        seq: 1,
-        at: "2026-10-27T01:02:03.000Z",
-        win: true,
-        home: { score: 7, type: MoveType.ATTACK, num: 4 },
-        away: { score: 3, type: MoveType.DEFENSE, num: 7 },
-      },
+      entry: pendingRally,
       gameId,
       setIndex: 2,
     }),
@@ -146,7 +151,7 @@ export const Unsent: Story = {
       for (let i = 0; i < PENDING_WRITE_UNSENT_ATTEMPTS; i++) {
         store.dispatch(
           pendingWritesActions.flushFailed({
-            keys: ["pending-1"],
+            keys: [writeKey(pendingRally)],
             retryable: true,
             lastError: transient,
           }),
@@ -163,7 +168,7 @@ export const Failed: Story = {
       queueRally();
       store.dispatch(
         pendingWritesActions.flushFailed({
-          keys: ["pending-1"],
+          keys: [writeKey(pendingRally)],
           retryable: false,
           lastError: { code: "VALIDATION", reason: "BAD_REQUEST", status: 400 },
         }),
