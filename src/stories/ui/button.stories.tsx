@@ -86,6 +86,11 @@ export const States: Story = {
         Next
         <RiArrowRightLine />
       </Button>
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant} loading>
+          {variant}
+        </Button>
+      ))}
     </div>
   ),
 };

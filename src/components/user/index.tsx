@@ -36,12 +36,10 @@ const User = () => {
   return (
     <>
       <Menu className="w-full" />
-      <div className="grid w-full px-4">
+      <div className="mt-4 grid w-full px-4">
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost-destructive" size="lg">
-              登出
-            </Button>
+            <Button variant="ghost-destructive">登出</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
