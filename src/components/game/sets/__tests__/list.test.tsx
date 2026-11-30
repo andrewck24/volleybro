@@ -64,7 +64,7 @@ describe("SetsList entry editing", () => {
 
   it("returns to the set's entry list when the editor closes", async () => {
     const user = userEvent.setup();
-    const { gameLoaded } = renderGame(
+    const { gameLoaded, store } = renderGame(
       <PendingWritesOwner>
         <SetsList gameId={finishedGame.id} />
       </PendingWritesOwner>,
@@ -84,5 +84,6 @@ describe("SetsList entry editing", () => {
     expect(
       screen.getByRole("dialog", { name: "第 1 局逐球記錄" }),
     ).toBeVisible();
+    expect(store.getState().game.editing.entryDraft.id).toBe("");
   });
 });

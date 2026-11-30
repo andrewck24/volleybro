@@ -30,7 +30,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
   const { game } = useGame(gameId);
   const [setIndex, setSetIndex] = useState<number>(0);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
-  const [editOpen, setEditOpen] = useState<boolean>(false);
+  const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
 
   const handleOptionsOpen = (setIndex: number) => {
     setSetIndex(setIndex);
@@ -41,7 +41,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
     dispatch(gameActions.closeEntryEdit());
     dispatch(gameActions.initialize({ game: game!, setIndex }));
     setSetIndex(setIndex);
-    setEditOpen(true);
+    setSummaryOpen(true);
   };
 
   return (
@@ -73,10 +73,10 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
       <SetSummaryDrawer
         gameId={gameId}
         setIndex={setIndex}
-        open={editOpen}
-        onOpenChange={setEditOpen}
+        open={summaryOpen}
+        onOpenChange={setSummaryOpen}
       />
-      {editOpen && <EntriesEditDialog gameId={gameId} />}
+      {summaryOpen && <EntriesEditDialog gameId={gameId} />}
     </>
   );
 };
