@@ -380,6 +380,24 @@ describe("SummaryDrawer", () => {
     expect(onEntryRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("reads the failed rows from the queue without a selector that changes on every call", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      renderDrawer(
+        initializedStore(),
+        <SummaryDrawer gameId="game-1" state="expanded" />,
+      );
+      await screen.findAllByTestId("entry-row");
+
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("returned a different result"),
+        expect.anything(),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("editing an entry row switches the store to editing that entry", async () => {
     const store = initializedStore();
     renderDrawer(store, <SummaryDrawer gameId="game-1" state="expanded" />);

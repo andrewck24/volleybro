@@ -15,9 +15,14 @@ import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { hasFailedWrite } from "@/lib/features/game/pending-writes";
-import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
+import type {
+  EntryView,
+  GamePlayerView,
+  PendingWritesState,
+} from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
+import { createSelector } from "@reduxjs/toolkit";
 import { useMemo, useState } from "react";
 
 export type SummaryDrawerState = "idle" | "expanded";
@@ -27,6 +32,16 @@ export type SummaryDrawerPreview = Omit<PreviewCardProps, "hasPreview"> & {
 };
 
 export type IndexedEntry = { entry: EntryView; originalIndex: number };
+
+const selectFailedEntryIds = createSelector(
+  [(s: { pendingWrites: PendingWritesState }) => s.pendingWrites],
+  (pendingWrites) =>
+    new Set(
+      pendingWrites.pending
+        .filter((p) => hasFailedWrite(pendingWrites, p.entry.id))
+        .map((p) => p.entry.id),
+    ),
+);
 
 const PEEK_SNAP = "80px";
 const LARGE_SNAP = 1;
@@ -214,14 +229,7 @@ export const SummaryDrawer = ({
     () => teamPlayers && new Map(teamPlayers.map((p) => [p.id, p.name])),
     [teamPlayers],
   );
-  const failedEntryIds = useAppSelector(
-    (s) =>
-      new Set(
-        s.pendingWrites.pending
-          .filter((p) => hasFailedWrite(s.pendingWrites, p.entry.id))
-          .map((p) => p.entry.id),
-      ),
-  );
+  const failedEntryIds = useAppSelector(selectFailedEntryIds);
 
   if (!game) return null;
   const entries = game.sets[setIndex]?.entries ?? [];
