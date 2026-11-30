@@ -36,12 +36,12 @@ delivery:
     change_comprehension:
       adapter: blueprint
     release_planning:
-      adapter: linear
+      adapter: github
       mode: milestone
     versioning:
       adapter: changesets
     workpad:
-      adapter: linear-comment
+      adapter: github-comment
     scm:
       adapter: github
     review:

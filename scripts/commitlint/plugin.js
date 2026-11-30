@@ -33,7 +33,7 @@ export const CHANGE_BRANCH_PREFIXES = ["feat", "fix", "refactor"];
 const CHANGE_BRANCH = new RegExp(
   `^(${CHANGE_BRANCH_PREFIXES.join("|")})/(.+)$`,
 );
-const LINEAR_ISSUE = /^[A-Z][A-Z0-9]*-[1-9]\d*$/;
+const ISSUE_REF = /^#[1-9]\d*$/;
 const SHARD_SUFFIX = /^(.+)-s([1-9]\d*)$/;
 
 export function parseChangeBranch(branchName) {
@@ -62,11 +62,11 @@ export function evaluateChangeBranchTrailer(branchName, message) {
   const { prefix, slug, shard } = branch;
 
   const trailers = parseTrailers(message);
-  const issue = trailers.get("linear-issue")?.[0];
-  if (issue === undefined || !LINEAR_ISSUE.test(issue)) {
+  const issue = trailers.get("refs")?.[0];
+  if (issue === undefined || !ISSUE_REF.test(issue)) {
     return {
       ok: false,
-      message: `branch "${branchName}" is a Change branch (slug "${slug}") and needs a "Linear-Issue: <ID>" trailer, but the commit carries ${issue === undefined ? "none" : `"Linear-Issue: ${issue}"`}. ${fastPathSuffix(prefix, slug)}`,
+      message: `branch "${branchName}" is a Change branch (slug "${slug}") and needs a "Refs: #<N>" trailer, but the commit carries ${issue === undefined ? "none" : `"Refs: ${issue}"`}. ${fastPathSuffix(prefix, slug)}`,
     };
   }
   const value = trailers.get("blueprint-change")?.[0];
