@@ -40,11 +40,7 @@ const User = () => {
       <Card className="w-full">
         <Drawer>
           <DrawerTrigger asChild>
-            <Item
-              asChild
-              variant="outline"
-              className="justify-center text-base text-destructive-text"
-            >
+            <Item asChild variant="destructive">
               <button type="button">登出</button>
             </Item>
           </DrawerTrigger>

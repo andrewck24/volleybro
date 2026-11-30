@@ -36,9 +36,13 @@ const ActiveTeam = () => {
   return <output aria-label="active team">{teamId}</output>;
 };
 
-const confirmSignOut = async () => {
+const openSignOutSheet = async () => {
   await userEvent.click(screen.getByRole("button", { name: "登出" }));
-  const sheet = await screen.findByRole("dialog", { name: "登出" });
+  return screen.findByRole("dialog", { name: "登出" });
+};
+
+const confirmSignOut = async () => {
+  const sheet = await openSignOutSheet();
   fireEvent.click(within(sheet).getByRole("button", { name: "登出" }));
 };
 
@@ -52,20 +56,20 @@ describe("User sign-out", () => {
   });
 
   it("asks for confirmation and stays signed in when cancelled", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
     render(
       <SwrIsolation>
         <User />
       </SwrIsolation>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "登出" }));
-    const sheet = await screen.findByRole("dialog", { name: "登出" });
+    const sheet = await openSignOutSheet();
     fireEvent.click(within(sheet).getByRole("button", { name: "取消" }));
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(authClient.signOut).not.toHaveBeenCalled();
+    expect(storedActiveTeamPreference()).not.toBeNull();
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 

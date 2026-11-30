@@ -41,6 +41,8 @@ const itemVariants = cva(
         outline: "bg-card text-foreground shadow-xs hover:bg-muted/40",
         muted:
           "bg-muted/60 text-foreground shadow-xs ring-1 ring-transparent [a&]:hover:bg-muted/50 [button&]:hover:bg-muted/50",
+        destructive:
+          "justify-center bg-card text-base text-destructive-text shadow-xs hover:bg-muted/40 [button&]:disabled:text-foreground",
       },
       size: {
         lg: "gap-4 p-3",

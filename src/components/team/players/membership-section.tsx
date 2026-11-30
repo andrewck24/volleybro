@@ -137,50 +137,44 @@ export function MembershipSection({
       {canManage && (
         <>
           <Separator />
-          <div className="space-y-2">
-            <AlertDialog
-              open={removeOpen}
-              onOpenChange={(open) => {
-                setRemoveOpen(open);
-                if (!open) setRemoveError(null);
-              }}
-            >
-              <AlertDialogTrigger asChild>
-                <Item
-                  asChild
-                  variant="outline"
-                  className="justify-center text-base text-destructive-text"
+          <AlertDialog
+            open={removeOpen}
+            onOpenChange={(open) => {
+              setRemoveOpen(open);
+              if (!open) setRemoveError(null);
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Item asChild variant="destructive">
+                <button type="button" disabled={isRemoving}>
+                  刪除球員
+                </button>
+              </Item>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  確定要將 {player.name} 從名單中刪除嗎？
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  刪除後這名球員將從名單上移除，無法繼續使用隊伍相關功能。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              {removeError && <ErrorNotice message={removeError} />}
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
+                <Button
+                  variant="outline-destructive"
+                  onClick={handleRemove}
+                  loading={isRemoving}
                 >
-                  <button type="button" disabled={isRemoving}>
-                    刪除球員
-                  </button>
-                </Item>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    確定要將 {player.name} 從名單中刪除嗎？
-                  </AlertDialogTitle>
-                </AlertDialogHeader>
-                <AlertDialogBody>
-                  <AlertDialogDescription>
-                    刪除後這名球員將從名單上移除，無法繼續使用隊伍相關功能。
-                  </AlertDialogDescription>
-                </AlertDialogBody>
-                {removeError && <ErrorNotice message={removeError} />}
-                <AlertDialogFooter>
-                  <AlertDialogCancel>取消</AlertDialogCancel>
-                  <Button
-                    variant="outline-destructive"
-                    onClick={handleRemove}
-                    loading={isRemoving}
-                  >
-                    確認刪除
-                  </Button>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+                  確認刪除
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
 
@@ -197,11 +191,7 @@ export function MembershipSection({
                 }}
               >
                 <AlertDialogTrigger asChild>
-                  <Item
-                    asChild
-                    variant="outline"
-                    className="justify-center text-base text-destructive-text"
-                  >
+                  <Item asChild variant="destructive">
                     <button type="button" disabled={isTransferring}>
                       移轉所有權給此球員
                     </button>
@@ -233,11 +223,7 @@ export function MembershipSection({
               </AlertDialog>
             ) : (
               <>
-                <Item
-                  asChild
-                  variant="outline"
-                  className="justify-center text-base"
-                >
+                <Item asChild variant="destructive">
                   <button
                     type="button"
                     disabled
