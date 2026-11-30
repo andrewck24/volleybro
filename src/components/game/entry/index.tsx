@@ -15,13 +15,11 @@ import { useState } from "react";
 export const Entry = ({
   entry,
   players,
-  isOnPrimary,
   onClick,
   className,
 }: {
   entry?: EntryView;
   players: GamePlayerView[];
-  isOnPrimary?: boolean;
   onClick?: () => void;
   className?: string;
 }) => {
@@ -30,7 +28,7 @@ export const Entry = ({
   return (
     <EntryContainer onClick={onClick} className={className}>
       {entry.type === EntryType.RALLY ? (
-        <Rally data={entry} players={players} isOnPrimary={isOnPrimary} />
+        <Rally data={entry} players={players} />
       ) : entry.type === EntryType.SUBSTITUTION ? (
         <Substitution data={entry} players={players} />
       ) : null}

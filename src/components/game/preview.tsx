@@ -85,13 +85,13 @@ export const PreviewCard = ({
     >
       <div
         data-testid="preview-trigger"
+        data-on-primary={showSendAffordance ? "" : undefined}
         onClick={handleClick}
         className={cn(isPulsing && !frozen && "animate-pulse duration-1000")}
       >
         <Entry
           entry={shownEntry}
           players={players}
-          isOnPrimary={showSendAffordance}
           className={cn(
             "transition-colors duration-500",
             showSendAffordance && "bg-primary pr-8 text-primary-foreground",
