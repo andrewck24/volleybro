@@ -1,4 +1,5 @@
 import { isSeqChanged, upsertEntries } from "@/entities/game";
+import { UNAUTHORIZED_STATUS } from "@/lib/api/api-client";
 import type {
   GameView,
   PendingEntry,
@@ -11,6 +12,46 @@ export const isRetryableStatus = (status: number): boolean => status >= 500;
 
 export const mayBeAttemptedAgain = (lastError?: WriteError): boolean =>
   lastError === undefined || isRetryableStatus(lastError.status);
+
+export const isRejectedWrite = ({
+  lastError,
+}: Pick<PendingEntry, "lastError">): boolean =>
+  lastError !== undefined &&
+  lastError.status !== UNAUTHORIZED_STATUS &&
+  !isRetryableStatus(lastError.status);
+
+const isRejectedCreation = (
+  item: Pick<PendingEntry, "lastError" | "isEdit">,
+): boolean => isRejectedWrite(item) && item.isEdit !== true;
+
+export const writesToSend = (items: readonly PendingEntry[]): PendingEntry[] =>
+  items.some(isRejectedCreation)
+    ? []
+    : items.filter((item) => !isRejectedWrite(item));
+
+export const isBlockedSet = (
+  state: PendingWritesState,
+  gameId: string,
+  setIndex: number,
+): boolean =>
+  state.pending.some(
+    (p) =>
+      p.gameId === gameId && p.setIndex === setIndex && isRejectedCreation(p),
+  );
+
+export type FailedWriteAction = "retry" | "discard" | "fix";
+
+export const failedWriteAction = (
+  state: PendingWritesState,
+  entryId: string,
+): FailedWriteAction | null => {
+  if (!hasFailedWrite(state, entryId)) return null;
+  const rejected = state.pending.find(
+    (p) => p.entry.id === entryId && isRejectedWrite(p),
+  );
+  if (!rejected) return "retry";
+  return rejected.isEdit === true ? "discard" : "fix";
+};
 
 export type SyncStatus =
   "unwritable" | "synced" | "failed" | "unsent" | "syncing";
@@ -56,14 +97,15 @@ export const isPendingWrite = (
     (p) => writeKey(p.entry) === key && p.nextAttemptAt !== null,
   );
 
-export const isUnscheduledWrite = (
+export const unscheduledWrite = (
   state: PendingWritesState,
   key: string | null,
-): boolean =>
-  key !== null &&
-  state.pending.some(
-    (p) => writeKey(p.entry) === key && p.nextAttemptAt === null,
-  );
+): PendingEntry | undefined =>
+  key === null
+    ? undefined
+    : state.pending.find(
+        (p) => writeKey(p.entry) === key && p.nextAttemptAt === null,
+      );
 
 export const PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS = [300, 800];
 export const PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS = [2000, 5000, 15000];
@@ -124,5 +166,6 @@ export const PENDING_WRITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const hasExpired = (item: PersistedPendingEntry, now: number): boolean =>
   !mayBeAttemptedAgain(item.lastError) &&
+  !isRejectedCreation(item) &&
   item.firstFailedAt !== undefined &&
   now - item.firstFailedAt > PENDING_WRITE_EXPIRY_MS;

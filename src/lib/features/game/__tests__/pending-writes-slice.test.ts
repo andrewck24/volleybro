@@ -299,6 +299,38 @@ describe("pendingWrites reducer", () => {
     expect(state.pending[0]!.nextAttemptAt).toBeNull();
   });
 
+  it("held stops scheduling a write without counting an attempt or erasing why it last failed", () => {
+    const lastError = {
+      code: "AUTHENTICATION" as const,
+      reason: "SESSION_REQUIRED",
+      status: 401,
+    };
+    const seeded: PendingWritesState = {
+      storageUnavailable: false,
+      pending: [
+        {
+          entry: entry("e1"),
+          gameId: "game-1",
+          setIndex: 0,
+          attempts: 1,
+          nextAttemptAt: Date.now(),
+          lastError,
+          firstFailedAt: 123,
+        },
+      ],
+    };
+
+    const state = pendingWritesReducer(
+      seeded,
+      pendingWritesActions.held({ keys: ["e1"] }),
+    );
+
+    expect(state.pending[0]).toEqual({
+      ...seeded.pending[0],
+      nextAttemptAt: null,
+    });
+  });
+
   it("retryRequested only resets items whose backoff is exhausted", () => {
     const seeded: PendingWritesState = {
       storageUnavailable: false,

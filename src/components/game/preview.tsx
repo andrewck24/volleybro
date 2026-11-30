@@ -1,13 +1,14 @@
 "use client";
 import { Entry } from "@/components/game/entry";
-import { FailedWriteRetry } from "@/components/game/failed-write-retry";
+import { FailedWriteButton } from "@/components/game/failed-write-button";
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { EntryType } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
   isPendingWrite,
-  isUnscheduledWrite,
+  isRejectedWrite,
+  unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
   EntryView,
@@ -32,6 +33,7 @@ export type PreviewCardProps = {
 type PreviewCardComponentProps = Omit<PreviewCardProps, "hasPreview"> & {
   writing?: boolean;
   failed?: boolean;
+  isRejected?: boolean;
   onRetry?: () => void;
   onSubmit?: () => void;
   onExpand?: () => void;
@@ -47,6 +49,7 @@ export const PreviewCard = ({
   isComplete,
   writing,
   failed,
+  isRejected,
   onRetry,
   onSubmit,
   onExpand,
@@ -118,7 +121,13 @@ export const PreviewCard = ({
           <Spinner />
         </span>
       )}
-      {failed && <FailedWriteRetry onRetry={onRetry} />}
+      {failed && (
+        <FailedWriteButton
+          label={isRejected ? "送出修正" : "重試"}
+          onClick={onRetry}
+          disabledTitle="請先補齊這一球的內容"
+        />
+      )}
     </div>
   );
 };
@@ -207,7 +216,7 @@ export const GamePreview = ({
     preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
-  const failed = isUnscheduledWrite(pendingWrites, editWriteKey);
+  const failedWrite = unscheduledWrite(pendingWrites, editWriteKey);
 
   return (
     <PreviewCard
@@ -219,7 +228,8 @@ export const GamePreview = ({
       isPulsing={isEditing && !isComplete}
       isComplete={isComplete}
       writing={writing}
-      failed={failed}
+      failed={failedWrite !== undefined}
+      isRejected={failedWrite !== undefined && isRejectedWrite(failedWrite)}
       onRetry={mode === "editing" && isComplete ? onSubmit : undefined}
       onSubmit={onSubmit}
       onExpand={onExpandDrawer}

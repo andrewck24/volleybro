@@ -87,7 +87,7 @@ it("keeps a rally recorded while a flush was already in flight", async () => {
       { revalidate: false },
     );
   });
-  act(() => result.current.queue.enqueue(0, first));
+  act(() => result.current.queue.enqueue(0, first, false));
   let flushed!: Promise<unknown>;
   act(() => {
     flushed = result.current.queue.flush();
@@ -105,7 +105,7 @@ it("keeps a rally recorded while a flush was already in flight", async () => {
       { revalidate: false },
     );
   });
-  act(() => result.current.queue.enqueue(0, second));
+  act(() => result.current.queue.enqueue(0, second, false));
 
   await act(async () => {
     settle();

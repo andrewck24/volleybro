@@ -1,4 +1,4 @@
-import { ApiClientError } from "@/lib/api/api-client";
+import { ApiClientError, UNAUTHORIZED_STATUS } from "@/lib/api/api-client";
 import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
 import { RefreshTimeoutError } from "@/hooks/use-pull-to-refresh";
 
@@ -12,14 +12,19 @@ export function resolveErrorDisplay(error: unknown): ErrorMessage {
   if (error instanceof RefreshTimeoutError)
     return ERROR_MESSAGES.CONNECTION_ERROR;
   if (!(error instanceof ApiClientError)) return ERROR_MESSAGES.UNKNOWN;
-  if (error.status === 401) return ERROR_MESSAGES.SESSION_EXPIRED;
+  if (error.status === UNAUTHORIZED_STATUS)
+    return ERROR_MESSAGES.SESSION_EXPIRED;
   if (error.reason === "TIMEOUT" || error.reason === "NETWORK_ERROR")
     return ERROR_MESSAGES.CONNECTION_ERROR;
   if (error.status >= 500 || error.code === "UNEXPECTED")
     return ERROR_MESSAGES.SERVER_ERROR;
+  return messageForReason(error.reason);
+}
+
+export function messageForReason(reason: string): ErrorMessage {
   const byReason: Record<string, ErrorMessage | undefined> = ERROR_MESSAGES;
-  return Object.hasOwn(byReason, error.reason)
-    ? byReason[error.reason]!
+  return Object.hasOwn(byReason, reason)
+    ? byReason[reason]!
     : ERROR_MESSAGES.UNKNOWN;
 }
 

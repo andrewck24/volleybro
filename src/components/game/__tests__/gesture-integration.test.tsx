@@ -460,7 +460,7 @@ describe("Game rally edit started from the summary drawer", () => {
 
     await user.click(
       await within(screen.getByRole("dialog")).findByRole("button", {
-        name: "重試",
+        name: "送出修正",
       }),
     );
 

@@ -394,6 +394,23 @@ describe("restorePendingWrites", () => {
     ]);
   });
 
+  it("brings an edit back as an edit, so a rejected one does not hold its set after a restart", async () => {
+    const { storage, saved } = fakeStorage();
+    makeStore(storage).dispatch(
+      pendingWritesActions.enqueued({
+        entry: entry("e1"),
+        gameId: "game-1",
+        setIndex: 0,
+        isEdit: true,
+      }),
+    );
+    const store = makeStore(stored(saved.at(-1)!));
+
+    await restorePendingWrites(store.dispatch, stored(saved.at(-1)!));
+
+    expect(store.getState().pendingWrites.pending[0]?.isEdit).toBe(true);
+  });
+
   it("never loses a rally recorded while the read was still in flight", async () => {
     const store = makeStore(stored(null));
     store.dispatch(
@@ -660,10 +677,12 @@ describe("restorePendingWrites expiry", () => {
     id: string,
     age: number,
     lastError?: PersistedQueue["items"][number]["lastError"],
+    isEdit = true,
   ) => ({
     entry: entry(id),
     gameId: "game-1",
     setIndex: 0,
+    isEdit,
     firstFailedAt: Date.now() - age,
     ...(lastError ? { lastError } : {}),
   });
@@ -691,6 +710,12 @@ describe("restorePendingWrites expiry", () => {
 
   it("drops an entry that cannot succeed once it is older than the window", async () => {
     expect(await restore([aged("stale", week + 1000, deleted)])).toEqual([]);
+  });
+
+  it("keeps a rejected creation past the window, since the rallies after it wait on its correction", async () => {
+    expect(
+      await restore([aged("rejected", week + 1000, deleted, false)]),
+    ).toEqual(["rejected"]);
   });
 
   it("keeps one that cannot succeed but is still inside the window", async () => {

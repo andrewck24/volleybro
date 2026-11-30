@@ -96,35 +96,40 @@ describe("EntryRow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows no retry control when the write has not failed", () => {
+  it("shows no failed-write control when the write has not failed", () => {
     render(<EntryRow entry={entry} players={players} isLatest={true} />);
 
-    expect(screen.queryByTestId("entry-row-retry")).not.toBeInTheDocument();
+    for (const name of ["重試", "捨棄", "修正"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
-  it("shows a retry control on a failed row and invokes onRetry without toggling expansion", async () => {
-    const user = userEvent.setup();
-    const onRetry = jest.fn();
-    render(
-      <EntryRow
-        entry={entry}
-        players={players}
-        isLatest={true}
-        failed
-        onRetry={onRetry}
-      />,
-    );
+  it.each([
+    ["retry", "重試", "onRetry"],
+    ["discard", "捨棄", "onDiscard"],
+    ["fix", "修正", "onEdit"],
+  ] as const)(
+    "offers the %s control on a failed row and invokes its callback without toggling expansion",
+    async (failedAction, label, callback) => {
+      const user = userEvent.setup();
+      const onClick = jest.fn();
+      render(
+        <EntryRow
+          entry={entry}
+          players={players}
+          isLatest={true}
+          failedAction={failedAction}
+          {...{ [callback]: onClick }}
+        />,
+      );
 
-    const retry = screen.getByTestId("entry-row-retry");
-    expect(retry).toBeInTheDocument();
-
-    await user.click(retry);
-    expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
-      "data-open",
-      "false",
-    );
-  });
+      await user.click(screen.getByRole("button", { name: label }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
+        "data-open",
+        "false",
+      );
+    },
+  );
 
   it("invokes the edit callback and does not also toggle expansion", async () => {
     const user = userEvent.setup();

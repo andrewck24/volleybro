@@ -21,6 +21,7 @@ const toPersisted = (item: PendingEntry): PersistedPendingEntry => ({
   gameId: item.gameId,
   setIndex: item.setIndex,
   ...(item.userId === undefined ? {} : { userId: item.userId }),
+  ...(item.isEdit ? { isEdit: true } : {}),
   ...(item.lastError ? { lastError: item.lastError } : {}),
   ...(item.firstFailedAt === undefined
     ? {}

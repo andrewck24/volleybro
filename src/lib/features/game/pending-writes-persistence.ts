@@ -12,7 +12,7 @@ import {
 import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import { z } from "zod";
 
-const { enqueued, flushSucceeded, flushFailed, rehydrated } =
+const { enqueued, flushSucceeded, flushFailed, discarded, rehydrated } =
   pendingWritesActions;
 
 type StateWithPendingWrites = { pendingWrites: PendingWritesState };
@@ -25,7 +25,13 @@ export function createPendingWritesPersistence(storage: PendingWritesStorage) {
   const listener = createListenerMiddleware<StateWithPendingWrites>();
 
   listener.startListening({
-    matcher: isAnyOf(enqueued, flushSucceeded, flushFailed, rehydrated),
+    matcher: isAnyOf(
+      enqueued,
+      flushSucceeded,
+      flushFailed,
+      discarded,
+      rehydrated,
+    ),
     effect: (_action, api) => {
       try {
         storage.save(snapshotOf(api.getState().pendingWrites.pending));

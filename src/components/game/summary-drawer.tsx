@@ -14,7 +14,10 @@ import { Drawer, DrawerTitle } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { hasFailedWrite } from "@/lib/features/game/pending-writes";
+import {
+  failedWriteAction,
+  type FailedWriteAction,
+} from "@/lib/features/game/pending-writes";
 import type {
   EntryView,
   GamePlayerView,
@@ -33,14 +36,16 @@ export type SummaryDrawerPreview = Omit<PreviewCardProps, "hasPreview"> & {
 
 export type IndexedEntry = { entry: EntryView; originalIndex: number };
 
-const selectFailedEntryIds = createSelector(
+const selectFailedWrites = createSelector(
   [(s: { pendingWrites: PendingWritesState }) => s.pendingWrites],
-  (pendingWrites) =>
-    new Set(
-      pendingWrites.pending
-        .filter((p) => hasFailedWrite(pendingWrites, p.entry.id))
-        .map((p) => p.entry.id),
-    ),
+  (pendingWrites) => {
+    const actions = new Map<string, FailedWriteAction>();
+    for (const { entry } of pendingWrites.pending) {
+      const action = failedWriteAction(pendingWrites, entry.id);
+      if (action) actions.set(entry.id, action);
+    }
+    return actions;
+  },
 );
 
 const PEEK_SNAP = "80px";
@@ -58,8 +63,9 @@ export const SummaryDrawerCard = ({
   onEntryClick,
   onEntryDelete,
   onEntryRollback,
-  failedEntryIds,
+  failedWrites,
   onEntryRetry,
+  onEntryDiscard,
   recorderNames,
   className,
 }: {
@@ -73,8 +79,9 @@ export const SummaryDrawerCard = ({
   onEntryClick?: (entryIndex: number) => void;
   onEntryDelete?: (entryIndex: number) => void;
   onEntryRollback?: (entryIndex: number) => void;
-  failedEntryIds?: Set<string>;
+  failedWrites?: ReadonlyMap<string, FailedWriteAction>;
   onEntryRetry?: () => void;
+  onEntryDiscard?: (entryId: string) => void;
   recorderNames?: ReadonlyMap<string, string>;
   className?: string;
 }) => {
@@ -183,8 +190,9 @@ export const SummaryDrawerCard = ({
                   onEdit={() => onEntryClick?.(originalIndex)}
                   onDelete={() => onEntryDelete?.(originalIndex)}
                   onRollbackToHere={() => onEntryRollback?.(originalIndex)}
-                  failed={failedEntryIds?.has(entry.id) ?? false}
+                  failedAction={failedWrites?.get(entry.id)}
                   onRetry={onEntryRetry}
+                  onDiscard={() => onEntryDiscard?.(entry.id)}
                   recorderNames={recorderNames}
                 />
               </div>
@@ -204,6 +212,7 @@ export const SummaryDrawer = ({
   onToggle: controlledOnToggle,
   onSubmit,
   onEntryRetry,
+  onEntryDiscard,
   className,
 }: {
   gameId: string;
@@ -211,6 +220,7 @@ export const SummaryDrawer = ({
   onToggle?: () => void;
   onSubmit?: () => void;
   onEntryRetry?: () => void;
+  onEntryDiscard?: (entryId: string) => void;
   className?: string;
 }) => {
   const [uncontrolledState, setUncontrolledState] =
@@ -229,7 +239,7 @@ export const SummaryDrawer = ({
     () => teamPlayers && new Map(teamPlayers.map((p) => [p.id, p.name])),
     [teamPlayers],
   );
-  const failedEntryIds = useAppSelector(selectFailedEntryIds);
+  const failedWrites = useAppSelector(selectFailedWrites);
 
   if (!game) return null;
   const entries = game.sets[setIndex]?.entries ?? [];
@@ -255,8 +265,9 @@ export const SummaryDrawer = ({
       onToggle={onToggle}
       onSubmit={onSubmit}
       onEntryClick={handleEntryClick}
-      failedEntryIds={failedEntryIds}
+      failedWrites={failedWrites}
       onEntryRetry={onEntryRetry}
+      onEntryDiscard={onEntryDiscard}
       recorderNames={recorderNames}
       className={className}
     />

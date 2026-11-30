@@ -4,6 +4,8 @@ export { type ApiError };
 
 export const API_UNAUTHORIZED_EVENT = "api:unauthorized" as const;
 
+export const UNAUTHORIZED_STATUS = 401;
+
 export class ApiClientError extends Error {
   constructor(
     message: string,
@@ -54,7 +56,7 @@ export async function apiClient<T = unknown>(
 
   if (!res.ok) {
     const info = await parseApiError(res);
-    if (res.status === 401 && typeof window !== "undefined") {
+    if (res.status === UNAUTHORIZED_STATUS && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(API_UNAUTHORIZED_EVENT));
     }
     throw new ApiClientError(info.reason, info);

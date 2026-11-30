@@ -1,12 +1,14 @@
 import { cn } from "@/lib/utils";
 
-export const FailedWriteRetry = ({
-  onRetry,
-  testId,
+export const FailedWriteButton = ({
+  label,
+  onClick,
+  disabledTitle,
   passThroughPointerEvents = false,
 }: {
-  onRetry?: () => void;
-  testId?: string;
+  label: string;
+  onClick?: () => void;
+  disabledTitle?: string;
   passThroughPointerEvents?: boolean;
 }) => (
   <span
@@ -17,19 +19,18 @@ export const FailedWriteRetry = ({
   >
     <button
       type="button"
-      disabled={!onRetry}
-      title={onRetry ? undefined : "請先補齊這一球的內容"}
-      data-testid={testId}
+      disabled={!onClick}
+      title={onClick ? undefined : disabledTitle}
       onClick={(e) => {
         e.stopPropagation();
-        onRetry?.();
+        onClick?.();
       }}
       className={cn(
         "touch-target rounded px-2 py-0.5 text-xs text-error-text ring-1 ring-error/50 disabled:opacity-50",
         passThroughPointerEvents && "pointer-events-auto",
       )}
     >
-      重試
+      {label}
     </button>
   </span>
 );

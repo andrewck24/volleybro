@@ -37,6 +37,7 @@ const stubQueue: PendingWritesApi = {
   enqueue: () => {},
   flush: async () => ({ ok: true }),
   retry: async () => ({ ok: true }),
+  discard: () => {},
 };
 
 const makeDemoStore = () => {

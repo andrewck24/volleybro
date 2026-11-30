@@ -307,7 +307,7 @@ describe("GamePreview submission", () => {
     );
     await user.click(screen.getByTestId("preview-trigger"));
 
-    const retry = await screen.findByRole("button", { name: "重試" });
+    const retry = await screen.findByRole("button", { name: "送出修正" });
     expect(
       screen.getByText("2", { selector: "[data-score-badge]" }),
     ).toBeInTheDocument();
@@ -600,7 +600,7 @@ describe("GamePreview editing write status", () => {
       );
     });
 
-    const retry = await screen.findByRole("button", { name: "重試" });
+    const retry = await screen.findByRole("button", { name: "送出修正" });
     expect(retry).toBeDisabled();
     await user.click(retry);
     expect(onSubmit).not.toHaveBeenCalled();

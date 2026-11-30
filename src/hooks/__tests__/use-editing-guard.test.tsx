@@ -257,4 +257,103 @@ describe("useEditingGuard", () => {
     expect(store.getState().game.editing.entryDraft.id).toBe("");
     expect(screen.queryByText("編輯未儲存")).not.toBeInTheDocument();
   });
+
+  describe("says on leave what the recorder can do with the unsaved edit", () => {
+    const rejected = {
+      code: "VALIDATION",
+      reason: "ENTRY_WINNER_CHANGED",
+      status: 400,
+    } as const;
+    const stageEdit = (entryId: string, at: string, isEdit: boolean) => {
+      act(() =>
+        store.dispatch(gameActions.editWriteStaged(`${entryId}@${at}`)),
+      );
+      act(() =>
+        store.dispatch(
+          pendingWritesActions.enqueued({
+            entry: { id: entryId, seq: 0, at } as never,
+            gameId: "game-1",
+            setIndex: 0,
+            isEdit,
+          }),
+        ),
+      );
+    };
+    const fail = (key: string, lastError?: typeof rejected) =>
+      act(() =>
+        store.dispatch(
+          pendingWritesActions.flushFailed({
+            keys: [key],
+            retryable: false,
+            lastError,
+          }),
+        ),
+      );
+    const leave = () => {
+      const { result } = renderHook(() => useEditingGuard(), { wrapper });
+      act(() => result.current.leaveEditing());
+    };
+
+    it("offers a discard, not a retry, for an edit the server rejected", () => {
+      act(() => enterEditing("e1"));
+      stageEdit("e1", "t1", true);
+      fail("e1@t1", rejected);
+
+      leave();
+
+      expect(
+        screen.getByText(
+          "目前無法變更這一球的得分方，請在紀錄列表捨棄這筆修改。",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("asks for a fix when the edit still carries a rejected creation", () => {
+      act(() =>
+        store.dispatch(
+          pendingWritesActions.enqueued({
+            entry: { id: "e1", seq: 0, at: "t0" } as never,
+            gameId: "game-1",
+            setIndex: 0,
+          }),
+        ),
+      );
+      fail("e1@t0", rejected);
+      act(() => enterEditing("e1"));
+      stageEdit("e1", "t1", true);
+      fail("e1@t1", rejected);
+
+      leave();
+
+      expect(
+        screen.getByText(
+          "目前無法變更這一球的得分方，請在紀錄列表修正這一球，之後的紀錄才會送出。",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("names the held write when a rejected creation blocks the set", () => {
+      act(() =>
+        store.dispatch(
+          pendingWritesActions.enqueued({
+            entry: { id: "e0", seq: 0, at: "t0" } as never,
+            gameId: "game-1",
+            setIndex: 0,
+          }),
+        ),
+      );
+      fail("e0@t0", rejected);
+      act(() => enterEditing("e1"));
+      stageEdit("e1", "t1", true);
+      fail("e1@t1");
+
+      leave();
+
+      expect(
+        screen.getByText(
+          "這一局有一球沒有存進伺服器，修正那一球之後，這筆修改才會送出。",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
 });

@@ -4,8 +4,9 @@ import {
 } from "@/components/game/entry/last-entry-rule";
 import { Rally } from "@/components/game/entry/rally";
 import { Substitution } from "@/components/game/entry/substitution";
-import { FailedWriteRetry } from "@/components/game/failed-write-retry";
+import { FailedWriteButton } from "@/components/game/failed-write-button";
 import { EntryType } from "@/entities/game";
+import type { FailedWriteAction } from "@/lib/features/game/pending-writes";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -145,6 +146,12 @@ const RecordLine = ({
   );
 };
 
+const FAILED_WRITE_LABELS: Record<FailedWriteAction, string> = {
+  retry: "重試",
+  discard: "捨棄",
+  fix: "修正",
+};
+
 export const EntryRow = ({
   entry,
   players,
@@ -154,8 +161,9 @@ export const EntryRow = ({
   onRollbackToHere,
   expanded: expandedProp,
   onToggleExpand,
-  failed,
+  failedAction,
   onRetry,
+  onDiscard,
   recorderNames,
   className,
 }: {
@@ -167,8 +175,9 @@ export const EntryRow = ({
   onRollbackToHere?: () => void;
   expanded?: boolean;
   onToggleExpand?: () => void;
-  failed?: boolean;
+  failedAction?: FailedWriteAction | null;
   onRetry?: () => void;
+  onDiscard?: () => void;
   recorderNames?: ReadonlyMap<string, string>;
   className?: string;
 }) => {
@@ -191,14 +200,18 @@ export const EntryRow = ({
             entry={entry}
             players={players}
             className={cn(
-              failed &&
+              failedAction &&
                 "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
             )}
           />
-          {failed && (
-            <FailedWriteRetry
-              onRetry={onRetry}
-              testId="entry-row-retry"
+          {failedAction && (
+            <FailedWriteButton
+              label={FAILED_WRITE_LABELS[failedAction]}
+              onClick={
+                { retry: onRetry, discard: onDiscard, fix: onEdit }[
+                  failedAction
+                ]
+              }
               passThroughPointerEvents
             />
           )}
