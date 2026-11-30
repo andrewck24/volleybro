@@ -122,7 +122,7 @@ export const LongActionLabel: Story = {
         <>
           <AlertDialogCancel>取消</AlertDialogCancel>
           <AlertDialogAction variant="outline-destructive">
-            確認刪除這個項目與它的所有內容
+            確認刪除項目與所有內容
           </AlertDialogAction>
         </>
       }
