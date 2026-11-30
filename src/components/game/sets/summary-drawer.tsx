@@ -1,8 +1,8 @@
 "use client";
+import { LargeDrawerContent } from "@/components/game/large-drawer";
 import { GameOptionsSummary } from "@/components/game/options/summary";
 import {
   Drawer,
-  DrawerContent,
   DrawerDescription,
   DrawerHandle,
   DrawerHeader,
@@ -21,7 +21,7 @@ export const SetSummaryDrawer = ({
   onOpenChange: (open: boolean) => void;
 }) => (
   <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-    <DrawerContent className="mx-auto h-[85dvh] max-w-160">
+    <LargeDrawerContent>
       <DrawerHandle />
       <DrawerHeader className="px-(--page-gutter) text-left">
         <DrawerTitle>第 {setIndex + 1} 局逐球記錄</DrawerTitle>
@@ -30,6 +30,6 @@ export const SetSummaryDrawer = ({
       <div className="min-h-0 flex-1 overflow-y-auto px-(--page-gutter) pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <GameOptionsSummary gameId={gameId} />
       </div>
-    </DrawerContent>
+    </LargeDrawerContent>
   </Drawer>
 );
