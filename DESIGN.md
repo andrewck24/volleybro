@@ -123,6 +123,12 @@ components:
     typography: "{typography.label}"
     height: 2.25rem
     padding: 0.5rem 0.875rem
+  button-destructive:
+    backgroundColor: "{colors.destructive}"
+    textColor: "{colors.destructive-foreground}"
+    rounded: "{rounded.md}"
+    height: 2.25rem
+    padding: 0.5rem 0.875rem
   button-court:
     backgroundColor: "{colors.court}"
     textColor: "{colors.court-foreground}"
@@ -319,12 +325,14 @@ Two tokens in `globals.css` carry those heights: `--control-size` (36px, 44px on
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Page primary action and every form submit | lg, including submits inside dialogs                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | In-section action and AlertDialog actions | default                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| Buttons side by side                      | Same size; variant shows importance (default over outline/secondary), except a confirmation's destructive action (see Dialog kinds)                                                                                                                                                                                                                                                                                                                                              |
+| Buttons side by side                      | Same size; variant shows importance (default/destructive over outline/secondary), except a confirmation's destructive action (see Dialog kinds)                                                                                                                                                                                                                                                                                                                                  |
 | Header/back/close icon control            | icon with the circular `glass` variant: 44×44 CSS px for touch, 36 under pointer: fine, no outline                                                                                                                                                                                                                                                                                                                                                                               |
 | Back / close glyph                        | RiArrowLeftSLine / RiCloseLine                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Segmented choice                          | `SegmentedPicker` for up to about 5 short options in a header: one 32px recessed `background` track, 44×28 segments with a 44px tap area, and a `primary` thumb that slides under the choice (at least 3:1 against the track in both themes). Longer sets (statistics by set) use a centred-title pager with previous/next text buttons. Other single-select uses: Button `segmented` variant, secondary at rest, primary when `aria-pressed` or radio checked; 44px under touch |
 | Recording scoring-move buttons            | At least 44px tall; opponent errors use two columns                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Navigation FAB and Landing CTAButton      | Own their sizes                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+A destructive entry on a page (sign out, leave team, delete player, transfer ownership) only opens a confirmation, so it is a full-width `ghost-destructive` Button (transparent, red `destructive-text` label, `hover:bg-muted/40`), never the filled `destructive`; the confirmation is an `AlertDialog` whose action follows Dialog kinds. The red h3 heading above it is dropped, since the label already names the action. An entry disabled until a precondition holds uses `ghost`, so it reads grey rather than red, and ties its reason below as muted text through `aria-describedby`. `ghost-destructive` follows the `<base variant>-destructive` naming of `outline-destructive`.
 
 Glass belongs only to floating header, back and close controls; other icon actions keep their semantic fills and keyboard focus. The glass control is a circle (`rounded-full`) in an iOS 26 Liquid Glass-inspired material: a translucent fill (`white/60` in light, `white/10` in dark), backdrop blur, a 1px inner highlight edge, a soft shadow and a foreground-coloured glyph. Under reduced transparency or more contrast the fill becomes opaque `background` with a visible `foreground/40` edge. This does not require a whole-app glass redesign. HIG motivates the touch-target rule; CSS px are the web project's units, not native points. SwiftUI correspondence: primary actions, toolbar controls, dismiss actions and segmented selection.
 
@@ -337,21 +345,19 @@ The [Overlays Feature](blueprint/content/features/platform/design-system/overlay
 
 ### Item-first data surfaces
 
-A destructive entry on a page (sign out, leave team, delete player, transfer ownership) is a red text row, never a filled button, since it only opens a confirmation: the `destructive` Item over a button (card surface, centred `text-base` label in `destructive-text`, the outline hover), in its own group at the end of the page or card. Disabled, it drops the red and keeps Item's disabled opacity; its reason sits below as muted footnote text tied by `aria-describedby`. The confirmation it opens holds the destructive action: an `AlertDialog` (Dialog kinds), or for sign out, which deletes no data, an action-sheet `Drawer` with the red action above 「取消」. No Button variant fills with `destructive`.
-
 Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`asChild` over a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): `bg-card + shadow-sm + ring-1 ring-transparent`. Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
 
 ### Hover and states
 
 `background` is the page plane; `accent` is hover/highlight only. Hover must darken relative to rest rather than dissolve into the page background.
 
-| Context                      | Rest                | Hover / selected   | Avoid                                                           |
-| ---------------------------- | ------------------- | ------------------ | --------------------------------------------------------------- |
-| On body                      | card or transparent | hover:bg-muted/50  | hover:bg-accent or accent opacity variants                      |
-| Inside card/modal            | card                | hover:bg-accent/30 | full hover:bg-accent                                            |
-| Ghost on body                | transparent         | hover:bg-muted/50  | hover:bg-accent                                                 |
-| Outline, outline-destructive | background          | hover:bg-muted/40  | a tint above muted/40, which drops destructive text below 4.5:1 |
-| Selected navigation on body  | transparent         | bg-muted/60        | bg-accent/80                                                    |
+| Context                                         | Rest                      | Hover / selected   | Avoid                                                           |
+| ----------------------------------------------- | ------------------------- | ------------------ | --------------------------------------------------------------- |
+| On body                                         | card or transparent       | hover:bg-muted/50  | hover:bg-accent or accent opacity variants                      |
+| Inside card/modal                               | card                      | hover:bg-accent/30 | full hover:bg-accent                                            |
+| Ghost on body                                   | transparent               | hover:bg-muted/50  | hover:bg-accent                                                 |
+| Outline, outline-destructive, ghost-destructive | background or transparent | hover:bg-muted/40  | a tint above muted/40, which drops destructive text below 4.5:1 |
+| Selected navigation on body                     | transparent               | bg-muted/60        | bg-accent/80                                                    |
 
 Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline Button muted/40; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 

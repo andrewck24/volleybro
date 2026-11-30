@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Item } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/components/ui/use-toast";
@@ -145,11 +144,13 @@ export function MembershipSection({
             }}
           >
             <AlertDialogTrigger asChild>
-              <Item asChild variant="destructive">
-                <button type="button" disabled={isRemoving}>
-                  刪除球員
-                </button>
-              </Item>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isRemoving}
+              >
+                刪除球員
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -191,11 +192,13 @@ export function MembershipSection({
                 }}
               >
                 <AlertDialogTrigger asChild>
-                  <Item asChild variant="destructive">
-                    <button type="button" disabled={isTransferring}>
-                      移轉所有權給此球員
-                    </button>
-                  </Item>
+                  <Button
+                    variant="ghost-destructive"
+                    className="w-full"
+                    disabled={isTransferring}
+                  >
+                    移轉所有權給此球員
+                  </Button>
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
@@ -223,15 +226,14 @@ export function MembershipSection({
               </AlertDialog>
             ) : (
               <>
-                <Item asChild variant="destructive">
-                  <button
-                    type="button"
-                    disabled
-                    aria-describedby="transfer-requires-admin"
-                  >
-                    移轉所有權給此球員
-                  </button>
-                </Item>
+                <Button
+                  variant="ghost"
+                  className="w-full"
+                  disabled
+                  aria-describedby="transfer-requires-admin"
+                >
+                  移轉所有權給此球員
+                </Button>
                 <p
                   id="transfer-requires-admin"
                   className="text-sm text-muted-foreground"

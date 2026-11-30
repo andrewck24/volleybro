@@ -26,7 +26,7 @@ const meta = {
   tags: ["autodocs"],
   argTypes: {
     variant: {
-      options: ["default", "outline", "muted", "destructive"],
+      options: ["default", "outline", "muted"],
       control: { type: "select" },
     },
     size: {
@@ -78,21 +78,6 @@ export const SelectableButtonRow: Story = {
         </ItemContent>
       </button>
     </Item>
-  ),
-};
-
-export const DestructiveEntry: Story = {
-  render: (args) => (
-    <div className="flex flex-col gap-2">
-      <Item {...args} asChild variant="destructive">
-        <button type="button">離開隊伍</button>
-      </Item>
-      <Item {...args} asChild variant="destructive">
-        <button type="button" disabled>
-          移轉所有權給此球員
-        </button>
-      </Item>
-    </div>
   ),
 };
 

@@ -125,11 +125,13 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
             }}
           >
             <AlertDialogTrigger asChild>
-              <Item asChild variant="destructive">
-                <button type="button" disabled={isLeaving}>
-                  {isLeaving ? "離開中..." : "離開隊伍"}
-                </button>
-              </Item>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isLeaving}
+              >
+                {isLeaving ? "離開中..." : "離開隊伍"}
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
