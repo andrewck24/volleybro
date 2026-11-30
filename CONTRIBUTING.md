@@ -68,7 +68,7 @@ Consult **[docs/testing-strategy.md](./docs/testing-strategy.md)** before writin
 
 - Which testing school (Classical vs London) applies per Clean Architecture layer
 - What to mock vs. keep real at each layer
-- Frontend testing split: Jest for behavioral tests, Storybook + Chromatic for visual regression
+- Frontend testing split: Jest for behavioral tests, Storybook stories and PR screenshots for visual review
 - Story coverage requirements per component layer
 
 The gates that must pass before a pull request are listed in `WORKFLOW.md`'s Repository profile. `pnpm verify:all` is the final one; it runs the app build locally on purpose, because CI leaves that build to Vercel.

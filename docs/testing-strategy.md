@@ -36,7 +36,7 @@ flowchart TB
     api ==> DB
     persistence["integration persistence/<br/>at a repository or use case"] ==> Repo
     persistence ==> DB
-    visual["visual<br/>Storybook / Chromatic"] -.->|"pixels of"| P
+    visual["visual<br/>Storybook / PR screenshots"] -.->|"pixels of"| P
     e2e["end-to-end<br/>Playwright, incl. @smoke"] -.->|"in a browser"| P
     e2e -.-> R
 ```
@@ -142,17 +142,16 @@ Frontend component tests are split across two tools with distinct responsibiliti
 - Query by role or text first; reach for a kebab-case `data-testid` only for a structural element with no accessible role, and add it when the component or its skeleton is created
 - **No CSS assertions**: Tailwind class names change independently of visual output; asserting on them creates false negatives and false positives
 
-### Storybook + Chromatic (visual regression)
+### Storybook (visual review)
 
-- Catch layout, spacing, color, and responsive breakpoint regressions via screenshot diffing
-- Stories serve as living documentation and visual test cases
-- Run Chromatic on CI to gate visual changes, with TurboSnap (`onlyChanged`) to trace affected stories; shared preview inputs can require a full capture
-- `scripts/chromatic-scope.js` decides whether a change may skip the build, and its tests hold the rules; anything it cannot prove non-visual runs. When only transitive packages change version, CI builds Storybook once and skips only if none of them appear in the build stats or the build-tooling list; Chromatic reuses that build. Manual dispatch always runs, and a skip reports a skipped result rather than a pending check.
+- Stories are the component catalogue and living documentation; the Vercel project `volleybro-storybook` deploys a preview for every pull request
+- Every story can switch between the 320, 390 and 1280 px viewports in the toolbar; `.storybook/preview.tsx` defines them. A story that pins one width sets `globals.viewport`, which locks the toolbar
+- No hosted pixel diff runs (ADR-0151). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
-- The behavioral ↔ visual split is intentional: Jest + RTL owns interactions, Chromatic owns pixels
+- The behavioral ↔ visual split is intentional: Jest + RTL owns interactions, Storybook and PR screenshots own appearance
 
-**Why the split?** CSS assertions in Jest are brittle — a class rename breaks the test with no actual visual difference. Chromatic catches real regressions by comparing rendered pixels. Adding play functions to stories would duplicate the behavioral coverage that Jest + RTL already provides.
+**Why the split?** CSS assertions in Jest are brittle — a class rename breaks the test with no actual visual difference. Rendered stories and screenshots show what a reviewer actually sees. Adding play functions to stories would duplicate the behavioral coverage that Jest + RTL already provides.
 
 `.storybook/main.ts` imports `next/dist/server/node-environment-baseline.js` before Next's server modules because those modules capture `AsyncLocalStorage` when they load, and Storybook does not install it as Next's CLI does. `.storybook/preview.tsx` uses the same Saira and Noto Sans TC options as `app/layout.tsx` and attaches their font variables to `document.documentElement`, where the `:root`-declared `--font-sans` can resolve them.
 

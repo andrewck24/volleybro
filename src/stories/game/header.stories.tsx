@@ -116,31 +116,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Width375: Story = {
-  parameters: {
-    viewport: {
-      viewports: {
-        iphoneSe: {
-          name: "375px",
-          styles: { width: "375px", height: "667px" },
-        },
-      },
-      defaultViewport: "iphoneSe",
-    },
-  },
+  globals: { viewport: { value: "375-667", isRotated: false } },
 };
 
 export const Width320: Story = {
-  parameters: {
-    viewport: {
-      viewports: {
-        narrow: {
-          name: "320px",
-          styles: { width: "320px", height: "568px" },
-        },
-      },
-      defaultViewport: "narrow",
-    },
-  },
+  globals: { viewport: { value: "mobile320", isRotated: false } },
 };
 
 const queueRally = () =>
@@ -201,7 +181,7 @@ export const Failed: Story = {
 };
 
 export const TeamNamesWithDescenders: Story = {
-  parameters: { ...Width320.parameters, chromatic: { viewports: [320] } },
+  globals: Width320.globals,
   decorators: [
     (Story) => (
       <SWRConfig

@@ -17,10 +17,7 @@ import { RiAlertLine } from "react-icons/ri";
 
 const meta = {
   title: "Design System/Molecules/Confirmations",
-  parameters: {
-    layout: "fullscreen",
-    chromatic: { viewports: [320, 390, 1280] },
-  },
+  parameters: { layout: "fullscreen" },
 } satisfies Meta;
 
 export default meta;

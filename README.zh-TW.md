@@ -11,7 +11,7 @@
 
 [![CI][ci-badge]][ci-url] [![Version][version-badge]][changelog-url]
 
-[**線上版本**](https://volleybro.vercel.app/) · [**產品藍圖**][blueprint-url] · [**元件庫**](https://dev--67bbfeabbc72894ce5eb92db.chromatic.com) · [**回報問題**][issues-url] · [**討論區**][discussions-url]
+[**線上版本**](https://volleybro.vercel.app/) · [**產品藍圖**][blueprint-url] · [**元件庫**](https://volleybro-storybook.vercel.app) · [**回報問題**][issues-url] · [**討論區**][discussions-url]
 
 📖 **[English version](./README.md)**
 
