@@ -65,9 +65,9 @@ export const EntryText = ({
 }) => (
   <p
     className={cn(
-      "flex h-6 min-w-0 flex-1 flex-row items-center gap-1 truncate px-1 text-[1.375rem] narrow:text-lg",
+      "flex h-6 min-w-0 flex-1 flex-row items-center gap-1 truncate px-1 text-[1.375rem] narrow:gap-0.5 narrow:px-0.5 narrow:text-lg",
       "max-w-[calc(100%-9rem)] border-l-2",
-      "stroke-[3px] [&>svg]:size-6",
+      "stroke-[3px] [&>svg]:size-6 narrow:[&>svg]:size-5",
       className,
     )}
   >
@@ -80,7 +80,7 @@ export const EntryPlayerNumber = ({
 }: {
   children: React.ReactNode;
 }) => (
-  <span className="flex size-6 items-center justify-center text-[1.375rem] font-semibold">
+  <span className="flex size-6 items-center justify-center text-[1.375rem] font-semibold narrow:size-5 narrow:text-lg">
     {children}
   </span>
 );
