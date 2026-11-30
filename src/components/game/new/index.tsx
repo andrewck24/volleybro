@@ -141,7 +141,7 @@ export const NewGameForm = ({
             <DialogDescription>
               編輯賽事基本資訊、確認陣容後點選「創建賽事紀錄」。
             </DialogDescription>
-            <Card className="shadow-none">
+            <Card className="px-0 shadow-none">
               <CardHeader>
                 <CardTitle className="text-lg leading-0">
                   1. 編輯賽事資訊

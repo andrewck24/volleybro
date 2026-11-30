@@ -2,7 +2,12 @@
 
 import { NewGameForm } from "@/components/game/new";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHandle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RiAddBoxLine } from "react-icons/ri";
@@ -17,16 +22,17 @@ export const ActionButton = ({
   const [open, setOpen] = useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <Drawer open={open} onOpenChange={setOpen}>
+      <DrawerTrigger asChild>
         <AddButton className={className} disabled={!teamId} />
-      </DialogTrigger>
-      <DialogContent size="lg">
+      </DrawerTrigger>
+      <DrawerContent className="mx-auto h-[85dvh] max-w-page">
+        <DrawerHandle />
         {teamId && (
           <NewGameForm teamId={teamId} onSuccess={() => setOpen(false)} />
         )}
-      </DialogContent>
-    </Dialog>
+      </DrawerContent>
+    </Drawer>
   );
 };
 
