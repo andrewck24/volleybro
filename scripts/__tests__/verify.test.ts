@@ -8,29 +8,29 @@ import {
   laneStages,
   planLanes,
   withSegfaultRerun,
-} from "../verify.js";
+} from "../verify.ts";
 
 test("full run requested runs every lane", () => {
   const plan = planLanes(["src/foo.ts"], { all: true, full: true });
-  for (const lane of Object.keys(plan)) {
-    assert.equal(plan[lane].run, true);
-    assert.equal(plan[lane].reason, "full run requested");
+  for (const { run, reason } of Object.values(plan)) {
+    assert.equal(run, true);
+    assert.equal(reason, "full run requested");
   }
 });
 
 test("unresolved merge-base runs every lane", () => {
   const plan = planLanes(null, { all: true });
-  for (const lane of Object.keys(plan)) {
-    assert.equal(plan[lane].run, true);
-    assert.equal(plan[lane].reason, "no integration merge-base");
+  for (const { run, reason } of Object.values(plan)) {
+    assert.equal(run, true);
+    assert.equal(reason, "no integration merge-base");
   }
 });
 
 test("root config change runs every lane and names the path", () => {
   const plan = planLanes(["src/foo.ts", "package.json"], { all: true });
-  for (const lane of Object.keys(plan)) {
-    assert.equal(plan[lane].run, true);
-    assert.equal(plan[lane].reason, "package.json changed");
+  for (const { run, reason } of Object.values(plan)) {
+    assert.equal(run, true);
+    assert.equal(reason, "package.json changed");
   }
 });
 
@@ -178,9 +178,13 @@ test("only a Jest lane whose worker died with SIGSEGV counts as a worker crash",
   assert.equal(isWorkerSegfault("app-test", "Expected 2, received 3"), false);
 });
 
-function attempts(...results) {
+function attempts(...results: { ok: boolean; output: string }[]) {
   let calls = 0;
-  const runOnce = async () => results[calls++];
+  const runOnce = async () => {
+    const result = results[calls++];
+    assert.ok(result);
+    return result;
+  };
   return { runOnce, calls: () => calls };
 }
 

@@ -18,21 +18,42 @@ const FAILED_STATES = new Set([
 
 const RUN_ID = /\/actions\/runs\/(\d+)\//;
 
-function runId(check) {
+type Check = {
+  name: string;
+  state: string;
+  workflow?: string;
+  event?: string;
+  link?: string;
+};
+
+type PullRequest = {
+  state: string;
+  headRefOid: string;
+  mergeStateStatus: string;
+};
+
+type Readiness =
+  | { status: "ready" }
+  | { status: "merged" }
+  | { status: "fail" | "wait"; reason: string };
+
+type GhError = Error & { stdout?: string; stderr?: string };
+
+function runId(check: Check): number {
   return Number(check.link?.match(RUN_ID)?.[1] ?? 0);
 }
 
-function describeCheck({ name, state, link }) {
+function describeCheck({ name, state, link }: Check): string {
   return `${name} is ${state}${link ? `: ${link}` : ""}`;
 }
 
-function currentEntry(checks, name) {
+function currentEntry(checks: Check[], name: string): Check | undefined {
   const entries = checks.filter((c) => c.name === name);
   const fromRuns = entries.filter((c) => runId(c) > 0);
   if (fromRuns.length === 0) {
     return entries.find((c) => FAILED_STATES.has(c.state)) ?? entries[0];
   }
-  const { workflow } = fromRuns[0];
+  const workflow = fromRuns[0]?.workflow;
   const latestRun = Math.max(
     ...checks
       .filter((c) => c.workflow === workflow && c.event === "pull_request")
@@ -41,7 +62,15 @@ function currentEntry(checks, name) {
   return fromRuns.find((c) => runId(c) === latestRun);
 }
 
-export function assessReadiness({ checks, pr, head }) {
+export function assessReadiness({
+  checks,
+  pr,
+  head,
+}: {
+  checks: Check[];
+  pr: PullRequest;
+  head: string;
+}): Readiness {
   if (pr.state === "MERGED") return { status: "merged" };
   if (pr.state !== "OPEN")
     return { status: "fail", reason: `PR is ${pr.state}` };
@@ -51,7 +80,7 @@ export function assessReadiness({ checks, pr, head }) {
       reason: `head moved from ${head} to ${pr.headRefOid}`,
     };
   }
-  const required = REQUIRED_CHECKS.map((name) => [
+  const required = REQUIRED_CHECKS.map((name): [string, Check | undefined] => [
     name,
     currentEntry(checks, name),
   ]);
@@ -81,46 +110,47 @@ export function assessReadiness({ checks, pr, head }) {
   return { status: "ready" };
 }
 
-export function parseGhOutput(stdout) {
+export function parseGhOutput(stdout: string): unknown {
   return stdout.trim() === "" ? [] : JSON.parse(stdout);
 }
 
-async function ghJson(args) {
+async function ghJson(args: string[]): Promise<unknown> {
   try {
     return parseGhOutput((await execFileAsync("gh", args)).stdout);
-  } catch (error) {
+  } catch (caught) {
+    const error = caught as GhError;
     const noChecksYet = /no checks reported/.test(error.stderr ?? "");
     if (error.stdout || noChecksYet) return parseGhOutput(error.stdout ?? "");
     throw error;
   }
 }
 
-function readPr(number) {
-  return ghJson([
+async function readPr(number: string): Promise<PullRequest> {
+  return (await ghJson([
     "pr",
     "view",
     number,
     "--json",
     "state,headRefOid,mergeStateStatus",
-  ]);
+  ])) as PullRequest;
 }
 
-function readChecks(number) {
-  return ghJson([
+async function readChecks(number: string): Promise<Check[]> {
+  return (await ghJson([
     "pr",
     "checks",
     number,
     "--json",
     "name,state,workflow,event,link",
-  ]);
+  ])) as Check[];
 }
 
-function option(argv, name, fallback) {
+function option(argv: string[], name: string, fallback: string): string {
   const index = argv.indexOf(name);
-  return index === -1 ? fallback : argv[index + 1];
+  return index === -1 ? fallback : (argv[index + 1] ?? fallback);
 }
 
-async function main() {
+async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const number = argv[0];
   if (!number || number.startsWith("--")) {
@@ -141,8 +171,8 @@ async function main() {
 
   let last = "";
   for (;;) {
-    let result;
-    let checks = [];
+    let result: Readiness;
+    let checks: Check[] = [];
     try {
       const [pr, prChecks] = await Promise.all([
         readPr(number),
@@ -151,7 +181,10 @@ async function main() {
       result = assessReadiness({ checks: prChecks, pr, head });
       checks = prChecks;
     } catch (error) {
-      result = { status: "wait", reason: `gh failed: ${error.message}` };
+      result = {
+        status: "wait",
+        reason: `gh failed: ${(error as Error).message}`,
+      };
     }
     const isTimedOut = Date.now() > deadline;
     if (result.status !== "wait" || isTimedOut) {

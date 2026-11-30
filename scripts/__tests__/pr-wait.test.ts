@@ -3,10 +3,10 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { assessReadiness, parseGhOutput } from "../pr-wait.js";
+import { assessReadiness, parseGhOutput } from "../pr-wait.ts";
 
 const head = "abc123";
 const open = { state: "OPEN", headRefOid: head, mergeStateStatus: "CLEAN" };
@@ -16,7 +16,7 @@ const passing = [
   { name: "PR metadata", state: "SUCCESS" },
 ];
 
-function runPrWait(t, pr, checks) {
+function runPrWait(t: TestContext, pr: object, checks: object[]) {
   const directory = mkdtempSync(join(tmpdir(), "pr-wait-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   writeFileSync(
@@ -27,7 +27,7 @@ console.log(JSON.stringify(process.argv[3] === "view" ? ${JSON.stringify(pr)} : 
     { mode: 0o755 },
   );
 
-  const script = fileURLToPath(new URL("../pr-wait.js", import.meta.url));
+  const script = fileURLToPath(new URL("../pr-wait.ts", import.meta.url));
   return spawnSync(
     process.execPath,
     [script, "123", "--head", head, "--interval", "0.01", "--timeout", "0.1"],
@@ -112,14 +112,19 @@ test("a failed Vercel check, a conflict or a closed PR fails closed", () => {
   }
 });
 
-const ciCheck = (run, name, state, event = "pull_request") => ({
+const ciCheck = (
+  run: number,
+  name: string,
+  state: string,
+  event = "pull_request",
+) => ({
   name,
   state,
   event,
   workflow: "CI",
   link: `https://github.com/o/r/actions/runs/${run}/job/${run}${name.length}`,
 });
-const metadataCheck = (run, state) => ({
+const metadataCheck = (run: number, state: string) => ({
   name: "PR metadata",
   state,
   event: "pull_request",
@@ -144,7 +149,7 @@ test("only the newest pull_request run's Verify decides", () => {
     ["CANCELLED", "SUCCESS", "ready"],
     ["SUCCESS", "FAILURE", "fail"],
     ["SUCCESS", "CANCELLED", "fail"],
-  ]) {
+  ] as const) {
     const latest = ciCheck(101, "Verify", newerState);
     const checks = [
       ciCheck(100, "Verify", olderState),
@@ -154,7 +159,7 @@ test("only the newest pull_request run's Verify decides", () => {
     ];
     const result = assessReadiness({ checks, pr: open, head });
     assert.equal(result.status, status);
-    if (status === "fail") {
+    if (result.status === "fail") {
       assert.equal(result.reason, `Verify is ${newerState}: ${latest.link}`);
     }
   }

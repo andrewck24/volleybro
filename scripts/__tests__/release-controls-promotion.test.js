@@ -15,7 +15,7 @@ import {
   prepareFinalRelease,
   outputsOf,
 } from "../../test/support/release-controls-fixture.js";
-import { validatePrBody } from "../validate-pr-body.js";
+import { validatePrBody } from "../validate-pr-body.ts";
 
 test("rollback requires the live candidate, an intact run-bound receipt and a healthy baseline", async (t) => {
   const f = await fixture(t);

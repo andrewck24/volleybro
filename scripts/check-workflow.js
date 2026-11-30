@@ -7,7 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { parse } from "yaml";
 
-import { git, resolveScopeBase } from "./git-scope.js";
+import { git, resolveScopeBase } from "./git-scope.ts";
 
 const REQUIRED_BINDINGS = {
   sdd: { adapter: "repository-workflow" },

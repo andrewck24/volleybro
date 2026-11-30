@@ -37,5 +37,5 @@
     "**/*.tsx",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "public/sw.js", "blueprint", "docs"]
+  "exclude": ["node_modules", "public/sw.js", "blueprint", "docs", "scripts"]
 }
