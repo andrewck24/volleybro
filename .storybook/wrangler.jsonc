@@ -1,0 +1,8 @@
+{
+  "$schema": "../blueprint/node_modules/wrangler/config-schema.json",
+  "name": "volleybro-storybook",
+  "compatibility_date": "2026-10-13",
+  "assets": { "directory": "../storybook-static" },
+  "workers_dev": true,
+  "preview_urls": true,
+}

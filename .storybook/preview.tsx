@@ -24,6 +24,25 @@ if (typeof document !== "undefined") {
 
 const preview: Preview = {
   parameters: {
+    viewport: {
+      options: {
+        mobile320: {
+          name: "320px",
+          styles: { width: "320px", height: "568px" },
+          type: "mobile",
+        },
+        mobile390: {
+          name: "390px",
+          styles: { width: "390px", height: "844px" },
+          type: "mobile",
+        },
+        desktop1280: {
+          name: "1280px",
+          styles: { width: "1280px", height: "800px" },
+          type: "desktop",
+        },
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

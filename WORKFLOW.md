@@ -55,7 +55,7 @@ The delivery profile selects responsibilities, not a fixed skill suite. Matt Poc
 
 `main` is the integration trunk. Ordinary Change and `fast/*` pull requests target the verified remote default; production is an explicitly selected deployment, not the branch tip. Refresh `origin/HEAD` after changing the default. Never rewrite shared history to rename the integration branch.
 
-Merging deploys nothing. [`docs/release-contract.md`](docs/release-contract.md) owns release policy: who authorizes a release, its configuration, source and candidate evidence, post-promotion acceptance, recovery, and the hotfix route with its merge-back. Read it before release, hotfix, recovery or release-controller work; [`docs/release-runbook.md`](docs/release-runbook.md) holds the operating steps.
+Merging deploys no app release; only the Storybook catalogue and the Blueprint renderer update. [`docs/release-contract.md`](docs/release-contract.md) owns release policy: who authorizes a release, its configuration, source and candidate evidence, post-promotion acceptance, recovery, and the hotfix route with its merge-back. Read it before release, hotfix, recovery or release-controller work; [`docs/release-runbook.md`](docs/release-runbook.md) holds the operating steps.
 
 Platform activation follows the owning Change’s accepted checklist and requires separate authorization, configuration read-back and recovery verification. Each delivery batch still requires G2 and green PR checks before merge.
 
@@ -158,7 +158,7 @@ A material change to accepted scope, behavior, acceptance criteria or architectu
 3. Invoke `pre-pr-review`; Standards and Spec are the default two reviewers. An additional reviewer must state the check only it performs.
 4. Classify findings using the definitions below. The root session applies fixes specified verbatim by the round. Batch all other accepted fixes into one fresh fixer subagent, giving only pointers to the spec, reports and commits. Rerun affected checks and `pnpm verify:all` after fixes. Repeat both axes under the re-review table to the fixed point.
 5. Group findings by root cause. The same cause in two consecutive rounds requires an approach switch (ADR-0077). A technique-only deviation belongs in the PR. A material contract change goes through Ingest.
-6. After the fixed point and before opening the PR, an agent that did not write the implementation verifies user-visible behavior in the real interface and records the result in the PR. Pure documentation or tooling changes are exempt. After a fix, apply the re-review table and verify only affected behavior. CI, Chromatic and the post-promotion Production smoke test do not replace this verification; add no CI job for it. If the real interface is inaccessible (for example, no authenticated session or required physical device), record `not verified` and the reason in the PR, and assign manual verification to the developer at G2; this is not a pass.
+6. After the fixed point and before opening the PR, an agent that did not write the implementation verifies user-visible behavior in the real interface and records the result in the PR. Pure documentation or tooling changes are exempt. After a fix, apply the re-review table and verify only affected behavior. CI, the Storybook preview and the post-promotion Production smoke test do not replace this verification; add no CI job for it. If the real interface is inaccessible (for example, no authenticated session or required physical device), record `not verified` and the reason in the PR, and assign manual verification to the developer at G2; this is not a pass.
 
 #### Finding dispositions and fixed point
 
@@ -188,6 +188,8 @@ All same-branch knowledge edits participate in this gate before opening the PR. 
 ### 4. Open PR and accept (G2)
 
 The GitHub PR is the primary and complete G2 entry point. Its body links the execution issue and the public Change page when one exists, and reports G1 acceptance, verification, review findings/fixes, deviations, residual risks, developer actions and review focus. Use the complete relevant skill output without Blueprint length limits. Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
+
+When a PR changes a shared component — anything under `src/components/ui/` or `src/components/custom/`, or a global token — its body lists every caller and attaches one After screenshot at 390px for each distinct screen that renders it. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the remaining screens as not captured.
 
 Keep verification results in the existing `Evidence` section and reversibility (`Door`) and impact scope (`Blast Radius`) in `Merge Danger`. The PR also names the reviewed head and base, acceptance target, exclusions, separate Standards and Spec conclusions, and every blocking disposition. The reviewed head is the last review round's commit; if a later commit requires no re-review (for example, metadata), also record the final head and explain the difference and exemption.
 

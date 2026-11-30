@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "0151",
+  "title": "No hosted pixel diff; Storybook stays the component preview",
+  "capabilities": ["platform/testing"],
+  "decision": "The repository runs no hosted pixel-diff service. Storybook remains the component catalogue, deployed as the static-assets Cloudflare Worker volleybro-storybook with a preview for each other branch push that touches a Storybook input and a production deployment of main. Stories switch between the 320, 390 and 1280 px viewports through Storybook's native viewport configuration. Visual changes are reviewed in that preview and in the PR screenshots WORKFLOW.md requires.",
+  "context": "Chromatic was never a required check, so it could not block a merge, and it once ran out of free snapshot quota. About 1,400 lines of scope script, tests and workflow existed mainly to save that quota. UI pull requests asked the developer to accept every snapshot diff, while the real defects in those pull requests were found by reading Storybook and PR screenshots.",
+  "alternatives": [
+    {
+      "option": "Keep Chromatic and its scope script",
+      "reason": "It costs quota and maintenance, cannot block a merge, and its diffs did not find the defects that reviews of Storybook and screenshots did."
+    },
+    {
+      "option": "Host Storybook in a second Vercel project",
+      "reason": "A second Vercel project on the repository renames the app's commit status from Vercel to one per project, which breaks the required Vercel check and the release controls that read it."
+    },
+    {
+      "option": "Automated local screenshot comparison",
+      "reason": "It brings back baseline upkeep without evidence that it would catch what review misses; it is added only if an unnoticed regression ships."
+    }
+  ],
+  "consequences": [
+    "A visual regression on a screen or story that the PR did not capture is no longer detected automatically; it is caught only when someone sees it.",
+    "A PR that changes a shared component lists its callers and attaches screenshots of them, which costs the author time on every such PR.",
+    "Storybook needs no snapshot quota, and the chromatic-scope script, its tests and workflow are deleted."
+  ],
+  "revisitTriggers": [
+    "A visual regression ships that the PR screenshots and Storybook review did not catch.",
+    "Shared-component PRs regularly exceed the screenshot limit and leave most callers uncaptured."
+  ]
+}
