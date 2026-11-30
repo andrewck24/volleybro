@@ -144,7 +144,7 @@ Frontend component tests are split across two tools with distinct responsibiliti
 
 ### Storybook (visual review)
 
-- Stories are the component catalogue and living documentation; the Vercel project `volleybro-storybook` deploys a preview for every pull request
+- Stories are the component catalogue and living documentation; the Cloudflare Pages project `volleybro-storybook` deploys `main` and a preview for every pull request
 - In the toolbar, every story can switch between the viewports `.storybook/preview.tsx` defines. A story that pins one width sets `globals.viewport`, which locks the toolbar
 - No hosted pixel diff runs (ADR-0151). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
