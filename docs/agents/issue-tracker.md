@@ -15,7 +15,7 @@ GitHub issues in `andrewck24/volleybro` own intake, execution status, dependenci
 | Estimate  | points, set as Estimation and capacity below states |
 | Iteration | the 1-week cycle the work is planned in             |
 
-- Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. A commit names its issue in a `Refs: #<N>` trailer; a pull request closes it with `Closes #<N>`.
+- Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
 ## Specification and G1
@@ -69,7 +69,7 @@ An Iteration holds 20 points (Linear cycles 2–4 averaged about 23; the figure 
 
 ## Per-Iteration maintenance
 
-One standing issue, andrewck24/hq#19 (title prefix `[Cycle]`), reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Iteration retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. Its description is the single home of the routine's steps. It runs at the end of each Atelier Dev Iteration, and each run adds a comment on that issue with the Iteration's specifics; nothing schedules it automatically.
+Each Iteration runs one maintenance issue (title prefix `[Cycle N]`) that reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Iteration retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. Its description is the single home of the routine's steps. Cycle maintenance issues are created automatically each Iteration by a scheduled workflow in hq.
 
 ## Grill decisions
 
