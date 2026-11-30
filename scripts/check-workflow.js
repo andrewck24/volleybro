@@ -12,9 +12,9 @@ import { git, resolveScopeBase } from "./git-scope.js";
 const REQUIRED_BINDINGS = {
   sdd: { adapter: "repository-workflow" },
   change_comprehension: { adapter: "blueprint" },
-  release_planning: { adapter: "linear", mode: "milestone" },
+  release_planning: { adapter: "github", mode: "milestone" },
   versioning: { adapter: "changesets" },
-  workpad: { adapter: "linear-comment" },
+  workpad: { adapter: "github-comment" },
   scm: { adapter: "github" },
   review: { adapter: "github-pr" },
   validation: { adapter: "repository-commands" },

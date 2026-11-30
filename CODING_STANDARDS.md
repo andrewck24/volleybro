@@ -16,7 +16,7 @@ New code carries no comments, doc comments included. A comment is a claim nothin
 - **The meaning of a number** becomes a named constant, exported once and imported wherever that number appears.
 - **An invisible constraint** (an ordering requirement, a platform limit, a browser quirk) becomes a test whose name states the constraint, so removing it fails the suite.
 - **Why an alternative was rejected** goes in a decision record when it meets the record threshold, otherwise in the commit body. Source does not cite either.
-- **Work left undone** becomes a Linear issue, linked from the pull request body. Source carries no TODO, FIXME, HACK or XXX marker.
+- **Work left undone** becomes a GitHub issue, linked from the pull request body. Source carries no TODO, FIXME, HACK or XXX marker.
 - **A lint rule that does not fit** is answered by removing the reason: a Testing Library query instead of node access, a generic instead of `any`, a stable dependency instead of an empty array. Only when the rule cannot apply to a file without weakening what it proves, turn the rule off for that file in `eslint.config.js`, in a list whose name says why.
 
 In JavaScript and TypeScript files ESLint enforces it: every comment fails the lint, so inline configuration (`eslint-disable` and the like) and `@ts-*` directives cannot be written either. In other files (CSS, MDX, Astro) review enforces it.
