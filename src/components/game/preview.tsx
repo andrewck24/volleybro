@@ -91,6 +91,7 @@ export const PreviewCard = ({
         <Entry
           entry={shownEntry}
           players={players}
+          isOnPrimary={showSendAffordance}
           className={cn(
             "transition-colors duration-500",
             showSendAffordance && "bg-primary pr-8 text-primary-foreground",

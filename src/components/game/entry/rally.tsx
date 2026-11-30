@@ -9,9 +9,11 @@ import { RiUserLine } from "react-icons/ri";
 export const Rally = ({
   data,
   players,
+  isOnPrimary,
 }: {
   data: RallyView;
   players: GamePlayerView[];
+  isOnPrimary?: boolean;
 }) => {
   const { win, home, away } = data;
   const playerNumber = players.find((p) => p.id === home.player?.id)?.number;
@@ -49,13 +51,15 @@ export const Rally = ({
           />
         </>
       )}
-      <EntryText className="border-primary">
+      <EntryText
+        className={isOnPrimary ? "border-primary-foreground" : "border-primary"}
+      >
         {home.type ? (
           home.type !== MoveType.UNFORCED ? (
             <>
               <EntryPlayerNumber>{playerNumber}</EntryPlayerNumber>
               {scoringMoves[home.num]?.text}
-              {home.type && (win ? <IconWin /> : <IconLose />)}
+              <ResultIcon isWin={win} isOnPrimary={isOnPrimary} />
             </>
           ) : (
             <>--</>
@@ -72,7 +76,7 @@ export const Rally = ({
                 <RiUserLine />
               </span>
               {scoringMoves[away.num]?.text}
-              {win ? <IconLose /> : <IconWin />}
+              <ResultIcon isWin={!win} />
             </>
           ) : (
             <>--</>
@@ -82,6 +86,19 @@ export const Rally = ({
   );
 };
 
-const IconWin = () => <FiPlus className="text-primary-text" />;
+const ResultIcon = ({
+  isWin,
+  isOnPrimary,
+}: {
+  isWin: boolean;
+  isOnPrimary?: boolean;
+}) => {
+  const Icon = isWin ? FiPlus : FiMinus;
+  const color = isOnPrimary
+    ? "text-primary-foreground"
+    : isWin
+      ? "text-primary-text"
+      : "text-away-text";
 
-const IconLose = () => <FiMinus className="text-away-text" />;
+  return <Icon className={color} />;
+};
