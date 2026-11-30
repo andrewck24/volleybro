@@ -1,10 +1,6 @@
 import { PreviewCard } from "@/components/game/preview";
 import { EntryType, MoveType } from "@/entities/game";
-import type {
-  EntryView,
-  GamePlayerView,
-  ReduxEntryDraft,
-} from "@/lib/features/game/types";
+import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import type { Meta, StoryObj } from "@storybook/nextjs";
 import { fn } from "storybook/test";
 
@@ -24,19 +20,6 @@ const previousEntry: EntryView = {
   away: { score: 10, type: MoveType.DEFENSE, num: 7 },
 };
 
-const undecidedEntry: ReduxEntryDraft = {
-  id: "entry-undecided",
-  seq: 1,
-  win: false,
-  home: {
-    score: 12,
-    type: null,
-    num: 0,
-    player: { id: "p1", zone: 4 },
-  },
-  away: { score: 10, type: null, num: 0 },
-};
-
 const decidedEntry: EntryView = {
   type: EntryType.RALLY,
   id: "entry-decided",
@@ -54,7 +37,7 @@ const decidedEntry: EntryView = {
 const meta = {
   title: "Design System/Game/Preview",
   component: PreviewCard,
-  parameters: { layout: "centered" },
+  parameters: { layout: "padded" },
   tags: ["autodocs"],
   args: {
     players,
@@ -64,7 +47,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-md">
+      <div className="max-w-md">
         <Story />
       </div>
     ),
@@ -73,24 +56,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const Idle: Story = {
-  args: {
-    entry: previousEntry,
-    isEditing: false,
-  },
-};
-
-export const Undecided: Story = {
-  args: {
-    entry: {
-      type: EntryType.RALLY,
-      ...undecidedEntry,
-    } as unknown as EntryView,
-    isEditing: true,
-    isPulsing: true,
-  },
-};
 
 export const Decided: Story = {
   args: {

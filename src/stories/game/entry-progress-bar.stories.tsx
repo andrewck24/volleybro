@@ -12,12 +12,12 @@ const steps: ProgressStep[] = [
 const meta = {
   title: "Design System/Game/EntryProgressBar",
   component: EntryProgressBar,
-  parameters: { layout: "centered" },
+  parameters: { layout: "padded" },
   tags: ["autodocs"],
   args: { steps, onStepChange: fn() },
   decorators: [
     (Story) => (
-      <div className="w-md">
+      <div className="max-w-md">
         <Story />
       </div>
     ),

@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import type { Meta, StoryObj } from "@storybook/nextjs";
 
 const meta = {
@@ -21,49 +22,123 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+const Confirmation = ({
+  title,
+  description,
+  footer,
+}: {
+  title: string;
+  description: string;
+  footer: React.ReactNode;
+}) => (
+  <AlertDialog defaultOpen>
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+      </AlertDialogHeader>
+      <AlertDialogBody>
+        <AlertDialogDescription>{description}</AlertDialogDescription>
+      </AlertDialogBody>
+      <AlertDialogFooter>{footer}</AlertDialogFooter>
+    </AlertDialogContent>
+  </AlertDialog>
+);
+
+export const TwoShortActions: Story = {
   render: () => (
-    <AlertDialog defaultOpen>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-        </AlertDialogHeader>
-        <AlertDialogBody>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your
-            data.
-          </AlertDialogDescription>
-        </AlertDialogBody>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction>Continue</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Confirmation
+      title="要套用這些變更嗎？"
+      description="套用後會立即生效。"
+      footer={
+        <>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction>套用</AlertDialogAction>
+        </>
+      }
+    />
+  ),
+};
+
+export const OneDestructiveAction: Story = {
+  render: () => (
+    <Confirmation
+      title="確定要刪除這個項目嗎？"
+      description="刪除後無法復原。"
+      footer={
+        <>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction variant="outline-destructive">
+            確認刪除
+          </AlertDialogAction>
+        </>
+      }
+    />
+  ),
+};
+
+export const Pending: Story = {
+  render: () => (
+    <Confirmation
+      title="確定要刪除這個項目嗎？"
+      description="動作送出後，按鈕會顯示處理中，直到完成。"
+      footer={
+        <>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <Button variant="outline-destructive" loading>
+            確認刪除
+          </Button>
+        </>
+      }
+    />
   ),
 };
 
 export const LongTitle: Story = {
   render: () => (
-    <AlertDialog defaultOpen>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            確定要將隊伍所有權移轉給 陳大文 嗎？
-          </AlertDialogTitle>
-        </AlertDialogHeader>
-        <AlertDialogBody>
-          <AlertDialogDescription>
-            移轉後 陳大文 將成為新擁有者，你仍保有管理員身分。
-          </AlertDialogDescription>
-        </AlertDialogBody>
-        <AlertDialogFooter>
+    <Confirmation
+      title="確定要把這個項目與它底下的所有內容一起永久刪除嗎？"
+      description="標題在可用寬度放不下一行時換行，不截斷。"
+      footer={
+        <>
           <AlertDialogCancel>取消</AlertDialogCancel>
           <AlertDialogAction variant="outline-destructive">
-            確認移轉
+            確認刪除
           </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </>
+      }
+    />
+  ),
+};
+
+export const LongActionLabel: Story = {
+  render: () => (
+    <Confirmation
+      title="確定要刪除這個項目嗎？"
+      description="標籤在可用寬度放不下一行時，按鈕改為上下排列，預設動作在上。"
+      footer={
+        <>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction variant="outline-destructive">
+            確認刪除這個項目與它的所有內容
+          </AlertDialogAction>
+        </>
+      }
+    />
+  ),
+};
+
+export const ThreeActions: Story = {
+  render: () => (
+    <Confirmation
+      title="要儲存這些變更嗎？"
+      description="三個以上的按鈕一律上下排列，取消在最下方。"
+      footer={
+        <>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <Button variant="secondary">不儲存</Button>
+          <AlertDialogAction>儲存</AlertDialogAction>
+        </>
+      }
+    />
   ),
 };
