@@ -15,7 +15,10 @@ import type { Meta, StoryObj } from "@storybook/nextjs";
 const meta = {
   title: "Design System/Molecules/AlertDialog",
   component: AlertDialog,
-  parameters: { layout: "centered" },
+  parameters: {
+    layout: "centered",
+    docs: { story: { inline: false, height: "360px" } },
+  },
   tags: ["autodocs"],
 } satisfies Meta<typeof AlertDialog>;
 
