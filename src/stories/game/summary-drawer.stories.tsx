@@ -60,7 +60,7 @@ const entries: IndexedEntry[] = rawEntries.map((entry, originalIndex) => ({
 const meta = {
   title: "Design System/Game/SummaryDrawer",
   component: SummaryDrawerCard,
-  parameters: { layout: "centered" },
+  parameters: { layout: "padded" },
   tags: ["autodocs"],
   args: {
     entries,
@@ -72,7 +72,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-md">
+      <div className="max-w-md">
         <Story />
       </div>
     ),
