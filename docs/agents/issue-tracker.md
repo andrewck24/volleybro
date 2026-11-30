@@ -69,7 +69,7 @@ An Iteration holds 20 points (Linear cycles 2–4 averaged about 23; the figure 
 
 ## Per-Iteration maintenance
 
-Each Iteration runs one maintenance issue (title prefix `[Cycle N]`) that reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Iteration retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. Its description is the single home of the routine's steps. Cycle maintenance issues are created automatically each Iteration by a scheduled workflow in hq.
+Each Iteration runs one maintenance issue (title prefix `[Cycle N]`) that reviews the repository, its dependency and security updates and the issues waiting on outside conditions, runs the Iteration retro, and turns what it finds into tracked work; it is not a lifecycle step in `WORKFLOW.md`. The routine's steps live in the hq workflow that creates the issue. Cycle maintenance issues are created automatically each Iteration by a scheduled workflow in hq.
 
 ## Grill decisions
 
