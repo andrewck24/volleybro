@@ -144,7 +144,7 @@ Frontend component tests are split across two tools with distinct responsibiliti
 
 ### Storybook (visual review)
 
-- Stories are the component catalogue and living documentation; the static-assets Cloudflare Worker `volleybro-storybook` (`wrangler.jsonc`) deploys `main` and a preview for every other branch. Workers Builds builds only pushes that touch a Storybook input, so a docs-only pull request gets no new preview
+- Stories are the component catalogue and living documentation; the static-assets Cloudflare Worker `volleybro-storybook` (`wrangler.jsonc`) deploys `main` and a preview for every other branch. Workers Builds builds only pushes that touch a Storybook input (`src/components`, `src/stories`, `src/lib`, `src/hooks`, `src/entities`, `src/app/globals.css`, `.storybook`, or the build and package config), so a docs-only pull request gets no new preview
 - In the toolbar, every story can switch between the viewports `.storybook/preview.tsx` defines. A story that pins one width sets `globals.viewport`, which locks the toolbar
 - No hosted pixel diff runs (ADR-0151). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
