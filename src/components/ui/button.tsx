@@ -26,6 +26,7 @@ const buttonVariants = cva(
           "bg-background text-destructive-text shadow-sm ring-1 ring-gray-950/10 hover:bg-muted/40 dark:ring-white/10",
         secondary: SECONDARY,
         ghost: "hover:bg-muted/50",
+        "ghost-destructive": "text-destructive-text hover:bg-muted/30",
         segmented: `${SECONDARY} has-checked:bg-primary has-checked:text-primary-foreground has-checked:hover:bg-primary/90 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90`,
         link: "text-primary-text underline-offset-4 hover:underline",
         glass:

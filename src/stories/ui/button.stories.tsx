@@ -19,6 +19,7 @@ const variants = [
   "outline-destructive",
   "secondary",
   "ghost",
+  "ghost-destructive",
   "link",
   "glass",
   "segmented",
@@ -85,6 +86,11 @@ export const States: Story = {
         Next
         <RiArrowRightLine />
       </Button>
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant} loading>
+          {variant}
+        </Button>
+      ))}
     </div>
   ),
 };

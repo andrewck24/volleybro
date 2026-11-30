@@ -136,51 +136,46 @@ export function MembershipSection({
       {canManage && (
         <>
           <Separator />
-          <div className="space-y-2">
-            <h3 className="text-sm font-medium text-destructive-text">
-              刪除球員
-            </h3>
-            <AlertDialog
-              open={removeOpen}
-              onOpenChange={(open) => {
-                setRemoveOpen(open);
-                if (!open) setRemoveError(null);
-              }}
-            >
-              <AlertDialogTrigger asChild>
+          <AlertDialog
+            open={removeOpen}
+            onOpenChange={(open) => {
+              setRemoveOpen(open);
+              if (!open) setRemoveError(null);
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isRemoving}
+              >
+                刪除球員
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  確定要將 {player.name} 從名單中刪除嗎？
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  刪除後這名球員將從名單上移除，無法繼續使用隊伍相關功能。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              {removeError && <ErrorNotice message={removeError} />}
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
                 <Button
-                  variant="destructive"
-                  className="w-full"
-                  disabled={isRemoving}
+                  variant="outline-destructive"
+                  onClick={handleRemove}
+                  loading={isRemoving}
                 >
-                  刪除球員
+                  確認刪除
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    確定要將 {player.name} 從名單中刪除嗎？
-                  </AlertDialogTitle>
-                </AlertDialogHeader>
-                <AlertDialogBody>
-                  <AlertDialogDescription>
-                    刪除後這名球員將從名單上移除，無法繼續使用隊伍相關功能。
-                  </AlertDialogDescription>
-                </AlertDialogBody>
-                {removeError && <ErrorNotice message={removeError} />}
-                <AlertDialogFooter>
-                  <AlertDialogCancel>取消</AlertDialogCancel>
-                  <Button
-                    variant="outline-destructive"
-                    onClick={handleRemove}
-                    loading={isRemoving}
-                  >
-                    確認刪除
-                  </Button>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
 
@@ -188,9 +183,6 @@ export function MembershipSection({
         <>
           <Separator />
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-destructive-text">
-              移轉所有權
-            </h3>
             {player.role === PlayerRole.ADMIN ? (
               <AlertDialog
                 open={transferOpen}
@@ -201,7 +193,7 @@ export function MembershipSection({
               >
                 <AlertDialogTrigger asChild>
                   <Button
-                    variant="destructive"
+                    variant="ghost-destructive"
                     className="w-full"
                     disabled={isTransferring}
                   >
@@ -235,7 +227,7 @@ export function MembershipSection({
             ) : (
               <>
                 <Button
-                  variant="destructive"
+                  variant="ghost"
                   className="w-full"
                   disabled
                   aria-describedby="transfer-requires-admin"
