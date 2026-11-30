@@ -222,7 +222,7 @@ The replica set starts in global setup because the driver that initiates it cann
 | `custom/`                            | **Yes** — cross-domain composites           | `src/stories/custom/`   |
 | `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (ADR-0152) | `src/stories/{domain}/` |
 
-New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. A domain component may have a story only when its layout changes with width or content length in a way Jest cannot verify, and the story's name states the width or state it guards (ADR-0152).
+New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. ADR-0152 sets when a domain component may have one.
 
 ---
 

@@ -3,7 +3,7 @@
   "id": "0152",
   "title": "Stories render real components; domain stories guard layout risks only",
   "capabilities": ["platform/testing"],
-  "decision": "A story renders the real component and never retypes a component's copy or structure. A component under a domain folder of src/components may have a story only when its layout changes with width or content length in a way Jest cannot verify; the story's name states the risk it guards, a width or a state. Such a story is allowed, not required, and lives in src/stories/<domain>/. Stories of ui and custom components stay required.",
+  "decision": "A story renders the real component and never retypes a component's copy or structure. A component under a domain folder of src/components may have a story only when its layout changes with width or content length in a way Jest cannot verify; the story's name states the risk it guards, a width or a state. Such a story is allowed, not required, and lives in src/stories/<domain>/.",
   "context": "Stories had grown two kinds of drift. Some stories rebuilt a real dialog by retyping its title, description and buttons, so a wording or structure change in the component left the story showing the old dialog without failing anything. Other domain stories showed states whose behaviour Jest already proves and whose layout does not change with width, so they cost upkeep without guarding anything a reviewer could not see in the app. The testing strategy said domain components get no story, while several layout-sensitive domain stories were in use.",
   "alternatives": [
     {
