@@ -196,7 +196,7 @@ The Blueprint logo components mirror the frozen mark geometry from `src/componen
 | primary / primary-text         | Interface teal; text and icons use the text variant, brighter in dark mode                                                 |
 | court / court-foreground       | Brand coral court, V mark, opponent statistics bar, libero badge and selected opponent move; near-black teal text on coral |
 | court-back-zone                | Lighter coral back zone of the recording court                                                                             |
-| destructive / destructive-text | Vivid red for danger actions and danger-zone headings only                                                                 |
+| destructive / destructive-text | Vivid red for danger actions and their text only                                                                           |
 | away / away-text               | Muted red for opponent, loss and leaving; a substitution OUT means leaving the court, paired with the teal IN arrow        |
 | error / error-text             | Muted red for errors; Alert and Toast use a faint error background and error text                                          |
 | success / warning / info       | Confirmation / caution / neutral information                                                                               |
@@ -334,6 +334,8 @@ Two tokens in `globals.css` carry those heights: `--control-size` (36px, 44px on
 | Recording scoring-move buttons            | At least 44px tall; opponent errors use two columns                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Navigation FAB and Landing CTAButton      | Own their sizes                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
+A destructive entry on a page that only opens a confirmation is a full-width `ghost-destructive` Button, never the filled `destructive`, with no red heading above it; the confirmation is an `AlertDialog` whose action follows Dialog kinds. An entry disabled until a precondition holds uses `ghost`, so it reads grey, and ties its reason below as muted text through `aria-describedby`. Like `outline-destructive`, `ghost-destructive` is its neutral base variant with destructive text; its hover is set in Hover and states.
+
 Glass belongs only to floating header, back and close controls; other icon actions keep their semantic fills and keyboard focus. The glass control is a circle (`rounded-full`) in an iOS 26 Liquid Glass-inspired material: a translucent fill (`white/60` in light, `white/10` in dark), backdrop blur, a 1px inner highlight edge, a soft shadow and a foreground-coloured glyph. Under reduced transparency or more contrast the fill becomes opaque `background` with a visible `foreground/40` edge. This does not require a whole-app glass redesign. HIG motivates the touch-target rule; CSS px are the web project's units, not native points. SwiftUI correspondence: primary actions, toolbar controls, dismiss actions and segmented selection.
 
 ### Dialog kinds
@@ -357,9 +359,10 @@ Prefer Item composition for scannable data rows and for tappable list rows such 
 | Inside card/modal            | card                | hover:bg-accent/30 | full hover:bg-accent                                            |
 | Ghost on body                | transparent         | hover:bg-muted/50  | hover:bg-accent                                                 |
 | Outline, outline-destructive | background          | hover:bg-muted/40  | a tint above muted/40, which drops destructive text below 4.5:1 |
+| Ghost-destructive            | transparent         | hover:bg-muted/30  | a tint above muted/30                                           |
 | Selected navigation on body  | transparent         | bg-muted/60        | bg-accent/80                                                    |
 
-Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline Button muted/40; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
+Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 
 ## Do's and Don'ts
 
