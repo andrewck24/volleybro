@@ -117,50 +117,45 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
       {isJoined && !isOwner && (
         <>
           <Separator />
-          <div className="space-y-2 p-4">
-            <h3 className="text-sm font-medium text-destructive-text">
-              離開隊伍
-            </h3>
-            <AlertDialog
-              open={leaveOpen}
-              onOpenChange={(open) => {
-                setLeaveOpen(open);
-                if (!open) setLeaveError(null);
-              }}
-            >
-              <AlertDialogTrigger asChild>
+          <AlertDialog
+            open={leaveOpen}
+            onOpenChange={(open) => {
+              setLeaveOpen(open);
+              if (!open) setLeaveError(null);
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isLeaving}
+              >
+                {isLeaving ? "離開中..." : "離開隊伍"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>確定要離開這個隊伍嗎？</AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  離開後將無法查看隊伍相關資訊與個人數據。此操作無法撤銷，若要重新加入需再次接受邀請。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              {leaveError && <ErrorNotice message={leaveError} />}
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
                 <Button
-                  variant="destructive"
-                  className="w-full"
-                  disabled={isLeaving}
+                  variant="outline-destructive"
+                  onClick={handleLeaveTeam}
+                  loading={isLeaving}
+                  loadingText="離開中..."
                 >
-                  {isLeaving ? "離開中..." : "離開隊伍"}
+                  確認離開
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>確定要離開這個隊伍嗎？</AlertDialogTitle>
-                </AlertDialogHeader>
-                <AlertDialogBody>
-                  <AlertDialogDescription>
-                    離開後將無法查看隊伍相關資訊與個人數據。此操作無法撤銷，若要重新加入需再次接受邀請。
-                  </AlertDialogDescription>
-                </AlertDialogBody>
-                {leaveError && <ErrorNotice message={leaveError} />}
-                <AlertDialogFooter>
-                  <AlertDialogCancel>取消</AlertDialogCancel>
-                  <Button
-                    variant="outline-destructive"
-                    onClick={handleLeaveTeam}
-                    loading={isLeaving}
-                    loadingText="離開中..."
-                  >
-                    確認離開
-                  </Button>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </Card>
