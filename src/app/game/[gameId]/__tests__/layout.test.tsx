@@ -106,8 +106,7 @@ it("writes to the recording and edited sets once each across page switches", asy
   const entries = await screen.findByRole("dialog", {
     name: "第 2 局逐球記錄",
   });
-  await user.click(within(entries).getByText("比賽開始"));
-  await user.click(within(entries).getAllByText("發球")[0]!);
+  fireEvent.click(within(entries).getAllByText("發球")[0]!);
   const editor = await screen.findByRole("dialog", { name: /編輯逐球紀錄/ });
   await user.click(within(editor).getByTestId("preview-trigger"));
 

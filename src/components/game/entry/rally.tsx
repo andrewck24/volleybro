@@ -68,7 +68,7 @@ export const Rally = ({
         {away.type &&
           (away.type !== MoveType.UNFORCED ? (
             <>
-              <span className="flex size-6 items-center justify-center rounded-full bg-away text-away-foreground">
+              <span className="flex size-6 items-center justify-center rounded-full bg-away text-away-foreground narrow:size-5">
                 <RiUserLine />
               </span>
               {scoringMoves[away.num]?.text}
