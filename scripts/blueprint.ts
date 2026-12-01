@@ -24,12 +24,13 @@ const candidates = roots.filter((root) =>
   existsSync(join(root, "blueprint", "package.json")),
 );
 
-if (candidates.length === 0) {
+const first = candidates[0];
+if (first === undefined) {
   console.error("No worktree contains blueprint/package.json.");
   process.exit(1);
 }
 
-let target = candidates[0];
+let target = first;
 if (candidates.length > 1) {
   console.log("Multiple worktrees contain blueprint/:");
   candidates.forEach((c, i) => console.log(`  [${i + 1}] ${c}`));
@@ -39,9 +40,7 @@ if (candidates.length > 1) {
   );
   rl.close();
   const n = Number.parseInt(answer, 10);
-  if (Number.isInteger(n) && n >= 1 && n <= candidates.length) {
-    target = candidates[n - 1];
-  }
+  target = candidates[n - 1] ?? first;
 }
 
 if (!existsSync(join(target, "node_modules"))) {

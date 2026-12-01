@@ -4,7 +4,7 @@
   "title": "Change size has soft targets that warn",
   "capabilities": ["platform/delivery-workflow"],
   "context": "Split out of ADR-0045.",
-  "decision": "A Change targets at most 5 slices, 30 changed src files and 8 acceptance scenarios. check-workflow.js warns, rather than fails, past the targets it can count. Exceeding a target at Proposal time means splitting into several Changes rather than writing a larger one.",
+  "decision": "A Change targets at most 5 slices, 30 changed src files and 8 acceptance scenarios. check-workflow.ts warns, rather than fails, past the targets it can count. Exceeding a target at Proposal time means splitting into several Changes rather than writing a larger one.",
   "alternatives": [
     {
       "option": "Enforce a hard per-change size cap",

@@ -12,14 +12,14 @@ import { resolveScopeBase } from "./git-scope.ts";
 export const LANE_COMMANDS = {
   static: [
     "pnpm format:check",
-    "node scripts/design-document.js --check",
+    "node scripts/design-document.ts --check",
     "pnpm check:workflow",
     "pnpm typecheck:strict",
     "pnpm lint",
   ],
   workflow: ["pnpm test:workflow"],
   integration: ["pnpm test:integration"],
-  "app-build": ["pnpm build", "node scripts/assert-sw.js"],
+  "app-build": ["pnpm build", "node scripts/assert-sw.ts"],
   "app-test": ["pnpm test"],
   blueprint: [
     "pnpm --filter blueprint test",
@@ -75,8 +75,8 @@ const EVERY_LANE_PATTERNS = [
 ];
 
 const APP_SCRIPTS = new Set([
-  "scripts/assert-sw.js",
-  "scripts/generate-icons.js",
+  "scripts/assert-sw.ts",
+  "scripts/generate-icons.ts",
 ]);
 const INTEGRATION_PATTERNS = [
   /^src\/(entities|applications|infrastructure|interface|lib)\//,

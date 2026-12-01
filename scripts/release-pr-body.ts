@@ -5,36 +5,47 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 
 const MAX_GITHUB_PR_BODY_CHARS = 60_000;
 
-function textContent(node) {
+type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number];
+type Heading = Extract<MarkdownNode, { type: "heading" }>;
+type Inline = Heading["children"][number];
+type ReleaseNotes = { packageName: string; version: string; changelog: string };
+
+function textContent(node: Inline): string {
   if (node.type === "text" || node.type === "inlineCode") return node.value;
-  return (node.children ?? []).map(textContent).join("");
+  return ("children" in node ? node.children : []).map(textContent).join("");
 }
 
-function versionOf(heading) {
-  return textContent(heading)
+function versionOf(heading: Heading) {
+  return heading.children
+    .map(textContent)
+    .join("")
     .trim()
     .match(/^(\d+\.\d+\.\d+(?:-[\da-z.-]+)?)(?:\s|$)/i)?.[1];
 }
 
-function changelogEntryForVersion(changelog, version) {
+function changelogEntryForVersion(changelog: string, version: string) {
   const headings = fromMarkdown(changelog).children.filter(
-    (node) => node.type === "heading" && node.depth === 2,
+    (node): node is Heading => node.type === "heading" && node.depth === 2,
   );
   const index = headings.findIndex((heading) => versionOf(heading) === version);
-  if (index === -1) {
+  const position = headings[index]?.position;
+  if (!position) {
     throw new Error(`CHANGELOG.md has no version heading for ${version}`);
   }
 
-  const heading = headings[index];
   const nextHeading = headings[index + 1];
   const entry = changelog
-    .slice(heading.position.end.offset, nextHeading?.position.start.offset)
+    .slice(position.end.offset, nextHeading?.position?.start.offset)
     .trim();
   if (!entry) throw new Error(`CHANGELOG.md has an empty entry for ${version}`);
   return entry;
 }
 
-export function buildReleasePrBody({ packageName, version, changelog }) {
+export function buildReleasePrBody({
+  packageName,
+  version,
+  changelog,
+}: ReleaseNotes) {
   const entry = changelogEntryForVersion(changelog, version);
   const body = [
     "This Changesets version PR contains the release notes accumulated on `main` for this candidate. Review them before merging. Merging by the release owner starts the release. If that run fails or someone else merged, the release owner dispatches `production-release.yml` on `main` with `mode=normal-retry`, this PR's number and its merge SHA. The production QA gate still applies.",
@@ -60,7 +71,10 @@ export function buildReleasePrBody({ packageName, version, changelog }) {
 }
 
 async function main() {
-  const [{ name: packageName, version }, changelog] = await Promise.all([
+  const [{ name: packageName, version }, changelog]: [
+    { name: string; version: string },
+    string,
+  ] = await Promise.all([
     readFile("package.json", "utf8").then(JSON.parse),
     readFile("CHANGELOG.md", "utf8"),
   ]);
