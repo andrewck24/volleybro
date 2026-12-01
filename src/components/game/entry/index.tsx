@@ -4,7 +4,6 @@ import {
 } from "@/components/game/entry/last-entry-rule";
 import { Rally } from "@/components/game/entry/rally";
 import { Substitution } from "@/components/game/entry/substitution";
-import { FailedWriteButton } from "@/components/game/failed-write-button";
 import { EntryType } from "@/entities/game";
 import type { FailedWriteAction } from "@/lib/features/game/pending-writes";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
@@ -12,16 +11,19 @@ import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { format } from "date-fns";
 import { useState } from "react";
+import { RiErrorWarningLine } from "react-icons/ri";
 
 export const Entry = ({
   entry,
   players,
   onClick,
+  trailing,
   className,
 }: {
   entry?: EntryView;
   players: GamePlayerView[];
   onClick?: () => void;
+  trailing?: React.ReactNode;
   className?: string;
 }) => {
   if (!entry?.type) return null;
@@ -33,6 +35,9 @@ export const Entry = ({
       ) : entry.type === EntryType.SUBSTITUTION ? (
         <Substitution data={entry} players={players} />
       ) : null}
+      {trailing && (
+        <span className="ml-auto flex shrink-0 items-center">{trailing}</span>
+      )}
     </EntryContainer>
   );
 };
@@ -92,6 +97,8 @@ const actionLabel: Record<EntryAction, string> = {
   rollbackToHere: "回溯並重新記錄至此",
 };
 
+const ENTRY_ACTION_CLASS = "touch-target shrink-0 rounded px-2 py-1 text-sm";
+
 const EntryRowActions = ({
   actions,
   onEdit,
@@ -115,7 +122,7 @@ const EntryRowActions = ({
           else if (action === "delete") onDelete?.();
           else onRollbackToHere?.();
         }}
-        className="touch-target shrink-0 rounded px-2 py-1 text-sm text-muted-foreground"
+        className={cn(ENTRY_ACTION_CLASS, "text-muted-foreground")}
       >
         {actionLabel[action]}
       </button>
@@ -186,6 +193,9 @@ export const EntryRow = ({
   const toggleExpand = onToggleExpand ?? (() => setLocalExpanded((v) => !v));
 
   const actions = composeEntryActions(isLatest).filter((a) => a === "edit");
+  const onFailedAction = failedAction
+    ? { retry: onRetry, discard: onDiscard, fix: onEdit }[failedAction]
+    : undefined;
 
   return (
     <div
@@ -195,26 +205,21 @@ export const EntryRow = ({
       onClick={toggleExpand}
     >
       <div className="flex w-full flex-row items-center">
-        <div className="relative flex-1">
+        <div className="flex-1">
           <Entry
             entry={entry}
             players={players}
-            className={cn(
-              failedAction &&
-                "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
-            )}
+            className={cn(failedAction && "ring-1 ring-error")}
+            trailing={
+              failedAction && (
+                <RiErrorWarningLine
+                  role="img"
+                  aria-label="送出失敗"
+                  className="size-5 text-error-text"
+                />
+              )
+            }
           />
-          {failedAction && (
-            <FailedWriteButton
-              label={FAILED_WRITE_LABELS[failedAction]}
-              onClick={
-                { retry: onRetry, discard: onDiscard, fix: onEdit }[
-                  failedAction
-                ]
-              }
-              passThroughPointerEvents
-            />
-          )}
         </div>
       </div>
       <div
@@ -248,6 +253,22 @@ export const EntryRow = ({
               onDelete={onDelete}
               onRollbackToHere={onRollbackToHere}
             />
+            {failedAction && (
+              <button
+                type="button"
+                disabled={!onFailedAction}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFailedAction?.();
+                }}
+                className={cn(
+                  ENTRY_ACTION_CLASS,
+                  "text-error-text disabled:opacity-50",
+                )}
+              >
+                {FAILED_WRITE_LABELS[failedAction]}
+              </button>
+            )}
           </div>
         </div>
       </div>

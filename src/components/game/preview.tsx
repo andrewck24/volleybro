@@ -1,6 +1,5 @@
 "use client";
 import { Entry } from "@/components/game/entry";
-import { FailedWriteButton } from "@/components/game/failed-write-button";
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { EntryType } from "@/entities/game";
@@ -81,10 +80,39 @@ export const PreviewCard = ({
     isEditing && isComplete && !frozen && !writing && !failed,
   );
 
+  const trailing = showSendAffordance ? (
+    <RiSendPlaneLine
+      role="img"
+      aria-label="送出"
+      className="mr-1 size-5 text-primary-foreground"
+    />
+  ) : failed ? (
+    <button
+      type="button"
+      disabled={!onRetry}
+      title={onRetry ? undefined : "請先補齊這一球的內容"}
+      onClick={(e) => {
+        e.stopPropagation();
+        onRetry?.();
+      }}
+      className="touch-target mr-0.5 rounded px-2 py-0.5 text-xs text-error-text ring-1 ring-error/50 disabled:opacity-50"
+    >
+      {isRejected ? "送出修正" : "重試"}
+    </button>
+  ) : writing ? (
+    <span
+      role="status"
+      aria-label="送出中"
+      className="mr-1 text-muted-foreground"
+    >
+      <Spinner />
+    </span>
+  ) : null;
+
   return (
     <div
       data-testid="preview-card"
-      className={cn("relative grid w-full grid-cols-1", className)}
+      className={cn("grid w-full grid-cols-1", className)}
     >
       <div
         data-testid="preview-trigger"
@@ -95,39 +123,15 @@ export const PreviewCard = ({
         <Entry
           entry={shownEntry}
           players={players}
+          trailing={trailing}
           className={cn(
             "transition-colors duration-500",
-            showSendAffordance && "bg-primary pr-8 text-primary-foreground",
+            showSendAffordance && "bg-primary text-primary-foreground",
             flashing && "bg-primary/30",
             failed && "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
           )}
         />
       </div>
-      {showSendAffordance && (
-        <span
-          role="img"
-          aria-label="送出"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2"
-        >
-          <RiSendPlaneLine className="size-5 text-primary-foreground" />
-        </span>
-      )}
-      {writing && !failed && (
-        <span
-          role="status"
-          aria-label="送出中"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2 text-muted-foreground"
-        >
-          <Spinner />
-        </span>
-      )}
-      {failed && (
-        <FailedWriteButton
-          label={isRejected ? "送出修正" : "重試"}
-          onClick={onRetry}
-          disabledTitle="請先補齊這一球的內容"
-        />
-      )}
     </div>
   );
 };

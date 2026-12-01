@@ -1,7 +1,7 @@
 import { Entry, EntryRow } from "@/components/game/entry";
 import { EntryType, MoveType } from "@/entities/game";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const players: GamePlayerView[] = [{ id: "p1", name: "選手一", number: 4 }];
@@ -96,9 +96,12 @@ describe("EntryRow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows no failed-write control when the write has not failed", () => {
+  it("shows no failed-write mark or control when the write has not failed", () => {
     render(<EntryRow entry={entry} players={players} isLatest={true} />);
 
+    expect(
+      screen.queryByRole("img", { name: "送出失敗" }),
+    ).not.toBeInTheDocument();
     for (const name of ["重試", "捨棄", "修正"])
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
@@ -108,7 +111,7 @@ describe("EntryRow", () => {
     ["discard", "捨棄", "onDiscard"],
     ["fix", "修正", "onEdit"],
   ] as const)(
-    "offers the %s control on a failed row and invokes its callback without toggling expansion",
+    "marks a failed row and offers the %s control beside edit, invoking its callback without collapsing the row",
     async (failedAction, label, callback) => {
       const user = userEvent.setup();
       const onClick = jest.fn();
@@ -122,12 +125,13 @@ describe("EntryRow", () => {
         />,
       );
 
-      await user.click(screen.getByRole("button", { name: label }));
+      expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
+
+      await user.click(screen.getByTestId("entry-row"));
+      const actions = screen.getByTestId("entry-row-expanded");
+      await user.click(within(actions).getByRole("button", { name: label }));
       expect(onClick).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
-        "data-open",
-        "false",
-      );
+      expect(actions).toHaveAttribute("data-open", "true");
     },
   );
 
