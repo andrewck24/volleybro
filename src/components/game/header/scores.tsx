@@ -70,7 +70,7 @@ const Container = ({
   return (
     <div
       className={cn(
-        "flex h-full w-16 shrink-0 flex-col items-center justify-center gap-1 border-b-4 text-[3rem] leading-none font-bold narrow:w-11",
+        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-4 text-[3rem] leading-none font-bold",
         className,
       )}
     >
