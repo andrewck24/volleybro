@@ -1,5 +1,5 @@
 "use client";
-import { TeamName } from "@/components/team/team-name";
+import { TeamName } from "@/components/custom/team-name";
 import { useTeam } from "@/hooks/use-data";
 
 const TeamHero = ({ teamId }: { teamId: string }) => {

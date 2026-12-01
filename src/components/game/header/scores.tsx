@@ -2,7 +2,7 @@
 import { Figure } from "@/components/custom/stats/figures";
 import { SetTally } from "@/components/game/header/set-tally";
 import { SyncIndicator } from "@/components/game/header/sync-indicator";
-import { TeamName } from "@/components/team/team-name";
+import { TeamName } from "@/components/custom/team-name";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useAppSelector } from "@/lib/redux/hooks";

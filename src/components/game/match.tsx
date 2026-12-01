@@ -1,4 +1,4 @@
-import { TeamName } from "@/components/team/team-name";
+import { TeamName } from "@/components/custom/team-name";
 import { Card } from "@/components/ui/card";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
 import { format } from "date-fns";

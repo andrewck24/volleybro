@@ -1,7 +1,7 @@
 "use client";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GuidesForNewUser } from "@/components/custom/guides/new-user";
-import { TeamName } from "@/components/team/team-name";
+import { TeamName } from "@/components/custom/team-name";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,

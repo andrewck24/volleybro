@@ -1,6 +1,6 @@
 "use client";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
-import { Teams } from "@/components/game/banner/teams";
+import { Teams, TeamsSkeleton } from "@/components/game/banner/teams";
 import { Header } from "@/components/game/overview-header";
 import { SetsList } from "@/components/game/sets/list";
 import { Card } from "@/components/ui/card";
@@ -29,21 +29,7 @@ export function MatchSetsSkeleton() {
         <Skeleton className="size-5" />
       </div>
 
-      <div className="flex w-full flex-row items-center justify-center gap-2 py-2">
-        <div className="flex w-20 flex-col items-center gap-2">
-          <Skeleton className="size-15 rounded-md" />
-          <Skeleton className="h-6 w-full" />
-        </div>
-        <div className="flex flex-1 flex-row items-center justify-center gap-2">
-          <Skeleton className="my-1 h-7 w-8" />
-          <Skeleton className="h-5 w-4" />
-          <Skeleton className="my-1 h-7 w-8" />
-        </div>
-        <div className="flex w-20 flex-col items-center gap-2">
-          <Skeleton className="size-15 rounded-md" />
-          <Skeleton className="h-6 w-full" />
-        </div>
-      </div>
+      <TeamsSkeleton />
 
       <div className="flex flex-col gap-2 px-4 pb-4">
         {Array.from({ length: 3 }, (_, i) => (
