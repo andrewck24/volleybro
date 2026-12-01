@@ -147,7 +147,7 @@ test("an integration test change plans the integration tests, not the app lanes"
 
 test("workflow tooling plans the workflow tests, and only the app's own scripts plan the app lanes", () => {
   for (const changed of [
-    "scripts/check-workflow.js",
+    "scripts/check-workflow.ts",
     ".github/workflows/ci.yml",
   ]) {
     const plan = planLanes([changed], { all: true });
@@ -155,7 +155,7 @@ test("workflow tooling plans the workflow tests, and only the app's own scripts 
     assert.equal(plan["app-build"].run, false, changed);
     assert.equal(plan.integration.run, false, changed);
   }
-  const icons = planLanes(["scripts/generate-icons.js"], { all: true });
+  const icons = planLanes(["scripts/generate-icons.ts"], { all: true });
   assert.equal(icons["app-build"].run, true);
   assert.equal(icons.workflow.run, false);
 });

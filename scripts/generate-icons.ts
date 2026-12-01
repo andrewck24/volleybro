@@ -10,25 +10,26 @@ const SYMBOL_SVG = path.join(ROOT, "public/brand/logo-symbol.svg");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const BACKGROUND = "#10687E";
 
-function extractArm(svg, groupId) {
+function extractArm(svg: string, groupId: string) {
   const groupMatch = svg.match(
     new RegExp(`<g[^>]*\\bid="${groupId}"[^>]*>(.*?)</g>`, "s"),
   );
-  if (!groupMatch)
+  const group = groupMatch?.[1];
+  if (group === undefined)
     throw new Error(
       `could not find <g id="${groupId}"> in public/brand/logo-symbol.svg — the script expects the two-arm group structure (left-arm/right-arm) that file carries`,
     );
-  const pathTag = groupMatch[1].match(/<path\b[^>]*>/);
-  const d = pathTag?.[0].match(/\bd="([^"]+)"/);
-  const fill = pathTag?.[0].match(/\bfill="([^"]+)"/);
+  const pathTag = group.match(/<path\b[^>]*>/);
+  const d = pathTag?.[0].match(/\bd="([^"]+)"/)?.[1];
+  const fill = pathTag?.[0].match(/\bfill="([^"]+)"/)?.[1];
   if (!d || !fill)
     throw new Error(
       `could not read d/fill attributes of the <path> inside <g id="${groupId}"> — found: ${pathTag?.[0] ?? "no <path> tag"}`,
     );
-  return { d: d[1], fill: fill[1] };
+  return { d, fill };
 }
 
-function bboxOfPaths(paths) {
+function bboxOfPaths(paths: string[]) {
   const xs = [];
   const ys = [];
   for (const d of paths) {
@@ -39,8 +40,8 @@ function bboxOfPaths(paths) {
       .filter(Boolean)
       .map(Number);
     for (let i = 0; i < nums.length; i += 2) {
-      xs.push(nums[i]);
-      ys.push(nums[i + 1]);
+      xs.push(nums[i]!);
+      ys.push(nums[i + 1]!);
     }
   }
   const minX = Math.min(...xs);
@@ -55,7 +56,7 @@ const leftArm = extractArm(symbolSvg, "left-arm");
 const rightArm = extractArm(symbolSvg, "right-arm");
 const bbox = bboxOfPaths([leftArm.d, rightArm.d]);
 
-function composeSvg(canvas, heightFraction) {
+function composeSvg(canvas: number, heightFraction: number) {
   const scale = (canvas * heightFraction) / bbox.height;
   const tx = canvas / 2 - scale * (bbox.minX + bbox.width / 2);
   const ty = canvas / 2 - scale * (bbox.minY + bbox.height / 2);
@@ -68,7 +69,11 @@ function composeSvg(canvas, heightFraction) {
 </svg>`;
 }
 
-async function renderPng(canvas, heightFraction, outFile) {
+async function renderPng(
+  canvas: number,
+  heightFraction: number,
+  outFile: string,
+) {
   const svg = composeSvg(canvas, heightFraction);
   const buffer = await sharp(Buffer.from(svg)).png().toBuffer();
   writeFileSync(path.join(PUBLIC_DIR, outFile), buffer);

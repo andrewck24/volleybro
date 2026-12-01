@@ -8,7 +8,7 @@
   "alternatives": [
     {
       "option": "Move both files under docs/agents/",
-      "reason": "That directory means adapter, not authority; scripts/check-workflow.js and the guidance file hard-code root paths, and the retro playbook looks for CODING_STANDARDS.md in the root."
+      "reason": "That directory means adapter, not authority; scripts/check-workflow.ts and the guidance file hard-code root paths, and the retro playbook looks for CODING_STANDARDS.md in the root."
     },
     {
       "option": "Keep one file and mark the reviewer sections",

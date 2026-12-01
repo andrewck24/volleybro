@@ -1,11 +1,15 @@
 import { execFileSync } from "node:child_process";
 
-function parseTrailers(rawMessage) {
+type Verdict = { ok: true } | { ok: false; message: string };
+type NullableMessage = string | null | undefined;
+type ParsedCommit = { raw?: NullableMessage };
+
+function parseTrailers(rawMessage: NullableMessage) {
   const stdout = execFileSync("git", ["interpret-trailers", "--parse"], {
     input: rawMessage ?? "",
     encoding: "utf8",
   });
-  const trailers = new Map();
+  const trailers = new Map<string, string[]>();
   for (const line of stdout.split("\n")) {
     const separator = line.indexOf(": ");
     if (separator === -1) continue;
@@ -36,25 +40,28 @@ const CHANGE_BRANCH = new RegExp(
 const ISSUE_REF = /^#[1-9]\d*$/;
 const SHARD_SUFFIX = /^(.+)-s([1-9]\d*)$/;
 
-export function parseChangeBranch(branchName) {
+export function parseChangeBranch(branchName: string | null | undefined) {
   const match = branchName?.match(CHANGE_BRANCH);
-  if (!match) return undefined;
-  const [, prefix, name] = match;
-  const shard = name.match(SHARD_SUFFIX);
-  return shard
-    ? { prefix, slug: shard[1], shard: Number(shard[2]) }
+  const [, prefix, name] = match ?? [];
+  if (!prefix || !name) return;
+  const [, slug, shard] = name.match(SHARD_SUFFIX) ?? [];
+  return slug
+    ? { prefix, slug, shard: Number(shard) }
     : { prefix, slug: name, shard: undefined };
 }
 
-export function changeSlugOf(branchName) {
+export function changeSlugOf(branchName: string | null | undefined) {
   return parseChangeBranch(branchName)?.slug;
 }
 
-function fastPathSuffix(prefix, slug) {
+function fastPathSuffix(prefix: string, slug: string) {
   return `Fast-path work belongs on fast/${slug} instead, not ${prefix}/${slug}.`;
 }
 
-export function evaluateChangeBranchTrailer(branchName, message) {
+export function evaluateChangeBranchTrailer(
+  branchName: string | null | undefined,
+  message: NullableMessage,
+): Verdict {
   if (!branchName) return { ok: true };
 
   const branch = parseChangeBranch(branchName);
@@ -104,14 +111,14 @@ const AI_NAMES = [
   "gemini",
 ];
 
-function namesAiAssistant(text) {
+function namesAiAssistant(text: string) {
   const lower = text.toLowerCase();
   return AI_NAMES.some((name) => lower.includes(name));
 }
 
 const SCISSORS = /^# -+ >8 -+$/m;
 
-function stripDiffAndComments(rawMessage) {
+function stripDiffAndComments(rawMessage: string) {
   const scissors = SCISSORS.exec(rawMessage);
   const aboveScissors = scissors
     ? rawMessage.slice(0, scissors.index)
@@ -125,7 +132,7 @@ function stripDiffAndComments(rawMessage) {
 const ATTRIBUTION_TRAILERS = new Set(["co-authored-by", "generated-by"]);
 const GENERATED_LINE = /^\W*generated[\s-](with|by)\b/i;
 
-export function evaluateAiAttribution(message) {
+export function evaluateAiAttribution(message: NullableMessage): Verdict {
   const raw = message ?? "";
 
   for (const [key, values] of parseTrailers(raw)) {
@@ -154,11 +161,12 @@ export function evaluateAiAttribution(message) {
 
 const FOOTER_TOKEN = /^[A-Za-z][\w-]*: \S/;
 
-export function evaluateFooterLookalike(message) {
+export function evaluateFooterLookalike(message: NullableMessage): Verdict {
   const [, ...paragraphs] = stripDiffAndComments(message ?? "")
     .trim()
     .split(/\n\s*\n/);
-  const firstLine = paragraphs.length > 1 ? paragraphs[0].split("\n")[0] : "";
+  const firstLine =
+    paragraphs.length > 1 ? (paragraphs[0]?.split("\n")[0] ?? "") : "";
   return FOOTER_TOKEN.test(firstLine)
     ? {
         ok: false,
@@ -167,17 +175,17 @@ export function evaluateFooterLookalike(message) {
     : { ok: true };
 }
 
-function toRuleOutcome(verdict) {
+function toRuleOutcome(verdict: Verdict): [true] | [false, string] {
   return verdict.ok ? [true] : [false, verdict.message];
 }
 
 const plugin = {
   rules: {
-    "change-branch-trailer": (parsed) =>
+    "change-branch-trailer": (parsed: ParsedCommit) =>
       toRuleOutcome(evaluateChangeBranchTrailer(currentBranch(), parsed.raw)),
-    "no-ai-attribution": (parsed) =>
+    "no-ai-attribution": (parsed: ParsedCommit) =>
       toRuleOutcome(evaluateAiAttribution(parsed.raw)),
-    "footer-lookalike": (parsed) =>
+    "footer-lookalike": (parsed: ParsedCommit) =>
       toRuleOutcome(evaluateFooterLookalike(parsed.raw)),
   },
 };

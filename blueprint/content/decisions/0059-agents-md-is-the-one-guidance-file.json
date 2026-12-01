@@ -21,7 +21,7 @@
   ],
   "consequences": [
     "AGENTS.md holds pointers, not summaries of what they point at, names no provider, and cites no section numbers, which go stale on every reorganisation.",
-    "scripts/check-workflow.js fails when CLAUDE.md contains anything else, or when AGENTS.md contains a section-number reference.",
+    "scripts/check-workflow.ts fails when CLAUDE.md contains anything else, or when AGENTS.md contains a section-number reference.",
     "A rule has exactly one guidance-file home, so it cannot drift between two copies.",
     "A reader wanting the rule itself follows the pointer."
   ],

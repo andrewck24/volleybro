@@ -6,11 +6,11 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../assert-sw.js", import.meta.url));
+const script = fileURLToPath(new URL("../assert-sw.ts", import.meta.url));
 const legacy = ".next/server/app/serwist/sw.js";
 const cached = ".next/server/route-cache/APP_ROUTE/owner/$/serwist/sw.js";
 
-function check(paths, headers, body) {
+function check(paths: string[], headers: Record<string, string>, body: string) {
   const cwd = mkdtempSync(join(tmpdir(), "assert-sw-"));
   try {
     for (const path of paths) {

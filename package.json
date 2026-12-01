@@ -36,9 +36,9 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "release:version": "changeset version && node .changeset/changelog-postprocess.js",
-    "blueprint": "node scripts/blueprint.js",
-    "generate-icons": "node scripts/generate-icons.js",
-    "check:workflow": "node scripts/check-workflow.js",
+    "blueprint": "node scripts/blueprint.ts",
+    "generate-icons": "node scripts/generate-icons.ts",
+    "check:workflow": "node scripts/check-workflow.ts",
     "prepare": "husky && { d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && git config core.hooksPath \"$d/../.husky/_\" || true; }"
   },
   "dependencies": {

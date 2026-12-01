@@ -175,7 +175,7 @@ This file is the authoritative design entry point. Keep it self-contained while 
 
 Frontmatter holds normative tokens. Unprefixed colors map to light-mode CSS properties; a `dark-` prefix supplies a dark-mode override, with unlisted colors inherited from light. Alias colors are resolved to their concrete HSL value for portable tools. Runtime values live in `src/app/globals.css`; a consistency check requires both representations to agree. Blueprint renders this document and live samples; it never owns separate rules.
 
-`.impeccable/design.json` is a committed, generated extension of this document, never edited by hand. YAML blocks in the relevant chapters carry extensions the frontmatter schema cannot represent. Regenerate with `node scripts/design-document.js --write`; verify with `node scripts/design-document.js --check`. Agents normally read this document instead of the generated sidecar.
+`.impeccable/design.json` is a committed, generated extension of this document, never edited by hand. YAML blocks in the relevant chapters carry extensions the frontmatter schema cannot represent. Regenerate with `node scripts/design-document.ts --write`; verify with `node scripts/design-document.ts --check`. Agents normally read this document instead of the generated sidecar.
 
 Apple [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines) inform clarity, hierarchy, accessible interaction and feedback. Apply them gradually when a page is redesigned; they do not authorize a whole-app redesign. SwiftUI correspondences below describe concepts and interaction roles only, not API choices or native implementation.
 
@@ -187,7 +187,7 @@ HIG-informed principles guide usability and accessibility. VolleyBro's token rol
 
 Teal `primary` is the interface brand color: primary actions, the brand ground and launch splash. Coral `court` is the mark and court color, distinct from danger. The V mark comes from the Saira Stencil One lowercase v: its right arm stays coral; neutral parts use currentColor on light/dark grounds and ivory on teal. The logo-symbol is the V and the logo-type is the VolleyBro wordmark. Geometry and assets live in `src/components/brand/` and `public/brand/`.
 
-The Blueprint logo components mirror the frozen mark geometry from `src/components/brand/`; update their copies only when that geometry changes. Generate raster icons from `public/brand/logo-symbol.svg` with `node scripts/generate-icons.js`: standard icons use a 60% mark, maskable icons use 45% to fit the 80% safe zone, all on primary teal, and `favicon.ico` combines 32px and 16px versions.
+The Blueprint logo components mirror the frozen mark geometry from `src/components/brand/`; update their copies only when that geometry changes. Generate raster icons from `public/brand/logo-symbol.svg` with `node scripts/generate-icons.ts`: standard icons use a 60% mark, maskable icons use 45% to fit the 80% safe zone, all on primary teal, and `favicon.ico` combines 32px and 16px versions.
 
 ### Semantic roles
 

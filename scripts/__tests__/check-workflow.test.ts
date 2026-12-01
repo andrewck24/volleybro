@@ -13,12 +13,14 @@ import {
   checkDecisionRecordLength,
   checkRemovedIdentifiers,
   checkWorkflow,
-} from "../check-workflow.js";
+} from "../check-workflow.ts";
 
 const execFileAsync = promisify(execFile);
-const roots = [];
+const roots: string[] = [];
+type FixtureFiles = Record<string, string | null>;
+type FixtureSeed = (root: string) => Promise<void>;
 const CHECK_WORKFLOW_SCRIPT = fileURLToPath(
-  new URL("../check-workflow.js", import.meta.url),
+  new URL("../check-workflow.ts", import.meta.url),
 );
 
 after(async () => {
@@ -78,7 +80,7 @@ const REPOSITORY_FILES = {
   ".agents/skills/to-spec/SKILL.md": "# To spec\n",
 };
 
-async function writeFiles(root, files) {
+async function writeFiles(root: string, files: FixtureFiles) {
   for (const [relativePath, content] of Object.entries(files)) {
     if (content === null) continue;
     const filePath = path.join(root, relativePath);
@@ -87,7 +89,7 @@ async function writeFiles(root, files) {
   }
 }
 
-async function makeRepository(overrides = {}) {
+async function makeRepository(overrides: FixtureFiles = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), "workflow-check-"));
   roots.push(root);
   await writeFiles(root, { ...REPOSITORY_FILES, ...overrides });
@@ -97,7 +99,7 @@ async function makeRepository(overrides = {}) {
   return root;
 }
 
-async function messages(overrides) {
+async function messages(overrides?: FixtureFiles) {
   return checkWorkflow(await makeRepository(overrides));
 }
 
@@ -278,7 +280,7 @@ test("reports a missing or invalid skills lock", async () => {
   for (const [lock, diagnostic] of [
     [null, "file is missing"],
     ["{", "invalid JSON"],
-  ]) {
+  ] as const) {
     assert.match(
       (await messages({ "skills-lock.json": lock })).join("\n"),
       new RegExp(`skills-lock\\.json \\[shared-skills\\]: ${diagnostic}`),
@@ -457,10 +459,10 @@ test("does not inspect SVG examples in fenced code blocks", async () => {
   );
 });
 
-async function initGitRepository(prefix, seed) {
+async function initGitRepository(prefix: string, seed?: FixtureSeed) {
   const root = await mkdtemp(path.join(os.tmpdir(), `${prefix}-`));
   roots.push(root);
-  const git = (args) => execFileAsync("git", args, { cwd: root });
+  const git = (args: string[]) => execFileAsync("git", args, { cwd: root });
   await git(["init", "-q", "-b", "main"]);
   await git(["config", "user.email", "test@example.com"]);
   await git(["config", "user.name", "Test"]);
@@ -471,7 +473,10 @@ async function initGitRepository(prefix, seed) {
   return { root, git };
 }
 
-async function makeScopeRepository(fileCount, commitArgs = []) {
+async function makeScopeRepository(
+  fileCount: number,
+  commitArgs: string[] = [],
+) {
   const { root, git } = await initGitRepository("change-scope");
   await git(["checkout", "-q", "-b", "feat/scope-test"]);
   await mkdir(path.join(root, "src"), { recursive: true });
@@ -486,7 +491,7 @@ async function makeScopeRepository(fileCount, commitArgs = []) {
   return root;
 }
 
-async function initWorkflowRepository(prefix) {
+async function initWorkflowRepository(prefix: string) {
   const { root, git } = await initGitRepository(prefix, async (directory) => {
     await writeFiles(directory, REPOSITORY_FILES);
     const bridge = path.join(directory, ".claude/skills/to-spec");
@@ -497,7 +502,12 @@ async function initWorkflowRepository(prefix) {
   return { root, git };
 }
 
-async function addSourceFiles(root, git, count, message) {
+async function addSourceFiles(
+  root: string,
+  git: Awaited<ReturnType<typeof initGitRepository>>["git"],
+  count: number,
+  message: string,
+) {
   await mkdir(path.join(root, "src"), { recursive: true });
   for (let index = 0; index < count; index += 1) {
     await writeFile(path.join(root, "src", `file${index}.ts`), "export {};\n");
@@ -531,7 +541,7 @@ test("the workflow CLI exits non-zero and prints its diagnostics to stderr", asy
   const root = await makeRepository({ "CLAUDE.md": "Repository notes.\n" });
   await assert.rejects(
     execFileAsync("node", [CHECK_WORKFLOW_SCRIPT], { cwd: root }),
-    (error) => {
+    (error: { code: number; stderr: string }) => {
       assert.equal(error.code, 1);
       assert.match(error.stderr, /- CLAUDE\.md \[guidance-import\]/);
       return true;
@@ -631,12 +641,18 @@ const ADOPTED = {
   decision: "short",
 };
 
-const rewriteAdopted = (fields) => (root) =>
-  writeFiles(root, {
-    [ADOPTED_PATH]: `${JSON.stringify({ ...ADOPTED, ...fields })}\n`,
-  });
+const rewriteAdopted =
+  (fields: Partial<typeof ADOPTED> & { supersededBy?: string }) =>
+  (root: string) =>
+    writeFiles(root, {
+      [ADOPTED_PATH]: `${JSON.stringify({ ...ADOPTED, ...fields })}\n`,
+    });
 
-async function amendAdoptedDecision(prefix, edit, message = "amend") {
+async function amendAdoptedDecision(
+  prefix: string,
+  edit: FixtureSeed,
+  message = "amend",
+) {
   const { root, git } = await initGitRepository(prefix, async (directory) => {
     await writeFiles(directory, {
       [ADOPTED_PATH]: `${JSON.stringify(ADOPTED)}\n`,
@@ -664,7 +680,7 @@ test("checkDecisionImmutability rejects changing another field", async () => {
   );
   const diagnostics = await checkDecisionImmutability(root);
   assert.equal(diagnostics.length, 1);
-  assert.match(diagnostics[0], /0123-existing\.json \[decision-immutable\]/);
+  assert.match(diagnostics[0]!, /0123-existing\.json \[decision-immutable\]/);
 });
 
 test("checkDecisionImmutability rejects deleting a decision", async () => {
@@ -673,7 +689,7 @@ test("checkDecisionImmutability rejects deleting a decision", async () => {
   );
   const diagnostics = await checkDecisionImmutability(root);
   assert.equal(diagnostics.length, 1);
-  assert.match(diagnostics[0], /\[decision-immutable\].*deleted/);
+  assert.match(diagnostics[0]!, /\[decision-immutable\].*deleted/);
 });
 
 test("checkDecisionImmutability allows a new decision", async () => {
@@ -707,7 +723,7 @@ test("checkDecisionImmutability fails closed when the base cannot be compared", 
   roots.push(root);
   const diagnostics = await checkDecisionImmutability(root);
   assert.equal(diagnostics.length, 1);
-  assert.match(diagnostics[0], /\[decision-immutable\]: cannot compare/);
+  assert.match(diagnostics[0]!, /\[decision-immutable\]: cannot compare/);
 });
 
 test("the CLI fails on a rewritten decision", async () => {
@@ -723,17 +739,30 @@ test("the CLI fails on a rewritten decision", async () => {
   await git(["commit", "-q", "-m", "rewrite"]);
   await assert.rejects(
     execFileAsync("node", [CHECK_WORKFLOW_SCRIPT], { cwd: root }),
-    (error) => /\[decision-immutable\]/.test(error.stderr),
+    (error: { stderr: string }) => /\[decision-immutable\]/.test(error.stderr),
   );
 });
 
 const REMOVED_SOURCE = "src/lib/errors.ts";
 const NAMING_DECISION_PATH =
   "blueprint/content/decisions/0033-error-catalogue.json";
-const namingDecision = (fields = {}) =>
+const namingDecision = (
+  fields: Partial<typeof ADOPTED> & {
+    supersededBy?: string;
+    consequences?: string[];
+    context?: string;
+    alternatives?: { option: string; reason: string }[];
+  } = {},
+) =>
   `${JSON.stringify({ ...ADOPTED, id: "0033", decision: "Report NETWORK_TIMEOUT when the request stalls.", ...fields })}\n`;
 
-async function removeIdentifier(prefix, { seed = {}, change = {} } = {}) {
+async function removeIdentifier(
+  prefix: string,
+  {
+    seed = {},
+    change = {},
+  }: { seed?: FixtureFiles; change?: FixtureFiles } = {},
+) {
   const { root, git } = await initGitRepository(prefix, (directory) =>
     writeFiles(directory, {
       [REMOVED_SOURCE]:
@@ -823,7 +852,7 @@ test("checkRemovedIdentifiers reports a name a record's consequences hold", asyn
   const diagnostics = await checkRemovedIdentifiers(root);
   assert.equal(diagnostics.length, 1);
   assert.match(
-    diagnostics[0],
+    diagnostics[0]!,
     /0033-error-catalogue\.json \[removed-identifier\]: names NETWORK_TIMEOUT/,
   );
 });
@@ -855,5 +884,5 @@ test("checkRemovedIdentifiers fails closed when the base cannot be compared", as
   roots.push(root);
   const diagnostics = await checkRemovedIdentifiers(root);
   assert.equal(diagnostics.length, 1);
-  assert.match(diagnostics[0], /\[removed-identifier\]: cannot compare/);
+  assert.match(diagnostics[0]!, /\[removed-identifier\]: cannot compare/);
 });
