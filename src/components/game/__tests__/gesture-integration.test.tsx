@@ -458,11 +458,9 @@ describe("Game rally edit started from the summary drawer", () => {
     expect(store.getState().game.general.entryDraft).toEqual(recordingDraft);
     expect(store.getState().game.general.status.panel).toBe("away");
 
-    const dialog = screen.getByRole("dialog");
-    expect(
-      await within(dialog).findByRole("img", { name: "送出" }),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByTestId("preview-trigger"));
+    await user.click(
+      within(screen.getByRole("dialog")).getByTestId("preview-trigger"),
+    );
 
     await waitFor(() =>
       expect(

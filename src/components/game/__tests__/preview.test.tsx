@@ -311,6 +311,7 @@ describe("GamePreview submission", () => {
     expect(
       await screen.findByRole("img", { name: SEND_LABEL }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
     expect(
       screen.getByText("2", { selector: "[data-score-badge]" }),
     ).toBeInTheDocument();
@@ -482,6 +483,7 @@ describe("GamePreview editing write status", () => {
       );
     });
 
+    expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: SEND_LABEL }),
     ).not.toBeInTheDocument();

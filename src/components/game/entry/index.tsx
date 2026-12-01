@@ -148,6 +148,14 @@ const RecordLine = ({
   );
 };
 
+export const FailedWriteMark = () => (
+  <RiErrorWarningFill
+    role="img"
+    aria-label="送出失敗"
+    className="absolute top-1/2 -right-3 size-4 -translate-y-1/2 rounded-full bg-card text-error-text"
+  />
+);
+
 const FAILED_WRITE_LABELS: Record<FailedWriteAction, string> = {
   retry: "重試",
   discard: "捨棄",
@@ -209,13 +217,7 @@ export const EntryRow = ({
                 "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
             )}
           />
-          {failedAction && (
-            <RiErrorWarningFill
-              role="img"
-              aria-label="送出失敗"
-              className="absolute top-1/2 -right-3 size-4 -translate-y-1/2 rounded-full bg-card text-error-text"
-            />
-          )}
+          {failedAction && <FailedWriteMark />}
         </div>
       </div>
       <div

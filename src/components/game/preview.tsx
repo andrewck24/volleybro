@@ -1,5 +1,5 @@
 "use client";
-import { Entry } from "@/components/game/entry";
+import { Entry, FailedWriteMark } from "@/components/game/entry";
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { EntryType } from "@/entities/game";
@@ -94,7 +94,7 @@ export const PreviewCard = ({
             "transition-colors duration-500",
             showSendAffordance && "bg-primary pr-8 text-primary-foreground",
             flashing && "bg-primary/30",
-            failed && "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
+            failed && "ring-1 ring-error",
           )}
         />
       </div>
@@ -107,6 +107,7 @@ export const PreviewCard = ({
           <RiSendPlaneLine className="size-5 text-primary-foreground" />
         </span>
       )}
+      {failed && <FailedWriteMark />}
       {writing && !failed && (
         <span
           role="status"
@@ -204,7 +205,7 @@ export const GamePreview = ({
     preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
-  const failed = unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
+  const isFailed = unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
 
   return (
     <PreviewCard
@@ -216,7 +217,7 @@ export const GamePreview = ({
       isPulsing={isEditing && !isComplete}
       isComplete={isComplete}
       writing={writing}
-      failed={failed}
+      failed={isFailed}
       onSubmit={onSubmit}
       onExpand={onExpandDrawer}
       className={className}
