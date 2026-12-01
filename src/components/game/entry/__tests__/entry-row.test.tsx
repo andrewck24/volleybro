@@ -132,9 +132,7 @@ describe("EntryRow", () => {
       );
 
       const slot = screen.getByTestId("entry-trailing-icon");
-      expect(within(slot).getByRole("img", { name: "送出失敗" })).toBe(
-        within(slot).getByRole("img"),
-      );
+      expect(within(slot).getByRole("img")).toHaveAccessibleName("送出失敗");
 
       await user.click(screen.getByTestId("entry-row"));
       const actions = screen.getByTestId("entry-row-expanded");
