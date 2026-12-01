@@ -1,4 +1,5 @@
 "use client";
+import { TeamName } from "@/components/team/team-name";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -36,11 +37,14 @@ export const TeamSwitcher = ({ teamId }: { teamId: string }) => {
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>
-        <Button variant="ghost" className="gap-2 text-xl font-medium">
+        <Button
+          variant="ghost"
+          className="max-w-full gap-2 text-xl font-medium"
+        >
           {isLoading ? (
             <Skeleton className="h-6 w-24" />
           ) : (
-            (team?.name ?? "球隊")
+            <TeamName>{team?.name ?? "球隊"}</TeamName>
           )}
           <RiArrowDownWideLine className="size-5 shrink-0" />
         </Button>
@@ -124,12 +128,12 @@ function TeamItem({
         <ItemMedia variant="icon">
           <RiGroupLine className="h-4 w-4" />
         </ItemMedia>
-        <ItemContent>
-          <ItemTitle>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full">
             {isLoading ? (
               <Skeleton data-testid="team-name-skeleton" className="h-4 w-24" />
             ) : (
-              team?.name
+              team && <TeamName>{team.name}</TeamName>
             )}
           </ItemTitle>
         </ItemContent>

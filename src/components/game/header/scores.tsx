@@ -2,6 +2,7 @@
 import { Figure } from "@/components/custom/stats/figures";
 import { SetTally } from "@/components/game/header/set-tally";
 import { SyncIndicator } from "@/components/game/header/sync-indicator";
+import { TeamName } from "@/components/team/team-name";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useAppSelector } from "@/lib/redux/hooks";
@@ -78,10 +79,10 @@ const Container = ({
   );
 };
 
-const Team = ({ children }: { children: React.ReactNode }) => {
+const Team = ({ children }: { children: string }) => {
   return (
-    <p className="w-full max-w-16 truncate text-center text-[1rem] leading-tight font-medium narrow:text-sm">
+    <TeamName className="w-fit text-base leading-tight font-medium narrow:text-sm">
       {children}
-    </p>
+    </TeamName>
   );
 };

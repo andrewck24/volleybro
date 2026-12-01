@@ -1,4 +1,5 @@
 "use client";
+import { TeamName } from "@/components/team/team-name";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, Link } from "@/components/ui/button";
 import {
@@ -129,8 +130,10 @@ function InvitationItem({
       <ItemMedia variant="icon">
         <RiGroupLine className="h-4 w-4" />
       </ItemMedia>
-      <ItemContent>
-        <ItemTitle className="h-8">{player.teamName}</ItemTitle>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="h-8 max-w-full">
+          {player.teamName && <TeamName>{player.teamName}</TeamName>}
+        </ItemTitle>
         <ItemFooter className="relative z-10 flex w-fit items-center gap-2">
           <Button
             className="pr-3 pl-2"

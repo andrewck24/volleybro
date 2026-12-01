@@ -32,7 +32,7 @@ export function MatchSetsSkeleton() {
       <div className="flex w-full flex-row items-center justify-center gap-2 py-2">
         <div className="flex w-20 flex-col items-center gap-2">
           <Skeleton className="size-15 rounded-md" />
-          <Skeleton className="my-0.5 h-12 w-full" />
+          <Skeleton className="h-6 w-full" />
         </div>
         <div className="flex flex-1 flex-row items-center justify-center gap-2">
           <Skeleton className="my-1 h-7 w-8" />
@@ -41,7 +41,7 @@ export function MatchSetsSkeleton() {
         </div>
         <div className="flex w-20 flex-col items-center gap-2">
           <Skeleton className="size-15 rounded-md" />
-          <Skeleton className="my-0.5 h-12 w-full" />
+          <Skeleton className="h-6 w-full" />
         </div>
       </div>
 

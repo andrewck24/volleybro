@@ -1,4 +1,5 @@
 "use client";
+import { TeamName } from "@/components/team/team-name";
 import { useTeam } from "@/hooks/use-data";
 
 const TeamHero = ({ teamId }: { teamId: string }) => {
@@ -10,7 +11,7 @@ const TeamHero = ({ teamId }: { teamId: string }) => {
         <p className="h-8 w-[16rem] animate-pulse rounded-md bg-muted" />
       ) : (
         <h1 className="text-2xl text-primary-foreground">
-          {team?.name || "Loading..."}
+          <TeamName>{team.name || "Loading..."}</TeamName>
         </h1>
       )}
     </div>

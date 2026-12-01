@@ -1,5 +1,6 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
+import { TeamName } from "@/components/team/team-name";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import type {
@@ -13,7 +14,7 @@ export const Teams = ({ gameId }: { gameId: string }) => {
   const { game } = useGame(gameId);
 
   return (
-    <div className="flex w-full flex-row items-center justify-center gap-2 py-2">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2">
       <TeamAvatar team={game!.teams.home} isHome={true} />
       <SetScore sets={game!.sets} scoring={game!.info.scoring} />
       <TeamAvatar team={game!.teams.away} isHome={false} />
@@ -29,11 +30,11 @@ const TeamAvatar = ({
   isHome: boolean;
 }) => {
   return (
-    <div className="flex w-20 flex-col items-center justify-center gap-2">
+    <div className="flex min-w-0 flex-col items-center gap-2">
       <RiGroupLine className="size-15" />
-      <p className="h-12 w-full text-center">
+      <TeamName className="w-fit">
         {team?.name || (isHome ? "我方" : "對手")}
-      </p>
+      </TeamName>
     </div>
   );
 };
@@ -50,7 +51,7 @@ const SetScore = ({
   const isAwayWin = awaySetsWon > homeSetsWon;
 
   return (
-    <div className="flex flex-1 flex-row items-center justify-center gap-2">
+    <div className="flex items-center justify-center gap-2">
       <Figure
         value={homeSetsWon}
         size="lg"
