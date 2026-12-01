@@ -122,6 +122,7 @@ describe("GamePreview send affordance", () => {
     });
 
     expect(screen.getByText("7")).toBeInTheDocument();
+    expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
     expect(
       screen.queryByRole("img", { name: SEND_LABEL }),
     ).not.toBeInTheDocument();
@@ -142,7 +143,9 @@ describe("GamePreview send affordance", () => {
       );
     });
 
-    expect(screen.getByRole("img", { name: SEND_LABEL })).toBeInTheDocument();
+    expect(screen.getByTestId("entry-trailing-icon")).toContainElement(
+      screen.getByRole("img", { name: SEND_LABEL }),
+    );
   });
 });
 
@@ -311,7 +314,9 @@ describe("GamePreview submission", () => {
     expect(
       await screen.findByRole("img", { name: SEND_LABEL }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "送出失敗" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText("2", { selector: "[data-score-badge]" }),
     ).toBeInTheDocument();
@@ -483,7 +488,7 @@ describe("GamePreview editing write status", () => {
       );
     });
 
-    expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
+    expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
     expect(
       screen.queryByRole("img", { name: SEND_LABEL }),
     ).not.toBeInTheDocument();
@@ -527,7 +532,9 @@ describe("GamePreview editing write status", () => {
       );
     });
 
-    expect(screen.getByRole("status", { name: "送出中" })).toBeInTheDocument();
+    expect(screen.getByTestId("entry-trailing-icon")).toContainElement(
+      screen.getByRole("status", { name: "送出中" }),
+    );
     expect(
       screen.queryByRole("img", { name: SEND_LABEL }),
     ).not.toBeInTheDocument();

@@ -24,6 +24,12 @@ describe("Entry", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("reserves the trailing icon slot in a plain entry", () => {
+    render(<Entry entry={entry} players={players} />);
+
+    expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
+  });
 });
 
 describe("EntryRow", () => {
@@ -125,7 +131,10 @@ describe("EntryRow", () => {
         />,
       );
 
-      expect(screen.getByRole("img", { name: "送出失敗" })).toBeInTheDocument();
+      const slot = screen.getByTestId("entry-trailing-icon");
+      expect(within(slot).getByRole("img", { name: "送出失敗" })).toBe(
+        within(slot).getByRole("img"),
+      );
 
       await user.click(screen.getByTestId("entry-row"));
       const actions = screen.getByTestId("entry-row-expanded");

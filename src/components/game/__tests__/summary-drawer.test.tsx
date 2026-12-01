@@ -10,7 +10,7 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { scoringMoves } from "@/lib/scoring-moves";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   FIXTURE_RECORDER_ID,
@@ -289,6 +289,12 @@ describe("SummaryDrawerCard failed-write marking", () => {
         onEntryDiscard={onEntryDiscard}
       />,
     );
+
+    const slots = screen.getAllByTestId("entry-trailing-icon");
+    expect(slots).toHaveLength(3);
+    expect(slots[0]).toBeEmptyDOMElement();
+    expect(within(slots[1]!).getByRole("img")).toHaveAccessibleName("送出失敗");
+    expect(slots[2]).toBeEmptyDOMElement();
 
     const discardControls = screen.getAllByRole("button", { name: "捨棄" });
     expect(discardControls).toHaveLength(1);

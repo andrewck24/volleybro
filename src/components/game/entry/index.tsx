@@ -18,16 +18,22 @@ export const Entry = ({
   players,
   onClick,
   className,
+  trailingIcon,
 }: {
   entry?: EntryView;
   players: GamePlayerView[];
   onClick?: () => void;
   className?: string;
+  trailingIcon?: React.ReactNode;
 }) => {
   if (!entry?.type) return null;
 
   return (
-    <EntryContainer onClick={onClick} className={className}>
+    <EntryContainer
+      onClick={onClick}
+      className={className}
+      trailingIcon={trailingIcon}
+    >
       {entry.type === EntryType.RALLY ? (
         <Rally data={entry} players={players} />
       ) : entry.type === EntryType.SUBSTITUTION ? (
@@ -40,20 +46,28 @@ export const Entry = ({
 export const EntryContainer = ({
   onClick,
   className,
+  trailingIcon,
   children,
 }: {
   onClick?: () => void;
   className?: string;
+  trailingIcon?: React.ReactNode;
   children: React.ReactNode;
 }) => (
   <div
     className={cn(
-      "flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1",
+      "relative flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1 pr-8",
       className,
     )}
     onClick={onClick}
   >
     {children}
+    <span
+      data-testid="entry-trailing-icon"
+      className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end pr-2 [&>*]:size-5"
+    >
+      {trailingIcon}
+    </span>
   </div>
 );
 
@@ -148,14 +162,6 @@ const RecordLine = ({
   );
 };
 
-export const FailedWriteMark = () => (
-  <RiErrorWarningFill
-    role="img"
-    aria-label="送出失敗"
-    className="absolute top-1/2 -right-3 size-4 -translate-y-1/2 rounded-full bg-card text-error-text"
-  />
-);
-
 const FAILED_WRITE_LABELS: Record<FailedWriteAction, string> = {
   retry: "重試",
   discard: "捨棄",
@@ -207,18 +213,24 @@ export const EntryRow = ({
       className={cn("flex w-full flex-col", className)}
       onClick={toggleExpand}
     >
-      <div className="flex w-full flex-row items-center">
-        <div className="relative flex-1">
-          <Entry
-            entry={entry}
-            players={players}
-            className={cn(
-              failedAction &&
-                "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
-            )}
-          />
-          {failedAction && <FailedWriteMark />}
-        </div>
+      <div>
+        <Entry
+          entry={entry}
+          players={players}
+          className={cn(
+            failedAction &&
+              "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
+          )}
+          trailingIcon={
+            failedAction && (
+              <RiErrorWarningFill
+                role="img"
+                aria-label="送出失敗"
+                className="text-error-text"
+              />
+            )
+          }
+        />
       </div>
       <div
         data-testid="entry-row-expanded"

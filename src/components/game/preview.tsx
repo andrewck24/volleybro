@@ -1,5 +1,5 @@
 "use client";
-import { Entry, FailedWriteMark } from "@/components/game/entry";
+import { Entry } from "@/components/game/entry";
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { EntryType } from "@/entities/game";
@@ -30,7 +30,7 @@ export type PreviewCardProps = {
 
 type PreviewCardComponentProps = Omit<PreviewCardProps, "hasPreview"> & {
   writing?: boolean;
-  failed?: boolean;
+  hasFailedWrite?: boolean;
   onSubmit?: () => void;
   onExpand?: () => void;
   className?: string;
@@ -44,7 +44,7 @@ export const PreviewCard = ({
   isPulsing,
   isComplete,
   writing,
-  failed,
+  hasFailedWrite,
   onSubmit,
   onExpand,
   className,
@@ -59,7 +59,7 @@ export const PreviewCard = ({
   }, [flashing]);
 
   const showSendAffordance = Boolean(
-    isEditing && isComplete && !writing && (failed || !frozen),
+    isEditing && isComplete && !writing && (hasFailedWrite || !frozen),
   );
 
   const handleClick = () => {
@@ -70,11 +70,11 @@ export const PreviewCard = ({
       onSubmit?.();
       return;
     }
-    if (!isEditing && !failed) onExpand?.();
+    if (!isEditing && !hasFailedWrite) onExpand?.();
   };
 
   const shownEntry =
-    frozen && !writing && !failed ? (previousEntry ?? entry) : entry;
+    frozen && !writing && !hasFailedWrite ? (previousEntry ?? entry) : entry;
 
   return (
     <div
@@ -92,31 +92,26 @@ export const PreviewCard = ({
           players={players}
           className={cn(
             "transition-colors duration-500",
-            showSendAffordance && "bg-primary pr-8 text-primary-foreground",
+            showSendAffordance && "bg-primary text-primary-foreground",
             flashing && "bg-primary/30",
-            failed && "ring-1 ring-error",
           )}
+          trailingIcon={
+            writing ? (
+              <Spinner
+                role="status"
+                aria-label="送出中"
+                className="text-muted-foreground"
+              />
+            ) : showSendAffordance ? (
+              <RiSendPlaneLine
+                role="img"
+                aria-label="送出"
+                className="text-primary-foreground"
+              />
+            ) : null
+          }
         />
       </div>
-      {showSendAffordance && (
-        <span
-          role="img"
-          aria-label="送出"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2"
-        >
-          <RiSendPlaneLine className="size-5 text-primary-foreground" />
-        </span>
-      )}
-      {failed && <FailedWriteMark />}
-      {writing && !failed && (
-        <span
-          role="status"
-          aria-label="送出中"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2 text-muted-foreground"
-        >
-          <Spinner />
-        </span>
-      )}
     </div>
   );
 };
@@ -205,7 +200,8 @@ export const GamePreview = ({
     preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
-  const isFailed = unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
+  const hasFailedWrite =
+    unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
 
   return (
     <PreviewCard
@@ -217,7 +213,7 @@ export const GamePreview = ({
       isPulsing={isEditing && !isComplete}
       isComplete={isComplete}
       writing={writing}
-      failed={isFailed}
+      hasFailedWrite={hasFailedWrite}
       onSubmit={onSubmit}
       onExpand={onExpandDrawer}
       className={className}
