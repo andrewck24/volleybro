@@ -65,7 +65,7 @@ export const Header = ({
         ) : (
           <div aria-hidden className="size-(--control-size) shrink-0" />
         )}
-        <div className="flex flex-1 items-center justify-center">
+        <div className="flex min-w-0 flex-1 items-center justify-center">
           {children ?? <h1 className="m-0 text-center text-xl">{title}</h1>}
         </div>
         <div aria-hidden className="size-(--control-size) shrink-0" />

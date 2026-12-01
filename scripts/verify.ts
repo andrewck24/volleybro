@@ -1,8 +1,13 @@
 #!/usr/bin/env node
-import { execFileSync, spawn } from "node:child_process";
-import { createWriteStream, mkdirSync, rmSync } from "node:fs";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import {
+  createWriteStream,
+  mkdirSync,
+  rmSync,
+  type WriteStream,
+} from "node:fs";
 import { fileURLToPath } from "node:url";
-import { resolveScopeBase } from "./git-scope.js";
+import { resolveScopeBase } from "./git-scope.ts";
 
 export const LANE_COMMANDS = {
   static: [
@@ -21,15 +26,28 @@ export const LANE_COMMANDS = {
     "pnpm --filter blueprint test:persistence",
     "pnpm --filter blueprint build",
   ],
-};
+} satisfies Record<string, string[]>;
 
-export const LANE_NAMES = Object.keys(LANE_COMMANDS);
-const SOLO_LANES = ["blueprint", "app-test"];
+type LaneName = keyof typeof LANE_COMMANDS;
+type LaneDecision = { run: boolean; reason: string };
+type LanePlan = Record<LaneName, LaneDecision>;
+type Attempt = { ok: boolean; output: string };
+type LaneResult = {
+  lane: LaneName;
+  status: "pass" | "fail" | "skip";
+  retried?: boolean;
+  log?: string;
+  seconds: number;
+};
+type Children = Set<ChildProcess>;
+
+export const LANE_NAMES = Object.keys(LANE_COMMANDS) as LaneName[];
+const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 
 const LOG_DIR = ".verify-logs";
-const JEST_LANES = new Set(["app-test", "integration", "blueprint"]);
+const JEST_LANES = new Set<string>(["app-test", "integration", "blueprint"]);
 
-export function isWorkerSegfault(laneName, output) {
+export function isWorkerSegfault(laneName: string, output: string): boolean {
   return (
     JEST_LANES.has(laneName) &&
     /terminated by another process: signal=SIGSEGV/.test(output)
@@ -67,17 +85,19 @@ const INTEGRATION_PATTERNS = [
   /^test\/setup\/integration\./,
 ];
 
-function affectsEveryLane(changedPath) {
+function affectsEveryLane(changedPath: string): boolean {
   if (EVERY_LANE_EXACT.has(changedPath)) return true;
   if (changedPath.includes("/")) return false;
   return EVERY_LANE_PATTERNS.some((pattern) => pattern.test(changedPath));
 }
 
-function allLanes(run, reason) {
-  return Object.fromEntries(LANE_NAMES.map((lane) => [lane, { run, reason }]));
+function allLanes(run: boolean, reason: string): LanePlan {
+  return Object.fromEntries(
+    LANE_NAMES.map((lane) => [lane, { run, reason }]),
+  ) as LanePlan;
 }
 
-function isDocsOnly(changedPath) {
+function isDocsOnly(changedPath: string): boolean {
   return (
     changedPath.startsWith("blueprint/") ||
     changedPath.startsWith("docs/") ||
@@ -86,25 +106,31 @@ function isDocsOnly(changedPath) {
   );
 }
 
-function isWorkflowTooling(changedPath) {
+function isWorkflowTooling(changedPath: string): boolean {
   if (changedPath.startsWith(".github/")) return true;
   return changedPath.startsWith("scripts/") && !APP_SCRIPTS.has(changedPath);
 }
 
-function isIntegrationOnly(changedPath) {
+function isIntegrationOnly(changedPath: string): boolean {
   return (
     changedPath.startsWith("test/integration/") ||
     changedPath.startsWith("test/setup/integration.")
   );
 }
 
-function laneFor(changedPath, reasonWhenNone) {
+function laneFor(
+  changedPath: string | undefined,
+  reasonWhenNone: string,
+): LaneDecision {
   return changedPath
     ? { run: true, reason: `${changedPath} changed` }
     : { run: false, reason: reasonWhenNone };
 }
 
-export function planLanes(changedPaths, { all = false, full = false } = {}) {
+export function planLanes(
+  changedPaths: string[] | null,
+  { all = false, full = false }: { all?: boolean; full?: boolean } = {},
+): LanePlan {
   if (!all) {
     const plan = allLanes(false, "not part of default verify");
     plan.static = { run: true, reason: "default run" };
@@ -143,7 +169,7 @@ export function planLanes(changedPaths, { all = false, full = false } = {}) {
   };
 }
 
-export function laneStages(plan) {
+export function laneStages(plan: LanePlan): LaneName[][] {
   const running = LANE_NAMES.filter((lane) => plan[lane].run);
   const together = running.filter((lane) => !SOLO_LANES.includes(lane));
   const serialized = SOLO_LANES.filter((lane) => running.includes(lane));
@@ -153,14 +179,14 @@ export function laneStages(plan) {
   ];
 }
 
-function git(args) {
+function git(args: string[]): string {
   return execFileSync("git", ["-c", "core.quotepath=false", ...args], {
     encoding: "utf8",
   });
 }
 
-async function getChangedPaths() {
-  let mergeBase;
+async function getChangedPaths(): Promise<string[] | null> {
+  let mergeBase: string;
   try {
     mergeBase = git([
       "merge-base",
@@ -187,7 +213,7 @@ async function getChangedPaths() {
   return [...new Set([...diffPaths, ...statusPaths])];
 }
 
-function parseArgs(argv) {
+function parseArgs(argv: string[]) {
   return {
     all: argv.includes("--all"),
     full: argv.includes("--full"),
@@ -195,12 +221,12 @@ function parseArgs(argv) {
   };
 }
 
-function prefixLines(laneName, stream) {
+function prefixLines(laneName: string, stream: NodeJS.WritableStream) {
   let rest = "";
   return {
-    write(chunk) {
+    write(chunk: Buffer) {
       const lines = (rest + chunk.toString()).split("\n");
-      rest = lines.pop();
+      rest = lines.pop() ?? "";
       for (const line of lines) stream.write(`[${laneName}] ${line}\n`);
     },
     flush() {
@@ -210,7 +236,12 @@ function prefixLines(laneName, stream) {
   };
 }
 
-function runCommand(command, laneName, children, sink) {
+function runCommand(
+  command: string,
+  laneName: string,
+  children: Children,
+  sink: (chunk: Buffer) => void,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, {
       shell: true,
@@ -219,11 +250,11 @@ function runCommand(command, laneName, children, sink) {
     children.add(child);
     const out = prefixLines(laneName, process.stdout);
     const err = prefixLines(laneName, process.stderr);
-    child.stdout.on("data", (chunk) => {
+    child.stdout.on("data", (chunk: Buffer) => {
       sink(chunk);
       out.write(chunk);
     });
-    child.stderr.on("data", (chunk) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       sink(chunk);
       err.write(chunk);
     });
@@ -238,7 +269,10 @@ function runCommand(command, laneName, children, sink) {
   });
 }
 
-export async function withSegfaultRerun(laneName, runOnce) {
+export async function withSegfaultRerun(
+  laneName: string,
+  runOnce: () => Promise<Attempt>,
+): Promise<{ attempt: Attempt; retried: boolean }> {
   const first = await runOnce();
   if (first.ok || !isWorkerSegfault(laneName, first.output)) {
     return { attempt: first, retried: false };
@@ -249,9 +283,13 @@ export async function withSegfaultRerun(laneName, runOnce) {
   return { attempt: await runOnce(), retried: true };
 }
 
-async function runAttempt(laneName, children, log) {
+async function runAttempt(
+  laneName: LaneName,
+  children: Children,
+  log: WriteStream,
+): Promise<Attempt> {
   let output = "";
-  const sink = (chunk) => {
+  const sink = (chunk: Buffer) => {
     log.write(chunk);
     output += chunk;
   };
@@ -261,12 +299,15 @@ async function runAttempt(laneName, children, log) {
     }
     return { ok: true, output };
   } catch (error) {
-    process.stderr.write(`[${laneName}] ${error.message}\n`);
+    process.stderr.write(`[${laneName}] ${(error as Error).message}\n`);
     return { ok: false, output };
   }
 }
 
-async function runLane(laneName, children) {
+async function runLane(
+  laneName: LaneName,
+  children: Children,
+): Promise<LaneResult> {
   const start = Date.now();
   mkdirSync(LOG_DIR, { recursive: true });
   const logPath = `${LOG_DIR}/${laneName}.log`;
@@ -276,7 +317,7 @@ async function runLane(laneName, children) {
     if (runs++ > 0) log.write("\n--- rerun after a Jest worker SIGSEGV ---\n");
     return runAttempt(laneName, children, log);
   });
-  await new Promise((resolve) => log.end(resolve));
+  await new Promise<void>((resolve) => log.end(resolve));
   return {
     lane: laneName,
     status: attempt.ok ? "pass" : "fail",
@@ -286,14 +327,14 @@ async function runLane(laneName, children) {
   };
 }
 
-function printPlan(plan) {
+function printPlan(plan: LanePlan): void {
   for (const lane of LANE_NAMES) {
     const { run, reason } = plan[lane];
     console.log(`${run ? "run " : "skip"}  ${lane}: ${reason}`);
   }
 }
 
-function printSummary(results) {
+function printSummary(results: LaneResult[]): void {
   console.log("\nlane        status  seconds");
   for (const { lane, status, seconds } of results) {
     console.log(`${lane.padEnd(11)} ${status.padEnd(7)} ${seconds.toFixed(1)}`);
@@ -304,7 +345,7 @@ function printSummary(results) {
   }
 }
 
-async function main() {
+async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const changedPaths = options.all ? await getChangedPaths() : [];
   const plan = planLanes(changedPaths, options);
@@ -313,14 +354,14 @@ async function main() {
   if (options.dryRun) return;
   rmSync(LOG_DIR, { recursive: true, force: true });
 
-  const children = new Set();
+  const children: Children = new Set();
   const onSigint = () => {
     for (const child of children) child.kill("SIGINT");
     process.exit(130);
   };
   process.on("SIGINT", onSigint);
 
-  const results = [];
+  const results: LaneResult[] = [];
   for (const stage of laneStages(plan)) {
     results.push(
       ...(await Promise.all(stage.map((lane) => runLane(lane, children)))),
@@ -328,11 +369,9 @@ async function main() {
   }
   process.off("SIGINT", onSigint);
 
-  const skipped = LANE_NAMES.filter((lane) => !plan[lane].run).map((lane) => ({
-    lane,
-    status: "skip",
-    seconds: 0,
-  }));
+  const skipped = LANE_NAMES.filter((lane) => !plan[lane].run).map(
+    (lane): LaneResult => ({ lane, status: "skip", seconds: 0 }),
+  );
   printSummary([...results, ...skipped]);
 
   if (results.some((result) => result.status === "fail")) process.exitCode = 1;

@@ -293,6 +293,7 @@ test("tooling-only paths are unrelated to production data", async (t) => {
     "commitlint.config.js",
     "commitlint.title.config.js",
     "playwright.config.ts",
+    "tsconfig.json",
     ".worktreeinclude",
     ".markdownlint.jsonc",
     ".nvmrc",

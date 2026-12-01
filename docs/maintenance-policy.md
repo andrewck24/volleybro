@@ -101,7 +101,7 @@ Test mocks can silently diverge from the real API they represent. When a mocked 
 
 **Rule:** A mock of a removed API passes silently while production code fails. Always verify mock surfaces explicitly after any dependency upgrade that touches a mocked boundary.
 
-`scripts/verify.js` retries a Jest lane once when Node 24.15's V8 intermittently terminates a worker with `SIGSEGV`; reassess the retry after a Node upgrade and remove it when the crash no longer reproduces. `scripts/__tests__/verify.test.js` covers the retry behavior.
+`scripts/verify.ts` retries a Jest lane once when Node 24.15's V8 intermittently terminates a worker with `SIGSEGV`; reassess the retry after a Node upgrade and remove it when the crash no longer reproduces. `scripts/__tests__/verify.test.ts` covers the retry behavior.
 
 ---
 

@@ -11,36 +11,45 @@ import { RiErrorWarningLine } from "react-icons/ri";
 const GOOGLE_BRAND_BUTTON =
   "h-auto min-h-(--control-size-lg) w-full bg-[#131314] px-4 py-2 text-base whitespace-normal text-[#e3e3e3] ring-[#8e918f] hover:bg-[#2b2b2d] dark:bg-white dark:text-[#1f1f1f] dark:ring-[#747775] dark:hover:bg-[#f2f2f2] focus-visible:ring-2 focus-visible:ring-primary-text dark:focus-visible:ring-primary-text [&>svg]:size-5";
 
+const SIGN_IN_FAILED_MESSAGE = "登入失敗，請再按一次下方按鈕。";
+
 const signInErrorMessage = (code: string) =>
   code === "access_denied"
     ? "已取消登入，要登入請再按一次下方按鈕。"
-    : "登入失敗，請再按一次下方按鈕。";
+    : SIGN_IN_FAILED_MESSAGE;
 
-const SignInError = () => {
+const SignInError = ({ hasFailed }: { hasFailed: boolean }) => {
   const searchParams = useSearchParams();
   const code = searchParams.get("error");
-  if (!code) return null;
+  const message = hasFailed
+    ? SIGN_IN_FAILED_MESSAGE
+    : code && signInErrorMessage(code);
+  if (!message) return null;
 
   return (
     <Alert variant="error">
       <RiErrorWarningLine />
-      <AlertTitle className="mb-0">{signInErrorMessage(code)}</AlertTitle>
+      <AlertTitle className="mb-0">{message}</AlertTitle>
     </Alert>
   );
 };
 
 const SignInForm = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
 
   const handleGoogleSignIn = async () => {
     setIsSubmitting(true);
+    setHasFailed(false);
     try {
-      await authClient.signIn.social({
+      const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
         errorCallbackURL: "/auth/sign-in",
       });
+      if (error) setHasFailed(true);
     } catch {
+      setHasFailed(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -49,7 +58,7 @@ const SignInForm = () => {
   return (
     <AuthSheet title="登入或註冊">
       <Suspense>
-        <SignInError />
+        <SignInError hasFailed={hasFailed} />
       </Suspense>
       <Button
         variant="outline"

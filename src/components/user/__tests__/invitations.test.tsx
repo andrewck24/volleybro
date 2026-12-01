@@ -1,7 +1,7 @@
 import { Invitations } from "@/components/user/invitations/index";
 import { PlayerStatus } from "@/entities/player";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
@@ -11,11 +11,13 @@ import {
 } from "@test/support/storage/active-team-preference";
 import { deferred } from "@test/support/gates";
 
+const LONG_TEAM_NAME = "臺北市大安區週末排球聯盟跨校混合排球交流代表隊";
+
 const invited = [
   {
     id: "player-1",
     teamId: "team-1",
-    teamName: "Team team-1",
+    teamName: LONG_TEAM_NAME,
     status: PlayerStatus.INVITED,
   },
   {
@@ -55,13 +57,32 @@ describe("Invitations processingId state", () => {
   it("shows the team name of each invitation", async () => {
     renderInvitations();
 
-    expect(await screen.findByText("Team team-1")).toBeInTheDocument();
+    expect(await screen.findByText(LONG_TEAM_NAME)).toBeInTheDocument();
     expect(screen.getByText("Team team-2")).toBeInTheDocument();
+  });
+
+  it("lets a keyboard user read the full team name before responding", async () => {
+    const user = userEvent.setup();
+    renderInvitations();
+
+    const trigger = await screen.findByRole("button", {
+      name: `查看完整隊名：${LONG_TEAM_NAME}`,
+    });
+    await user.tab();
+    expect(trigger).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    const dialog = screen.getByRole("dialog", { name: "完整隊名" });
+    expect(within(dialog).getByText(LONG_TEAM_NAME)).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it("does not render a link covering the invitation row", async () => {
     renderInvitations();
-    await screen.findByText("Team team-1");
+    await screen.findByText(LONG_TEAM_NAME);
 
     expect(
       screen.queryByRole("link", { name: "前往隊伍" }),

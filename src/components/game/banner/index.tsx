@@ -2,6 +2,15 @@
 import { Scores } from "@/components/game/banner/scores";
 import { Teams } from "@/components/game/banner/teams";
 import { Button, Link } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { MatchPhase } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { phase as phaseText } from "@/lib/constants/match";
@@ -17,10 +26,32 @@ export const Banner = ({ gameId }: { gameId: string }) => {
       <Teams gameId={gameId} />
       <Scores sets={game!.sets} />
       <div className="grid w-full grid-cols-2 gap-2 py-2">
-        <Button onClick={() => {}} variant="outline" size="lg">
-          <RiInformationLine />
-          賽事資訊
-        </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="lg">
+              <RiInformationLine />
+              賽事資訊
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>賽事資訊</DialogTitle>
+              <DialogDescription srOnly>比賽雙方的完整隊名</DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <dl className="grid gap-1">
+                <dt className="text-muted-foreground">我方</dt>
+                <dd className="wrap-anywhere">
+                  {game!.teams.home.name || "我方"}
+                </dd>
+                <dt className="mt-2 text-muted-foreground">對手</dt>
+                <dd className="wrap-anywhere">
+                  {game!.teams.away.name || "對手"}
+                </dd>
+              </dl>
+            </DialogBody>
+          </DialogContent>
+        </Dialog>
         <Link href={`/game/${gameId}/sets`} size="lg">
           <RiFileListLine />
           賽事記錄

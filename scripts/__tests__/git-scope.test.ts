@@ -6,14 +6,14 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
-import { resolveScopeBase } from "../git-scope.js";
+import { resolveScopeBase } from "../git-scope.ts";
 
 const execFileAsync = promisify(execFile);
 
 test("scope follows the remote default through cutover and falls back to main", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "scope-base-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const git = (args) => execFileAsync("git", args, { cwd: root });
+  const git = (args: string[]) => execFileAsync("git", args, { cwd: root });
   await git(["init", "-q", "-b", "main"]);
   await git(["config", "user.email", "test@example.com"]);
   await git(["config", "user.name", "Test"]);

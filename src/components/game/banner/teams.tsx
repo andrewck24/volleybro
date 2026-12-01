@@ -1,42 +1,87 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
+import { TeamName } from "@/components/custom/team-name";
+import { Skeleton } from "@/components/ui/skeleton";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type {
-  GameTeamView,
-  MatchView,
-  SetView,
-} from "@/lib/features/game/types";
+import type { MatchView, SetView } from "@/lib/features/game/types";
+import type { ReactNode } from "react";
 import { RiGroupLine } from "react-icons/ri";
 
 export const Teams = ({ gameId }: { gameId: string }) => {
   const { game } = useGame(gameId);
 
   return (
-    <div className="flex w-full flex-row items-center justify-center gap-2 py-2">
-      <TeamAvatar team={game!.teams.home} isHome={true} />
-      <SetScore sets={game!.sets} scoring={game!.info.scoring} />
-      <TeamAvatar team={game!.teams.away} isHome={false} />
-    </div>
+    <TeamsRow
+      avatar={<RiGroupLine className="size-15" />}
+      home={
+        <TeamName className="w-fit">
+          {game!.teams.home?.name || "我方"}
+        </TeamName>
+      }
+      score={<SetScore sets={game!.sets} scoring={game!.info.scoring} />}
+      away={
+        <TeamName className="w-fit">
+          {game!.teams.away?.name || "對手"}
+        </TeamName>
+      }
+    />
   );
 };
 
-const TeamAvatar = ({
-  team,
-  isHome,
-}: {
-  team?: GameTeamView;
-  isHome: boolean;
-}) => {
+export function TeamsSkeleton() {
+  const label = <Skeleton className="my-1 h-4 w-20 max-w-full" />;
+
   return (
-    <div className="flex w-20 flex-col items-center justify-center gap-2">
-      <RiGroupLine className="size-15" />
-      <p className="h-12 w-full text-center">
-        {team?.name || (isHome ? "我方" : "對手")}
-      </p>
+    <TeamsRow
+      avatar={<Skeleton className="size-15 rounded-md" />}
+      home={label}
+      score={
+        <>
+          <Skeleton className="size-16 rounded-lg" />
+          <Skeleton className="h-4 w-1" />
+          <Skeleton className="size-16 rounded-lg" />
+        </>
+      }
+      away={label}
+    />
+  );
+}
+
+function TeamsRow({
+  avatar,
+  home,
+  score,
+  away,
+}: {
+  avatar: ReactNode;
+  home: ReactNode;
+  score: ReactNode;
+  away: ReactNode;
+}) {
+  return (
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2">
+      <TeamSlot avatar={avatar}>{home}</TeamSlot>
+      <div className="flex items-center justify-center gap-2">{score}</div>
+      <TeamSlot avatar={avatar}>{away}</TeamSlot>
     </div>
   );
-};
+}
+
+function TeamSlot({
+  avatar,
+  children,
+}: {
+  avatar: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2">
+      {avatar}
+      {children}
+    </div>
+  );
+}
 
 const SetScore = ({
   sets,
@@ -50,7 +95,7 @@ const SetScore = ({
   const isAwayWin = awaySetsWon > homeSetsWon;
 
   return (
-    <div className="flex flex-1 flex-row items-center justify-center gap-2">
+    <>
       <Figure
         value={homeSetsWon}
         size="lg"
@@ -62,6 +107,6 @@ const SetScore = ({
         size="lg"
         variant={isAwayWin ? "awayText" : "secondary"}
       />
-    </div>
+    </>
   );
 };

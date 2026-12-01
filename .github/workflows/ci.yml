@@ -139,7 +139,7 @@ jobs:
           if [ "${{ matrix.shard }}" = 1 ]; then
             node --test scripts/__tests__/release-controls-[p-z]*.test.js
           else
-            node --test $(ls scripts/__tests__/*.test.js | grep -v '/release-controls-[p-z]')
+            node --test $(ls scripts/__tests__/*.test.js scripts/__tests__/*.test.ts | grep -v '/release-controls-[p-z]')
           fi
 
   integration:
@@ -233,7 +233,7 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
-  # The app-build lane of scripts/verify.js (pnpm build, then
+  # The app-build lane of scripts/verify.ts (pnpm build, then
   # scripts/assert-sw.js) has no job here: it runs as Vercel's build command,
   # whose check a pull request must also pass.
 

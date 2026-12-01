@@ -3,14 +3,24 @@ import { pathToFileURL } from "node:url";
 
 import { fromMarkdown } from "mdast-util-from-markdown";
 
-export function validatePrBody({ body, headRef, authorLogin }) {
+type PrBody = {
+  body: string | null | undefined;
+  headRef: string;
+  authorLogin?: string;
+};
+
+export function validatePrBody({
+  body,
+  headRef,
+  authorLogin,
+}: PrBody): string | undefined {
   if (!body?.trim()) return "Enter a PR description or release notes.";
   if (authorLogin === "dependabot[bot]") return;
 
   const lastSection = fromMarkdown(body).children.findLast(
     (node) => node.type === "heading" && node.depth <= 2,
   );
-  const lastHeading = lastSection
+  const lastHeading = lastSection?.position
     ? body.slice(
         lastSection.position.start.offset,
         lastSection.position.end.offset,
@@ -29,7 +39,7 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   const { pull_request: pr } = JSON.parse(
-    readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"),
+    readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8"),
   );
   const error = validatePrBody({
     body: pr.body,

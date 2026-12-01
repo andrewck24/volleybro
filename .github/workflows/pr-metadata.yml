@@ -80,4 +80,4 @@ jobs:
           RELEASE_BOT_LOGIN: ${{ vars.RELEASE_BOT_LOGIN }}
       - name: Validate PR body
         if: ${{ !cancelled() }}
-        run: node scripts/validate-pr-body.js
+        run: node scripts/validate-pr-body.ts

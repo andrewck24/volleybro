@@ -219,6 +219,8 @@ Blueprint, the documentation site, sets code — code blocks, annotated diffs an
 
 The floor is `text-xs` (0.75rem); body and description copy is at least `text-sm`. Item rows follow HIG list type: `ItemTitle` is `text-body-list` (17px) and `ItemDescription` is `text-subheadline` (15px), both theme tokens in `globals.css`; global `body` stays `text-base`. Text directly on court or free-zone surfaces is at least `text-base`. Reserve `text-xs` for badges, meta labels and the Beta mark. App components retain their context-specific sizes. A digit in a fixed-size badge may be smaller only when the same number appears elsewhere.
 
+Show team names on one line with a trailing ellipsis when they exceed the available width. Keep the start of the name visible and keep the complete text in the DOM. In detail views such as 賽事資訊 and 隊伍資訊, let the full name wrap within the available width.
+
 Following HIG [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), support text enlargement and adaptive layout. For the PWA, verify text at 200% enlargement: content and controls must remain readable and operable without clipping or overlap; rows may grow and horizontal groups may stack. Do not disable browser zoom. A repeated badge value does not waive legibility or resizing checks. Native correspondence is semantic text styles and Dynamic Type, not a CSS-pixel-to-point conversion.
 
 | Role            | Tailwind specimen                                            |

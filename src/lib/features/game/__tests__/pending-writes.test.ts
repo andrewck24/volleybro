@@ -5,6 +5,7 @@ import {
   failedWriteAction,
   hasFailedWrite,
   isPendingWrite,
+  isUnscheduledWrite,
   mergePendingEntries,
   nextAttemptDelayMs,
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
@@ -185,6 +186,68 @@ describe("isPendingWrite", () => {
     expect(isPendingWrite(state, "e1")).toBe(true);
     expect(isPendingWrite(state, "e2")).toBe(false);
   });
+});
+
+describe("edit write status", () => {
+  const creation = {
+    ...makePendingEntry().entry,
+    at: "2026-01-01T09:00:00.000Z",
+  };
+  const scheduledCreation = makePendingEntry({ entry: creation });
+  const exhaustedCreation = makePendingEntry({
+    entry: creation,
+    attempts: 4,
+    nextAttemptAt: null,
+    lastError: { code: "TRANSIENT", reason: "NETWORK", status: 503 },
+  });
+  const edit = { ...creation, at: "2026-01-01T09:05:00.000Z" };
+  const scheduledEdit = makePendingEntry({ entry: edit });
+  const refusedEdit = makePendingEntry({
+    entry: edit,
+    attempts: 1,
+    nextAttemptAt: null,
+    lastError: { code: "VALIDATION", reason: "BAD_REQUEST", status: 400 },
+  });
+  const editKey = "e1@2026-01-01T09:05:00.000Z";
+
+  it.each([
+    {
+      scenario: "the edit is scheduled and creation is exhausted",
+      pending: [exhaustedCreation, scheduledEdit],
+      key: editKey,
+      isScheduled: true,
+      isUnscheduled: false,
+    },
+    {
+      scenario: "the edit is refused and creation is scheduled",
+      pending: [scheduledCreation, refusedEdit],
+      key: editKey,
+      isScheduled: false,
+      isUnscheduled: true,
+    },
+    {
+      scenario: "only creation is scheduled",
+      pending: [scheduledCreation],
+      key: null,
+      isScheduled: false,
+      isUnscheduled: false,
+    },
+    {
+      scenario: "only creation is exhausted",
+      pending: [exhaustedCreation],
+      key: null,
+      isScheduled: false,
+      isUnscheduled: false,
+    },
+  ])(
+    "classifies the edit when $scenario",
+    ({ pending, key, isScheduled, isUnscheduled }) => {
+      const state = stateOf(pending);
+
+      expect(isPendingWrite(state, key)).toBe(isScheduled);
+      expect(isUnscheduledWrite(state, key)).toBe(isUnscheduled);
+    },
+  );
 });
 
 describe("nextAttemptDelayMs", () => {

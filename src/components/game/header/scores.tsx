@@ -2,6 +2,7 @@
 import { Figure } from "@/components/custom/stats/figures";
 import { SetTally } from "@/components/game/header/set-tally";
 import { SyncIndicator } from "@/components/game/header/sync-indicator";
+import { TeamName } from "@/components/custom/team-name";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useAppSelector } from "@/lib/redux/hooks";
@@ -28,7 +29,7 @@ export const Scores = ({
 
   return (
     <div
-      className="flex h-21 flex-1 flex-row items-center justify-center gap-1 narrow:h-17"
+      className="flex h-21 min-w-0 flex-1 flex-row items-center justify-center gap-1 narrow:h-17"
       onClick={onClick}
     >
       <Container className="border-primary">
@@ -36,7 +37,7 @@ export const Scores = ({
           value={scores.home}
           size="lg"
           variant={isHomeSetPoint ? "primary" : "default"}
-          className="h-14 w-full font-bold narrow:h-10 narrow:text-3xl"
+          className="h-14 w-16 font-bold narrow:h-10 narrow:w-11 narrow:text-3xl"
         />
         <Team>{game?.teams?.home?.name || "我方"}</Team>
       </Container>
@@ -51,7 +52,7 @@ export const Scores = ({
           value={scores.away}
           size="lg"
           variant={isAwaySetPoint ? "away" : "default"}
-          className="h-14 w-full font-bold narrow:h-10 narrow:text-3xl"
+          className="h-14 w-16 font-bold narrow:h-10 narrow:w-11 narrow:text-3xl"
         />
         <Team>{game?.teams?.away?.name || "對手"}</Team>
       </Container>
@@ -69,7 +70,7 @@ const Container = ({
   return (
     <div
       className={cn(
-        "flex h-full w-16 shrink-0 flex-col items-center justify-center gap-1 border-b-4 text-[3rem] leading-none font-bold narrow:w-11",
+        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-4 text-[3rem] leading-none font-bold",
         className,
       )}
     >
@@ -78,10 +79,10 @@ const Container = ({
   );
 };
 
-const Team = ({ children }: { children: React.ReactNode }) => {
+const Team = ({ children }: { children: string }) => {
   return (
-    <p className="w-full max-w-16 truncate text-center text-[1rem] leading-tight font-medium narrow:text-sm">
+    <TeamName className="w-fit text-base leading-tight font-medium narrow:text-sm">
       {children}
-    </p>
+    </TeamName>
   );
 };

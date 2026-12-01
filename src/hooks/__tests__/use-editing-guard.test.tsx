@@ -4,6 +4,7 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/components/ui/use-toast";
+import { exhaustPendingWriteRetries } from "@test/support/pending-writes";
 import { act, renderHook, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 
@@ -55,14 +56,13 @@ describe("useEditingGuard", () => {
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
 
     expect(result.current.writing).toBe(false);
-    expect(result.current.failed).toBe(false);
 
     const event = { preventDefault: jest.fn() };
     act(() => result.current.guardDismiss(event));
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
 
-  it("reports writing while the edit's write has a scheduled attempt, and blocks dismissal", () => {
+  it("blocks dismissal while the edit's write is scheduled", () => {
     act(() => enterEditing("e1"));
     act(() => store.dispatch(gameActions.editWriteStaged("e1")));
     act(() =>
@@ -77,7 +77,6 @@ describe("useEditingGuard", () => {
 
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
     expect(result.current.writing).toBe(true);
-    expect(result.current.failed).toBe(false);
 
     const event = { preventDefault: jest.fn() };
     act(() => result.current.guardDismiss(event));
@@ -88,7 +87,7 @@ describe("useEditingGuard", () => {
     expect(screen.queryByText("編輯未儲存")).not.toBeInTheDocument();
   });
 
-  it("reports failed once attempts are exhausted, allows dismissal, and tells the recorder on leave", () => {
+  it("allows dismissal after retries are exhausted and tells the recorder on leave", () => {
     act(() => enterEditing("e1"));
     act(() => store.dispatch(gameActions.editWriteStaged("e1")));
     act(() =>
@@ -100,19 +99,9 @@ describe("useEditingGuard", () => {
         }),
       ),
     );
-    act(() =>
-      store.dispatch(
-        pendingWritesActions.flushFailed({
-          keys: ["e1"],
-          retryable: false,
-          lastError: { code: "VALIDATION", reason: "BAD_REQUEST", status: 400 },
-        }),
-      ),
-    );
+    act(() => exhaustPendingWriteRetries(store, "e1"));
 
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
-    expect(result.current.writing).toBe(false);
-    expect(result.current.failed).toBe(true);
 
     const event = { preventDefault: jest.fn() };
     act(() => result.current.guardDismiss(event));
@@ -123,129 +112,6 @@ describe("useEditingGuard", () => {
     expect(store.getState().game.editing.editWriteKey).toBeNull();
     expect(store.getState().pendingWrites.pending).toHaveLength(1);
     expect(screen.getByText("編輯未儲存")).toBeInTheDocument();
-  });
-
-  it("tells the recorder on leave when background retries ran out, not only when the server refused", () => {
-    act(() => enterEditing("e1"));
-    act(() => store.dispatch(gameActions.editWriteStaged("e1")));
-    act(() =>
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: { id: "e1", seq: 0 } as never,
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      ),
-    );
-    for (let attempt = 0; attempt < 4; attempt++)
-      act(() =>
-        store.dispatch(
-          pendingWritesActions.flushFailed({
-            keys: ["e1"],
-            retryable: true,
-            lastError: { code: "TRANSIENT", reason: "NETWORK", status: 503 },
-          }),
-        ),
-      );
-
-    const { result } = renderHook(() => useEditingGuard(), { wrapper });
-    act(() => result.current.leaveEditing());
-
-    expect(store.getState().game.editing.entryDraft.id).toBe("");
-    expect(screen.getByText("編輯未儲存")).toBeInTheDocument();
-  });
-
-  it("lets the edit close while only the entry's creation write is still scheduled", () => {
-    act(() => enterEditing("e1"));
-    act(() =>
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: { id: "e1", seq: 0, at: "2026-01-01T09:00:00.000Z" } as never,
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      ),
-    );
-
-    const { result } = renderHook(() => useEditingGuard(), { wrapper });
-    expect(result.current.writing).toBe(false);
-    const event = { preventDefault: jest.fn() };
-    act(() => result.current.guardDismiss(event));
-    expect(event.preventDefault).not.toHaveBeenCalled();
-    act(() => result.current.leaveEditing());
-
-    expect(store.getState().game.editing.entryDraft.id).toBe("");
-    expect(screen.queryByText("編輯未儲存")).not.toBeInTheDocument();
-  });
-
-  it("tells the edit's own scheduled write from an exhausted creation write of the same entry", () => {
-    act(() => enterEditing("e1"));
-    const creation = { id: "e1", seq: 0, at: "2026-01-01T09:00:00.000Z" };
-    act(() =>
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: creation as never,
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      ),
-    );
-    for (let attempt = 0; attempt < 4; attempt++)
-      act(() =>
-        store.dispatch(
-          pendingWritesActions.flushFailed({
-            keys: ["e1@2026-01-01T09:00:00.000Z"],
-            retryable: true,
-            lastError: { code: "TRANSIENT", reason: "NETWORK", status: 503 },
-          }),
-        ),
-      );
-    act(() => {
-      store.dispatch(
-        gameActions.editWriteStaged("e1@2026-01-01T09:05:00.000Z"),
-      );
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: { ...creation, at: "2026-01-01T09:05:00.000Z" } as never,
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      );
-    });
-
-    const { result } = renderHook(() => useEditingGuard(), { wrapper });
-
-    expect(result.current.writing).toBe(true);
-    expect(result.current.failed).toBe(false);
-  });
-
-  it("leaves silently when only the entry's creation write has run out of retries", () => {
-    act(() => enterEditing("e1"));
-    act(() =>
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: { id: "e1", seq: 0, at: "2026-01-01T09:00:00.000Z" } as never,
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      ),
-    );
-    for (let attempt = 0; attempt < 4; attempt++)
-      act(() =>
-        store.dispatch(
-          pendingWritesActions.flushFailed({
-            keys: ["e1@2026-01-01T09:00:00.000Z"],
-            retryable: true,
-            lastError: { code: "TRANSIENT", reason: "NETWORK", status: 503 },
-          }),
-        ),
-      );
-
-    const { result } = renderHook(() => useEditingGuard(), { wrapper });
-    act(() => result.current.leaveEditing());
-
-    expect(store.getState().game.editing.entryDraft.id).toBe("");
-    expect(screen.queryByText("編輯未儲存")).not.toBeInTheDocument();
   });
 
   it("leaves silently once idle (no failed write)", () => {
