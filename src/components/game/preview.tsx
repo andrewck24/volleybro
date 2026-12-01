@@ -6,7 +6,6 @@ import { EntryType } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
   isPendingWrite,
-  isRejectedWrite,
   unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
@@ -32,8 +31,6 @@ export type PreviewCardProps = {
 type PreviewCardComponentProps = Omit<PreviewCardProps, "hasPreview"> & {
   writing?: boolean;
   failed?: boolean;
-  isRejected?: boolean;
-  onRetry?: () => void;
   onSubmit?: () => void;
   onExpand?: () => void;
   className?: string;
@@ -48,8 +45,6 @@ export const PreviewCard = ({
   isComplete,
   writing,
   failed,
-  isRejected,
-  onRetry,
   onSubmit,
   onExpand,
   className,
@@ -63,56 +58,28 @@ export const PreviewCard = ({
     return () => clearTimeout(id);
   }, [flashing]);
 
+  const showSendAffordance = Boolean(
+    isEditing && isComplete && !writing && (failed || !frozen),
+  );
+
   const handleClick = () => {
-    if (writing || failed) return;
-    if (isEditing && isComplete && !frozen) {
+    if (writing) return;
+    if (showSendAffordance) {
       setFrozen(true);
       setFlashing(true);
       onSubmit?.();
       return;
     }
-    if (!isEditing) onExpand?.();
+    if (!isEditing && !failed) onExpand?.();
   };
 
   const shownEntry =
     frozen && !writing && !failed ? (previousEntry ?? entry) : entry;
-  const showSendAffordance = Boolean(
-    isEditing && isComplete && !frozen && !writing && !failed,
-  );
-
-  const trailing = showSendAffordance ? (
-    <RiSendPlaneLine
-      role="img"
-      aria-label="送出"
-      className="mr-1 size-5 text-primary-foreground"
-    />
-  ) : failed ? (
-    <button
-      type="button"
-      disabled={!onRetry}
-      title={onRetry ? undefined : "請先補齊這一球的內容"}
-      onClick={(e) => {
-        e.stopPropagation();
-        onRetry?.();
-      }}
-      className="touch-target mr-0.5 rounded px-2 py-0.5 text-xs text-error-text ring-1 ring-error/50 disabled:opacity-50"
-    >
-      {isRejected ? "送出修正" : "重試"}
-    </button>
-  ) : writing ? (
-    <span
-      role="status"
-      aria-label="送出中"
-      className="mr-1 text-muted-foreground"
-    >
-      <Spinner />
-    </span>
-  ) : null;
 
   return (
     <div
       data-testid="preview-card"
-      className={cn("grid w-full grid-cols-1", className)}
+      className={cn("relative grid w-full grid-cols-1", className)}
     >
       <div
         data-testid="preview-trigger"
@@ -123,15 +90,32 @@ export const PreviewCard = ({
         <Entry
           entry={shownEntry}
           players={players}
-          trailing={trailing}
           className={cn(
             "transition-colors duration-500",
-            showSendAffordance && "bg-primary text-primary-foreground",
+            showSendAffordance && "bg-primary pr-8 text-primary-foreground",
             flashing && "bg-primary/30",
             failed && "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
           )}
         />
       </div>
+      {showSendAffordance && (
+        <span
+          role="img"
+          aria-label="送出"
+          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2"
+        >
+          <RiSendPlaneLine className="size-5 text-primary-foreground" />
+        </span>
+      )}
+      {writing && !failed && (
+        <span
+          role="status"
+          aria-label="送出中"
+          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2 text-muted-foreground"
+        >
+          <Spinner />
+        </span>
+      )}
     </div>
   );
 };
@@ -220,7 +204,7 @@ export const GamePreview = ({
     preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
-  const failedWrite = unscheduledWrite(pendingWrites, editWriteKey);
+  const failed = unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
 
   return (
     <PreviewCard
@@ -232,9 +216,7 @@ export const GamePreview = ({
       isPulsing={isEditing && !isComplete}
       isComplete={isComplete}
       writing={writing}
-      failed={failedWrite !== undefined}
-      isRejected={failedWrite !== undefined && isRejectedWrite(failedWrite)}
-      onRetry={mode === "editing" && isComplete ? onSubmit : undefined}
+      failed={failed}
       onSubmit={onSubmit}
       onExpand={onExpandDrawer}
       className={className}

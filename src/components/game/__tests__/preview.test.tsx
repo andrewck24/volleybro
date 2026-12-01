@@ -268,7 +268,7 @@ describe("GamePreview submission", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the edited draft again once its write is refused, and a retry that lands leaves editing", async () => {
+  it("shows the edited draft again once its write is refused, and sending it again from the card leaves editing", async () => {
     const user = userEvent.setup();
     let attempts = 0;
     server.use(
@@ -308,11 +308,13 @@ describe("GamePreview submission", () => {
     );
     await user.click(screen.getByTestId("preview-trigger"));
 
-    const retry = await screen.findByRole("button", { name: "送出修正" });
+    expect(
+      await screen.findByRole("img", { name: SEND_LABEL }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("2", { selector: "[data-score-badge]" }),
     ).toBeInTheDocument();
-    await user.click(retry);
+    await user.click(screen.getByTestId("preview-trigger"));
 
     await waitFor(() =>
       expect(store.getState().game.editing.entryDraft.id).toBe(""),
@@ -456,7 +458,7 @@ describe("GamePreview editing write status", () => {
     return { store, onSubmit };
   };
 
-  it("disables the retry while the draft is incomplete", async () => {
+  it("does not send a refused write while the draft is incomplete", async () => {
     const user = userEvent.setup();
     const { store, onSubmit } = setUpEditing();
     act(() => {
@@ -480,13 +482,14 @@ describe("GamePreview editing write status", () => {
       );
     });
 
-    const retry = await screen.findByRole("button", { name: "送出修正" });
-    expect(retry).toBeDisabled();
-    await user.click(retry);
+    expect(
+      screen.queryByRole("img", { name: SEND_LABEL }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("preview-trigger"));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("offers a retry after exhaustion and blocks resubmission while it is scheduled", async () => {
+  it("offers sending again after exhaustion and blocks resubmission while it is scheduled", async () => {
     const user = userEvent.setup();
     const { store, onSubmit } = setUpEditing();
     await user.click(screen.getByTestId("preview-trigger"));
@@ -503,7 +506,10 @@ describe("GamePreview editing write status", () => {
       );
       exhaustPendingWriteRetries(store, "e1@2026-01-01T10:00:00.000Z");
     });
-    await user.click(await screen.findByRole("button", { name: "重試" }));
+    expect(
+      await screen.findByRole("img", { name: SEND_LABEL }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId("preview-trigger"));
     expect(onSubmit).toHaveBeenCalledTimes(2);
 
     act(() => {
@@ -520,9 +526,6 @@ describe("GamePreview editing write status", () => {
     });
 
     expect(screen.getByRole("status", { name: "送出中" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "重試" }),
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("img", { name: SEND_LABEL }),
     ).not.toBeInTheDocument();

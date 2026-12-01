@@ -11,19 +11,17 @@ import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { format } from "date-fns";
 import { useState } from "react";
-import { RiErrorWarningLine } from "react-icons/ri";
+import { RiErrorWarningFill } from "react-icons/ri";
 
 export const Entry = ({
   entry,
   players,
   onClick,
-  trailing,
   className,
 }: {
   entry?: EntryView;
   players: GamePlayerView[];
   onClick?: () => void;
-  trailing?: React.ReactNode;
   className?: string;
 }) => {
   if (!entry?.type) return null;
@@ -35,9 +33,6 @@ export const Entry = ({
       ) : entry.type === EntryType.SUBSTITUTION ? (
         <Substitution data={entry} players={players} />
       ) : null}
-      {trailing && (
-        <span className="ml-auto flex shrink-0 items-center">{trailing}</span>
-      )}
     </EntryContainer>
   );
 };
@@ -205,21 +200,22 @@ export const EntryRow = ({
       onClick={toggleExpand}
     >
       <div className="flex w-full flex-row items-center">
-        <div className="flex-1">
+        <div className="relative flex-1">
           <Entry
             entry={entry}
             players={players}
-            className={cn(failedAction && "ring-1 ring-error")}
-            trailing={
-              failedAction && (
-                <RiErrorWarningLine
-                  role="img"
-                  aria-label="送出失敗"
-                  className="size-5 text-error-text"
-                />
-              )
-            }
+            className={cn(
+              failedAction &&
+                "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
+            )}
           />
+          {failedAction && (
+            <RiErrorWarningFill
+              role="img"
+              aria-label="送出失敗"
+              className="absolute top-1/2 -right-3 size-4 -translate-y-1/2 rounded-full bg-card text-error-text"
+            />
+          )}
         </div>
       </div>
       <div
