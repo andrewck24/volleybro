@@ -261,10 +261,7 @@ export const EntryRow = ({
                   e.stopPropagation();
                   onFailedAction?.();
                 }}
-                className={cn(
-                  ENTRY_ACTION_CLASS,
-                  "text-error-text disabled:opacity-50",
-                )}
+                className={cn(ENTRY_ACTION_CLASS, "text-error-text")}
               >
                 {FAILED_WRITE_LABELS[failedAction]}
               </button>

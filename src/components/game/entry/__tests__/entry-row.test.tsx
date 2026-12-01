@@ -111,7 +111,7 @@ describe("EntryRow", () => {
     ["discard", "捨棄", "onDiscard"],
     ["fix", "修正", "onEdit"],
   ] as const)(
-    "marks a failed row and offers the %s control beside edit, invoking its callback without collapsing the row",
+    "marks a failed row and offers the %s control in the row actions, invoking its callback without collapsing the row",
     async (failedAction, label, callback) => {
       const user = userEvent.setup();
       const onClick = jest.fn();
