@@ -79,7 +79,7 @@ export const PreviewCard = ({
   return (
     <div
       data-testid="preview-card"
-      className={cn("relative grid w-full grid-cols-1", className)}
+      className={cn("grid w-full grid-cols-1", className)}
     >
       <div
         data-testid="preview-trigger"
