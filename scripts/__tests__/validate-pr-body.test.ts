@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { validatePrBody } from "../validate-pr-body.js";
+import { validatePrBody } from "../validate-pr-body.ts";
 
 const mergedPullRequests = JSON.parse(
   readFileSync(new URL("./fixtures/pr-bodies.json", import.meta.url), "utf8"),
