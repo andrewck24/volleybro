@@ -49,7 +49,7 @@ export const Rally = ({
           />
         </>
       )}
-      <EntryText className="border-primary">
+      <EntryText className="border-primary in-data-[on-primary]:border-primary-foreground">
         {home.type ? (
           home.type !== MoveType.UNFORCED ? (
             <>
@@ -82,6 +82,18 @@ export const Rally = ({
   );
 };
 
-const IconWin = () => <FiPlus className="text-primary-text" />;
+const IconWin = () => (
+  <FiPlus
+    role="img"
+    aria-label="得分"
+    className="text-primary-text in-data-[on-primary]:text-primary-foreground"
+  />
+);
 
-const IconLose = () => <FiMinus className="text-away-text" />;
+const IconLose = () => (
+  <FiMinus
+    role="img"
+    aria-label="失分"
+    className="text-away-text in-data-[on-primary]:text-primary-foreground"
+  />
+);
