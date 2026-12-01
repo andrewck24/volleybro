@@ -22,8 +22,8 @@ const createTeam = (
 
 describe("creating a team with its owner", () => {
   beforeAll(async () => {
-    await TeamModel.createCollection();
-    await PlayerModel.createCollection();
+    await TeamModel.init();
+    await PlayerModel.init();
   });
 
   it("fails the failpoint lock with its own deadline before Jest timeout", async () => {
