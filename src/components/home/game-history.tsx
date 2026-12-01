@@ -1,6 +1,7 @@
 "use client";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GuidesForNewUser } from "@/components/custom/guides/new-user";
+import { TeamName } from "@/components/custom/team-name";
 import { Badge } from "@/components/ui/badge";
 import {
   Empty,
@@ -144,9 +145,9 @@ function TeamInfo({
 }) {
   return (
     <div className="flex flex-row items-center justify-start">
-      <span className="flex flex-1 flex-row items-center gap-2">
-        <RiGroupLine />
-        {isHome ? team.name || "我方" : team.name || "對手"}
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <RiGroupLine className="shrink-0" />
+        <TeamName>{team.name || (isHome ? "我方" : "對手")}</TeamName>
       </span>
       <div className="flex flex-none flex-row items-center gap-2">
         <span className="text-3xl font-medium">{team.sets}</span>

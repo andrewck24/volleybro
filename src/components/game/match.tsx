@@ -1,3 +1,4 @@
+import { TeamName } from "@/components/custom/team-name";
 import { Card } from "@/components/ui/card";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
 import { format } from "date-fns";
@@ -20,14 +21,14 @@ export const MatchInfo = ({ info, ...props }: MatchInfoProps) => {
         </p>
       </div>
       <div className="flex flex-row items-center justify-center gap-2">
-        <div className="flex-1 text-xl">
+        <div className="min-w-0 flex-1 text-xl">
           <p className="flex flex-1 flex-row items-center gap-2">
-            <RiGroupLine />
-            {info.teams.home.name || "我方"}
+            <RiGroupLine className="shrink-0" />
+            <TeamName>{info.teams.home.name || "我方"}</TeamName>
           </p>
           <p className="flex flex-1 flex-row items-center gap-2">
-            <RiGroupLine />
-            {info.teams.away.name || "對手"}
+            <RiGroupLine className="shrink-0" />
+            <TeamName>{info.teams.away.name || "對手"}</TeamName>
           </p>
         </div>
         <div>

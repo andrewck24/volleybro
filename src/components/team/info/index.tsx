@@ -97,6 +97,7 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
     <Card>
       <CardHeader>
         <CardTitle>隊伍資訊</CardTitle>
+        <p className="wrap-anywhere">{team.name}</p>
       </CardHeader>
       <ItemGroup className="gap-1">
         {contents.map(({ key, value, icon }) => (
