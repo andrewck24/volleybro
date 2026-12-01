@@ -108,7 +108,14 @@ jobs:
       - run: pnpm check:workflow
       - name: Classify changed paths for the release
         if: github.event_name == 'pull_request'
-        run: BASE_SHA=$(git rev-parse HEAD^1) node scripts/release-controls.js check-path-classification
+        run: |
+          shopt -s nullglob
+          entries=(scripts/release-controls.[jt]s)
+          if [ "${#entries[@]}" -ne 1 ]; then
+            echo 'Expected exactly one release controller entry' >&2
+            exit 1
+          fi
+          BASE_SHA=$(git rev-parse HEAD^1) node "${entries[0]}" check-path-classification
       - run: pnpm typecheck:strict
       - run: pnpm lint
 
@@ -136,10 +143,21 @@ jobs:
       # Split by file name, not a list, so a new test file always runs in one shard.
       # The name range balances the slow release-controls files (about 30s / 25s locally).
       - run: |
+          shopt -s nullglob
+          release_tests=()
+          other_tests=()
+          for file in scripts/__tests__/*.test.[jt]s; do
+            case "$file" in
+              scripts/__tests__/release-controls-[p-z]*) release_tests+=("$file") ;;
+              *) other_tests+=("$file") ;;
+            esac
+          done
           if [ "${{ matrix.shard }}" = 1 ]; then
-            node --test scripts/__tests__/release-controls-[p-z]*.test.js
+            test "${#release_tests[@]}" -gt 0
+            node --test "${release_tests[@]}"
           else
-            node --test $(ls scripts/__tests__/*.test.js scripts/__tests__/*.test.ts | grep -v '/release-controls-[p-z]')
+            test "${#other_tests[@]}" -gt 0
+            node --test "${other_tests[@]}"
           fi
 
   integration:

@@ -75,19 +75,50 @@ jobs:
             controller_sha=$(git rev-parse HEAD^1)
             mode=normal
           fi
-          git archive -o "$RUNNER_TEMP/controller.tar" "$controller_sha" scripts/release-controls.js scripts/release-controls
-          tar -xf "$RUNNER_TEMP/controller.tar" --strip-components=1 -C "$RUNNER_TEMP"
+          entries=()
+          for ext in js ts; do
+            entry="scripts/release-controls.$ext"
+            if git cat-file -e "$controller_sha:$entry" 2>/dev/null; then
+              entries+=("$entry")
+            fi
+          done
+          if [ "${#entries[@]}" -ne 1 ]; then
+            echo 'Trusted controller must have exactly one JS or TS entry' >&2
+            exit 1
+          fi
+          if [ "$(git cat-file -t "$controller_sha:scripts/release-controls" 2>/dev/null)" != tree ]; then
+            echo 'Trusted controller is missing its module tree' >&2
+            exit 1
+          fi
+          node_version=$(git show HEAD:.nvmrc)
+          if ! [[ "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Trusted workflow .nvmrc must pin an exact Node version' >&2
+            exit 1
+          fi
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir "$trusted"
+          git archive -o "$RUNNER_TEMP/controller.tar" "$controller_sha" "${entries[0]}" scripts/release-controls
+          tar -xf "$RUNNER_TEMP/controller.tar" --strip-components=1 -C "$trusted"
           rm "$RUNNER_TEMP/controller.tar"
+          entry=${entries[0]##*/}
+          if [ ! -f "$trusted/$entry" ] || [ ! -d "$trusted/release-controls" ] || [ -n "$(find "$trusted" -type l -print -quit)" ]; then
+            echo 'Trusted controller archive must contain a regular entry and module tree' >&2
+            exit 1
+          fi
+          printf '%s\n' "$entry" > "$trusted/entry"
+          printf '%s\n' "$node_version" > "$trusted/node-version"
           echo "controller_sha=$controller_sha" >> "$GITHUB_OUTPUT"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
           name: trusted-release-controller
-          path: |
-            ${{ runner.temp }}/release-controls.js
-            ${{ runner.temp }}/release-controls/
+          path: ${{ runner.temp }}/trusted/
           if-no-files-found: error
           retention-days: 31
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Verify release authorization
         id: authorize
         if: steps.controller.outputs.mode != 'hotfix'
@@ -108,9 +139,9 @@ jobs:
           MODE: ${{ steps.controller.outputs.mode }}
         run: |
           if [ "$MODE" = normal-retry ]; then
-            node "$RUNNER_TEMP/release-controls.js" authorize-retry
+            node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize-retry
           else
-            node "$RUNNER_TEMP/release-controls.js" authorize
+            node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize
           fi
 
   # The only job that references VERCEL_TOKEN before staging: GitHub sends a
@@ -142,7 +173,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Verify hotfix authorization
         id: authorize
         env:
@@ -161,7 +196,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/release-controls.js" authorize-hotfix
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize-hotfix
 
   candidate:
     needs: [authorize, authorize-hotfix]
@@ -184,7 +219,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.authorize-hotfix.outputs.sha || needs.authorize.outputs.sha }}
@@ -195,7 +230,8 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - id: stage
         name: Stage exact SHA with production configuration
         env:
@@ -212,7 +248,7 @@ jobs:
           EXPECTED_BASELINE_UPDATED_AT: ${{ needs.authorize-hotfix.outputs.baseline_updated_at || needs.authorize.outputs.baseline_updated_at }}
           EXPECTED_BASELINE_SHA: ${{ needs.authorize-hotfix.outputs.baseline_sha || needs.authorize.outputs.baseline_sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: node "$RUNNER_TEMP/release-controls.js" stage
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" stage
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-state
@@ -235,18 +271,22 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/download-artifact@v8
         with:
           name: production-release-state
           path: ${{ runner.temp }}/staged
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Bind passing source evidence to this release
         env:
           GH_TOKEN: ${{ github.token }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
-        run: node "$RUNNER_TEMP/release-controls.js" record-source-qa
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-source-qa
       # Git history for the plan only: the sparse checkout leaves no candidate code to run.
       - uses: actions/checkout@v7
         with:
@@ -255,24 +295,13 @@ jobs:
           sparse-checkout: .nvmrc
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      # Node version comes from trusted main, never from the candidate.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: trusted-node
-          sparse-checkout: .nvmrc
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: trusted-node/.nvmrc
       - id: compatibility-plan
         name: Decide whether the exact-baseline compatibility suite is required
         env:
           RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/release-controls.js" plan-recovery-compatibility
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" plan-recovery-compatibility
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-source-state
@@ -351,17 +380,10 @@ jobs:
           sparse-checkout: .nvmrc
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      # Node version comes from trusted main, never from the candidate.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: trusted-node
-          sparse-checkout: .nvmrc
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version-file: trusted-node/.nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - uses: actions/download-artifact@v8
         if: needs.source-qa.outputs.compatibility_required == 'true'
         with:
@@ -376,7 +398,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_COMPATIBILITY_REPORT: ${{ runner.temp }}/compatibility-report/release-compatibility-report.json
           GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.js" record-recovery-evidence
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-recovery-evidence
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-accepted-state
@@ -405,7 +427,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.candidate.outputs.sha }}
@@ -416,7 +438,8 @@ jobs:
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - id: promote
         name: Recheck baseline and promote candidate
         env:
@@ -427,7 +450,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_SHA: ${{ needs.candidate.outputs.sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: node "$RUNNER_TEMP/release-controls.js" promote
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" promote
       - name: Summarize promotion
         env:
           CANDIDATE_ID: ${{ needs.candidate.outputs.candidate_id }}
@@ -518,7 +541,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.candidate.outputs.sha }}
@@ -529,7 +552,8 @@ jobs:
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - id: classify
         name: Classify smoke result against the promoted deployment
         env:
@@ -543,7 +567,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/release-controls.js" classify-smoke
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" classify-smoke
       - name: Explain the manual gate
         if: steps.classify.outputs.outcome == 'infrastructure'
         run: |
@@ -566,21 +590,15 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/download-artifact@v8
         with:
           name: production-release-accepted-state
           path: ${{ runner.temp }}
-      # Only .nvmrc from trusted main: the receipt step needs no candidate code.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          sparse-checkout: .nvmrc
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Record smoke acceptance receipt
         env:
           GH_TOKEN: ${{ github.token }}
@@ -595,7 +613,7 @@ jobs:
           SMOKE_AUTO_ACCEPT: ${{ needs.classify-production-smoke.outputs.auto_accept }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/release-controls.js" record-smoke-acceptance
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-smoke-acceptance
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-final-state
@@ -624,7 +642,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/download-artifact@v8
         with:
           name: production-release-accepted-state
@@ -635,7 +653,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Record exact production QA approval
         env:
           GH_TOKEN: ${{ github.token }}
@@ -645,7 +664,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/release-controls.js" record-production-qa
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-production-qa
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-final-state
@@ -673,7 +692,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.candidate.outputs.sha }}
@@ -684,7 +703,8 @@ jobs:
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Roll back only with explicit compatibility evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -694,7 +714,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
           GITHUB_RUN_ID: ${{ github.run_id }}
-        run: node "$RUNNER_TEMP/release-controls.js" rollback-if-compatible
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" rollback-if-compatible
 
   finalize-release:
     concurrency:
@@ -717,7 +737,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.candidate.outputs.sha }}
@@ -726,6 +746,10 @@ jobs:
         with:
           name: production-release-final-state
           path: ${{ runner.temp }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Tag exact SHA and create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
@@ -735,7 +759,7 @@ jobs:
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-final-state.json
-        run: node "$RUNNER_TEMP/release-controls.js" finalize
+        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" finalize
 
   recover:
     concurrency:
@@ -756,6 +780,10 @@ jobs:
         with:
           ref: ${{ github.workflow_sha }}
           fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
       - name: Verify original accepted artifact then recover its baseline
         env:
           GH_TOKEN: ${{ github.token }}
@@ -786,7 +814,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: trusted-release-controller
-          path: ${{ runner.temp }}
+          path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -796,6 +824,10 @@ jobs:
         with:
           name: production-release-accepted-state
           path: ${{ runner.temp }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ runner.temp }}/trusted/node-version
+          package-manager-cache: false
       - name: Prepare ordinary hotfix merge-back pull request
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
@@ -805,7 +837,7 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          node "$RUNNER_TEMP/release-controls.js" merge-back
+          node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" merge-back
 
   failure-summary:
     needs:
