@@ -29,7 +29,7 @@ export const Scores = ({
 
   return (
     <div
-      className="flex h-21 flex-1 flex-row items-center justify-center gap-1 narrow:h-17"
+      className="flex h-21 min-w-0 flex-1 flex-row items-center justify-center gap-1 narrow:h-17"
       onClick={onClick}
     >
       <Container className="border-primary">
@@ -37,7 +37,7 @@ export const Scores = ({
           value={scores.home}
           size="lg"
           variant={isHomeSetPoint ? "primary" : "default"}
-          className="h-14 w-full font-bold narrow:h-10 narrow:text-3xl"
+          className="h-14 w-16 font-bold narrow:h-10 narrow:w-11 narrow:text-3xl"
         />
         <Team>{game?.teams?.home?.name || "我方"}</Team>
       </Container>
@@ -52,7 +52,7 @@ export const Scores = ({
           value={scores.away}
           size="lg"
           variant={isAwaySetPoint ? "away" : "default"}
-          className="h-14 w-full font-bold narrow:h-10 narrow:text-3xl"
+          className="h-14 w-16 font-bold narrow:h-10 narrow:w-11 narrow:text-3xl"
         />
         <Team>{game?.teams?.away?.name || "對手"}</Team>
       </Container>
