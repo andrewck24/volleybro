@@ -501,7 +501,7 @@ describe("GamePreview editing write status", () => {
           setIndex: 0,
         }),
       );
-      exhaustPendingWriteRetries(store.dispatch, "e1@2026-01-01T10:00:00.000Z");
+      exhaustPendingWriteRetries(store, "e1@2026-01-01T10:00:00.000Z");
     });
     await user.click(await screen.findByRole("button", { name: "重試" }));
     expect(onSubmit).toHaveBeenCalledTimes(2);

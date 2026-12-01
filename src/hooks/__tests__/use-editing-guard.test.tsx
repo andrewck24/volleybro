@@ -99,7 +99,7 @@ describe("useEditingGuard", () => {
         }),
       ),
     );
-    act(() => exhaustPendingWriteRetries(store.dispatch, "e1"));
+    act(() => exhaustPendingWriteRetries(store, "e1"));
 
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
 
