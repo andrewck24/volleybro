@@ -1,4 +1,5 @@
 "use client";
+import { TeamName } from "@/components/custom/team-name";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, Link } from "@/components/ui/button";
 import {
@@ -7,6 +8,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Item,
   ItemContent,
@@ -26,7 +36,12 @@ import { showErrorToast } from "@/lib/api/error-toast";
 import type { UserPlayerView } from "@/lib/features/team/types";
 import { useState } from "react";
 import { FiPlus } from "react-icons/fi";
-import { RiCheckLine, RiCloseLine, RiGroupLine } from "react-icons/ri";
+import {
+  RiCheckLine,
+  RiCloseLine,
+  RiGroupLine,
+  RiInformationLine,
+} from "react-icons/ri";
 
 export const Invitations = ({ className }: { className?: string }) => {
   const { user } = useUser();
@@ -129,8 +144,34 @@ function InvitationItem({
       <ItemMedia variant="icon">
         <RiGroupLine className="h-4 w-4" />
       </ItemMedia>
-      <ItemContent>
-        <ItemTitle className="h-8">{player.teamName}</ItemTitle>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="h-(--control-size) max-w-full">
+          {player.teamName && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="max-w-full min-w-0 gap-1 px-0 text-body-list"
+                  aria-label={`查看完整隊名：${player.teamName}`}
+                >
+                  <TeamName>{player.teamName}</TeamName>
+                  <RiInformationLine aria-hidden className="shrink-0" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>完整隊名</DialogTitle>
+                </DialogHeader>
+                <DialogBody>
+                  <DialogDescription className="wrap-anywhere">
+                    {player.teamName}
+                  </DialogDescription>
+                </DialogBody>
+              </DialogContent>
+            </Dialog>
+          )}
+        </ItemTitle>
         <ItemFooter className="relative z-10 flex w-fit items-center gap-2">
           <Button
             className="pr-3 pl-2"
@@ -166,7 +207,9 @@ function InvitationItemSkeleton() {
         <Skeleton className="size-4" />
       </ItemMedia>
       <ItemContent>
-        <Skeleton className="my-2 h-4 w-32" />
+        <ItemTitle className="h-(--control-size) max-w-full">
+          <Skeleton className="h-4 w-32" />
+        </ItemTitle>
         <ItemFooter className="flex w-fit items-center gap-2">
           <Skeleton className="h-8 w-23" />
           <Skeleton className="h-8 w-23" />

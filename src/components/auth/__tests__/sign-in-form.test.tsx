@@ -1,78 +1,134 @@
-import SignInForm from "@/components/auth/sign-in/form";
-import { authClient } from "@/lib/auth-client";
 import { deferred } from "@test/support/gates";
+import { server } from "@test/support/msw/server";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-
-jest.mock("@/lib/auth-client", () => ({
-  authClient: {
-    signIn: {
-      social: jest.fn(),
-    },
-  },
-}));
+import { http, HttpResponse } from "msw";
 
 let mockSearch = "";
 jest.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mockSearch),
 }));
 
-const mockSignIn = authClient.signIn.social as jest.Mock;
+const SIGN_IN_SOCIAL = "*/api/auth/sign-in/social";
+
+const clickGoogle = async () => {
+  const user = userEvent.setup();
+  const button = screen.getByRole("button", { name: /google/i });
+  await user.click(button);
+  return button;
+};
+
+let SignInForm: typeof import("@/components/auth/sign-in/form").default;
+const loadFormAfterMswPatchesFetch = async () => {
+  ({ default: SignInForm } = await import("@/components/auth/sign-in/form"));
+};
+
+beforeAll(loadFormAfterMswPatchesFetch);
+
+beforeEach(() => {
+  mockSearch = "";
+});
 
 describe("SignInForm submitting state", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSearch = "";
-  });
-
   it("disables Google button and marks it busy while signing in", async () => {
     const { promise, release } = deferred();
-    mockSignIn.mockReturnValue(promise);
-
-    const user = userEvent.setup();
+    server.use(
+      http.post(SIGN_IN_SOCIAL, async () => {
+        await promise;
+        return HttpResponse.json({ url: "", redirect: false });
+      }),
+    );
     render(<SignInForm />);
 
-    const btn = screen.getByRole("button", { name: /google/i });
-    expect(btn).toBeEnabled();
+    const button = await clickGoogle();
 
-    await user.click(btn);
-
-    expect(btn).toBeDisabled();
-    expect(btn).toHaveAttribute("aria-busy", "true");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
 
     release();
-    await waitFor(() => expect(btn).toBeEnabled());
+    await waitFor(() => expect(button).toBeEnabled());
   });
+});
 
-  it("re-enables button after sign-in error", async () => {
-    mockSignIn.mockRejectedValue(new Error("network error"));
-
-    const user = userEvent.setup();
+describe("SignInForm failure before redirecting", () => {
+  it("tells the user sign-in failed when the request never reaches the server", async () => {
+    server.use(http.post(SIGN_IN_SOCIAL, () => HttpResponse.error()));
     render(<SignInForm />);
 
-    const btn = screen.getByRole("button", { name: /google/i });
-    await user.click(btn);
+    const button = await clickGoogle();
 
-    await waitFor(() => expect(btn).toBeEnabled());
+    expect(await screen.findByRole("alert")).toHaveTextContent("登入失敗");
+    expect(button).toBeEnabled();
+  });
+
+  it("tells the user sign-in failed when the server rejects the request", async () => {
+    server.use(
+      http.post(SIGN_IN_SOCIAL, () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    render(<SignInForm />);
+
+    const button = await clickGoogle();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("登入失敗");
+    expect(button).toBeEnabled();
+  });
+
+  it("shows one alert when a retry fails after an earlier OAuth error", async () => {
+    mockSearch = "error=access_denied";
+    server.use(http.post(SIGN_IN_SOCIAL, () => HttpResponse.error()));
+    render(<SignInForm />);
+
+    await clickGoogle();
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("登入失敗"),
+    );
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("clears the failure when the user tries again", async () => {
+    const { promise, release } = deferred();
+    let attempt = 0;
+    server.use(
+      http.post(SIGN_IN_SOCIAL, async () => {
+        attempt += 1;
+        if (attempt === 1) return HttpResponse.error();
+        await promise;
+        return HttpResponse.json({ url: "", redirect: false });
+      }),
+    );
+    render(<SignInForm />);
+
+    await clickGoogle();
+    await screen.findByRole("alert");
+    await clickGoogle();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    release();
   });
 });
 
 describe("SignInForm OAuth errors", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockSearch = "";
-  });
-
   it("sends a failed sign-in back to this page, not Better Auth's error page", async () => {
-    mockSignIn.mockResolvedValue(undefined);
-    const user = userEvent.setup();
+    const { promise: received, release } = deferred();
+    let errorCallbackURL: unknown;
+    server.use(
+      http.post(SIGN_IN_SOCIAL, async ({ request }) => {
+        ({ errorCallbackURL } = (await request.json()) as {
+          errorCallbackURL?: unknown;
+        });
+        release();
+        return HttpResponse.json({ url: "", redirect: false });
+      }),
+    );
     render(<SignInForm />);
 
-    await user.click(screen.getByRole("button", { name: /google/i }));
+    await clickGoogle();
+    await received;
 
-    expect(mockSignIn).toHaveBeenCalledWith(
-      expect.objectContaining({ errorCallbackURL: "/auth/sign-in" }),
-    );
+    expect(errorCallbackURL).toBe("/auth/sign-in");
   });
 
   it("shows no alert without an error", () => {
