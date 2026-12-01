@@ -5,10 +5,10 @@ import {
   failedWriteAction,
   hasFailedWrite,
   isPendingWrite,
-  isUnscheduledWrite,
   mergePendingEntries,
   nextAttemptDelayMs,
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
+  unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
   GameView,
@@ -245,7 +245,7 @@ describe("edit write status", () => {
       const state = stateOf(pending);
 
       expect(isPendingWrite(state, key)).toBe(isScheduled);
-      expect(isUnscheduledWrite(state, key)).toBe(isUnscheduled);
+      expect(unscheduledWrite(state, key) !== undefined).toBe(isUnscheduled);
     },
   );
 });
