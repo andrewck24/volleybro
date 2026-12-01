@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, writeFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { fromMarkdown } from "mdast-util-from-markdown";
-import { checkDesignDocument } from "../design-document.js";
+import { checkDesignDocument } from "../design-document.ts";
 import { designSections } from "../../blueprint/src/lib/design-sections.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const source = await readFile(path.join(root, "DESIGN.md"), "utf8");
 const css = await readFile(path.join(root, "src/app/globals.css"), "utf8");
 
-async function designFixture(t) {
+async function designFixture(t: TestContext) {
   const temp = await mkdtemp(path.join(os.tmpdir(), "design-document-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   await mkdir(path.join(temp, "src/app"), { recursive: true });
@@ -74,16 +74,13 @@ test("section routing preserves fenced examples and each chapter's content", () 
     ],
   );
   assert.equal(
-    tree.children.find((node) => node.type === "code").value,
+    tree.children.find((node) => node.type === "code")?.value,
     "## Not a section",
   );
-  assert.equal(
-    tree.children.find((node) => node.type === "paragraph").children[0].value,
-    "Intro.",
-  );
-  assert.equal(
-    tree.children.findLast((node) => node.type === "paragraph").children[0]
-      .value,
-    "Palette.",
-  );
+  const intro = tree.children.find((node) => node.type === "paragraph")
+    ?.children[0];
+  const palette = tree.children.findLast((node) => node.type === "paragraph")
+    ?.children[0];
+  assert.equal(intro?.type === "text" && intro.value, "Intro.");
+  assert.equal(palette?.type === "text" && palette.value, "Palette.");
 });

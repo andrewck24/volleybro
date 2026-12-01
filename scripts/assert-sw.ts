@@ -2,18 +2,23 @@
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 
-let meta, body;
+let meta: { headers?: Record<string, unknown> };
+let body: string;
 try {
   const workers = globSync([
     ".next/server/app/serwist/sw.js.meta",
     ".next/server/route-cache/APP_ROUTE/*/$/serwist/sw.js.meta",
   ]);
-  assert.equal(workers.length, 1, "expected exactly one built worker");
-  meta = JSON.parse(readFileSync(workers[0], "utf8"));
-  body = readFileSync(workers[0].replace(/\.meta$/, ".body"), "utf8");
+  const [worker] = workers;
+  assert.ok(
+    worker && workers.length === 1,
+    "expected exactly one built worker",
+  );
+  meta = JSON.parse(readFileSync(worker, "utf8"));
+  body = readFileSync(worker.replace(/\.meta$/, ".body"), "utf8");
 } catch (err) {
   console.error(
-    `assert-sw: could not read the built worker (${err.message}). ` +
+    `assert-sw: could not read the built worker (${(err as Error).message}). ` +
       "Run `next build` first.",
   );
   process.exit(1);
@@ -31,11 +36,17 @@ assert.equal(
 );
 
 const urls = [
-  ...new Set([...body.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1])),
+  ...new Set(
+    [...body.matchAll(/url:\s*"([^"]+)"/g)]
+      .map((m) => m[1])
+      .filter((url) => url !== undefined),
+  ),
 ];
 assert.ok(urls.length > 0, "precache manifest is empty");
 
-const navDocs = urls.filter((u) => !u.split("/").pop().includes("."));
+const navDocs = urls.filter(
+  (u) => !u.slice(u.lastIndexOf("/") + 1).includes("."),
+);
 assert.deepEqual(
   navDocs,
   [],

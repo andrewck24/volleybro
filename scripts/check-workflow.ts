@@ -9,6 +9,14 @@ import { parse } from "yaml";
 
 import { git, resolveScopeBase } from "./git-scope.ts";
 
+type DeliveryDocument = {
+  delivery?: {
+    version?: unknown;
+    capabilities?: Record<string, Record<string, unknown>>;
+  };
+};
+type ScopeOptions = { changeShardsSlug?: string };
+
 const REQUIRED_BINDINGS = {
   sdd: { adapter: "repository-workflow" },
   change_comprehension: { adapter: "blueprint" },
@@ -36,7 +44,7 @@ const FEATURE_CONTENT = "blueprint/content/features";
 const CHANGE_SCOPE_SOFT_LIMIT = 30;
 const DECISION_LENGTH_SOFT_LIMIT = 1000;
 
-async function validateGuidanceImport(root) {
+async function validateGuidanceImport(root: string) {
   const filePath = path.join(root, "CLAUDE.md");
   if (!(await exists(filePath))) {
     return ["CLAUDE.md [guidance-import]: file is missing"];
@@ -52,14 +60,14 @@ async function validateGuidanceImport(root) {
   return [];
 }
 
-function validateSectionReferences(relativePath, content) {
+function validateSectionReferences(relativePath: string, content: string) {
   if (!SECTION_REFERENCE.test(content)) return [];
   return [
     `${relativePath} [section-reference]: must not reference a section number; state the rule instead of citing its position`,
   ];
 }
 
-async function validateSharedSkills(root) {
+async function validateSharedSkills(root: string) {
   const diagnostics = [];
   const ignorePath = path.join(root, ".gitignore");
 
@@ -80,11 +88,13 @@ async function validateSharedSkills(root) {
 
   let skillNames;
   try {
-    const lock = JSON.parse(await readFile(lockPath, "utf8"));
+    const lock = JSON.parse(await readFile(lockPath, "utf8")) as {
+      skills?: object;
+    };
     skillNames = Object.keys(lock.skills ?? {});
   } catch (error) {
     diagnostics.push(
-      `skills-lock.json [shared-skills]: invalid JSON: ${error.message}`,
+      `skills-lock.json [shared-skills]: invalid JSON: ${(error as Error).message}`,
     );
     return diagnostics;
   }
@@ -130,9 +140,9 @@ const SKILL_ADAPTER_ROW = /^\|\s*`([^`]+)`\s*\|(.*)\|\s*$/;
 const BACKTICKED = /`([^`]+)`/g;
 const NO_ADAPTER = "no adapter";
 
-async function validateSkillAdapters(root, agentsContent) {
+async function validateSkillAdapters(root: string, agentsContent: string) {
   const lockPath = path.join(root, "skills-lock.json");
-  let locked = [];
+  let locked: string[] = [];
   try {
     locked = Object.keys(
       JSON.parse(await readFile(lockPath, "utf8")).skills ?? {},
@@ -155,10 +165,10 @@ async function validateSkillAdapters(root, agentsContent) {
   const tablePath = path.join(root, SKILL_ADAPTERS);
   if (!(await exists(tablePath))) return diagnostics;
   const table = await readFile(tablePath, "utf8");
-  const rows = new Map();
+  const rows = new Map<string, string>();
   for (const line of table.split(/\r?\n/)) {
-    const match = line.match(SKILL_ADAPTER_ROW);
-    if (match) rows.set(match[1], match[2].trim());
+    const [, skill, cell] = line.match(SKILL_ADAPTER_ROW) ?? [];
+    if (skill && cell !== undefined) rows.set(skill, cell.trim());
   }
 
   for (const skill of skills) {
@@ -176,7 +186,7 @@ async function validateSkillAdapters(root, agentsContent) {
     }
     if (cell === NO_ADAPTER) continue;
     const adapters = [...cell.matchAll(BACKTICKED)].map(
-      ([, adapter]) => adapter,
+      ([, adapter]) => adapter!,
     );
     if (adapters.length === 0) {
       diagnostics.push(
@@ -194,7 +204,7 @@ async function validateSkillAdapters(root, agentsContent) {
   return diagnostics;
 }
 
-async function exists(filePath) {
+async function exists(filePath: string) {
   try {
     await stat(filePath);
     return true;
@@ -203,7 +213,7 @@ async function exists(filePath) {
   }
 }
 
-function parseDeliveryProfile(content) {
+function parseDeliveryProfile(content: string) {
   const lines = content.split(/\r?\n/);
   if (lines[0] !== "---") throw new Error("front matter must begin on line 1");
 
@@ -211,7 +221,9 @@ function parseDeliveryProfile(content) {
   if (closingIndex === -1)
     throw new Error("front matter closing delimiter is missing");
 
-  const document = parse(lines.slice(1, closingIndex).join("\n"));
+  const document = parse(
+    lines.slice(1, closingIndex).join("\n"),
+  ) as DeliveryDocument | null;
   const delivery = document?.delivery;
   if (delivery?.version === undefined)
     throw new Error("delivery.version is missing");
@@ -223,7 +235,7 @@ function parseDeliveryProfile(content) {
   };
 }
 
-function findDurableTextKey(node) {
+function findDurableTextKey(node: unknown): string | undefined {
   if (node === null || typeof node !== "object") return undefined;
   for (const [key, value] of Object.entries(node)) {
     if (/^(prompt|response|reasoning|transcript)(?:_[a-z_]+)?$/i.test(key))
@@ -234,7 +246,7 @@ function findDurableTextKey(node) {
   return undefined;
 }
 
-function validateProfile(profile) {
+function validateProfile(profile: ReturnType<typeof parseDeliveryProfile>) {
   const diagnostics = [];
 
   if (profile.version !== 1) {
@@ -271,7 +283,7 @@ function validateProfile(profile) {
   return diagnostics;
 }
 
-function validateBridge(relativePath, content) {
+function validateBridge(relativePath: string, content: string) {
   const diagnostics = [];
   if (!/WORKFLOW\.md/.test(content)) {
     diagnostics.push(
@@ -293,7 +305,7 @@ function validateBridge(relativePath, content) {
   return diagnostics;
 }
 
-async function listFiles(directory) {
+async function listFiles(directory: string): Promise<string[]> {
   if (!(await exists(directory))) return [];
 
   const entries = await readdir(directory, { withFileTypes: true });
@@ -306,20 +318,20 @@ async function listFiles(directory) {
   return nested.flat();
 }
 
-const SNIPPET_FORMS = [
+const SNIPPET_FORMS: [RegExp, string][] = [
   [/=\{`[^`]*\n/, "a multi-line template literal"],
   [/\n\s*code="/, "a bare string attribute"],
 ];
 const SVG_TEXT_OPEN_ON_OWN_LINE = /<text\b[^>]*>[ \t]*\r?\n/;
 
-function withoutFencedCode(content) {
-  let fence;
+function withoutFencedCode(content: string) {
+  let fence: { character: string; length: number } | undefined;
   return content
     .split(/\r?\n/)
     .map((line) => {
       const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
       if (!fence && marker) {
-        fence = { character: marker[0], length: marker.length };
+        fence = { character: marker.charAt(0), length: marker.length };
         return "";
       }
       if (fence) {
@@ -335,7 +347,7 @@ function withoutFencedCode(content) {
     .join("\n");
 }
 
-async function validateMdxSource(root) {
+async function validateMdxSource(root: string) {
   const diagnostics = [];
   const directory = path.join(root, FEATURE_CONTENT);
   for (const filePath of await listFiles(directory)) {
@@ -357,7 +369,7 @@ async function validateMdxSource(root) {
   return diagnostics;
 }
 
-async function hasShardTrailer(root, base) {
+async function hasShardTrailer(root: string, base: string) {
   try {
     const trailers = await git(root, [
       "log",
@@ -370,7 +382,7 @@ async function hasShardTrailer(root, base) {
   }
 }
 
-async function checkFileCountScope(root, options) {
+async function checkFileCountScope(root: string, options: ScopeOptions) {
   const base = await resolveScopeBase(root);
 
   let changedFiles;
@@ -396,12 +408,15 @@ async function checkFileCountScope(root, options) {
   ];
 }
 
-export async function checkChangeScope(root = process.cwd(), options = {}) {
+export async function checkChangeScope(
+  root = process.cwd(),
+  options: ScopeOptions = {},
+) {
   return checkFileCountScope(root, options);
 }
 
 const TEST_TIER_SUFFIX = /\.(test|spec|itest|e2e)\.[cm]?[jt]sx?$/;
-const TEST_TIER_HOMES = {
+const TEST_TIER_HOMES: Record<string, { pattern: RegExp; name: string }> = {
   itest: {
     pattern: /^test\/integration\/(api|persistence)\//,
     name: "under test/integration/api/ or test/integration/persistence/",
@@ -409,7 +424,7 @@ const TEST_TIER_HOMES = {
   e2e: { pattern: /^test\/e2e\//, name: "under test/e2e/" },
 };
 
-async function validateTestTiers(root) {
+async function validateTestTiers(root: string) {
   const files = (
     await Promise.all(
       ["src", "test"].map((dir) => listFiles(path.join(root, dir))),
@@ -455,7 +470,9 @@ export async function checkWorkflow(root = process.cwd()) {
     try {
       diagnostics.push(...validateProfile(parseDeliveryProfile(workflow)));
     } catch (error) {
-      diagnostics.push(`WORKFLOW.md [delivery-profile]: ${error.message}`);
+      diagnostics.push(
+        `WORKFLOW.md [delivery-profile]: ${(error as Error).message}`,
+      );
     }
   }
 
@@ -478,7 +495,7 @@ export async function checkWorkflow(root = process.cwd()) {
   return diagnostics.sort();
 }
 
-function flagValue(argv, name) {
+function flagValue(argv: string[], name: string) {
   const index = argv.indexOf(name);
   if (index === -1) return undefined;
   const value = argv[index + 1];
@@ -488,7 +505,7 @@ function flagValue(argv, name) {
   return value;
 }
 
-export async function checkDecisionRecordLength(root) {
+export async function checkDecisionRecordLength(root: string) {
   const base = await resolveScopeBase(root);
 
   let added;
@@ -508,7 +525,7 @@ export async function checkDecisionRecordLength(root) {
 
   const diagnostics = [];
   for (const relativePath of added) {
-    let record;
+    let record: { decision?: string };
     try {
       record = JSON.parse(
         await readFile(path.join(root, relativePath), "utf8"),
@@ -531,7 +548,7 @@ export async function checkDecisionRecordLength(root) {
 const DECISIONS_DIR = "blueprint/content/decisions";
 const AMEND_TRAILER = "Decision-Amend";
 
-export async function checkDecisionImmutability(root) {
+export async function checkDecisionImmutability(root: string) {
   const base = await resolveScopeBase(root);
 
   let mergeBase;
@@ -552,7 +569,7 @@ export async function checkDecisionImmutability(root) {
     )
       .split("\n")
       .filter(Boolean)
-      .map((line) => line.split("\t"))
+      .map((line) => line.split("\t") as [status: string, relativePath: string])
       .filter(([status]) => status !== "A");
     amended = new Set(
       (
@@ -568,7 +585,7 @@ export async function checkDecisionImmutability(root) {
     );
   } catch (error) {
     return [
-      `${DECISIONS_DIR} [decision-immutable]: cannot compare against ${base} (${error.message.split("\n")[0]}); fetch the base history so the check can run`,
+      `${DECISIONS_DIR} [decision-immutable]: cannot compare against ${base} (${(error as Error).message.split("\n")[0]}); fetch the base history so the check can run`,
     ];
   }
 
@@ -619,11 +636,16 @@ const IDENTIFIER_SHAPES = [
 ];
 const GREP_NO_MATCH = 1;
 
-function isIdentifier(token) {
+function isIdentifier(token: string) {
   return IDENTIFIER_SHAPES.some((shape) => shape.test(token));
 }
 
-async function grepAtHead(root, names, pathspecs, flags) {
+async function grepAtHead(
+  root: string,
+  names: string[],
+  pathspecs: string[],
+  flags: string[],
+) {
   if (names.length === 0) return [];
   try {
     const output = await git(root, [
@@ -637,20 +659,22 @@ async function grepAtHead(root, names, pathspecs, flags) {
     ]);
     return output.split("\n").filter(Boolean);
   } catch (error) {
-    if (error.code === GREP_NO_MATCH) return [];
+    if ((error as { code?: number }).code === GREP_NO_MATCH) return [];
     throw error;
   }
 }
 
-const CURRENT_RULE_FIELDS = ["title", "decision", "consequences"];
+const CURRENT_RULE_FIELDS = ["title", "decision", "consequences"] as const;
 
-function namesWord(text, word) {
+function namesWord(text: string, word: string) {
   return new RegExp(`(?<![A-Za-z0-9_])${word}(?![A-Za-z0-9_])`).test(text);
 }
 
-async function currentRuleText(root, relativePath) {
+async function currentRuleText(root: string, relativePath: string) {
   const content = await git(root, ["show", `HEAD:${relativePath}`]);
-  let record;
+  let record: { supersededBy?: string } & Partial<
+    Record<(typeof CURRENT_RULE_FIELDS)[number], string | string[]>
+  >;
   try {
     record = JSON.parse(content);
   } catch {
@@ -660,11 +684,11 @@ async function currentRuleText(root, relativePath) {
   return CURRENT_RULE_FIELDS.flatMap((field) => record[field] ?? []).join("\n");
 }
 
-export async function checkRemovedIdentifiers(root) {
+export async function checkRemovedIdentifiers(root: string) {
   const base = await resolveScopeBase(root);
   let removed;
-  let featureMentions;
-  let decisionMentions;
+  let featureMentions: [relativePath: string, identifier: string][];
+  let decisionMentions: [relativePath: string, identifier: string][];
   try {
     const mergeBase = await git(root, ["merge-base", base, "HEAD"]);
     const removedLines = (
@@ -710,7 +734,9 @@ export async function checkRemovedIdentifiers(root) {
     );
     featureMentions = (
       await grepAtHead(root, removed, [FEATURE_CONTENT], ["-o", "-w"])
-    ).map((line) => line.match(/^HEAD:(.+):([^:]+)$/).slice(1));
+    ).map(
+      (line) => line.match(/^HEAD:(.+):([^:]+)$/)!.slice(1) as [string, string],
+    );
     decisionMentions = [];
     for (const line of await grepAtHead(
       root,
@@ -729,11 +755,11 @@ export async function checkRemovedIdentifiers(root) {
     }
   } catch (error) {
     return [
-      `src [removed-identifier]: cannot compare against ${base} (${error.message.split("\n")[0]}); fetch the base history so the check can run`,
+      `src [removed-identifier]: cannot compare against ${base} (${(error as Error).message.split("\n")[0]}); fetch the base history so the check can run`,
     ];
   }
 
-  const diagnostics = new Set();
+  const diagnostics = new Set<string>();
   for (const [relativePath, identifier] of [
     ...featureMentions,
     ...decisionMentions,

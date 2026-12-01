@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildReleasePrBody } from "../release-pr-body.js";
+import { buildReleasePrBody } from "../release-pr-body.ts";
 import { validatePrBody } from "../validate-pr-body.ts";
 
 test("release PR body includes this version's notes, not oversized history", () => {

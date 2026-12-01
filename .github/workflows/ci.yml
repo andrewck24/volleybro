@@ -104,7 +104,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm format:check
-      - run: node scripts/design-document.js --check
+      - run: node scripts/design-document.ts --check
       - run: pnpm check:workflow
       - name: Classify changed paths for the release
         if: github.event_name == 'pull_request'
@@ -234,7 +234,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 
   # The app-build lane of scripts/verify.ts (pnpm build, then
-  # scripts/assert-sw.js) has no job here: it runs as Vercel's build command,
+  # scripts/assert-sw.ts) has no job here: it runs as Vercel's build command,
   # whose check a pull request must also pass.
 
   # The branch rulesets require a check named exactly "Verify". Renaming the

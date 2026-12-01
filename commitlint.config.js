@@ -1,4 +1,4 @@
-import localPlugin from "./scripts/commitlint/plugin.js";
+import localPlugin from "./scripts/commitlint/plugin.ts";
 
 const RETIRED_TOOL_SCOPES = ["spectra", "openspec", "spec-kit", "bmad"];
 

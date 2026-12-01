@@ -7,11 +7,16 @@ import {
   evaluateChangeBranchTrailer,
   evaluateAiAttribution,
   evaluateFooterLookalike,
-} from "../commitlint/plugin.js";
+} from "../commitlint/plugin.ts";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-function runCommitlint(message, branch, envOverrides = {}, args = []) {
+function runCommitlint(
+  message: string,
+  branch: string,
+  envOverrides: NodeJS.ProcessEnv = {},
+  args: string[] = [],
+) {
   try {
     execFileSync(
       process.execPath,
@@ -27,9 +32,12 @@ function runCommitlint(message, branch, envOverrides = {}, args = []) {
         },
       },
     );
-    return { ok: true };
+    return { ok: true } as const;
   } catch (error) {
-    return { ok: false, output: error.stdout?.toString() ?? "" };
+    return {
+      ok: false,
+      output: (error as { stdout?: Buffer }).stdout?.toString() ?? "",
+    } as const;
   }
 }
 
@@ -126,10 +134,9 @@ test("a shard branch needs its own shard number", () => {
   );
   assert.equal(wrongShard.ok, false);
   assert.match(wrongShard.message, /needs a "Shard: 2" trailer/);
-  assert.match(
-    evaluateChangeBranchTrailer("refactor/my-slug-s2", body).message,
-    /carries none/,
-  );
+  const missingShard = evaluateChangeBranchTrailer("refactor/my-slug-s2", body);
+  assert.equal(missingShard.ok, false);
+  assert.match(missingShard.message, /carries none/);
 });
 
 test("a Shard trailer on an ordinary Change branch is rejected", () => {
