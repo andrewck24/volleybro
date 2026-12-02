@@ -1,5 +1,60 @@
 # VolleyBro CHANGELOG
 
+## [0.19.5](https://github.com/andrewck24/volleybro/compare/v0.19.4...v0.19.5) 2026-12-02
+
+### Fixed
+
+#### Auth
+
+- Show a sign-in failed message when Google sign-in cannot start, instead of silently re-enabling the button.
+
+#### Record
+
+- Keep the rally edit open if the game has not loaded when the recorder taps the preview to submit.
+- Keep long team names on one line in match summaries and let users read both full names in match information.
+- Keep the rally preview within the screen on 320px-wide phones, where it overflowed sideways once a rally was ready to send; on screens narrower than 360px, rally rows use slightly smaller player numbers and icons so they fit
+- A rally recorded while the previous one was still being saved on the device is no longer lost if the app closes at that moment.
+- An edit the server refuses no longer stops later rallies of that set from being saved; its row offers 捨棄 to drop the edit.
+- A rally the server refuses keeps the set's later rallies waiting instead of resending them all and failing again; its row offers 修正 to correct it.
+- Leaving an unsaved edit now says whether it can be retried, discarded or must be corrected, instead of always suggesting a retry.
+- Keep saving pending rallies and substitutions as the recorder moves between pages of the same game, without resending a write already in progress.
+- Make the home result icon and border visible when a rally is ready to send in light and dark mode
+
+#### UI
+
+- Inset and round confirmation dialogs on phones so they match form dialogs.
+
+### Changed
+
+#### Record
+
+- Extend the new game, set summary and expanded recording sheets to just below the status bar.
+- Place the rally edit preview and retry control at the bottom of the screen, where recorders already submit rallies.
+- Open a finished set's rally summary as a bottom sheet, like the one on the recording page; tapping a rally still opens it for editing.
+- Leave the rally edit through its close button only, which stays unavailable while the edit is being saved.
+
+#### UI
+
+- Open New game as a bottom sheet, with its content aligned to the page edges like other sections.
+- Show sign out, leave team, delete player and transfer ownership as red text buttons instead of solid red buttons; a transfer that needs an admin first shows in grey.
+- Ask before signing out.
+- Slide confirmation dialogs in and out from the bottom, matching form dialogs.
+- Give every form dialog the same header as the page header: close on the left, the title centred, and even spacing above and below.
+- Show confirmations without a close button, with the title and text left-aligned; they close only through their buttons.
+- Show the lineup error and the unsaved set result as confirmations.
+- Keep the recording page header's back and settings buttons round on narrow phones by showing smaller scores there.
+- Show destructive buttons in confirmations, such as discarding changes, deleting, transferring or leaving a team, like the Cancel button but with red text, instead of a filled button.
+- Give the floating glass buttons a lighter shadow.
+- Make the recording page header shorter on narrow phones.
+- Show team names in the recording page header without clipping letters that reach below the line.
+- Open the team switcher as a bottom sheet.
+- Open the theme picker as a bottom sheet with a Cancel button at the bottom.
+- Put two short confirmation buttons side by side on phones, stacking them only when a label does not fit or there are three or more.
+- Show team and player forms directly on the dialog, without a card, when opened over a page.
+- Show the iOS install steps as a confirmation that closes only through its 「完成」 button.
+- Align the set options start button with the rest of the dialog.
+- Stretch the court to the screen edges on phones in the set options and lineup dialogs, as on the recording page.
+
 ## [0.19.4](https://github.com/andrewck24/volleybro/compare/v0.19.3...v0.19.4) 2026-11-24
 
 ### Fixed
