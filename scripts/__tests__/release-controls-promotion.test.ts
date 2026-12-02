@@ -16,7 +16,7 @@ import {
   outputsOf,
   type Fixture,
   type GitHubJob,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 import { validatePrBody } from "../validate-pr-body.ts";
 
 test("rollback requires the live candidate, an intact run-bound receipt and a healthy baseline", async (t) => {
@@ -437,7 +437,7 @@ test("owner recovery accepts only the original nonexpired proven artifact from a
   const accepted = (
     await readFile(
       new URL(
-        "../../test/support/fixtures/release-accepted-state-v4.json",
+        "./support/fixtures/release-accepted-state-v4.json",
         import.meta.url,
       ),
       "utf8",

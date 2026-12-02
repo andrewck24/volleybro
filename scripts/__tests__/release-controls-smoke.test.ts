@@ -13,7 +13,7 @@ import {
   outputsOf,
   type Fixture,
   type GitHubJob,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 
 const SMOKE_TESTS = [
   ["oauth", "@smoke oauth configuration"],

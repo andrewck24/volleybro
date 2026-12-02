@@ -7,7 +7,6 @@
     "types": ["node", "reflect-metadata"],
     "lib": ["dom", "esnext", "webworker"],
     "allowJs": true,
-    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,

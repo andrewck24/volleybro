@@ -17,7 +17,7 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { persistedContractChanges } from "../release-controls/core.ts";
 import { parse as parseYaml } from "yaml";
-import { commitFiles, initRepository } from "../../test/support/git-fixture.ts";
+import { commitFiles, initRepository } from "./support/git-fixture.ts";
 import {
   cli,
   fixture,
@@ -26,7 +26,7 @@ import {
   prepareAcceptedRelease,
   type Workflow,
   type WorkflowJob,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 
 test("stage runs the real CLI and records exact checkout SHA, baseline, and candidate", async (t) => {
   const f = await fixture(t),

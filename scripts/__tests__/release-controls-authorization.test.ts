@@ -15,7 +15,7 @@ import {
   type Fixture,
   type GitHubJob,
   type GitHubStep,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 
 function hotfixAuthorization(
   f: Fixture,

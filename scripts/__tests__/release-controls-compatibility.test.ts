@@ -13,7 +13,7 @@ import {
   prepareAcceptedRelease,
   type Fixture,
   type GitHubJob,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 
 const compatibilityStep = (conclusion = "success", status = "completed") => ({
   name: JOB.compatibilityStep,

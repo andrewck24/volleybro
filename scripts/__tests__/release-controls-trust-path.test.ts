@@ -15,17 +15,13 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
-import {
-  commitFiles,
-  git,
-  initRepository,
-} from "../../test/support/git-fixture.ts";
+import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 import {
   asLegacyControllerSource,
   type Workflow,
   type WorkflowStep,
-} from "../../test/support/release-controls-fixture.ts";
+} from "./support/release-controls-fixture.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const entry = "scripts/release-controls.ts";

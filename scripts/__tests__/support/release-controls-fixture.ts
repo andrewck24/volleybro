@@ -20,7 +20,7 @@ import { parse as parseYaml } from "yaml";
 import { git as gitIn, initRepository } from "./git-fixture.ts";
 
 export const cli = fileURLToPath(
-  new URL("../../scripts/release-controls.ts", import.meta.url),
+  new URL("../../release-controls.ts", import.meta.url),
 );
 
 export type WorkflowStep = {
@@ -103,7 +103,7 @@ const jobsOf = (file: string) =>
   (
     parseYaml(
       readFileSync(
-        new URL(`../../.github/workflows/${file}`, import.meta.url),
+        new URL(`../../../.github/workflows/${file}`, import.meta.url),
         "utf8",
       ),
     ) as Workflow
