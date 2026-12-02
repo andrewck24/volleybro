@@ -47,7 +47,7 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
   const isSetInProgress = useAppSelector(
     (state) => state.game.general.status.isSetInProgress,
   );
-  const { retry } = usePendingWritesContext();
+  const { retry, discard } = usePendingWritesContext();
 
   const handleOptionOpen = (tabValue: string) => {
     setTabValue(tabValue);
@@ -85,6 +85,7 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
         state={drawerState}
         onToggle={toggleDrawer}
         onEntryRetry={() => void retry()}
+        onEntryDiscard={discard}
       />
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <GameOptions

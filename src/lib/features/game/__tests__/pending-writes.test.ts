@@ -2,12 +2,13 @@ import { EntryType, Side } from "@/entities/game";
 import {
   applyFlushedEntries,
   deriveSyncStatus,
+  failedWriteAction,
   hasFailedWrite,
   isPendingWrite,
-  isUnscheduledWrite,
   mergePendingEntries,
   nextAttemptDelayMs,
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
+  unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
   GameView,
@@ -127,6 +128,46 @@ describe("hasFailedWrite", () => {
   });
 });
 
+describe("failedWriteAction", () => {
+  const sessionRequired = {
+    code: "AUTHENTICATION",
+    reason: "SESSION_REQUIRED",
+    status: 401,
+  };
+  const actionFor = (...items: Partial<PendingEntry>[]) =>
+    failedWriteAction(stateOf(items.map(makePendingEntry)), "e1");
+
+  it.each([
+    [
+      "nothing while another attempt may still work",
+      { lastError: retryable },
+      null,
+    ],
+    [
+      "a retry once the session expired",
+      { lastError: sessionRequired },
+      "retry",
+    ],
+    [
+      "a discard for a rejected edit",
+      { lastError: notRetryable, isEdit: true },
+      "discard",
+    ],
+    ["a fix for a rejected creation", { lastError: notRetryable }, "fix"],
+  ])("offers %s", (_name, overrides, expected) => {
+    expect(actionFor(overrides as Partial<PendingEntry>)).toBe(expected);
+  });
+
+  it("still offers the discard while a newer write of the same entry waits to be sent", () => {
+    expect(
+      actionFor(
+        { lastError: notRetryable as never, isEdit: true },
+        { isEdit: true },
+      ),
+    ).toBe("discard");
+  });
+});
+
 describe("isPendingWrite", () => {
   it("is true only for an entry with a scheduled attempt", () => {
     const state: PendingWritesState = {
@@ -204,7 +245,7 @@ describe("edit write status", () => {
       const state = stateOf(pending);
 
       expect(isPendingWrite(state, key)).toBe(isScheduled);
-      expect(isUnscheduledWrite(state, key)).toBe(isUnscheduled);
+      expect(unscheduledWrite(state, key) !== undefined).toBe(isUnscheduled);
     },
   );
 });

@@ -54,6 +54,7 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
     content: C,
     identity: EntryIdentity,
     apply: ApplyEntry<C>,
+    isEdit: boolean,
   ): RecordResult<C> => {
     if (!game) return { status: "failed", error };
     const entry: RecordedEntry<C> = Object.assign({}, content, identity, {
@@ -69,7 +70,7 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
       },
       { revalidate: false },
     );
-    enqueue(setIndex, entry);
+    enqueue(setIndex, entry, isEdit);
     return { status: "recorded", entry };
   };
 
@@ -84,6 +85,7 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
         seq: store.getState().game.general.status.entryIndex,
       },
       apply,
+      false,
     );
 
   const leaveWhenWritten = (id: string, key: string) => {
@@ -102,7 +104,7 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
     apply: ApplyEntry<C>,
   ): Promise<EditResult<C>> => {
     const { id, seq } = store.getState().game.editing.entryDraft;
-    const result = stage(content, { id, seq }, apply);
+    const result = stage(content, { id, seq }, apply, true);
     if (result.status !== "recorded") return result;
     const key = writeKey(result.entry);
     store.dispatch(gameActions.editWriteStaged(key));

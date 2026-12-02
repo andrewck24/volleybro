@@ -1,5 +1,6 @@
 import {
   isQueuedBy,
+  isRejectedWrite,
   mayBeAttemptedAgain,
   nextAttemptDelayMs,
   writeKey,
@@ -23,17 +24,24 @@ const initialState: PendingWritesState = {
 
 const enqueued: CaseReducer<
   PendingWritesState,
-  PayloadAction<Pick<PendingEntry, "entry" | "gameId" | "setIndex" | "userId">>
+  PayloadAction<
+    Pick<PendingEntry, "entry" | "gameId" | "setIndex" | "userId" | "isEdit">
+  >
 > = (state, action) => {
-  const { entry, gameId } = action.payload;
-  state.pending = state.pending.filter(
-    (p) =>
-      p.gameId !== gameId ||
-      p.entry.id !== entry.id ||
-      mayBeAttemptedAgain(p.lastError),
+  const { entry, gameId, isEdit } = action.payload;
+  const isReplaced = (p: PendingEntry) =>
+    p.gameId === gameId &&
+    p.entry.id === entry.id &&
+    !mayBeAttemptedAgain(p.lastError);
+  const replacesCreation = state.pending.some(
+    (p) => isReplaced(p) && p.isEdit !== true,
   );
+  state.pending = state.pending.filter((p) => !isReplaced(p));
   state.pending.push({
     ...action.payload,
+    ...(isEdit === true && !replacesCreation
+      ? { isEdit }
+      : { isEdit: undefined }),
     attempts: 0,
     nextAttemptAt: Date.now(),
   });
@@ -67,6 +75,16 @@ const flushFailed: CaseReducer<
   }
 };
 
+const held: CaseReducer<
+  PendingWritesState,
+  PayloadAction<{ keys: string[] }>
+> = (state, action) => {
+  const keys = new Set(action.payload.keys);
+  for (const item of state.pending) {
+    if (keys.has(writeKey(item.entry))) item.nextAttemptAt = null;
+  }
+};
+
 const retryRequested: CaseReducer<
   PendingWritesState,
   PayloadAction<{ gameId: string; userId?: string }>
@@ -74,10 +92,25 @@ const retryRequested: CaseReducer<
   const { gameId, userId } = action.payload;
   for (const item of state.pending) {
     if (item.gameId !== gameId || !isQueuedBy(item, userId)) continue;
+    if (isRejectedWrite(item)) continue;
     if (item.nextAttemptAt === null) {
       item.nextAttemptAt = Date.now();
     }
   }
+};
+
+const discarded: CaseReducer<
+  PendingWritesState,
+  PayloadAction<{ gameId: string; entryId: string }>
+> = (state, action) => {
+  const { gameId, entryId } = action.payload;
+  state.pending = state.pending.filter(
+    (p) =>
+      p.gameId !== gameId ||
+      p.entry.id !== entryId ||
+      p.isEdit !== true ||
+      !isRejectedWrite(p),
+  );
 };
 
 const rehydrated: CaseReducer<
@@ -106,7 +139,9 @@ const pendingWritesSlice = createSlice({
     enqueued,
     flushSucceeded,
     flushFailed,
+    held,
     retryRequested,
+    discarded,
     rehydrated,
     storageUnavailable,
   },

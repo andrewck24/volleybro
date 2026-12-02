@@ -153,12 +153,16 @@ describe("usePendingWrites", () => {
     const puts = serve(() => HttpResponse.json(confirmed("e1")));
     const { result: asA, unmount: leaveA } = await renderSignedIn();
     act(() =>
-      asA.current.queue.enqueue(0, {
-        ...entry("e1"),
-        at: "2026-10-27T01:02:03.000Z",
-        home: { score: 1, type: MoveType.ATTACK, num: 7 },
-        away: { score: 0, type: MoveType.DEFENSE, num: 3 },
-      } as PendingEntry["entry"]),
+      asA.current.queue.enqueue(
+        0,
+        {
+          ...entry("e1"),
+          at: "2026-10-27T01:02:03.000Z",
+          home: { score: 1, type: MoveType.ATTACK, num: 7 },
+          away: { score: 0, type: MoveType.DEFENSE, num: 3 },
+        } as PendingEntry["entry"],
+        false,
+      ),
     );
     leaveA();
     store = makeStore();
@@ -192,7 +196,7 @@ describe("usePendingWrites", () => {
     const { result } = renderQueue();
     await waitFor(() => expect(result.current.user.error).toBeDefined());
 
-    act(() => result.current.queue.enqueue(0, entry("e1")));
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
 
     expect(store.getState().pendingWrites.pending).toMatchObject([
       { entry: { id: "e1" }, userId: "user-a" },
@@ -220,7 +224,7 @@ describe("usePendingWrites", () => {
     const { result } = renderQueue();
     await waitFor(() => expect(result.current.game.game).toBeDefined());
 
-    act(() => result.current.queue.enqueue(0, entry("e1")));
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
     await act(async () => {
       await result.current.queue.flush();
     });
@@ -230,6 +234,96 @@ describe("usePendingWrites", () => {
     await waitFor(() =>
       expect(result.current.game.game?.sets[0]?.entries).toEqual([entry("e1")]),
     );
+  });
+
+  describe("after the server rejects a write", () => {
+    const rejectedThenAccepted = () =>
+      serve(({ n }) =>
+        n === 1
+          ? HttpResponse.json(
+              { code: "VALIDATION", reason: "ENTRY_WINNER_CHANGED" },
+              { status: 400 },
+            )
+          : HttpResponse.json(confirmed("e0", "e1")),
+      );
+
+    const queueRejected = async (isEdit: boolean) => {
+      const puts = rejectedThenAccepted();
+      const view = renderQueue();
+      act(() => view.result.current.queue.enqueue(0, entry("e0"), isEdit));
+      await act(async () => {
+        await view.result.current.queue.flush();
+      });
+      return { puts, queue: () => view.result.current.queue };
+    };
+
+    it("sends a rally recorded after a rejected edit without the edit", async () => {
+      const { puts, queue } = await queueRejected(true);
+
+      act(() => queue().enqueue(0, entry("e1"), false));
+      await act(async () => {
+        await queue().flush();
+      });
+
+      expect(sent(puts)).toEqual([
+        { si: 0, ids: ["e0"] },
+        { si: 0, ids: ["e1"] },
+      ]);
+      expect(pendingIds()).toEqual(["e0"]);
+    });
+
+    it("does not resend a rejected edit when the recorder retries", async () => {
+      const { puts, queue } = await queueRejected(true);
+
+      await act(async () => {
+        await queue().retry();
+      });
+
+      expect(sent(puts)).toHaveLength(1);
+      expect(store.getState().pendingWrites.pending[0]?.nextAttemptAt).toBe(
+        null,
+      );
+    });
+
+    it("drops a rejected edit the recorder discards", async () => {
+      const { queue } = await queueRejected(true);
+
+      act(() => queue().discard("e0"));
+
+      expect(pendingIds()).toEqual([]);
+    });
+
+    it("holds the set's later writes, unsent and not in progress, behind a rejected creation", async () => {
+      const { puts, queue } = await queueRejected(false);
+
+      act(() => queue().enqueue(0, entry("e1"), false));
+      await act(async () => {
+        await queue().flush();
+      });
+      act(() => queue().discard("e0"));
+
+      expect(sent(puts)).toHaveLength(1);
+      expect(pendingIds()).toEqual(["e0", "e1"]);
+      expect(
+        store.getState().pendingWrites.pending.map((p) => p.nextAttemptAt),
+      ).toEqual([null, null]);
+    });
+
+    it("sends the held writes once the rejected creation is corrected", async () => {
+      const { puts, queue } = await queueRejected(false);
+      act(() => queue().enqueue(0, entry("e1"), false));
+      await act(async () => {
+        await queue().flush();
+      });
+
+      act(() => queue().enqueue(0, entry("e0"), true));
+      await act(async () => {
+        await queue().flush();
+      });
+
+      expect(sent(puts).at(-1)).toEqual({ si: 0, ids: ["e1", "e0"] });
+      expect(pendingIds()).toEqual([]);
+    });
   });
 
   it.each([
@@ -249,7 +343,7 @@ describe("usePendingWrites", () => {
     );
     const { result } = renderQueue();
 
-    act(() => result.current.queue.enqueue(0, entry("e1")));
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
     await act(async () => {
       await result.current.queue.flush();
     });
@@ -265,7 +359,7 @@ describe("usePendingWrites", () => {
     });
     const { result } = renderQueue();
 
-    act(() => result.current.queue.enqueue(0, entry("e1")));
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
     let first!: Promise<unknown>;
     let second!: Promise<unknown>;
     act(() => {
@@ -298,7 +392,7 @@ describe("usePendingWrites", () => {
       );
       const { result } = renderQueue();
 
-      act(() => result.current.queue.enqueue(0, entry("e1")));
+      act(() => result.current.queue.enqueue(0, entry("e1"), false));
       let flushed!: Promise<unknown>;
       act(() => {
         flushed = result.current.queue.flush();
@@ -328,7 +422,7 @@ describe("usePendingWrites", () => {
       );
       const { result } = renderQueue();
 
-      act(() => result.current.queue.enqueue(0, entry("e1")));
+      act(() => result.current.queue.enqueue(0, entry("e1"), false));
       let flushed!: Promise<unknown>;
       act(() => {
         flushed = result.current.queue.flush();
@@ -359,7 +453,7 @@ describe("usePendingWrites", () => {
       );
       const { result } = await renderSignedIn();
       enqueueDirectly("e0", 0);
-      act(() => result.current.queue.enqueue(1, entry("e1")));
+      act(() => result.current.queue.enqueue(1, entry("e1"), false));
 
       let flushed!: Promise<unknown>;
       act(() => {
@@ -416,7 +510,7 @@ describe("usePendingWrites", () => {
     );
     const { result } = await renderSignedIn();
     enqueueDirectly("e0", 0);
-    act(() => result.current.queue.enqueue(1, entry("e1")));
+    act(() => result.current.queue.enqueue(1, entry("e1"), false));
 
     await act(async () => {
       await result.current.queue.flush();
@@ -492,7 +586,7 @@ describe("flush ordering", () => {
     );
     await waitFor(() => expect(result.current.game.game).toBeDefined());
 
-    act(() => result.current.queue.enqueue(0, entry("e1")));
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
     const firstRender = seen.length;
     await act(async () => {
       await result.current.queue.flush();
