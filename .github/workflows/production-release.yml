@@ -518,7 +518,7 @@ jobs:
         if: always()
         env:
           SMOKE_REPORT_FILE: ${{ runner.temp }}/smoke-report.json
-        run: node scripts/release-controls.js summarize-smoke
+        run: node scripts/release-controls.ts summarize-smoke
 
   classify-production-smoke:
     name: Classify production smoke
@@ -795,8 +795,8 @@ jobs:
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
         run: |
-          node scripts/release-controls.js recover-verify
-          node scripts/release-controls.js rollback-if-compatible
+          node scripts/release-controls.ts recover-verify
+          node scripts/release-controls.ts rollback-if-compatible
           echo 'Owner recovery verified public health; no data rollback, tag or release publication.' >> "$GITHUB_STEP_SUMMARY"
 
   merge-back:

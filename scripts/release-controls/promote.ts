@@ -30,19 +30,38 @@ import {
   workflowJobs,
   workflowRun,
   writeState,
-} from "./core.js";
+  type DeploymentIdentity,
+  type ProductionQAReceipt,
+  type ReleaseState,
+} from "./core.ts";
+
+type SmokeResult = { project: string; title: string; status: string };
+type SmokeSuite = {
+  specs?: {
+    title: string;
+    tests?: { projectName: string; status: string }[];
+  }[];
+  suites?: SmokeSuite[];
+};
+type VercelEnvInventory = {
+  envs: { key: string; target: string | string[]; updatedAt: number }[];
+  pagination?: { next?: number };
+};
 
 const AUTH_ENV_PATTERN = /^(?:BETTER_AUTH|AUTH_GOOGLE)_/;
 const SMOKE_SESSION = "@smoke session is valid";
 const SMOKE_TEAM = "@smoke test team read-only page";
-const SMOKE_EXPECTED = [
+const SMOKE_EXPECTED: [string, string][] = [
   ["oauth", "@smoke oauth configuration"],
   ...["chromium", "webkit"].flatMap((project) =>
-    [SMOKE_SESSION, SMOKE_TEAM].map((title) => [project, title]),
+    [SMOKE_SESSION, SMOKE_TEAM].map((title): [string, string] => [
+      project,
+      title,
+    ]),
   ),
 ];
 
-async function protectedJobReceipt(name, environment) {
+async function protectedJobReceipt(name: string, environment: string) {
   const repository = required("GITHUB_REPOSITORY");
   const runId = required("GITHUB_RUN_ID");
   const runAttempt = required("GITHUB_RUN_ATTEMPT");
@@ -65,8 +84,9 @@ async function protectedJobReceipt(name, environment) {
   if (
     matches.length !== 1 ||
     !(
-      matches[0].status === "in_progress" ||
-      (matches[0].status === "completed" && matches[0].conclusion === "success")
+      matches[0]!.status === "in_progress" ||
+      (matches[0]!.status === "completed" &&
+        matches[0]!.conclusion === "success")
     )
   )
     fail(`${name} is not the current protected workflow job`);
@@ -77,7 +97,7 @@ async function protectedJobReceipt(name, environment) {
     runId,
     runAttempt,
     githubJob: expectedGithubJob,
-    jobId: positiveInteger(matches[0].id, `${name} job ID`),
+    jobId: positiveInteger(matches[0]!.id, `${name} job ID`),
     jobName: name,
     environment,
     reviewHistory: reviews,
@@ -108,10 +128,10 @@ export async function promote() {
   });
 }
 
-function smokeOutcome(results) {
+function smokeOutcome(results: SmokeResult[]) {
   if (!Array.isArray(results)) return "regression";
   if (!results.length) return "infrastructure";
-  const found = (project, title) =>
+  const found = (project: string, title: string) =>
     results.filter((r) => r.project === project && r.title === title);
   if (SMOKE_EXPECTED.some(([project, title]) => !found(project, title).length))
     return "regression";
@@ -134,7 +154,7 @@ function smokeOutcome(results) {
     : "regression";
 }
 
-async function authLockVersion(sha) {
+async function authLockVersion(sha: string) {
   const version = (await shaAt(sha, "pnpm-lock.yaml")).match(
     /^ {2}better-auth@([^\s:(]+)/m,
   )?.[1];
@@ -142,13 +162,13 @@ async function authLockVersion(sha) {
   return version;
 }
 
-async function authEnvChanged(state) {
+async function authEnvChanged(state: ReleaseState) {
   const created = Number(
     (await deployment(state.baseline.deploymentId)).createdAt,
   );
   if (!Number.isFinite(created))
     fail("Baseline deployment has no creation time");
-  const { envs, pagination } = await vercel(
+  const { envs, pagination } = await vercel<VercelEnvInventory>(
     `/v10/projects/${required("VERCEL_PROJECT_ID")}/env`,
   );
   if (!Array.isArray(envs) || pagination?.next)
@@ -156,12 +176,12 @@ async function authEnvChanged(state) {
   return envs.some(
     (env) =>
       AUTH_ENV_PATTERN.test(env.key) &&
-      [].concat(env.target).includes("production") &&
+      ([] as string[]).concat(env.target).includes("production") &&
       !(Number(env.updatedAt) <= created),
   );
 }
 
-async function authChange(state) {
+async function authChange(state: ReleaseState) {
   try {
     if (
       (await changedSourcePaths(state)).some((file) =>
@@ -180,13 +200,13 @@ async function authChange(state) {
   }
 }
 
-async function smokeVerdict(state) {
+async function smokeVerdict(state: ReleaseState) {
   const before = {
     deploymentId: required("SMOKE_BEFORE_DEPLOYMENT_ID"),
     sha: required("SMOKE_BEFORE_SHA"),
   };
   const after = await currentAlias();
-  const isCandidate = (alias) =>
+  const isCandidate = (alias: DeploymentIdentity) =>
     alias.deploymentId === state.candidateId && alias.sha === state.sha;
   const outcome =
     isCandidate(before) && isCandidate(after)
@@ -196,14 +216,14 @@ async function smokeVerdict(state) {
 }
 
 export async function summarizeSmoke() {
-  const report = json(
+  const report = json<{ suites?: SmokeSuite[] }>(
     await readFile(required("SMOKE_REPORT_FILE"), "utf8").catch(
       () => '{"suites":[]}',
     ),
     "Playwright report",
   );
-  const results = [];
-  const walk = (suites = []) =>
+  const results: SmokeResult[] = [];
+  const walk = (suites: SmokeSuite[] = []): void =>
     suites.forEach((suite) => {
       for (const spec of suite.specs || [])
         for (const test of spec.tests || [])
@@ -231,7 +251,10 @@ export async function classifySmoke() {
   });
 }
 
-function productionQAReceipt(state, approval) {
+function productionQAReceipt(
+  state: ReleaseState,
+  approval: ProductionQAReceipt["approval"],
+) {
   return {
     binding: `${state.candidateId}:${state.sha}:${state.productionAlias}`,
     runId: state.releaseRunId,

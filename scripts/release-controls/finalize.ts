@@ -32,9 +32,17 @@ import {
   verifyRecoveryEvidence,
   workflowJobs,
   workflowRun,
-} from "./core.js";
+  type CommandError,
+  type HumanApproval,
+  type PackageVersion,
+  type ProductionQAReceipt,
+  type PullRequest,
+  type ReleaseState,
+  type Review,
+  type SmokeApproval,
+} from "./core.ts";
 
-async function githubAll(path) {
+async function githubAll<T>(path: string): Promise<T[]> {
   const repository = required("GITHUB_REPOSITORY");
   const pages = JSON.parse(
     await command("gh", [
@@ -47,7 +55,7 @@ async function githubAll(path) {
   return Array.isArray(pages[0]) ? pages.flat() : pages;
 }
 
-function sameReview(left, right) {
+function sameReview(left: Review, right: Review) {
   return (
     left.state === right.state &&
     left.user?.login === right.user?.login &&
@@ -56,7 +64,11 @@ function sameReview(left, right) {
   );
 }
 
-async function verifyProtectedJobReceipt(receipt, expectedRunId, name) {
+async function verifyProtectedJobReceipt(
+  receipt: HumanApproval,
+  expectedRunId: string,
+  name: string,
+) {
   const expectedGithubJob = protectedJobKey(name);
   if (
     !receipt ||
@@ -91,7 +103,11 @@ async function verifyProtectedJobReceipt(receipt, expectedRunId, name) {
     fail(`${name} approval history no longer contains the recorded review`);
 }
 
-function assertSameFiles(actual, expected, label) {
+function assertSameFiles(
+  actual: Map<string, string>,
+  expected: Map<string, string>,
+  label: string,
+) {
   if (
     actual.size !== expected.size ||
     [...expected].some(([path, contents]) => actual.get(path) !== contents)
@@ -100,7 +116,9 @@ function assertSameFiles(actual, expected, label) {
   }
 }
 
-function assertProductionQAReceipt(state) {
+function assertProductionQAReceipt(
+  state: ReleaseState,
+): asserts state is ReleaseState & { productionQA: ProductionQAReceipt } {
   const receipt = state.productionQA;
   const binding = `${state.candidateId}:${state.sha}:${state.productionAlias}`;
   if (
@@ -112,8 +130,10 @@ function assertProductionQAReceipt(state) {
     fail("No production QA receipt is bound to the promoted candidate");
 }
 
-async function verifySmokeReceipt(state) {
-  const { approval } = state.productionQA;
+async function verifySmokeReceipt(
+  state: ReleaseState,
+  approval: SmokeApproval,
+) {
   const [run, jobs] = await Promise.all([
     workflowRun(state.releaseRunId),
     workflowJobs(state.releaseRunId),
@@ -141,9 +161,12 @@ async function verifySmokeReceipt(state) {
     fail("Smoke receipt does not match this release run or candidate");
 }
 
-async function assertSingleAcceptance(state, kind) {
+async function assertSingleAcceptance(
+  state: ReleaseState,
+  kind: keyof typeof ACCEPTANCE_JOBS,
+) {
   const jobs = await workflowJobs(state.releaseRunId);
-  const conclusion = (name) =>
+  const conclusion = (name: string) =>
     uniqueCompletedJob(jobs, name, state.releaseRunAttempt)?.conclusion;
   const other = kind === "human" ? "smoke" : "human";
   if (
@@ -162,17 +185,18 @@ export async function finalize() {
   const { facts } = await verifyRecoveryEvidence(state, state.releaseRunId, {
     ignoreExpiry: true,
   });
-  const kind = state.productionQA.approval?.kind;
+  const { approval } = state.productionQA;
+  const kind = approval?.kind;
   if (!Object.hasOwn(ACCEPTANCE_JOBS, kind))
     fail("Production QA receipt has no known approval kind");
   await assertSingleAcceptance(state, kind);
   if (kind === "human")
     await verifyProtectedJobReceipt(
-      state.productionQA.approval,
+      approval,
       state.releaseRunId,
       ACCEPTANCE_JOBS.human,
     );
-  else await verifySmokeReceipt(state);
+  else await verifySmokeReceipt(state, approval);
   const production = await currentAlias();
   if (
     production.deploymentId !== state.candidateId ||
@@ -181,7 +205,7 @@ export async function finalize() {
     fail(
       "Cannot create release evidence before candidate is confirmed on production",
     );
-  const version = json(
+  const version = json<PackageVersion>(
     await shaAt(state.sha, "package.json"),
     "package.json",
   ).version;
@@ -240,7 +264,7 @@ export async function finalize() {
   }
 }
 
-function changelogEntry(changelog, version) {
+function changelogEntry(changelog: string, version: string) {
   const lines = changelog.split("\n");
   const start = lines.findIndex((line) => line.startsWith(`## [${version}]`));
   if (start === -1) return "";
@@ -253,18 +277,23 @@ function changelogEntry(changelog, version) {
     .trim();
 }
 
-function packageWithVersion(contents, current, next) {
+function packageWithVersion(contents: string, current: string, next: string) {
   if (current === next) return contents;
   const pattern = /("version"\s*:\s*)"[^"]+"/g;
   if ([...contents.matchAll(pattern)].length !== 1)
     fail("Could not safely locate the package version");
   const updated = contents.replace(pattern, `$1"${next}"`);
-  if (json(updated, "package.json").version !== next)
+  if (json<PackageVersion>(updated, "package.json").version !== next)
     fail("Could not safely reconcile the package version");
   return updated;
 }
 
-async function mergeText(current, base, incoming, label) {
+async function mergeText(
+  current: string,
+  base: string,
+  incoming: string,
+  label: string,
+) {
   const directory = await fs.mkdtemp(path.join(tmpdir(), "release-merge-"));
   const currentPath = path.join(directory, "current");
   const basePath = path.join(directory, "base");
@@ -282,21 +311,22 @@ async function mergeText(current, base, incoming, label) {
     );
     return result.stdout;
   } catch (error) {
-    if (error.code === 1) fail(`${label} has unsupported conflicting changes`);
-    fail(`git merge-file failed: ${error.stderr?.trim() || error.message}`);
+    const { code, stderr, message } = error as CommandError;
+    if (code === 1) fail(`${label} has unsupported conflicting changes`);
+    fail(`git merge-file failed: ${stderr?.trim() || message}`);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
 }
 
-async function appendSummary(message) {
+async function appendSummary(message: string) {
   if (!process.env.GITHUB_STEP_SUMMARY) return;
   await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
 }
 
-async function existingMergeBack(repository, branch) {
+async function existingMergeBack(repository: string, branch: string) {
   const owner = repository.split("/")[0];
-  const pulls = await githubAll(
+  const pulls = await githubAll<PullRequest>(
     `pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=100`,
   );
   if (pulls.length > 1) fail("Multiple merge-back pull requests exist");
@@ -315,10 +345,14 @@ async function existingMergeBack(repository, branch) {
   return pr;
 }
 
-async function mergeBackMetadata(main, baseline, repair) {
+async function mergeBackMetadata(
+  main: string,
+  baseline: string,
+  repair: string,
+) {
   const metadata = await verifyHotfixMetadata(baseline, repair);
   const mainPackageText = await shaAt(main, "package.json");
-  const mainPackage = json(mainPackageText, "package.json");
+  const mainPackage = json<PackageVersion>(mainPackageText, "package.json");
   if (
     mainPackage.version !== metadata.basePackage.version &&
     mainPackage.version !== metadata.repairPackage.version
@@ -347,7 +381,7 @@ async function mergeBackMetadata(main, baseline, repair) {
     "package.json",
   );
   if (
-    json(packageJson, "reconciled package.json").version !==
+    json<PackageVersion>(packageJson, "reconciled package.json").version !==
     metadata.repairPackage.version
   ) {
     fail("Reconciled package version does not match the deployed hotfix");
@@ -434,8 +468,10 @@ export async function prepareMergeBack() {
       await fs.writeFile("package.json", metadata.packageJson);
       await command("git", ["add", "package.json"]);
     } else if (
-      json(await fs.readFile("package.json", "utf8"), "merged package.json")
-        .version !== metadata.version
+      json<PackageVersion>(
+        await fs.readFile("package.json", "utf8"),
+        "merged package.json",
+      ).version !== metadata.version
     ) {
       fail("Merged package version does not match the deployed hotfix");
     }

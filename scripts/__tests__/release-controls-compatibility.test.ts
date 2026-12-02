@@ -11,7 +11,9 @@ import {
   workflowJob,
   prepareSourceRelease,
   prepareAcceptedRelease,
-} from "../../test/support/release-controls-fixture.js";
+  type Fixture,
+  type GitHubJob,
+} from "../../test/support/release-controls-fixture.ts";
 
 const compatibilityStep = (conclusion = "success", status = "completed") => ({
   name: JOB.compatibilityStep,
@@ -19,7 +21,7 @@ const compatibilityStep = (conclusion = "success", status = "completed") => ({
   conclusion,
 });
 
-async function setCompatibilityJobs(f, jobs) {
+async function setCompatibilityJobs(f: Fixture, jobs: GitHubJob[]) {
   const api = JSON.parse(await readFile(f.statePath, "utf8"));
   await updateApi(f, { jobs: { ...api.jobs, 9: jobs } });
 }
@@ -27,7 +29,12 @@ async function setCompatibilityJobs(f, jobs) {
 const passingCompatibilityJob = (id = 503, status = "completed") =>
   workflowJob(id, JOB.compatibility, status, "success", [compatibilityStep()]);
 
-function compatibilityReport(f, titles, skipped = 0, statuses = []) {
+function compatibilityReport(
+  f: Fixture,
+  titles: string[],
+  skipped = 0,
+  statuses: string[] = [],
+) {
   return {
     numFailedTests: 0,
     numPendingTests: skipped,
@@ -50,16 +57,16 @@ function compatibilityReport(f, titles, skipped = 0, statuses = []) {
   };
 }
 
-const compatibilityAssertions = (f) => [
+const compatibilityAssertions = (f: Fixture) => [
   "candidate reads legacy persisted records",
   `production baseline ${f.deployed} reads candidate-written records`,
 ];
 
-async function passingCompatibilityTestJob(f) {
+async function passingCompatibilityTestJob(f: Fixture) {
   await setCompatibilityJobs(f, [passingCompatibilityJob()]);
   f.env.RELEASE_COMPATIBILITY_REPORT = path.join(f.root, "report.json");
   await writeFile(
-    f.env.RELEASE_COMPATIBILITY_REPORT,
+    f.env.RELEASE_COMPATIBILITY_REPORT!,
     JSON.stringify(compatibilityReport(f, compatibilityAssertions(f))),
   );
 }
@@ -172,10 +179,10 @@ test("compatibility report requires both directional assertions to pass without 
       "unrelated assertion two",
     ]),
     compatibilityReport(f, [
-      expected[0],
+      expected[0]!,
       `production baseline ${wrongSha} reads candidate-written records`,
     ]),
-    compatibilityReport(f, [expected[0], expected[0]]),
+    compatibilityReport(f, [expected[0]!, expected[0]!]),
     compatibilityReport(f, expected, 0, ["failed", "passed"]),
     compatibilityReport(f, expected, 0, ["passed", "skipped"]),
     {
@@ -193,7 +200,7 @@ test("compatibility report requires both directional assertions to pass without 
   ];
   for (const invalidReport of invalidReports) {
     await writeFile(
-      f.env.RELEASE_COMPATIBILITY_REPORT,
+      f.env.RELEASE_COMPATIBILITY_REPORT!,
       JSON.stringify(invalidReport),
     );
     const rejected = record();
@@ -201,10 +208,10 @@ test("compatibility report requires both directional assertions to pass without 
     assert.match(rejected.stderr, /Compatibility report|Compatibility suite/);
     assert.equal(await readFile(accepted, "utf8").catch(() => ""), "");
   }
-  await rm(f.env.RELEASE_COMPATIBILITY_REPORT);
+  await rm(f.env.RELEASE_COMPATIBILITY_REPORT!);
   assert.notEqual(record().status, 0);
   await writeFile(
-    f.env.RELEASE_COMPATIBILITY_REPORT,
+    f.env.RELEASE_COMPATIBILITY_REPORT!,
     JSON.stringify(compatibilityReport(f, expected)),
   );
   const passed = record();
@@ -223,7 +230,7 @@ test("the recovery receipt job accepts only one completed successful native comp
     ...passingCompatibilityJob(),
     conclusion: "failure",
   };
-  const stepFails = (conclusion, status) => ({
+  const stepFails = (conclusion: string, status?: string) => ({
     ...passingCompatibilityJob(),
     steps: [compatibilityStep(conclusion, status)],
   });
@@ -302,11 +309,11 @@ test("promote and rollback re-verify the native compatibility job before moving 
   for (const [action, alias] of [
     ["promote", "dpl_base"],
     ["rollback-if-compatible", "dpl_cand"],
-  ]) {
+  ] as const) {
     for (const [proof, breakProof] of [
       [wrongId, async () => {}],
       [accepted, failedStep],
-    ]) {
+    ] as const) {
       await passingCompatibilityTestJob(f);
       await breakProof();
       await updateApi(f, { alias });
@@ -376,7 +383,7 @@ test("plan-recovery-compatibility requires the suite only for a provable persist
       },
       "true",
     ],
-  ];
+  ] as const;
   for (const [options, required] of cases) {
     const f = await fixture(t, options);
     await prepareSourceRelease(f);

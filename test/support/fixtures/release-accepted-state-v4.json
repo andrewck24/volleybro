@@ -1,0 +1,153 @@
+{
+  "stateVersion": 4,
+  "candidateId": "dpl_cand",
+  "sha": "__SOURCE_SHA__",
+  "controllerSha": "__BASELINE_SHA__",
+  "projectId": "test",
+  "productionAlias": "app.test",
+  "releaseRunId": "9",
+  "releaseRunAttempt": "1",
+  "releaseMode": "normal",
+  "baseline": {
+    "deploymentId": "dpl_base",
+    "updatedAt": "1",
+    "sha": "__BASELINE_SHA__"
+  },
+  "reviewedSource": {
+    "reviewedSha": "__REVIEWED_SHA__",
+    "releaseSha": "__SOURCE_SHA__",
+    "tree": "__SOURCE_TREE__"
+  },
+  "sourceQA": {
+    "sourceSha": "__SOURCE_SHA__",
+    "boundRunId": "9",
+    "boundRunAttempt": "1",
+    "scopes": {
+      "unit": {
+        "kind": "ci-reuse",
+        "scope": "unit",
+        "sourceSha": "__SOURCE_SHA__",
+        "testedSha": "__SOURCE_SHA__",
+        "testedTree": "__SOURCE_TREE__",
+        "producerSha": "__SOURCE_SHA__",
+        "producerRunId": "77",
+        "producerRunAttempt": "1",
+        "workflowId": "42",
+        "workflowPath": ".github/workflows/ci.yml",
+        "workflowBlob": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job": {
+          "id": "601",
+          "name": "Test",
+          "conclusion": "success"
+        }
+      },
+      "integration": {
+        "kind": "ci-reuse",
+        "scope": "integration",
+        "sourceSha": "__SOURCE_SHA__",
+        "testedSha": "__SOURCE_SHA__",
+        "testedTree": "__SOURCE_TREE__",
+        "producerSha": "__SOURCE_SHA__",
+        "producerRunId": "77",
+        "producerRunAttempt": "1",
+        "workflowId": "42",
+        "workflowPath": ".github/workflows/ci.yml",
+        "workflowBlob": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "job": {
+          "id": "602",
+          "name": "Integration",
+          "conclusion": "success"
+        }
+      }
+    }
+  },
+  "compatibilityTest": null,
+  "recoveryEvidence": {
+    "schemaVersion": 2,
+    "runId": "9",
+    "runAttempt": "1",
+    "facts": {
+      "repository": "owner/repo",
+      "release": {
+        "runId": "9",
+        "runAttempt": "1",
+        "controllerSha": "__BASELINE_SHA__",
+        "mode": "normal",
+        "sourceSha": "__SOURCE_SHA__",
+        "sourceTree": "__SOURCE_TREE__"
+      },
+      "baseline": {
+        "deploymentId": "dpl_base",
+        "updatedAt": "1",
+        "sha": "__BASELINE_SHA__"
+      },
+      "candidate": {
+        "deploymentId": "dpl_cand",
+        "sourceSha": "__SOURCE_SHA__",
+        "projectId": "test"
+      },
+      "database": {
+        "productionActive": true,
+        "policy": "production-contract-unchanged",
+        "changedContractPaths": [],
+        "unclassifiedPaths": [],
+        "integration": {
+          "scope": "integration",
+          "sourceSha": "__SOURCE_SHA__",
+          "testedSha": "__SOURCE_SHA__",
+          "testedTree": "__SOURCE_TREE__",
+          "producerSha": "__SOURCE_SHA__",
+          "producerRunId": "77",
+          "producerRunAttempt": "1",
+          "workflowId": "42",
+          "workflowPath": ".github/workflows/ci.yml",
+          "workflowBlob": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "job": {
+            "id": "602",
+            "name": "Integration",
+            "conclusion": "success"
+          }
+        },
+        "rollbackAllowed": true
+      },
+      "ci": {
+        "unit": {
+          "scope": "unit",
+          "sourceSha": "__SOURCE_SHA__",
+          "testedSha": "__SOURCE_SHA__",
+          "testedTree": "__SOURCE_TREE__",
+          "producerSha": "__SOURCE_SHA__",
+          "producerRunId": "77",
+          "producerRunAttempt": "1",
+          "workflowId": "42",
+          "workflowPath": ".github/workflows/ci.yml",
+          "workflowBlob": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "job": {
+            "id": "601",
+            "name": "Test",
+            "conclusion": "success"
+          }
+        },
+        "integration": {
+          "scope": "integration",
+          "sourceSha": "__SOURCE_SHA__",
+          "testedSha": "__SOURCE_SHA__",
+          "testedTree": "__SOURCE_TREE__",
+          "producerSha": "__SOURCE_SHA__",
+          "producerRunId": "77",
+          "producerRunAttempt": "1",
+          "workflowId": "42",
+          "workflowPath": ".github/workflows/ci.yml",
+          "workflowBlob": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "job": {
+            "id": "602",
+            "name": "Integration",
+            "conclusion": "success"
+          }
+        }
+      }
+    },
+    "issuedAt": "__ISSUED_AT__",
+    "expiresAt": "__EXPIRES_AT__"
+  }
+}

@@ -70,7 +70,7 @@ jobs:
       - name: Validate PR title
         run: |
           if [ "$PR_TITLE" = "release: update versions" ]; then
-            node scripts/release-controls.js validate-version-pr
+            node scripts/release-controls.ts validate-version-pr
           else
             printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --config commitlint.title.config.js
           fi

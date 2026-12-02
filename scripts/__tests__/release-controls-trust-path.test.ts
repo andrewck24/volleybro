@@ -12,27 +12,36 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
 import {
   commitFiles,
   git,
   initRepository,
-} from "../../test/support/git-fixture.js";
+} from "../../test/support/git-fixture.ts";
+
+import {
+  asLegacyControllerSource,
+  type Workflow,
+  type WorkflowStep,
+} from "../../test/support/release-controls-fixture.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const entry = "scripts/release-controls.js";
+const entry = "scripts/release-controls.ts";
+type Extension = "js" | "ts";
 const moduleDir = "scripts/release-controls";
 const nodeVersion = (await readFile(path.join(root, ".nvmrc"), "utf8")).trim();
 const BARE_DIRECTORY_REASON =
   "The release runs the controller from a bare temp directory with no node_modules and no package.json, and a job that reaches a missing module must fail before production is touched. Controller modules may only use static imports of node: builtins or files inside the module directory.";
 
-const jobs = parseYaml(
-  await readFile(
-    path.join(root, ".github/workflows/production-release.yml"),
-    "utf8",
-  ),
+const jobs = (
+  parseYaml(
+    await readFile(
+      path.join(root, ".github/workflows/production-release.yml"),
+      "utf8",
+    ),
+  ) as Workflow
 ).jobs;
 const steps = Object.values(jobs).flatMap((job) => job.steps);
 const extraction = steps.find((step) => step.id === "controller");
@@ -47,27 +56,33 @@ const moduleFiles = (await readdir(path.join(root, moduleDir))).map(
 );
 
 async function controllerFiles(
-  marker,
-  extension,
+  marker: string,
+  extension: Extension,
   names = [entry, ...moduleFiles],
 ) {
-  const files = { ".nvmrc": `${nodeVersion}\n` };
+  const files: Record<string, string> = { ".nvmrc": `${nodeVersion}\n` };
   for (const name of names) {
     const source = await readFile(path.join(root, name), "utf8");
-    files[name.replace(/\.js$/, `.${extension}`)] =
-      `${source.replace(/(from "\.[^"\n]+)\.js"/g, `$1.${extension}"`)}// marker: ${marker}\n`;
+    const contents =
+      extension === "js" ? asLegacyControllerSource(source) : source;
+    files[name.replace(/\.ts$/, `.${extension}`)] =
+      `${contents}// marker: ${marker}\n`;
   }
   return files;
 }
 
-async function repository(t) {
+async function repository(t: TestContext) {
   const cwd = await mkdtemp(path.join(os.tmpdir(), "release-trust-repo-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   initRepository(cwd);
   return cwd;
 }
 
-async function versionMerge(t, extension, trustedNames) {
+async function versionMerge(
+  t: TestContext,
+  extension: Extension,
+  trustedNames?: string[],
+) {
   const cwd = await repository(t);
   const parentFiles = await controllerFiles("trusted", extension, trustedNames);
   parentFiles[".nvmrc"] = "24.0.0\n";
@@ -85,13 +100,18 @@ async function versionMerge(t, extension, trustedNames) {
   return { cwd, trusted };
 }
 
-async function runExtraction(t, cwd, env) {
+async function runExtraction(
+  t: TestContext,
+  cwd: string,
+  env: Record<string, string | undefined>,
+) {
   const runnerTemp = await mkdtemp(
     path.join(os.tmpdir(), "release-trust-run-"),
   );
   t.after(() => rm(runnerTemp, { recursive: true, force: true }));
   const script = path.join(runnerTemp, "step.sh");
   const output = path.join(runnerTemp, "github-output");
+  assert.ok(extraction?.run);
   await writeFile(script, extraction.run);
   await writeFile(output, "");
   const result = spawnSync("bash", ["-e", script], {
@@ -107,9 +127,13 @@ async function runExtraction(t, cwd, env) {
   return { result, runnerTemp, output: await readFile(output, "utf8") };
 }
 
-async function assertExtractedMarker(runnerTemp, marker, extension) {
+async function assertExtractedMarker(
+  runnerTemp: string,
+  marker: string,
+  extension: Extension,
+) {
   const names = [entry, ...moduleFiles].map((name) =>
-    name.slice("scripts/".length).replace(/\.js$/, `.${extension}`),
+    name.slice("scripts/".length).replace(/\.ts$/, `.${extension}`),
   );
   const trusted = path.join(runnerTemp, "trusted");
   for (const name of names)
@@ -128,7 +152,7 @@ async function assertExtractedMarker(runnerTemp, marker, extension) {
   );
 }
 
-async function dirtyWorkspace(cwd, extension) {
+async function dirtyWorkspace(cwd: string, extension: Extension) {
   const files = await controllerFiles("workspace", extension);
   files[".nvmrc"] = "0.0.0\n";
   for (const [name, content] of Object.entries(files)) {
@@ -138,7 +162,7 @@ async function dirtyWorkspace(cwd, extension) {
   }
 }
 
-for (const extension of ["js", "ts"]) {
+for (const extension of ["js", "ts"] as const) {
   test(`a push takes the ${extension} controller from the first parent`, async (t) => {
     const { cwd, trusted } = await versionMerge(t, extension);
     await dirtyWorkspace(cwd, extension);
@@ -148,6 +172,25 @@ for (const extension of ["js", "ts"]) {
     assert.equal(result.status, 0, result.stderr);
     assert.match(output, new RegExp(`controller_sha=${trusted}\\n`));
     await assertExtractedMarker(runnerTemp, "trusted", extension);
+    const summary = path.join(runnerTemp, "summary");
+    const trustedEntry = await realpath(
+      path.join(runnerTemp, "trusted", `release-controls.${extension}`),
+    );
+    const smoke = spawnSync(
+      process.execPath,
+      [trustedEntry, "summarize-smoke"],
+      {
+        cwd,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          SMOKE_REPORT_FILE: path.join(runnerTemp, "no-report.json"),
+          GITHUB_OUTPUT: summary,
+        },
+      },
+    );
+    assert.equal(smoke.status, 0, smoke.stderr);
+    assert.equal(await readFile(summary, "utf8"), "smoke_results=[]\n");
   });
 }
 
@@ -167,7 +210,7 @@ test("a dispatch takes the controller from the dispatched commit", async (t) => 
   for (const [sha, extension, marker] of [
     [dispatched, "js", "dispatched"],
     [following, "ts", "newer"],
-  ]) {
+  ] as const) {
     git(cwd, "checkout", "--quiet", "--detach", sha);
     for (const mode of ["normal-retry", "hotfix"]) {
       const { result, runnerTemp, output } = await runExtraction(t, cwd, {
@@ -235,7 +278,7 @@ for (const numberOfEntries of [0, 2]) {
   });
 }
 
-for (const extension of ["js", "ts"]) {
+for (const extension of ["js", "ts"] as const) {
   test(`the uploaded ${extension} controller runs after artifact transfer to a bare runner`, async (t) => {
     const { cwd } = await versionMerge(t, extension);
     const { result, runnerTemp } = await runExtraction(t, cwd, {
@@ -246,8 +289,9 @@ for (const extension of ["js", "ts"]) {
       await mkdtemp(path.join(os.tmpdir(), "release-trust-bare-")),
     );
     t.after(() => rm(bare, { recursive: true, force: true }));
-    const runnerPath = (value, temp) =>
+    const runnerPath = (value: string, temp: string) =>
       value.replace("${{ runner.temp }}", temp);
+    assert.ok(upload?.with.path);
     const uploaded = runnerPath(upload.with.path, runnerTemp);
     for (const [id, job] of Object.entries(jobs)) {
       if (["authorize", "production-smoke", "recover"].includes(id)) continue;
@@ -257,7 +301,7 @@ for (const extension of ["js", "ts"]) {
           .filter((line) => line.trimStart().startsWith("node "))
           .map((line) => ({ line, index })),
       );
-      const download = job.steps.find(
+      const download: WorkflowStep | undefined = job.steps.find(
         (step) =>
           step.uses?.startsWith("actions/download-artifact") &&
           step.with.name === upload.with.name,
@@ -266,11 +310,13 @@ for (const extension of ["js", "ts"]) {
       assert.ok(download && callers.length, id);
       const jobTemp = path.join(bare, id);
       await mkdir(jobTemp);
+      assert.ok(download.with.path);
       const target = runnerPath(download.with.path, jobTemp);
       await cp(uploaded, target, { recursive: true });
       const setup = job.steps.find((step) =>
         step.uses?.startsWith("actions/setup-node"),
       );
+      assert.ok(setup?.with["node-version-file"], id);
       assert.ok(job.steps.indexOf(download) < job.steps.indexOf(setup), id);
       const versionFile = runnerPath(setup.with["node-version-file"], jobTemp);
       assert.equal(
@@ -313,28 +359,31 @@ for (const extension of ["js", "ts"]) {
 }
 
 test("release state, receipts and compatibility reports are extracted outside the trusted controller", () => {
-  const isDownload = (step) =>
+  assert.ok(upload);
+  const controllerArtifactName = upload.with.name;
+  const isDownload = (step: WorkflowStep) =>
     step.uses?.startsWith("actions/download-artifact");
-  const isUpload = (step) => step.uses?.startsWith("actions/upload-artifact");
-  const paths = (name) =>
+  const isUpload = (step: WorkflowStep) =>
+    step.uses?.startsWith("actions/upload-artifact");
+  const paths = (name: string) =>
     steps
       .filter((step) => isUpload(step) && step.with.name === name)
-      .map((step) => step.with.path);
-  const normalize = (runnerPath) =>
+      .map((step) => step.with.path!);
+  const normalize = (runnerPath: string) =>
     path.posix
       .normalize(runnerPath.replace("${{ runner.temp }}", "/runner-temp"))
       .replace(/\/+$/, "");
   for (const [jobId, { steps: jobSteps }] of Object.entries(jobs)) {
     const downloads = jobSteps.filter(isDownload);
     const controller = downloads.find(
-      (step) => step.with.name === upload.with.name,
+      (step) => step.with.name === controllerArtifactName,
     );
     if (!controller) continue;
-    const controllerDirectory = normalize(controller.with.path);
+    const controllerDirectory = normalize(controller.with.path!);
     for (const { with: artifact } of downloads.filter(
       (step) => step !== controller,
     )) {
-      const uploadedPaths = paths(artifact.name);
+      const uploadedPaths = paths(artifact.name!);
       assert.ok(uploadedPaths.length, artifact.name);
       for (const uploadPath of uploadedPaths) {
         assert.match(
@@ -343,7 +392,7 @@ test("release state, receipts and compatibility reports are extracted outside th
           `${artifact.name} must upload exactly one literal JSON file`,
         );
         const file = path.posix.join(
-          normalize(artifact.path),
+          normalize(artifact.path!),
           path.posix.basename(uploadPath),
         );
         const relative = path.posix.relative(controllerDirectory, file);
@@ -355,14 +404,15 @@ test("release state, receipts and compatibility reports are extracted outside th
     }
   }
 
-  const { steps: sourceQa } = jobs["source-qa"];
+  const { steps: sourceQa } = jobs["source-qa"]!;
   const stateDownload = sourceQa.find(
     (step) => isDownload(step) && step.with.name === "production-release-state",
   );
+  assert.ok(stateDownload);
   const stateFile = `${stateDownload.with.path}/release-state.json`;
   for (const step of sourceQa.filter((step) => step.env?.RELEASE_STATE_FILE))
-    assert.equal(step.env.RELEASE_STATE_FILE, stateFile);
-  assert.equal(sourceQa.find(isUpload).with.path, stateFile);
+    assert.equal(step.env?.RELEASE_STATE_FILE, stateFile);
+  assert.equal(sourceQa.find(isUpload)?.with.path, stateFile);
 });
 
 test("controller modules only use static imports the bare directory can resolve", async () => {
@@ -381,7 +431,7 @@ test("controller modules only use static imports the bare directory can resolve"
         /^(?:import|export)\b[^;]*?\bfrom\s+["']([^"']+)["']/gm,
       ),
       ...source.matchAll(/^import\s+["']([^"']+)["']/gm),
-    ].map((match) => match[1]);
+    ].map((match) => match[1]!);
     for (const specifier of specifiers) {
       if (specifier.startsWith("node:")) continue;
       const target = path.resolve(path.dirname(file), specifier);

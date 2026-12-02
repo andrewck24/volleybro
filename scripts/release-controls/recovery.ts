@@ -33,14 +33,48 @@ import {
   workflowJobs,
   workflowRun,
   writeState,
-} from "./core.js";
+  type Inventory,
+  type ReleaseState,
+  type RecoveryPlan,
+  type WorkflowRun,
+} from "./core.ts";
+
+type Artifact = {
+  id: number;
+  name: string;
+  digest?: string;
+  archive_download_url: string;
+  expires_at: string;
+  expired: boolean;
+  workflow_run?: {
+    id: number;
+    repository_id: number;
+    head_repository_id: number;
+    head_sha: string;
+  };
+};
+type CompatibilityReport = {
+  testResults: {
+    name: string;
+    status: string;
+    assertionResults: { title: string; status: string }[];
+  }[];
+  numPassedTests: number;
+  numTotalTests: number;
+  numFailedTests: number;
+  numPendingTests: number;
+  numTodoTests: number;
+};
 
 const DIGEST_PATTERN = /^sha256:([0-9a-f]{64})$/;
 const CANDIDATE_LEGACY_ASSERTION = "candidate reads legacy persisted records";
-const BASELINE_CANDIDATE_ASSERTION = (baselineSha) =>
+const BASELINE_CANDIDATE_ASSERTION = (baselineSha: string) =>
   `production baseline ${baselineSha} reads candidate-written records`;
 
-async function recordCompatibilityTest(state, plan) {
+async function recordCompatibilityTest(
+  state: ReleaseState & { sourceQA: NonNullable<ReleaseState["sourceQA"]> },
+  plan: RecoveryPlan,
+) {
   if (!plan.required) return null;
   if (required("GITHUB_JOB") !== "recovery-receipt")
     fail("Compatibility proof must be recorded by the recovery receipt job");
@@ -59,25 +93,25 @@ async function recordCompatibilityTest(state, plan) {
   };
 }
 
-async function verifyCompatibilityReport(state) {
+async function verifyCompatibilityReport(state: ReleaseState) {
   const baselineSha = exactSha(
     state.baseline.sha,
     "Compatibility test baseline SHA",
   );
-  const report = json(
+  const report = json<CompatibilityReport>(
     await readFile(required("RELEASE_COMPATIBILITY_REPORT"), "utf8"),
     "Jest compatibility report",
   );
   const suites = report.testResults;
   if (!Array.isArray(suites) || suites.length !== 1)
     fail("Compatibility report must contain exactly one suite");
-  const actualSuitePath = String(suites[0].name || "").replaceAll("\\", "/");
+  const actualSuitePath = String(suites[0]!.name || "").replaceAll("\\", "/");
   if (
     actualSuitePath !== RECOVERY_COMPATIBILITY_TEST &&
     !actualSuitePath.endsWith(`/${RECOVERY_COMPATIBILITY_TEST}`)
   )
     fail("Compatibility report does not match the exact-source suite path");
-  if (suites[0].status !== "passed") fail("Compatibility suite did not pass");
+  if (suites[0]!.status !== "passed") fail("Compatibility suite did not pass");
   if (
     !Number.isInteger(report.numPassedTests) ||
     report.numPassedTests !== 2 ||
@@ -88,7 +122,7 @@ async function verifyCompatibilityReport(state) {
   )
     fail("Compatibility report contains missing, failing or skipped tests");
 
-  const assertionResults = suites[0].assertionResults;
+  const assertionResults = suites[0]!.assertionResults;
   const requiredAssertions = [
     CANDIDATE_LEGACY_ASSERTION,
     BASELINE_CANDIDATE_ASSERTION(baselineSha),
@@ -102,13 +136,13 @@ async function verifyCompatibilityReport(state) {
     );
   for (const title of requiredAssertions) {
     const matches = assertionResults?.filter((item) => item.title === title);
-    if (matches?.length !== 1 || matches[0].status !== "passed")
+    if (matches?.length !== 1 || matches[0]!.status !== "passed")
       fail(`Compatibility report is missing a passing assertion: ${title}`);
   }
 }
 
 async function assertRollbackAllowed(
-  state,
+  state: ReleaseState,
   expectedRunId = state.releaseRunId,
 ) {
   const receipt = await verifyRecoveryEvidence(state, expectedRunId);
@@ -118,7 +152,7 @@ async function assertRollbackAllowed(
     );
 }
 
-function assertHealthySmoke(status, target) {
+function assertHealthySmoke(status: number, target: string) {
   if (status < 200 || status >= 300)
     fail(`${target} health check returned HTTP ${status}`);
 }
@@ -176,7 +210,7 @@ export async function recordRecoveryEvidence() {
   process.stdout.write(`${summary}\n`);
 }
 
-function validateOriginalAuthorization(state, run) {
+function validateOriginalAuthorization(state: ReleaseState, run: WorkflowRun) {
   if (state.authorization) {
     if (
       run.event !== "workflow_dispatch" ||
@@ -194,7 +228,7 @@ function validateOriginalAuthorization(state, run) {
   }
 }
 
-async function downloadAcceptedState(artifact, repository) {
+async function downloadAcceptedState(artifact: Artifact, repository: string) {
   const digest = String(artifact.digest || "").match(DIGEST_PATTERN)?.[1];
   const expectedUrl = `https://api.github.com/repos/${repository}/actions/artifacts/${artifact.id}/zip`;
   if (!digest || artifact.archive_download_url !== expectedUrl)
@@ -221,7 +255,7 @@ async function downloadAcceptedState(artifact, repository) {
     if (entries.length !== 1 || entries[0] !== "release-state.json")
       fail("Accepted artifact archive has unexpected contents");
     await command("unzip", ["-q", archivePath, "-d", directory]);
-    return json(
+    return json<ReleaseState>(
       await fs.readFile(path.join(directory, "release-state.json"), "utf8"),
       "accepted release artifact",
     );
@@ -244,7 +278,9 @@ export async function recoverVerify() {
     workflowRun(runId),
     workflowRun(originalRunId),
     workflowJobs(originalRunId),
-    github(`actions/runs/${originalRunId}/artifacts?per_page=100`),
+    github<Inventory<{ artifacts: Artifact[] }>>(
+      `actions/runs/${originalRunId}/artifacts?per_page=100`,
+    ),
   ]);
   validateWorkflowRun(currentRun, {
     id: runId,
@@ -289,7 +325,7 @@ export async function recoverVerify() {
   );
   if (matches.length !== 1)
     fail("Original release has no unique accepted state artifact");
-  const artifact = matches[0];
+  const artifact = matches[0]!;
   const expiresAt = Date.parse(artifact.expires_at || "");
   if (
     artifact.expired ||
