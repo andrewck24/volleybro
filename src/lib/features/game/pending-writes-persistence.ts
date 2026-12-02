@@ -12,7 +12,7 @@ import {
 import { createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import { z } from "zod";
 
-const { enqueued, flushSucceeded, flushFailed, rehydrated } =
+const { enqueued, flushSucceeded, flushFailed, discarded, rehydrated } =
   pendingWritesActions;
 
 type StateWithPendingWrites = { pendingWrites: PendingWritesState };
@@ -24,40 +24,21 @@ type StorageDispatch = (
 export function createPendingWritesPersistence(storage: PendingWritesStorage) {
   const listener = createListenerMiddleware<StateWithPendingWrites>();
 
-  let inFlight: Promise<void> | null = null;
-  let queued: PendingWritesState["pending"] | null = null;
-
-  const run = (
-    pending: PendingWritesState["pending"],
-    dispatch: StorageDispatch,
-  ): Promise<void> =>
-    storage
-      .save(snapshotOf(pending))
-      .catch((error: unknown) => {
-        console.warn("[pendingWrites] persist failed:", error);
-        dispatch(pendingWritesActions.storageUnavailable());
-      })
-      .then(() => {
-        const next = queued;
-        queued = null;
-        inFlight = next === null ? null : run(next, dispatch);
-      });
-
-  const persist = (
-    pending: PendingWritesState["pending"],
-    dispatch: StorageDispatch,
-  ) => {
-    if (inFlight) {
-      queued = pending;
-      return;
-    }
-    inFlight = run(pending, dispatch);
-  };
-
   listener.startListening({
-    matcher: isAnyOf(enqueued, flushSucceeded, flushFailed, rehydrated),
+    matcher: isAnyOf(
+      enqueued,
+      flushSucceeded,
+      flushFailed,
+      discarded,
+      rehydrated,
+    ),
     effect: (_action, api) => {
-      persist(api.getState().pendingWrites.pending, api.dispatch);
+      try {
+        storage.save(snapshotOf(api.getState().pendingWrites.pending));
+      } catch (error: unknown) {
+        console.warn("[pendingWrites] persist failed:", error);
+        api.dispatch(pendingWritesActions.storageUnavailable());
+      }
     },
   });
 

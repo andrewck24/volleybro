@@ -15,6 +15,7 @@ import {
   applyFlushedEntries,
   isQueuedBy,
   writeKey,
+  writesToSend,
 } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
@@ -53,9 +54,19 @@ export function usePendingWrites(gameId: string) {
     if (bySetIndex.size === 0) return { ok: true };
 
     const succeededKeys: string[] = [];
+    const blockedKeys: string[] = [];
     const failures: { payload: FlushFailedPayload; error: unknown }[] = [];
 
-    for (const [si, items] of bySetIndex) {
+    for (const [si, queued] of bySetIndex) {
+      const items = writesToSend(queued);
+      if (items.length === 0) {
+        blockedKeys.push(
+          ...queued
+            .filter((p) => p.nextAttemptAt !== null)
+            .map((p) => writeKey(p.entry)),
+        );
+        continue;
+      }
       const keys = items.map((p) => writeKey(p.entry));
       const result = await flushPendingWrites(
         gameId,
@@ -95,6 +106,9 @@ export function usePendingWrites(gameId: string) {
     for (const { payload } of failures) {
       dispatch(pendingWritesActions.flushFailed(payload));
     }
+    if (blockedKeys.length > 0) {
+      dispatch(pendingWritesActions.held({ keys: blockedKeys }));
+    }
 
     const [firstFailure] = failures;
     return firstFailure === undefined
@@ -112,9 +126,15 @@ export function usePendingWrites(gameId: string) {
   }, [runFlush]);
 
   const enqueue = useCallback(
-    (setIndex: number, entry: PendingEntry["entry"]) => {
+    (setIndex: number, entry: PendingEntry["entry"], isEdit: boolean) => {
       dispatch(
-        pendingWritesActions.enqueued({ entry, gameId, setIndex, userId }),
+        pendingWritesActions.enqueued({
+          entry,
+          gameId,
+          setIndex,
+          userId,
+          isEdit,
+        }),
       );
     },
     [dispatch, gameId, userId],
@@ -124,6 +144,14 @@ export function usePendingWrites(gameId: string) {
     dispatch(pendingWritesActions.retryRequested({ gameId, userId }));
     return flush();
   }, [dispatch, flush, gameId, userId]);
+
+  const discard = useCallback(
+    (entryId: string) => {
+      dispatch(pendingWritesActions.discarded({ gameId, entryId }));
+      void mutate();
+    },
+    [dispatch, gameId, mutate],
+  );
 
   const earliestNextAttempt = useAppSelector((state) => {
     const due = state.pendingWrites.pending
@@ -150,7 +178,7 @@ export function usePendingWrites(gameId: string) {
     return () => window.removeEventListener("online", onOnline);
   }, [flush]);
 
-  return { enqueue, flush, retry };
+  return { enqueue, flush, retry, discard };
 }
 
 export type PendingWritesApi = ReturnType<typeof usePendingWrites>;

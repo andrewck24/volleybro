@@ -4,29 +4,36 @@ import {
 } from "@/components/game/entry/last-entry-rule";
 import { Rally } from "@/components/game/entry/rally";
 import { Substitution } from "@/components/game/entry/substitution";
-import { FailedWriteRetry } from "@/components/game/failed-write-retry";
 import { EntryType } from "@/entities/game";
+import type { FailedWriteAction } from "@/lib/features/game/pending-writes";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { format } from "date-fns";
 import { useState } from "react";
+import { RiErrorWarningFill } from "react-icons/ri";
 
 export const Entry = ({
   entry,
   players,
   onClick,
   className,
+  trailingIcon,
 }: {
   entry?: EntryView;
   players: GamePlayerView[];
   onClick?: () => void;
   className?: string;
+  trailingIcon?: React.ReactNode;
 }) => {
   if (!entry?.type) return null;
 
   return (
-    <EntryContainer onClick={onClick} className={className}>
+    <EntryContainer
+      onClick={onClick}
+      className={className}
+      trailingIcon={trailingIcon}
+    >
       {entry.type === EntryType.RALLY ? (
         <Rally data={entry} players={players} />
       ) : entry.type === EntryType.SUBSTITUTION ? (
@@ -39,20 +46,28 @@ export const Entry = ({
 export const EntryContainer = ({
   onClick,
   className,
+  trailingIcon,
   children,
 }: {
   onClick?: () => void;
   className?: string;
+  trailingIcon?: React.ReactNode;
   children: React.ReactNode;
 }) => (
   <div
     className={cn(
-      "flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1",
+      "relative flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1 pr-8",
       className,
     )}
     onClick={onClick}
   >
     {children}
+    <span
+      data-testid="entry-trailing-icon"
+      className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end pr-2 [&>*]:size-5"
+    >
+      {trailingIcon}
+    </span>
   </div>
 );
 
@@ -91,6 +106,8 @@ const actionLabel: Record<EntryAction, string> = {
   rollbackToHere: "回溯並重新記錄至此",
 };
 
+const ENTRY_ACTION_CLASS = "touch-target shrink-0 rounded px-2 py-1 text-sm";
+
 const EntryRowActions = ({
   actions,
   onEdit,
@@ -114,7 +131,7 @@ const EntryRowActions = ({
           else if (action === "delete") onDelete?.();
           else onRollbackToHere?.();
         }}
-        className="touch-target shrink-0 rounded px-2 py-1 text-sm text-muted-foreground"
+        className={cn(ENTRY_ACTION_CLASS, "text-muted-foreground")}
       >
         {actionLabel[action]}
       </button>
@@ -145,6 +162,12 @@ const RecordLine = ({
   );
 };
 
+const FAILED_WRITE_LABELS: Record<FailedWriteAction, string> = {
+  retry: "重試",
+  discard: "捨棄",
+  fix: "修正",
+};
+
 export const EntryRow = ({
   entry,
   players,
@@ -154,8 +177,9 @@ export const EntryRow = ({
   onRollbackToHere,
   expanded: expandedProp,
   onToggleExpand,
-  failed,
+  failedAction,
   onRetry,
+  onDiscard,
   recorderNames,
   className,
 }: {
@@ -167,8 +191,9 @@ export const EntryRow = ({
   onRollbackToHere?: () => void;
   expanded?: boolean;
   onToggleExpand?: () => void;
-  failed?: boolean;
+  failedAction?: FailedWriteAction | null;
   onRetry?: () => void;
+  onDiscard?: () => void;
   recorderNames?: ReadonlyMap<string, string>;
   className?: string;
 }) => {
@@ -177,6 +202,9 @@ export const EntryRow = ({
   const toggleExpand = onToggleExpand ?? (() => setLocalExpanded((v) => !v));
 
   const actions = composeEntryActions(isLatest).filter((a) => a === "edit");
+  const onFailedAction = failedAction
+    ? { retry: onRetry, discard: onDiscard, fix: onEdit }[failedAction]
+    : undefined;
 
   return (
     <div
@@ -185,24 +213,24 @@ export const EntryRow = ({
       className={cn("flex w-full flex-col", className)}
       onClick={toggleExpand}
     >
-      <div className="flex w-full flex-row items-center">
-        <div className="relative flex-1">
-          <Entry
-            entry={entry}
-            players={players}
-            className={cn(
-              failed &&
-                "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
-            )}
-          />
-          {failed && (
-            <FailedWriteRetry
-              onRetry={onRetry}
-              testId="entry-row-retry"
-              passThroughPointerEvents
-            />
+      <div>
+        <Entry
+          entry={entry}
+          players={players}
+          className={cn(
+            failedAction &&
+              "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
           )}
-        </div>
+          trailingIcon={
+            failedAction && (
+              <RiErrorWarningFill
+                role="img"
+                aria-label="送出失敗"
+                className="text-error-text"
+              />
+            )
+          }
+        />
       </div>
       <div
         data-testid="entry-row-expanded"
@@ -235,6 +263,19 @@ export const EntryRow = ({
               onDelete={onDelete}
               onRollbackToHere={onRollbackToHere}
             />
+            {failedAction && (
+              <button
+                type="button"
+                disabled={!onFailedAction}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onFailedAction?.();
+                }}
+                className={cn(ENTRY_ACTION_CLASS, "text-error-text")}
+              >
+                {FAILED_WRITE_LABELS[failedAction]}
+              </button>
+            )}
           </div>
         </div>
       </div>

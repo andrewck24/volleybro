@@ -10,7 +10,7 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { scoringMoves } from "@/lib/scoring-moves";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   FIXTURE_RECORDER_ID,
@@ -277,30 +277,37 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
 });
 
 describe("SummaryDrawerCard failed-write marking", () => {
-  it("marks only the row whose id is in failedEntryIds and wires its retry", async () => {
+  it("marks only the failed row and hands its entry id to a discard", async () => {
     const user = userEvent.setup();
-    const onEntryRetry = jest.fn();
+    const onEntryDiscard = jest.fn();
     const failedId = allEntries[1]!.id;
     render(
       <SummaryDrawerCard
         {...baseProps}
         state="expanded"
-        failedEntryIds={new Set([failedId])}
-        onEntryRetry={onEntryRetry}
+        failedWrites={new Map([[failedId, "discard"]])}
+        onEntryDiscard={onEntryDiscard}
       />,
     );
 
-    const retryControls = screen.getAllByTestId("entry-row-retry");
-    expect(retryControls).toHaveLength(1);
+    const slots = screen.getAllByTestId("entry-trailing-icon");
+    expect(slots).toHaveLength(3);
+    expect(slots[0]).toBeEmptyDOMElement();
+    expect(within(slots[1]!).getByRole("img")).toHaveAccessibleName("送出失敗");
+    expect(slots[2]).toBeEmptyDOMElement();
 
-    await user.click(retryControls[0]!);
-    expect(onEntryRetry).toHaveBeenCalledTimes(1);
+    const discardControls = screen.getAllByRole("button", { name: "捨棄" });
+    expect(discardControls).toHaveLength(1);
+
+    await user.click(discardControls[0]!);
+    expect(onEntryDiscard).toHaveBeenCalledWith(failedId);
   });
 
-  it("shows no retry control when nothing has failed", () => {
+  it("shows no failed-write control when nothing has failed", () => {
     render(<SummaryDrawerCard {...baseProps} state="expanded" />);
 
-    expect(screen.queryByTestId("entry-row-retry")).not.toBeInTheDocument();
+    for (const name of ["重試", "捨棄", "修正"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 });
 
@@ -344,10 +351,53 @@ const initializedStore = () => {
 };
 
 describe("SummaryDrawer", () => {
-  it("marks the failed row from the pending-write queue and forwards a retry tap", async () => {
+  it.each([
+    [
+      "offers a retry for a write refused for an expired session",
+      { code: "AUTHENTICATION", reason: "SESSION_REQUIRED", status: 401 },
+      false,
+      "重試",
+    ],
+    [
+      "offers a discard for an edit the server rejected",
+      { code: "VALIDATION", reason: "ENTRY_WINNER_CHANGED", status: 400 },
+      true,
+      "捨棄",
+    ],
+    [
+      "offers a fix for a creation the server rejected",
+      { code: "VALIDATION", reason: "BAD_REQUEST", status: 400 },
+      false,
+      "修正",
+    ],
+  ])("%s", async (_name, lastError, isEdit, label) => {
+    const store = initializedStore();
+    act(() => {
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          entry: allEntries[1] as never,
+          gameId: "game-1",
+          setIndex: 0,
+          isEdit,
+        }),
+      );
+      store.dispatch(
+        pendingWritesActions.flushFailed({
+          keys: [allEntries[1]!.id],
+          retryable: false,
+          lastError: lastError as never,
+        }),
+      );
+    });
+    renderDrawer(store, <SummaryDrawer gameId="game-1" state="expanded" />);
+
+    const controls = await screen.findAllByRole("button", { name: label });
+    expect(controls).toHaveLength(1);
+  });
+
+  it("opens a rejected creation for editing from its fix control", async () => {
     const user = userEvent.setup();
-    const onEntryRetry = jest.fn();
-    const store = makeStore();
+    const store = initializedStore();
     act(() => {
       store.dispatch(
         pendingWritesActions.enqueued({
@@ -364,20 +414,29 @@ describe("SummaryDrawer", () => {
         }),
       );
     });
-    renderDrawer(
-      store,
-      <SummaryDrawer
-        gameId="game-1"
-        state="expanded"
-        onEntryRetry={onEntryRetry}
-      />,
-    );
+    renderDrawer(store, <SummaryDrawer gameId="game-1" state="expanded" />);
 
-    const retryControls = await screen.findAllByTestId("entry-row-retry");
-    expect(retryControls).toHaveLength(1);
+    await user.click(await screen.findByRole("button", { name: "修正" }));
 
-    await user.click(retryControls[0]!);
-    expect(onEntryRetry).toHaveBeenCalledTimes(1);
+    expect(store.getState().game.editing.entryDraft.id).toBe(allEntries[1]!.id);
+  });
+
+  it("reads the failed rows from the queue without a selector that changes on every call", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      renderDrawer(
+        initializedStore(),
+        <SummaryDrawer gameId="game-1" state="expanded" />,
+      );
+      await screen.findAllByTestId("entry-row");
+
+      expect(warn).not.toHaveBeenCalledWith(
+        expect.stringContaining("returned a different result"),
+        expect.anything(),
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("editing an entry row switches the store to editing that entry", async () => {

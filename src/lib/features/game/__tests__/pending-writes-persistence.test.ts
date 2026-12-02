@@ -18,7 +18,6 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { PendingEntry, PersistedQueue } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { waitFor } from "@testing-library/react";
-import { deferred } from "@test/support/gates";
 
 const entry = (id: string): PendingEntry["entry"] => ({
   type: EntryType.RALLY,
@@ -32,34 +31,21 @@ const entry = (id: string): PendingEntry["entry"] => ({
 
 const fakeStorage = () => {
   const saved: PersistedQueue[] = [];
-  let saveGate: ReturnType<typeof deferred> | null = null;
   const storage: PendingWritesStorage = {
     load: async () => null,
-    save: async (snapshot) => {
+    save: (snapshot) => {
       saved.push(snapshot);
-      if (saveGate) await saveGate.promise;
     },
     clear: async () => {},
     probe: async () => {},
   };
-  return {
-    storage,
-    saved,
-    blockSaves: () => {
-      saveGate = deferred();
-    },
-    releaseSaves: () => {
-      const gate = saveGate;
-      saveGate = null;
-      gate?.release();
-    },
-  };
+  return { storage, saved };
 };
 
 describe("pending-writes persistence", () => {
   let store: AppStore;
 
-  it("writes a snapshot when an entry is queued, and again when it leaves", async () => {
+  it("writes a snapshot when an entry is queued, and again when it leaves", () => {
     const { storage, saved } = fakeStorage();
     store = makeStore(storage);
 
@@ -79,7 +65,7 @@ describe("pending-writes persistence", () => {
     store.dispatch(
       pendingWritesActions.flushSucceeded({ keys: [writeKey(entry("e1"))] }),
     );
-    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(saved).toHaveLength(2);
     expect(saved[1]).toEqual({ version: PENDING_WRITES_VERSION, items: [] });
   });
 
@@ -150,50 +136,27 @@ describe("pending-writes persistence", () => {
     expect(saved).toHaveLength(1);
   });
 
-  it("leaves the newest snapshot on disk when writes overlap", async () => {
-    const { storage, saved, blockSaves, releaseSaves } = fakeStorage();
+  it("has every accepted rally on disk before the next one is accepted", () => {
+    const { storage, saved } = fakeStorage();
     store = makeStore(storage);
-    blockSaves();
-    try {
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: entry("e1"),
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      );
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: entry("e2"),
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      );
-      store.dispatch(
-        pendingWritesActions.enqueued({
-          entry: entry("e3"),
-          gameId: "game-1",
-          setIndex: 0,
-        }),
-      );
 
-      expect(saved).toHaveLength(1);
-    } finally {
-      releaseSaves();
+    for (const id of ["e1", "e2", "e3"]) {
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          entry: entry(id),
+          gameId: "game-1",
+          setIndex: 0,
+        }),
+      );
+      expect(saved.at(-1)?.items.at(-1)?.entry.id).toBe(id);
     }
-    await waitFor(() => expect(saved).toHaveLength(2));
-    expect(saved.at(-1)!.items.map((i) => i.entry.id)).toEqual([
-      "e1",
-      "e2",
-      "e3",
-    ]);
   });
 
-  it("survives an unwritable store instead of taking the app down", async () => {
+  it("survives an unwritable store instead of taking the app down", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     const storage: PendingWritesStorage = {
       load: async () => null,
-      save: async () => {
+      save: () => {
         throw new Error("QuotaExceededError");
       },
       clear: async () => {},
@@ -212,9 +175,7 @@ describe("pending-writes persistence", () => {
     ).not.toThrow();
 
     try {
-      await waitFor(() =>
-        expect(store.getState().pendingWrites.storageUnavailable).toBe(true),
-      );
+      expect(store.getState().pendingWrites.storageUnavailable).toBe(true);
       expect(warn).toHaveBeenCalled();
       expect(store.getState().pendingWrites.pending).toHaveLength(1);
     } finally {
@@ -222,13 +183,13 @@ describe("pending-writes persistence", () => {
     }
   });
 
-  it("a failed write does not stall the writes behind it", async () => {
+  it("a failed write does not stall the writes behind it", () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     const saved: PersistedQueue[] = [];
     let fail = true;
     const storage: PendingWritesStorage = {
       load: async () => null,
-      save: async (snapshot) => {
+      save: (snapshot) => {
         if (fail) {
           fail = false;
           throw new Error("QuotaExceededError");
@@ -247,9 +208,7 @@ describe("pending-writes persistence", () => {
         setIndex: 0,
       }),
     );
-    await waitFor(() =>
-      expect(store.getState().pendingWrites.storageUnavailable).toBe(true),
-    );
+    expect(store.getState().pendingWrites.storageUnavailable).toBe(true);
     store.dispatch(
       pendingWritesActions.enqueued({
         entry: entry("e2"),
@@ -259,7 +218,7 @@ describe("pending-writes persistence", () => {
     );
 
     try {
-      await waitFor(() => expect(saved).toHaveLength(1));
+      expect(saved).toHaveLength(1);
       expect(saved[0]!.items.map((i) => i.entry.id)).toEqual(["e1", "e2"]);
     } finally {
       warn.mockRestore();
@@ -270,19 +229,6 @@ describe("pending-writes persistence", () => {
 describe("localStoragePendingWrites", () => {
   afterEach(() => localStorage.clear());
 
-  it("has returned by the time the bytes are on disk", async () => {
-    const snapshot: PersistedQueue = {
-      version: PENDING_WRITES_VERSION,
-      items: [],
-    };
-    const saving = localStoragePendingWrites.save(snapshot);
-
-    expect(localStorage.getItem(PENDING_WRITES_KEY)).toBe(
-      JSON.stringify(snapshot),
-    );
-    await saving;
-  });
-
   it("reads back what it wrote, and reports an empty store as nothing stored", async () => {
     expect(await localStoragePendingWrites.load()).toBeNull();
 
@@ -290,7 +236,7 @@ describe("localStoragePendingWrites", () => {
       version: PENDING_WRITES_VERSION,
       items: [{ entry: entry("e1"), gameId: "game-1", setIndex: 0 }],
     };
-    await localStoragePendingWrites.save(snapshot);
+    localStoragePendingWrites.save(snapshot);
     expect(await localStoragePendingWrites.load()).toEqual(snapshot);
 
     await localStoragePendingWrites.clear();
@@ -302,7 +248,7 @@ describe("localStoragePendingWrites", () => {
       version: PENDING_WRITES_VERSION,
       items: [],
     };
-    await localStoragePendingWrites.save(snapshot);
+    localStoragePendingWrites.save(snapshot);
 
     await expect(localStoragePendingWrites.probe()).resolves.toBeUndefined();
 
@@ -353,19 +299,19 @@ describe("localStoragePendingWrites", () => {
     expect(await localStoragePendingWrites.load()).toBe("{ not json");
   });
 
-  it("does not swallow a failure to write", async () => {
+  it("does not swallow a failure to write", () => {
     const setItem = jest
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("QuotaExceededError");
       });
 
-    await expect(
+    expect(() =>
       localStoragePendingWrites.save({
         version: PENDING_WRITES_VERSION,
         items: [],
       }),
-    ).rejects.toThrow("QuotaExceededError");
+    ).toThrow("QuotaExceededError");
 
     setItem.mockRestore();
   });
@@ -374,7 +320,7 @@ describe("localStoragePendingWrites", () => {
 describe("probePendingWritesStorage", () => {
   const storageWith = (probe: () => Promise<void>) => ({
     load: async () => null,
-    save: async () => {},
+    save: () => {},
     clear: async () => {},
     probe,
   });
@@ -409,7 +355,7 @@ describe("probePendingWritesStorage", () => {
 describe("restorePendingWrites", () => {
   const stored = (snapshot: PersistedQueue | null): PendingWritesStorage => ({
     load: async () => snapshot,
-    save: async () => {},
+    save: () => {},
     clear: async () => {},
     probe: async () => {},
   });
@@ -446,6 +392,23 @@ describe("restorePendingWrites", () => {
         nextAttemptAt: expect.any(Number),
       },
     ]);
+  });
+
+  it("brings an edit back as an edit, so a rejected one does not hold its set after a restart", async () => {
+    const { storage, saved } = fakeStorage();
+    makeStore(storage).dispatch(
+      pendingWritesActions.enqueued({
+        entry: entry("e1"),
+        gameId: "game-1",
+        setIndex: 0,
+        isEdit: true,
+      }),
+    );
+    const store = makeStore(stored(saved.at(-1)!));
+
+    await restorePendingWrites(store.dispatch, stored(saved.at(-1)!));
+
+    expect(store.getState().pendingWrites.pending[0]?.isEdit).toBe(true);
   });
 
   it("never loses a rally recorded while the read was still in flight", async () => {
@@ -550,7 +513,7 @@ describe("restorePendingWrites", () => {
         version: PENDING_WRITES_VERSION - 1,
         items: [persisted("e1")],
       }),
-      save: async () => {},
+      save: () => {},
       clear: async () => {
         cleared = true;
       },
@@ -611,13 +574,13 @@ describe("restorePendingWrites", () => {
         version: PENDING_WRITES_VERSION,
         items: [{ gameId: "game-1" }],
       }),
-      save: async () => {},
+      save: () => {},
       clear: async () => {},
       probe: async () => {},
     });
     await restorePendingWrites(store.dispatch, {
       load: async () => "not an object at all",
-      save: async () => {},
+      save: () => {},
       clear: async () => {},
       probe: async () => {},
     });
@@ -629,7 +592,7 @@ describe("restorePendingWrites", () => {
     const cleared: string[] = [];
     const junk = (value: unknown): PendingWritesStorage => ({
       load: async () => value,
-      save: async () => {},
+      save: () => {},
       clear: async () => {
         cleared.push("cleared");
       },
@@ -670,7 +633,7 @@ describe("restorePendingWrites", () => {
     let cleared = false;
     const storage: PendingWritesStorage = {
       load: async () => ({ version: 99, items: "unreadable" }),
-      save: async () => {},
+      save: () => {},
       clear: async () => {
         cleared = true;
       },
@@ -692,7 +655,7 @@ describe("restorePendingWrites", () => {
       load: async () => {
         throw new Error("SecurityError");
       },
-      save: async () => {},
+      save: () => {},
       clear: async () => {},
       probe: async () => {},
     });
@@ -705,7 +668,7 @@ describe("restorePendingWrites", () => {
 describe("restorePendingWrites expiry", () => {
   const stored = (snapshot: PersistedQueue | null): PendingWritesStorage => ({
     load: async () => snapshot,
-    save: async () => {},
+    save: () => {},
     clear: async () => {},
     probe: async () => {},
   });
@@ -714,10 +677,12 @@ describe("restorePendingWrites expiry", () => {
     id: string,
     age: number,
     lastError?: PersistedQueue["items"][number]["lastError"],
+    isEdit = true,
   ) => ({
     entry: entry(id),
     gameId: "game-1",
     setIndex: 0,
+    isEdit,
     firstFailedAt: Date.now() - age,
     ...(lastError ? { lastError } : {}),
   });
@@ -745,6 +710,12 @@ describe("restorePendingWrites expiry", () => {
 
   it("drops an entry that cannot succeed once it is older than the window", async () => {
     expect(await restore([aged("stale", week + 1000, deleted)])).toEqual([]);
+  });
+
+  it("keeps a rejected creation past the window, since the rallies after it wait on its correction", async () => {
+    expect(
+      await restore([aged("rejected", week + 1000, deleted, false)]),
+    ).toEqual(["rejected"]);
   });
 
   it("keeps one that cannot succeed but is still inside the window", async () => {
@@ -785,7 +756,7 @@ describe("restorePendingWrites expiry", () => {
         version: PENDING_WRITES_VERSION,
         items: [aged("stale", week + 1000, deleted)],
       }),
-      save: async () => {},
+      save: () => {},
       clear: async () => {
         cleared = true;
       },
@@ -809,7 +780,7 @@ describe("restorePendingWrites expiry", () => {
           aged("live", 0, transient),
         ],
       }),
-      save: async (snapshot) => {
+      save: (snapshot) => {
         saved.push(snapshot);
       },
       clear: async () => {},
@@ -818,9 +789,6 @@ describe("restorePendingWrites expiry", () => {
     const store = makeStore(storage);
 
     await restorePendingWrites(store.dispatch, storage);
-    await waitFor(() =>
-      expect(saved.at(-1)?.items.map((i) => i.entry.id)).toEqual(["live"]),
-    );
     expect(saved.at(-1)!.items.map((i) => i.entry.id)).toEqual(["live"]);
   });
 });

@@ -459,9 +459,7 @@ describe("Game rally edit started from the summary drawer", () => {
     expect(store.getState().game.general.status.panel).toBe("away");
 
     await user.click(
-      await within(screen.getByRole("dialog")).findByRole("button", {
-        name: "重試",
-      }),
+      within(screen.getByRole("dialog")).getByTestId("preview-trigger"),
     );
 
     await waitFor(() =>

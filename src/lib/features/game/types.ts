@@ -378,6 +378,7 @@ export type PendingEntry = {
   gameId: string;
   setIndex: number;
   userId?: string;
+  isEdit?: boolean;
   attempts: number;
   nextAttemptAt: number | null;
   lastError?: WriteError;
@@ -386,7 +387,13 @@ export type PendingEntry = {
 
 export type PersistedPendingEntry = Pick<
   PendingEntry,
-  "entry" | "gameId" | "setIndex" | "userId" | "lastError" | "firstFailedAt"
+  | "entry"
+  | "gameId"
+  | "setIndex"
+  | "userId"
+  | "isEdit"
+  | "lastError"
+  | "firstFailedAt"
 >;
 
 export type PersistedQueue = {
@@ -413,6 +420,7 @@ export const PersistedQueueSchema = z.object({
       gameId: z.string(),
       setIndex: z.number(),
       userId: z.string().optional(),
+      isEdit: z.boolean().optional(),
       lastError: z
         .object({
           code: z.custom<AppErrorCode>((value) => typeof value === "string"),

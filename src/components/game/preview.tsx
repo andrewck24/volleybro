@@ -1,13 +1,12 @@
 "use client";
 import { Entry } from "@/components/game/entry";
-import { FailedWriteRetry } from "@/components/game/failed-write-retry";
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { EntryType } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
   isPendingWrite,
-  isUnscheduledWrite,
+  unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
   EntryView,
@@ -31,8 +30,7 @@ export type PreviewCardProps = {
 
 type PreviewCardComponentProps = Omit<PreviewCardProps, "hasPreview"> & {
   writing?: boolean;
-  failed?: boolean;
-  onRetry?: () => void;
+  hasFailedWrite?: boolean;
   onSubmit?: () => void;
   onExpand?: () => void;
   className?: string;
@@ -46,8 +44,7 @@ export const PreviewCard = ({
   isPulsing,
   isComplete,
   writing,
-  failed,
-  onRetry,
+  hasFailedWrite,
   onSubmit,
   onExpand,
   className,
@@ -61,27 +58,28 @@ export const PreviewCard = ({
     return () => clearTimeout(id);
   }, [flashing]);
 
+  const showSendAffordance = Boolean(
+    isEditing && isComplete && !writing && (hasFailedWrite || !frozen),
+  );
+
   const handleClick = () => {
-    if (writing || failed) return;
-    if (isEditing && isComplete && !frozen) {
+    if (writing) return;
+    if (showSendAffordance) {
       setFrozen(true);
       setFlashing(true);
       onSubmit?.();
       return;
     }
-    if (!isEditing) onExpand?.();
+    if (!isEditing && !hasFailedWrite) onExpand?.();
   };
 
   const shownEntry =
-    frozen && !writing && !failed ? (previousEntry ?? entry) : entry;
-  const showSendAffordance = Boolean(
-    isEditing && isComplete && !frozen && !writing && !failed,
-  );
+    frozen && !writing && !hasFailedWrite ? (previousEntry ?? entry) : entry;
 
   return (
     <div
       data-testid="preview-card"
-      className={cn("relative grid w-full grid-cols-1", className)}
+      className={cn("grid w-full grid-cols-1", className)}
     >
       <div
         data-testid="preview-trigger"
@@ -94,31 +92,26 @@ export const PreviewCard = ({
           players={players}
           className={cn(
             "transition-colors duration-500",
-            showSendAffordance && "bg-primary pr-8 text-primary-foreground",
+            showSendAffordance && "bg-primary text-primary-foreground",
             flashing && "bg-primary/30",
-            failed && "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
           )}
+          trailingIcon={
+            writing ? (
+              <Spinner
+                role="status"
+                aria-label="送出中"
+                className="text-muted-foreground"
+              />
+            ) : showSendAffordance ? (
+              <RiSendPlaneLine
+                role="img"
+                aria-label="送出"
+                className="text-primary-foreground"
+              />
+            ) : null
+          }
         />
       </div>
-      {showSendAffordance && (
-        <span
-          role="img"
-          aria-label="送出"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2"
-        >
-          <RiSendPlaneLine className="size-5 text-primary-foreground" />
-        </span>
-      )}
-      {writing && !failed && (
-        <span
-          role="status"
-          aria-label="送出中"
-          className="pointer-events-none absolute inset-0 flex items-center justify-end pr-2 text-muted-foreground"
-        >
-          <Spinner />
-        </span>
-      )}
-      {failed && <FailedWriteRetry onRetry={onRetry} />}
     </div>
   );
 };
@@ -207,7 +200,8 @@ export const GamePreview = ({
     preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
-  const failed = isUnscheduledWrite(pendingWrites, editWriteKey);
+  const hasFailedWrite =
+    unscheduledWrite(pendingWrites, editWriteKey) !== undefined;
 
   return (
     <PreviewCard
@@ -219,8 +213,7 @@ export const GamePreview = ({
       isPulsing={isEditing && !isComplete}
       isComplete={isComplete}
       writing={writing}
-      failed={failed}
-      onRetry={mode === "editing" && isComplete ? onSubmit : undefined}
+      hasFailedWrite={hasFailedWrite}
       onSubmit={onSubmit}
       onExpand={onExpandDrawer}
       className={className}

@@ -81,6 +81,6 @@ it("marks a queued rally the server rejected, on a row only the merge provides",
   );
 
   await waitFor(() =>
-    expect(screen.getAllByTestId("entry-row-retry")).toHaveLength(1),
+    expect(screen.getAllByRole("button", { name: "修正" })).toHaveLength(1),
   );
 });

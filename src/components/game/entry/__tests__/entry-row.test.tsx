@@ -1,7 +1,7 @@
 import { Entry, EntryRow } from "@/components/game/entry";
 import { EntryType, MoveType } from "@/entities/game";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const players: GamePlayerView[] = [{ id: "p1", name: "選手一", number: 4 }];
@@ -23,6 +23,12 @@ describe("Entry", () => {
     const { container } = render(<Entry entry={undefined} players={[]} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("reserves the trailing icon slot in a plain entry", () => {
+    render(<Entry entry={entry} players={players} />);
+
+    expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
   });
 });
 
@@ -96,35 +102,45 @@ describe("EntryRow", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows no retry control when the write has not failed", () => {
+  it("shows no failed-write mark or control when the write has not failed", () => {
     render(<EntryRow entry={entry} players={players} isLatest={true} />);
 
-    expect(screen.queryByTestId("entry-row-retry")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "送出失敗" }),
+    ).not.toBeInTheDocument();
+    for (const name of ["重試", "捨棄", "修正"])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   });
 
-  it("shows a retry control on a failed row and invokes onRetry without toggling expansion", async () => {
-    const user = userEvent.setup();
-    const onRetry = jest.fn();
-    render(
-      <EntryRow
-        entry={entry}
-        players={players}
-        isLatest={true}
-        failed
-        onRetry={onRetry}
-      />,
-    );
+  it.each([
+    ["retry", "重試", "onRetry"],
+    ["discard", "捨棄", "onDiscard"],
+    ["fix", "修正", "onEdit"],
+  ] as const)(
+    "marks a failed row and offers the %s control in the row actions, invoking its callback without collapsing the row",
+    async (failedAction, label, callback) => {
+      const user = userEvent.setup();
+      const onClick = jest.fn();
+      render(
+        <EntryRow
+          entry={entry}
+          players={players}
+          isLatest={true}
+          failedAction={failedAction}
+          {...{ [callback]: onClick }}
+        />,
+      );
 
-    const retry = screen.getByTestId("entry-row-retry");
-    expect(retry).toBeInTheDocument();
+      const slot = screen.getByTestId("entry-trailing-icon");
+      expect(within(slot).getByRole("img")).toHaveAccessibleName("送出失敗");
 
-    await user.click(retry);
-    expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
-      "data-open",
-      "false",
-    );
-  });
+      await user.click(screen.getByTestId("entry-row"));
+      const actions = screen.getByTestId("entry-row-expanded");
+      await user.click(within(actions).getByRole("button", { name: label }));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(actions).toHaveAttribute("data-open", "true");
+    },
+  );
 
   it("invokes the edit callback and does not also toggle expansion", async () => {
     const user = userEvent.setup();
