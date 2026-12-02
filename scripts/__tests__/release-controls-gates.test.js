@@ -13,6 +13,7 @@ import path from "node:path";
 import test from "node:test";
 import { persistedContractChanges } from "../release-controls/core.js";
 import { parse as parseYaml } from "yaml";
+import { commitFiles, initRepository } from "../../test/support/git-fixture.js";
 import {
   cli,
   fixture,
@@ -372,13 +373,46 @@ test("a pull request that adds an unclassified path fails before any release", a
   );
 });
 
-test("CI runs the release path check on pull requests against the base", async () => {
+test("CI runs exactly one release path check against the PR base for either entry extension", async (t) => {
   const { steps } = (await loadWorkflow("ci.yml")).jobs.static;
   const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout"));
   assert.equal(checkout.with["fetch-depth"], 0);
   const check = steps.find((s) => s.run?.includes("check-path-classification"));
   assert.equal(check.if, "github.event_name == 'pull_request'");
-  assert.match(check.run, /BASE_SHA=\$\(git rev-parse HEAD\^1\)/);
+
+  const cwd = await mkdtemp(path.join(os.tmpdir(), "ci-release-path-check-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  initRepository(cwd);
+  const base = await commitFiles(cwd, { "README.md": "base" }, "base");
+  await commitFiles(cwd, { "README.md": "head" }, "head");
+  const scriptDir = path.join(cwd, "scripts");
+  for (const extensions of [[], ["js"], ["ts"], ["js", "ts"]]) {
+    await rm(scriptDir, { recursive: true, force: true });
+    await mkdir(scriptDir);
+    for (const extension of extensions)
+      await writeFile(
+        path.join(scriptDir, `release-controls.${extension}`),
+        `console.log(${JSON.stringify(extension)}, process.env.BASE_SHA, process.argv[2]);`,
+      );
+    const result = spawnSync("bash", ["-ec", check.run], {
+      cwd,
+      encoding: "utf8",
+    });
+    if (extensions.length === 1) {
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        result.stdout,
+        `${extensions[0]} ${base} check-path-classification\n`,
+      );
+    } else {
+      assert.notEqual(result.status, 0);
+      assert.match(
+        result.stderr,
+        /Expected exactly one release controller entry/,
+      );
+      assert.equal(result.stdout, "");
+    }
+  }
 });
 
 test("vercel.json is unrelated only when just the git key changed", async (t) => {
@@ -644,21 +678,12 @@ const downloads = (job) =>
 const assertCandidateHistoryOnly = (job) => {
   assert.equal(job["cache-mode"], "none");
   assert.doesNotMatch(JSON.stringify(job), /pnpm/);
-  for (const step of checkouts(job)) {
-    assert.equal(step.with["persist-credentials"], false);
-    assert.equal(step.with["sparse-checkout"], ".nvmrc");
-  }
-  const nodeSetups = stepsOf(job).filter((s) =>
-    s.uses?.startsWith("actions/setup-node"),
-  );
-  assert.deepEqual(
-    nodeSetups.map((s) => s.with["node-version-file"]),
-    ["trusted-node/.nvmrc"],
-  );
-  const trustedCheckout = checkouts(job).find(
-    (s) => s.with.path === "trusted-node",
-  );
-  assert.equal(trustedCheckout.with.ref, "${{ github.workflow_sha }}");
+  const history = checkouts(job);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].with.ref, "${{ needs.candidate.outputs.sha }}");
+  assert.equal(history[0].with["fetch-depth"], 0);
+  assert.equal(history[0].with["persist-credentials"], false);
+  assert.equal(history[0].with["sparse-checkout"], ".nvmrc");
 };
 
 test("source-qa plans the compatibility suite from candidate history without running candidate code", async () => {
@@ -696,17 +721,9 @@ test("recovery-receipt runs no candidate code and reads only the trusted control
     assert.equal(step.with.pattern, undefined);
     assert.equal(step.with["merge-multiple"], undefined);
   }
-  const trusted = downloads(job).find(
-    (s) => s.with.name === "trusted-release-controller",
-  );
   const runs = stepsOf(job).filter((s) => s.run);
-  assert.ok(runs.length > 0);
-  for (const step of runs)
-    assert.match(
-      step.run,
-      /^node "\$RUNNER_TEMP\/trusted\/release-controls\.js"/,
-    );
-  assert.equal(trusted.with.path, "${{ runner.temp }}/trusted");
+  assert.equal(runs.length, 1);
+  assert.match(runs[0].run, /\brecord-recovery-evidence\s*$/);
   const upload = stepsOf(job).find((s) =>
     s.uses?.startsWith("actions/upload-artifact"),
   );
