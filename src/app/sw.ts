@@ -18,4 +18,14 @@ const serwist = new Serwist({
   runtimeCaching: defaultCache,
 });
 
+self.addEventListener("install", (event) => {
+  const request = new Request(new URL("/", self.location.origin), {
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  });
+  const warmPublicShell = serwist.handleRequest({ request, event });
+  event.waitUntil(Promise.resolve(warmPublicShell).catch(() => undefined));
+});
+
 serwist.addEventListeners();

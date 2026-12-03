@@ -8,7 +8,7 @@ overrides:
   "@hookform/resolvers@7>ajv": "-"
   # minimatch 9 (fork-ts-checker-webpack-plugin) and 10 (test-exclude) are inside GHSA-g3hv-75wg-m249; remove once those consumers resolve minimatch >=11.0.1 on their own.
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
-  # glob 10 (test-exclude) and 13 (jest) are inside GHSA-3g3m-2fjr-6pw4, whose range also covers the 13.0.7 backport; remove once those consumers resolve glob >=14.0.2 on their own.
+  # test-exclude still resolves glob 10.5.0, within GHSA-3g3m-2fjr-6pw4. The override also keeps Jest on the shared glob 14 line.
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
@@ -30,23 +30,8 @@ minimumReleaseAgeExclude:
   - "@babel/plugin-transform-class-static-block@8.1.5"
   - "@babel/plugin-transform-classes@8.1.5"
   - "@babel/plugin-transform-explicit-resource-management@8.1.5"
-  - "@babel/plugin-transform-json-strings@8.1.5"
-  - "@babel/plugin-transform-literals@8.1.5"
-  - "@babel/plugin-transform-logical-assignment-operators@8.1.5"
-  - "@babel/plugin-transform-member-expression-literals@8.1.5"
-  - "@babel/plugin-transform-modules-amd@8.1.5"
-  - "@babel/plugin-transform-modules-commonjs@8.1.5"
-  - "@babel/plugin-transform-modules-systemjs@8.1.5"
-  - "@babel/plugin-transform-modules-umd@8.1.5"
-  - "@babel/plugin-transform-named-capturing-groups-regex@8.1.5"
-  - "@babel/plugin-transform-new-target@8.1.5"
-  - "@babel/plugin-transform-nullish-coalescing-operator@8.1.5"
-  - "@babel/plugin-transform-numeric-separator@8.1.5"
   - "@babel/plugin-transform-object-rest-spread@8.1.5"
   - "@babel/plugin-transform-object-super@8.1.5"
-  - "@babel/plugin-transform-optional-catch-binding@8.1.5"
-  - "@babel/plugin-transform-optional-chaining@8.1.5"
-  - "@babel/plugin-transform-parameters@8.1.5"
   - "@babel/plugin-transform-private-methods@8.1.5"
   - "@babel/plugin-transform-private-property-in-object@8.1.5"
   - "@babel/plugin-transform-property-literals@8.1.5"
