@@ -8,6 +8,7 @@ overrides:
   "@hookform/resolvers@7>ajv": "-"
   # minimatch 9 (fork-ts-checker-webpack-plugin) and 10 (test-exclude) are inside GHSA-g3hv-75wg-m249; remove once those consumers resolve minimatch >=11.0.1 on their own.
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
+  # test-exclude still resolves glob 10.5.0, affected by GHSA-3g3m-2fjr-6pw4; remove once no consumer resolves an affected glob version without the override.
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
