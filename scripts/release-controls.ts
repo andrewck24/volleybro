@@ -5,29 +5,29 @@ import {
   authorizeHotfix,
   authorizeRetry,
   validateOpenVersionPr,
-} from "./release-controls/authorize.js";
-import { fail } from "./release-controls/core.js";
-import { finalize, prepareMergeBack } from "./release-controls/finalize.js";
+} from "./release-controls/authorize.ts";
+import { fail } from "./release-controls/core.ts";
+import { finalize, prepareMergeBack } from "./release-controls/finalize.ts";
 import {
   classifySmoke,
   promote,
   recordProductionQA,
   recordSmokeAcceptance,
   summarizeSmoke,
-} from "./release-controls/promote.js";
+} from "./release-controls/promote.ts";
 import {
   recordRecoveryEvidence,
   recoverVerify,
   rollbackIfCompatible,
-} from "./release-controls/recovery.js";
+} from "./release-controls/recovery.ts";
 import {
   checkPathClassification,
   planRecoveryCompatibility,
   recordSourceQA,
   stage,
-} from "./release-controls/stage.js";
+} from "./release-controls/stage.ts";
 
-const actions = {
+const actions: Record<string, () => Promise<void>> = {
   authorize,
   "authorize-retry": authorizeRetry,
   "authorize-hotfix": authorizeHotfix,
@@ -52,14 +52,14 @@ if (
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
   try {
-    const action = actions[process.argv[2]];
+    const action = actions[process.argv[2]!];
     if (!action)
       fail(
-        `Usage: node scripts/release-controls.js ${Object.keys(actions).join("|")}`,
+        `Usage: node scripts/release-controls.ts ${Object.keys(actions).join("|")}`,
       );
     await action();
   } catch (error) {
-    process.stderr.write(`${error.message}\n`);
+    process.stderr.write(`${(error as Error).message}\n`);
     process.exitCode = 1;
   }
 }

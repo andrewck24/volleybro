@@ -14,12 +14,48 @@ import {
   required,
   shaAt,
   verifyHotfixMetadata,
-} from "./core.js";
+  type Inventory,
+  type PackageVersion,
+  type PullRequest,
+} from "./core.ts";
+
+type CheckRun = {
+  name: string;
+  started_at?: string;
+  created_at?: string;
+  head_sha: string;
+  app?: { id: number };
+  status: string;
+  conclusion: string;
+};
+type CommitStatus = {
+  context: string;
+  updated_at?: string;
+  created_at?: string;
+  url: string;
+  creator?: { id: number; login: string; type: string };
+  state: string;
+};
+type CheckEvidence = {
+  sha: string;
+  pr: PullRequest;
+  repository: string;
+  checkRuns: CheckRun[];
+  statuses: CommitStatus[];
+};
+type ReviewEnvironment = {
+  protection_rules?: { type: string; reviewers?: unknown[] }[];
+};
 
 const PUSH_LOOKUP_ATTEMPTS = 12;
 const PUSH_LOOKUP_DELAY_MS = 5_000;
 
-function validateRequiredChecks(sha, checkRuns, statuses, repository) {
+function validateRequiredChecks(
+  sha: string,
+  checkRuns: CheckRun[],
+  statuses: CommitStatus[],
+  repository: string,
+) {
   const latestVerify = checkRuns
     .filter((run) => run.name === "Verify")
     .sort(
@@ -65,14 +101,20 @@ function validateAuthorization({
   repository,
   checkRuns,
   statuses,
-}) {
+}: CheckEvidence & { expectedAuthor: string }) {
   validateVersionPr(pr, expectedAuthor, repository);
   if (pr.state !== "closed" || !pr.merged || pr.merge_commit_sha !== sha)
     fail("Version PR must be merged at this exact commit");
   validateRequiredChecks(pr.head.sha, checkRuns, statuses, repository);
 }
 
-function validateHotfixPr({ pr, sha, repository, checkRuns, statuses }) {
+function validateHotfixPr({
+  pr,
+  sha,
+  repository,
+  checkRuns,
+  statuses,
+}: CheckEvidence) {
   if (
     pr.base.ref !== "main" ||
     pr.base.repo?.full_name !== repository ||
@@ -89,7 +131,11 @@ function validateHotfixPr({ pr, sha, repository, checkRuns, statuses }) {
   validateRequiredChecks(sha, checkRuns, statuses, repository);
 }
 
-function validateVersionPr(pr, expectedAuthor, repository) {
+function validateVersionPr(
+  pr: PullRequest,
+  expectedAuthor: string | undefined,
+  repository: string,
+) {
   if (
     !expectedAuthor ||
     pr.base.ref !== "main" ||
@@ -108,7 +154,7 @@ function validateVersionPr(pr, expectedAuthor, repository) {
     fail("Version PR title does not match");
 }
 
-function validateReviewEnvironment(environment) {
+function validateReviewEnvironment(environment: ReviewEnvironment) {
   if (
     !environment.protection_rules?.some(
       (rule) => rule.type === "required_reviewers" && rule.reviewers?.length,
@@ -118,7 +164,7 @@ function validateReviewEnvironment(environment) {
   }
 }
 
-async function assertRemoteBaselineTag(sha, version) {
+async function assertRemoteBaselineTag(sha: string, version: string) {
   const tag = `v${version}`;
   const output = await command("git", [
     "ls-remote",
@@ -129,7 +175,7 @@ async function assertRemoteBaselineTag(sha, version) {
   assertExistingTagSha(remoteTagTarget(output, tag), sha, tag);
 }
 
-async function verifyMetadataOnly(base, head) {
+async function verifyMetadataOnly(base: string, head: string) {
   const status = await command("git", [
     "diff",
     "--name-status",
@@ -144,13 +190,20 @@ async function verifyMetadataOnly(base, head) {
   let versionFiles = 0;
   let changelogFiles = 0;
   let consumedChangesets = 0;
-  for (const [change, path] of files) {
+  for (const [change, file] of files) {
+    const path = file!;
     if (
       /^(?:package\.json|packages\/[^/]+\/package\.json)$/.test(path) &&
       change === "M"
     ) {
-      const before = json(await shaAt(base, path), path);
-      const after = json(await shaAt(head, path), path);
+      const before = json<Partial<PackageVersion>>(
+        await shaAt(base, path),
+        path,
+      );
+      const after = json<Partial<PackageVersion>>(
+        await shaAt(head, path),
+        path,
+      );
       const beforeVersion = before.version;
       const afterVersion = after.version;
       if (!beforeVersion || !afterVersion || beforeVersion === afterVersion)
@@ -182,17 +235,22 @@ async function verifyMetadataOnly(base, head) {
   }
 }
 
-async function fetchCheckEvidence(sha) {
+async function fetchCheckEvidence(sha: string) {
   const [checks, statuses, environment] = await Promise.all([
-    github(`commits/${sha}/check-runs?per_page=100`),
-    github(`commits/${sha}/statuses?per_page=100`),
-    github("environments/production-release-review"),
+    github<Inventory<{ check_runs: CheckRun[] }>>(
+      `commits/${sha}/check-runs?per_page=100`,
+    ),
+    github<CommitStatus[]>(`commits/${sha}/statuses?per_page=100`),
+    github<ReviewEnvironment>("environments/production-release-review"),
   ]);
   return { checkRuns: checks.check_runs, statuses, environment };
 }
 
-async function validateMergedVersionPr(pullRequest, sha) {
-  const pr = await github(`pulls/${pullRequest}`);
+async function validateMergedVersionPr(
+  pullRequest: number | string,
+  sha: string,
+) {
+  const pr = await github<PullRequest>(`pulls/${pullRequest}`);
   const { checkRuns, statuses, environment } = await fetchCheckEvidence(
     pr.head.sha,
   );
@@ -215,13 +273,13 @@ async function validateMergedVersionPr(pullRequest, sha) {
     fail(
       `Version PR head ${pr.head.sha} is not the merge's second parent; open a new version PR`,
     );
-  await verifyMetadataOnly(parent, sha);
+  await verifyMetadataOnly(parent!, sha);
   validateReviewEnvironment(environment);
 }
 
-async function mergedPullsForPush(sha) {
+async function mergedPullsForPush(sha: string) {
   for (let attempt = 1; ; attempt++) {
-    const pulls = (await github(`commits/${sha}/pulls`)).filter(
+    const pulls = (await github<PullRequest[]>(`commits/${sha}/pulls`)).filter(
       (pr) => pr.merged_at && pr.merge_commit_sha === sha,
     );
     if (pulls.length || attempt === PUSH_LOOKUP_ATTEMPTS) return pulls;
@@ -243,7 +301,7 @@ export async function authorize() {
     );
   if (pulls.length > 1)
     fail("More than one merged pull request matches this push; stop");
-  const [pr] = pulls;
+  const pr = pulls[0]!;
   if (
     pr.head.ref !== "changeset-release/main" ||
     pr.head.repo?.full_name !== pr.base.repo?.full_name
@@ -265,7 +323,7 @@ export async function authorize() {
   await validateMergedVersionPr(pr.number, sha);
   await appendOutputs({ release: true, sha });
   process.stdout.write(
-    `${JSON.stringify({ sha, version: json(await shaAt(sha, "package.json"), "package.json").version })}\n`,
+    `${JSON.stringify({ sha, version: json<PackageVersion>(await shaAt(sha, "package.json"), "package.json").version })}\n`,
   );
 }
 
@@ -296,7 +354,7 @@ export async function authorizeRetry() {
     release_authorization: JSON.stringify(authorization),
   });
   process.stdout.write(
-    `${JSON.stringify({ sha, version: json(await shaAt(sha, "package.json"), "package.json").version, authorization })}\n`,
+    `${JSON.stringify({ sha, version: json<PackageVersion>(await shaAt(sha, "package.json"), "package.json").version, authorization })}\n`,
   );
 }
 
@@ -306,7 +364,7 @@ export async function authorizeHotfix() {
   if (!/^\d+$/.test(pullRequest))
     fail("HOTFIX_PR_NUMBER must be a pull request number");
   const sha = exactSha(required("RELEASE_SHA"), "Hotfix SHA");
-  const pr = await github(`pulls/${pullRequest}`);
+  const pr = await github<PullRequest>(`pulls/${pullRequest}`);
   const { checkRuns, statuses, environment } = await fetchCheckEvidence(sha);
   validateHotfixPr({
     pr,
@@ -352,14 +410,14 @@ export async function authorizeHotfix() {
 }
 
 export async function validateOpenVersionPr() {
-  const event = json(
+  const event = json<{ pull_request?: { number: number }; action: string }>(
     await fs.readFile(required("GITHUB_EVENT_PATH"), "utf8"),
     "GitHub event",
   );
   const prNumber = event.pull_request?.number;
   if (!prNumber || event.action === "closed")
     fail("Expected an open version pull request event");
-  const pr = await github(`pulls/${prNumber}`);
+  const pr = await github<PullRequest>(`pulls/${prNumber}`);
   if (pr.state !== "open" || pr.merged)
     fail("Version PR metadata validation only accepts open PRs");
   validateVersionPr(

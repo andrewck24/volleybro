@@ -61,7 +61,7 @@ A test earns its maintenance cost only by protecting observable behaviour, a cre
 2. What credible regression makes it fail?
 3. Why does existing coverage not catch that failure already? Each contract has one owner test at the tier this document assigns; another tier needs a risk of its own.
 4. Does it need a production seam — an export, flag, or hook — that no production caller needs? Then test at the real boundary instead.
-5. Does a fixture, helper, or handler for it already exist in `test/support/`? Reuse it.
+5. Does a fixture, helper, or handler for it already exist in the matching test support directory? Reuse it.
 
 A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
 
@@ -160,24 +160,26 @@ Frontend component tests are split across two tools with distinct responsibiliti
 
 ## Test Support Code
 
-Shared test code lives under `test/support/`, outside `src/`, so production tooling ignores it, and `jest.config.ts` leaves `test/` out of coverage. Import it as `@test/support/...`. It is sorted by what a helper is, not by which test uses it:
+Shared Jest test code lives under `test/support/`, outside `src/`, so production tooling ignores it, and `jest.config.ts` leaves `test/` out of coverage. Import it as `@test/support/...`. It is sorted by what a helper is, not by which test uses it:
 
-| Directory   | Holds                                                                                                                                                                                                                                                                     | Example                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `fixtures/` | Builders that return domain data, `createX(overrides?)`                                                                                                                                                                                                                   | `createGame`                                                       |
-| `doubles/`  | Mock repositories and services for use-case tests                                                                                                                                                                                                                         | `createMockTeamRepository`                                         |
-| `msw/`      | The MSW server and handlers for this application's own API                                                                                                                                                                                                                | `answerEntries`                                                    |
-| `react/`    | Render wrappers and providers                                                                                                                                                                                                                                             | `SwrIsolation`, `renderEditingGame`                                |
-| `http/`     | Request builders for route tests                                                                                                                                                                                                                                          | `routeRequest`                                                     |
-| `dom/`      | Walkers over rendered output                                                                                                                                                                                                                                              | `collect`                                                          |
-| `storage/`  | Seeders for browser storage                                                                                                                                                                                                                                               | `seedActiveTeamPreference`                                         |
-| (root)      | `gates.ts` holds MSW responses; `git-fixture.js` initialises repositories and commits files for script tests; `release-controls-fixture.js` builds the release CLI's repository and stubs; `pending-writes.ts` drives a store's pending write until retries are exhausted | `deferred`, `commitFiles`, `fixture`, `exhaustPendingWriteRetries` |
+| Directory   | Holds                                                                                                          | Example                                  |
+| ----------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `fixtures/` | Builders that return domain data, `createX(overrides?)`                                                        | `createGame`                             |
+| `doubles/`  | Mock repositories and services for use-case tests                                                              | `createMockTeamRepository`               |
+| `msw/`      | The MSW server and handlers for this application's own API                                                     | `answerEntries`                          |
+| `react/`    | Render wrappers and providers                                                                                  | `SwrIsolation`, `renderEditingGame`      |
+| `http/`     | Request builders for route tests                                                                               | `routeRequest`                           |
+| `dom/`      | Walkers over rendered output                                                                                   | `collect`                                |
+| `storage/`  | Seeders for browser storage                                                                                    | `seedActiveTeamPreference`               |
+| (root)      | `gates.ts` holds MSW responses; `pending-writes.ts` drives a store's pending write until retries are exhausted | `deferred`, `exhaustPendingWriteRetries` |
 
 `test/setup/` wires Jest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
 
+Shared Node script test code lives under `scripts/__tests__/support/` and uses relative imports. `git-fixture.ts` initialises repositories and commits files, and `release-controls-fixture.ts` builds the release CLI's repository and stubs.
+
 The root Jest `moduleNameMapper` resolves relative `.js` specifiers to TypeScript sources for migration scripts loaded by `ts-node/esm`. Each integration file connection sets both its database name and MongoDB `appName`; set server-wide failpoints only through `test/integration/support/failpoint.ts`'s `withFailPoint`.
 
-A helper starts inside the test file that needs it. When a second test file needs the same one, move it into `test/support/` and delete both copies; never copy it. Look in `test/support/` before writing any helper.
+A helper starts inside the test file that needs it. When a second test file needs the same one, move it into the matching test support directory and keep a single implementation. Check that directory before writing any helper.
 
 ---
 

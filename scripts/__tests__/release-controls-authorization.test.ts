@@ -12,9 +12,15 @@ import {
   producerStep,
   sourceTreeStep,
   prepareAcceptedRelease,
-} from "../../test/support/release-controls-fixture.js";
+  type Fixture,
+  type GitHubJob,
+  type GitHubStep,
+} from "./support/release-controls-fixture.ts";
 
-function hotfixAuthorization(f, current) {
+function hotfixAuthorization(
+  f: Fixture,
+  current: { checks: object[]; statuses: object[] },
+) {
   return {
     pr: {
       number: 2,
@@ -74,7 +80,12 @@ test("hotfix authorization binds owner dispatch to an exact isolated PR without 
     mode: "hotfix",
   });
 
-  const failures = [
+  const failures: {
+    name: string;
+    env?: Record<string, string | undefined>;
+    state?: Record<string, unknown>;
+    reason: RegExp;
+  }[] = [
     {
       name: "wrong explicit SHA",
       env: { ...env, RELEASE_SHA: f.head },
@@ -88,8 +99,8 @@ test("hotfix authorization binds owner dispatch to an exact isolated PR without 
       ["untrusted ref", "GITHUB_REF", "refs/heads/hotfix/urgent"],
       ["wrong event", "GITHUB_EVENT_NAME", "push"],
     ].map(([name, key, value]) => ({
-      name,
-      env: { ...env, [key]: value },
+      name: name!,
+      env: { ...env, [key!]: value },
       reason: /Missing required environment value|release owner dispatch/,
     })),
     {
@@ -290,9 +301,9 @@ test("source QA reuses successful PR CI on equal full trees, not equal commit SH
     await updateApi(f, {
       jobs: {
         ...current.jobs,
-        77: current.jobs[77].map((job) => ({
+        77: current.jobs[77].map((job: GitHubJob) => ({
           ...job,
-          steps: [producerStep(producer), marker].map((name) => ({
+          steps: [producerStep(producer!), marker].map((name) => ({
             name,
             status: "completed",
             conclusion: "success",
@@ -332,7 +343,7 @@ test("source QA fails when unit or integration CI evidence is missing", async (t
     await updateApi(f, {
       jobs: {
         ...api.jobs,
-        77: api.jobs[77].filter((job) => job.name !== missing),
+        77: api.jobs[77].filter((job: GitHubJob) => job.name !== missing),
       },
     });
     const denied = run(f, "record-source-qa");
@@ -404,9 +415,9 @@ test("owner CI correction proves an unchanged old application tree with the trus
     actor: { login: "release-owner" },
     triggering_actor: { login: "release-owner" },
   };
-  const jobs = api.jobs[77].map((job) => ({
+  const jobs = api.jobs[77].map((job: GitHubJob) => ({
     ...job,
-    steps: job.steps.map((step) =>
+    steps: job.steps!.map((step: GitHubStep) =>
       isProducerStep(step) ? { ...step, name: producerStep(f.deployed) } : step,
     ),
   }));
@@ -494,14 +505,14 @@ test("authorize validates the real PR, exact check sources and metadata through 
   const withMetadataEdit = run(f, "authorize");
   assert.equal(withMetadataEdit.status, 0, withMetadataEdit.stderr);
 
-  const checkCases = [
+  const checkCases: [unknown[], RegExp][] = [
     [
       [{ ...metadata, status: "completed", conclusion: "success" }],
       sourceFailure,
     ],
     [[{ ...original.checks[0], app: { id: 999 } }], sourceFailure],
     [[{ ...original.checks[0], head_sha: f.merge }], sourceFailure],
-    ...["failure", "cancelled"].map((conclusion) => [
+    ...["failure", "cancelled"].map((conclusion): [unknown[], RegExp] => [
       [
         ...original.checks,
         {
@@ -543,7 +554,10 @@ test("authorize validates the real PR, exact check sources and metadata through 
       ],
     ],
   ];
-  const rejected = async (override, reason) => {
+  const rejected = async (
+    override: Record<string, unknown>,
+    reason: RegExp,
+  ) => {
     await updateApi(f, { ...original, environment: undefined, ...override });
     const result = run(f, "authorize");
     assert.notEqual(result.status, 0, JSON.stringify(override));
@@ -572,7 +586,7 @@ test("authorize validates the real PR, exact check sources and metadata through 
       { pr: { ...original.pr, title: "release: something else" } },
       /title does not match/,
     ],
-  ])
+  ] as const)
     await rejected(override, reason);
   await updateApi(f, { ...original, environment: undefined });
   await writeFile(
@@ -594,7 +608,7 @@ test("authorize validates the real PR, exact check sources and metadata through 
   );
 });
 
-async function outputOf(f) {
+async function outputOf(f: Fixture) {
   return readFile(f.env.GITHUB_OUTPUT, "utf8").catch(() => "");
 }
 
@@ -663,7 +677,7 @@ test("only the release owner's merge push on main starts a release", async (t) =
     ],
     [{ GITHUB_EVENT_NAME: "workflow_dispatch" }, /only starts from a push/],
     [{ GITHUB_REF: "refs/heads/x" }, /only starts from a push/],
-  ]) {
+  ] as const) {
     const result = run(f, "authorize", override);
     assert.notEqual(result.status, 0, JSON.stringify(override));
     assert.match(result.stderr, message, JSON.stringify(override));
@@ -697,7 +711,7 @@ test("a version PR that did not land as a merge commit fails before release on p
         CONTROLLER_SHA: f.merge,
       },
     ],
-  ]) {
+  ] as const) {
     const result = run(f, action, env);
     assert.notEqual(result.status, 0, action);
     assert.match(result.stderr, /must land as a merge commit/, action);
@@ -729,7 +743,7 @@ test("a version PR whose reported head is not the merge's second parent fails on
         CONTROLLER_SHA: f.merge,
       },
     ],
-  ]) {
+  ] as const) {
     const result = run(f, action, env);
     assert.notEqual(result.status, 0, action);
     assert.match(

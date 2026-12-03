@@ -30,9 +30,18 @@ import {
   validateWorkflowRun,
   workflowJobs,
   writeState,
-} from "./core.js";
+  type Authorization,
+  type Inventory,
+  type ReleaseState,
+  type SourceScopeReceipt,
+  type Workflow,
+  type WorkflowRun,
+} from "./core.ts";
 
-async function reviewedSourceMapping(sha, authorization) {
+async function reviewedSourceMapping(
+  sha: string,
+  authorization: Authorization | undefined,
+) {
   if (authorization?.mode === "hotfix") return undefined;
   const reviewed = exactSha(
     await command("git", ["rev-parse", `${sha}^2`]),
@@ -51,7 +60,7 @@ async function reviewedSourceMapping(sha, authorization) {
 
 const CLI_LOADED_FILE = /^(vercel\.(ts|mts|js|mjs|cjs)|\.env.*)$/;
 
-async function assertNoCliLoadedFiles(root) {
+async function assertNoCliLoadedFiles(root: string) {
   const loaded = (await fs.readdir(root))
     .filter((name) => CLI_LOADED_FILE.test(name) && name !== ".env.example")
     .sort();
@@ -67,7 +76,10 @@ export async function stage() {
   if (!["normal", "normal-retry", "hotfix"].includes(releaseMode))
     fail("Unsupported release mode");
   const authorization = process.env.RELEASE_AUTHORIZATION
-    ? json(process.env.RELEASE_AUTHORIZATION, "manual release authorization")
+    ? json<Authorization>(
+        process.env.RELEASE_AUTHORIZATION,
+        "manual release authorization",
+      )
     : undefined;
   if (authorization || process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
     validateReleaseAuthorization(authorization, sha);
@@ -96,7 +108,11 @@ export async function stage() {
     sha,
     "Authorized release SHA does not contain the deployed production source",
   );
-  const result = json(
+  const result = json<{
+    id?: string;
+    url?: string;
+    deployment?: { id: string; url: string };
+  }>(
     await command(
       "pnpm",
       [
@@ -134,7 +150,7 @@ export async function stage() {
   const candidate = await deployment(candidateId);
   validateCandidate(candidate, candidateId, sha, domains);
   assertBaseline(await currentAlias(), baseline);
-  const output = {
+  const output: ReleaseState = {
     stateVersion: RELEASE_STATE_VERSION,
     candidateId: candidate.id,
     sha,
@@ -160,12 +176,15 @@ export async function stage() {
   process.stdout.write(`${JSON.stringify(output)}\n`);
 }
 
-async function reusableSourceQA(state) {
-  const scopes = { unit: null, integration: null };
-  const rejections = {};
+async function reusableSourceQA(state: ReleaseState) {
+  const scopes: Record<"unit" | "integration", SourceScopeReceipt | null> = {
+    unit: null,
+    integration: null,
+  };
+  const rejections: Partial<Record<keyof typeof scopes, string>> = {};
   const repository = required("GITHUB_REPOSITORY");
   const [workflow, ...responses] = await Promise.all([
-    github("actions/workflows/ci.yml"),
+    github<Workflow>("actions/workflows/ci.yml"),
     ...[
       ...new Set(
         [
@@ -175,7 +194,9 @@ async function reusableSourceQA(state) {
         ].filter(Boolean),
       ),
     ].map((sha) =>
-      github(`actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`),
+      github<Inventory<{ workflow_runs: WorkflowRun[] }>>(
+        `actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`,
+      ),
     ),
   ]);
   if (workflow.path !== CI_WORKFLOW || !Number.isInteger(workflow.id))
@@ -223,7 +244,7 @@ async function reusableSourceQA(state) {
           name,
         );
       } catch (error) {
-        rejections[scope] = error.message;
+        rejections[scope] = (error as Error).message;
       }
     }
     if (scopes.unit && scopes.integration) break;
@@ -237,7 +258,7 @@ export async function recordSourceQA() {
   const { scopes, rejections } = await reusableSourceQA(state);
   if (!scopes.unit || !scopes.integration) {
     const reasons = Object.entries(rejections)
-      .filter(([scope]) => !scopes[scope])
+      .filter(([scope]) => !scopes[scope as keyof typeof scopes])
       .map(([scope, reason]) => `${scope}: ${reason}`);
     fail(
       `Missing trusted CI evidence for this source tree; complete CI before retrying release${reasons.length ? ` (${reasons.join("; ")})` : ""}`,
@@ -247,7 +268,7 @@ export async function recordSourceQA() {
     sourceSha: state.sha,
     boundRunId: state.releaseRunId,
     boundRunAttempt: state.releaseRunAttempt,
-    scopes,
+    scopes: { unit: scopes.unit, integration: scopes.integration },
   };
   assertSourceQAReceipt(state);
   await writeState(required("RELEASE_STATE_FILE"), state);
@@ -267,7 +288,7 @@ export async function checkPathClassification() {
   if (unclassifiedPaths.length > 0)
     fail(
       `Release cannot classify these paths for production-data compatibility: ${unclassifiedPaths.join(", ")}. ` +
-        "Add a pattern to KNOWN_UNRELATED_PATTERNS or PERSISTED_CONTRACT_PATTERNS in scripts/release-controls/core.js.",
+        "Add a pattern to KNOWN_UNRELATED_PATTERNS or PERSISTED_CONTRACT_PATTERNS in scripts/release-controls/core.ts.",
     );
 }
 

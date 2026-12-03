@@ -14,7 +14,9 @@ import {
   prepareAcceptedRelease,
   prepareFinalRelease,
   outputsOf,
-} from "../../test/support/release-controls-fixture.js";
+  type Fixture,
+  type GitHubJob,
+} from "./support/release-controls-fixture.ts";
 import { validatePrBody } from "../validate-pr-body.ts";
 
 test("rollback requires the live candidate, an intact run-bound receipt and a healthy baseline", async (t) => {
@@ -53,7 +55,7 @@ test("rollback requires the live candidate, an intact run-bound receipt and a he
   const actual = JSON.parse(await readFile(f.statePath, "utf8"));
   assert.equal(actual.alias, "dpl_base");
   assert.ok(
-    actual.calls.some((args) =>
+    actual.calls.some((args: string[]) =>
       args.includes("/v1/projects/test/rollback/dpl_base"),
     ),
   );
@@ -135,7 +137,7 @@ test("promotion blocks stale baselines and pending candidates before calling Ver
   assert.notEqual(run(f, "promote", env).status, 0);
   let state = JSON.parse(await readFile(f.statePath, "utf8"));
   assert.equal(
-    state.calls.some((args) =>
+    state.calls.some((args: string[]) =>
       args.includes("/v10/projects/test/promote/dpl_cand"),
     ),
     false,
@@ -163,7 +165,7 @@ test("promotion blocks stale baselines and pending candidates before calling Ver
   assert.match(queued.stderr, /not confirmed/);
 });
 
-async function prepareMergeBackFixture(f, { conflict = false } = {}) {
+async function prepareMergeBackFixture(f: Fixture, { conflict = false } = {}) {
   const packageJson = JSON.parse(
     await readFile(path.join(f.repo, "package.json"), "utf8"),
   );
@@ -251,7 +253,7 @@ test("merge-back preserves pending changesets and the hotfix parent without reba
   assert.equal(result.status, 0, result.stderr);
   const api = JSON.parse(await readFile(f.statePath, "utf8"));
   const created = api.calls.find(
-    (args) => args[0] === "pr" && args[1] === "create",
+    (args: string[]) => args[0] === "pr" && args[1] === "create",
   );
   const body = created[created.indexOf("--body") + 1];
   assert.equal(validatePrBody({ body, headRef: branch }), undefined);
@@ -261,7 +263,9 @@ test("merge-back preserves pending changesets and the hotfix parent without reba
   assert.match(body, /agent handles review, conflict resolution and merge/);
   assert.match(body, /Merge requires explicit authorization/);
   assert.equal(
-    api.calls.filter((args) => args[0] === "pr" && args[1] === "create").length,
+    api.calls.filter(
+      (args: string[]) => args[0] === "pr" && args[1] === "create",
+    ).length,
     1,
   );
 });
@@ -306,7 +310,7 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   await updateApi(f, {
     jobs: {
       ...withProduction.jobs,
-      9: withProduction.jobs[9].map((job) =>
+      9: withProduction.jobs[9].map((job: GitHubJob) =>
         job.id === 504
           ? { ...job, status: "completed", conclusion: "success" }
           : job,
@@ -319,7 +323,7 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   assert.equal(run(f, "finalize", env).status, 0);
   const state = JSON.parse(await readFile(f.statePath, "utf8"));
   const creates = state.calls.filter(
-    (args) => args[0] === "release" && args[1] === "create",
+    (args: string[]) => args[0] === "release" && args[1] === "create",
   );
   assert.equal(creates.length, 1);
   assert.equal(
@@ -340,7 +344,7 @@ test("finalize reports git's push error when the tag cannot be pushed", async (t
   await updateApi(f, {
     jobs: {
       ...withProduction.jobs,
-      9: withProduction.jobs[9].map((job) =>
+      9: withProduction.jobs[9].map((job: GitHubJob) =>
         job.id === 504
           ? { ...job, status: "completed", conclusion: "success" }
           : job,
@@ -365,7 +369,7 @@ test("finalize succeeds when the tag push loses a race but the tag is at the pro
   await updateApi(f, {
     jobs: {
       ...withProduction.jobs,
-      9: withProduction.jobs[9].map((job) =>
+      9: withProduction.jobs[9].map((job: GitHubJob) =>
         job.id === 504
           ? { ...job, status: "completed", conclusion: "success" }
           : job,
@@ -386,14 +390,14 @@ test("finalize succeeds when the tag push loses a race but the tag is at the pro
   );
 });
 
-async function finalizeRelease(f) {
+async function finalizeRelease(f: Fixture) {
   const { finalState } = await prepareFinalRelease(f);
   const env = { RELEASE_STATE_FILE: finalState };
   const withProduction = JSON.parse(await readFile(f.statePath, "utf8"));
   await updateApi(f, {
     jobs: {
       ...withProduction.jobs,
-      9: withProduction.jobs[9].map((job) =>
+      9: withProduction.jobs[9].map((job: GitHubJob) =>
         job.id === 504
           ? { ...job, status: "completed", conclusion: "success" }
           : job,
@@ -404,7 +408,7 @@ async function finalizeRelease(f) {
   assert.equal(result.status, 0, result.stderr);
   const state = JSON.parse(await readFile(f.statePath, "utf8"));
   return state.calls.find(
-    (args) => args[0] === "release" && args[1] === "create",
+    (args: string[]) => args[0] === "release" && args[1] === "create",
   );
 }
 
@@ -428,15 +432,32 @@ test("finalize states a forward-only release in the GitHub Release notes", async
   assert.equal(create.includes("--generate-notes"), false);
 });
 
-test("owner recovery accepts only the original nonexpired proven artifact", async (t) => {
+test("owner recovery accepts only the original nonexpired proven artifact from a JS run", async (t) => {
   const f = await fixture(t);
-  const { accepted } = await prepareAcceptedRelease(f);
+  const accepted = (
+    await readFile(
+      new URL(
+        "./support/fixtures/release-accepted-state-v4.json",
+        import.meta.url,
+      ),
+      "utf8",
+    )
+  )
+    .replaceAll("__SOURCE_SHA__", f.merge)
+    .replaceAll("__REVIEWED_SHA__", f.head)
+    .replaceAll("__BASELINE_SHA__", f.deployed)
+    .replaceAll("__SOURCE_TREE__", f.git(["rev-parse", `${f.merge}^{tree}`]))
+    .replaceAll("__ISSUED_AT__", new Date().toISOString())
+    .replaceAll(
+      "__EXPIRES_AT__",
+      new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    );
   await updateApi(f, { alias: "dpl_cand" });
   const artifactDirectory = path.join(f.root, "artifact");
   const stateFile = path.join(artifactDirectory, "release-state.json");
   const archive = path.join(f.root, "accepted.zip");
   await mkdir(artifactDirectory);
-  await writeFile(stateFile, await readFile(accepted));
+  await writeFile(stateFile, accepted);
   execFileSync("zip", ["-q", "-j", archive, stateFile]);
   const digest = createHash("sha256")
     .update(await readFile(archive))
@@ -475,7 +496,7 @@ test("owner recovery accepts only the original nonexpired proven artifact", asyn
     artifacts: { ...api.artifacts, 9: [artifact] },
     artifactArchives: { 700: archive },
   });
-  const republish = async (content) => {
+  const republish = async (content: string | Buffer) => {
     await writeFile(stateFile, content);
     await rm(archive, { force: true });
     execFileSync("zip", ["-q", "-j", archive, stateFile]);
@@ -551,7 +572,9 @@ test("owner recovery accepts only the original nonexpired proven artifact", asyn
     jobs: {
       ...current.jobs,
       9: [
-        ...current.jobs[9].filter((job) => job.name !== JOB.finalize),
+        ...current.jobs[9].filter(
+          (job: GitHubJob) => job.name !== JOB.finalize,
+        ),
         workflowJob(698, JOB.qa),
       ],
     },
@@ -565,7 +588,7 @@ test("owner recovery accepts only the original nonexpired proven artifact", asyn
     jobs: {
       ...current.jobs,
       9: [
-        ...current.jobs[9].filter((job) => job.name !== JOB.qa),
+        ...current.jobs[9].filter((job: GitHubJob) => job.name !== JOB.qa),
         workflowJob(697, JOB.smokeAcceptance),
       ],
     },
@@ -579,7 +602,8 @@ test("owner recovery accepts only the original nonexpired proven artifact", asyn
     jobs: {
       ...current.jobs,
       9: current.jobs[9].filter(
-        (job) => ![JOB.finalize, JOB.smokeAcceptance].includes(job.name),
+        (job: GitHubJob) =>
+          ![JOB.finalize, JOB.smokeAcceptance].includes(job.name),
       ),
     },
     candidate: { readyState: "CANCELED" },
@@ -763,7 +787,10 @@ test("promotion and publication require accepted receipts, not only a healthy al
   assert.equal(f.git(["tag", "--list", "v1.0.1"]), "");
 });
 
-async function expireRecoveryReceipt(file, mutate = () => {}) {
+async function expireRecoveryReceipt(
+  file: string,
+  mutate: (state: { recoveryEvidence: { runId: string } }) => void = () => {},
+) {
   const state = JSON.parse(await readFile(file, "utf8"));
   const week = 7 * 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -780,7 +807,7 @@ test("finalize tags after the recovery receipt expired but rejects a receipt bou
   await updateApi(f, {
     jobs: {
       ...withProduction.jobs,
-      9: withProduction.jobs[9].map((job) =>
+      9: withProduction.jobs[9].map((job: GitHubJob) =>
         job.id === 504
           ? { ...job, status: "completed", conclusion: "success" }
           : job,

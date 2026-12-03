@@ -5,66 +5,149 @@ import {
   mkdtemp,
   mkdir,
   readFile,
+  readdir,
+  realpath,
   rm,
   writeFile,
   chmod,
 } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
-import { git as gitIn, initRepository } from "./git-fixture.js";
+import { git as gitIn, initRepository } from "./git-fixture.ts";
 
 export const cli = fileURLToPath(
-  new URL("../../scripts/release-controls.js", import.meta.url),
+  new URL("../../release-controls.ts", import.meta.url),
 );
 
-const jobsOf = (file) =>
-  parseYaml(
-    readFileSync(
-      new URL(`../../.github/workflows/${file}`, import.meta.url),
-      "utf8",
+export type WorkflowStep = {
+  id?: string;
+  name?: string;
+  uses?: string;
+  run?: string;
+  if?: string;
+  with: Record<string, string>;
+  env?: Record<string, string>;
+  "continue-on-error"?: boolean;
+};
+export type WorkflowJob = {
+  name: string;
+  steps: WorkflowStep[];
+  needs?: string | string[];
+  if?: string;
+  environment?: string | { name: string };
+  concurrency?: unknown;
+  permissions: Record<string, string>;
+  "cache-mode"?: string;
+};
+export type Workflow = {
+  jobs: Record<string, WorkflowJob>;
+  env?: Record<string, string>;
+};
+export type GitHubJob = ReturnType<typeof workflowJob>;
+export type GitHubStep = {
+  name: string;
+  status: string;
+  conclusion: string | null;
+};
+
+export type Fixture = Awaited<ReturnType<typeof fixture>>;
+export type FixtureOptions = {
+  persistedContract?: boolean;
+  persistedContractPath?: string;
+  compatibilityTest?: boolean;
+  baselineCompatibilityTest?: boolean;
+  removeCompatibilityTest?: boolean;
+  hotfixPath?: string;
+  hotfixDependency?: string;
+  changelogEntry?: boolean;
+  releaseAuthVersion?: string;
+  legacyCheckout?: boolean;
+};
+type SourceReleaseOptions = {
+  env?: Record<string, string | undefined>;
+  staged?: boolean;
+};
+
+export function asLegacyControllerSource(source: string) {
+  return stripTypeScriptTypes(source).replace(
+    /(from "\.[^"\n]+)\.ts"/g,
+    '$1.js"',
+  );
+}
+
+async function legacyController(cwd: string) {
+  const directory = path.join(path.dirname(cli), "release-controls");
+  const entry = path.join(cwd, "release-controls.js");
+  await mkdir(path.join(cwd, "release-controls"), { recursive: true });
+  for (const [source, target] of [
+    [cli, entry] as const,
+    ...(await readdir(directory)).map(
+      (name) =>
+        [
+          path.join(directory, name),
+          path.join(cwd, "release-controls", name.replace(/\.ts$/, ".js")),
+        ] as const,
     ),
+  ]) {
+    const contents = await readFile(source, "utf8");
+    await writeFile(target, asLegacyControllerSource(contents));
+  }
+  return realpath(entry);
+}
+
+const jobsOf = (file: string) =>
+  (
+    parseYaml(
+      readFileSync(
+        new URL(`../../../.github/workflows/${file}`, import.meta.url),
+        "utf8",
+      ),
+    ) as Workflow
   ).jobs;
 const ci = jobsOf("ci.yml");
 const release = jobsOf("production-release.yml");
-const fill = (template, ...values) =>
+const fill = (template: string, ...values: string[]) =>
   values.reduce(
     (text, value) => text.replace(/\$\{\{.*?\}\}/, value),
     template,
   );
-const markerName = (prefix) => {
-  const [name, other] = [ci.test, ci.integration].map(
-    (job) => job.steps.find((step) => step.name?.startsWith(prefix)).name,
+const markerName = (prefix: string) => {
+  const [name, other] = [ci.test!, ci.integration!].map(
+    (job) => job.steps.find((step) => step.name?.startsWith(prefix))!.name!,
   );
   assert.equal(other, name);
-  return name;
+  return name!;
 };
 export const JOB = {
-  verify: ci.verify.name,
-  unit: ci.test.name,
-  integration: ci.integration.name,
-  smoke: release["production-smoke"].name,
-  classify: release["classify-production-smoke"].name,
-  smokeAcceptance: release["accept-production-smoke"].name,
-  qa: release["production-acceptance"].name,
-  compatibility: release["recovery-evidence"].name,
-  compatibilityStep: release["recovery-evidence"].steps.find(
+  verify: ci.verify!.name,
+  unit: ci.test!.name,
+  integration: ci.integration!.name,
+  smoke: release["production-smoke"]!.name,
+  classify: release["classify-production-smoke"]!.name,
+  smokeAcceptance: release["accept-production-smoke"]!.name,
+  qa: release["production-acceptance"]!.name,
+  compatibility: release["recovery-evidence"]!.name,
+  compatibilityStep: release["recovery-evidence"]!.steps.find(
     (step) => step.id === "compatibility",
-  ).name,
-  finalize: release["finalize-release"].name ?? "finalize-release",
+  )!.name!,
+  finalize: release["finalize-release"]!.name ?? "finalize-release",
 };
-export const producerStep = (sha) => fill(markerName("Producer workflow"), sha);
-export const isProducerStep = (step) =>
-  step.name.startsWith(markerName("Producer workflow").split("${{")[0]);
-export const sourceTreeStep = (tree, sha) =>
+export const producerStep = (sha: string) =>
+  fill(markerName("Producer workflow"), sha);
+export const isProducerStep = (step: { name: string }) =>
+  step.name.startsWith(markerName("Producer workflow").split("${{")[0]!);
+export const sourceTreeStep = (tree: string, sha: string) =>
   fill(markerName("Source tree"), tree, sha);
 
-const lockfile = (version) =>
+const lockfile = (version: string) =>
   `packages:\n\n  better-auth@${version}:\n    resolution: {}\n`;
 
 export async function fixture(
-  t,
+  t: TestContext,
   {
     persistedContract = false,
     persistedContractPath = "src/infrastructure/db/schema.ts",
@@ -75,7 +158,8 @@ export async function fixture(
     hotfixDependency = "2.0.0",
     changelogEntry = true,
     releaseAuthVersion,
-  } = {},
+    legacyCheckout = false,
+  }: FixtureOptions = {},
 ) {
   const root = await mkdtemp(path.join(os.tmpdir(), "release-cli-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -83,8 +167,11 @@ export async function fixture(
     bin = path.join(root, "bin");
   await mkdir(repo);
   await mkdir(bin);
-  const git = (args) => gitIn(repo, ...args);
+  const git = (args: string[]) => gitIn(repo, ...args);
   initRepository(repo);
+  const legacyEntry = legacyCheckout
+    ? await legacyController(path.join(repo, "scripts"))
+    : undefined;
   const compatibilityPath = path.join(
     repo,
     "test/integration/persistence/release-compatibility.itest.ts",
@@ -305,7 +392,7 @@ export async function fixture(
       artifacts: { 9: [] },
     }),
   );
-  const stub = async (name, code) => {
+  const stub = async (name: string, code: string) => {
     const p = path.join(bin, name);
     await writeFile(p, "#!/usr/bin/env node\n" + code);
     await chmod(p, 0o755);
@@ -381,6 +468,7 @@ globalThis.fetch=async(u,options={})=>{
   return {
     root,
     repo,
+    legacyEntry,
     remote,
     persistedContract,
     persistedContractPath,
@@ -408,6 +496,7 @@ globalThis.fetch=async(u,options={})=>{
       VERCEL_TEAM_SLUG: "test-team",
       PRODUCTION_ALIAS: "app.test",
       RELEASE_STATE_FILE: path.join(root, "staged.json"),
+
       GITHUB_OUTPUT: path.join(root, "output"),
       GITHUB_RUN_ID: "9",
       GITHUB_RUN_ATTEMPT: "1",
@@ -421,29 +510,41 @@ globalThis.fetch=async(u,options={})=>{
       GITHUB_TRIGGERING_ACTOR: "release-owner",
       GITHUB_EVENT_NAME: "push",
       GITHUB_REF: "refs/heads/main",
-    },
+    } as { GITHUB_OUTPUT: string; RELEASE_STATE_FILE: string } & Record<
+      string,
+      string | undefined
+    >,
   };
 }
 
-export function run(f, action, extra = {}) {
-  return spawnSync(process.execPath, ["--import", f.preload, cli, action], {
-    cwd: f.repo,
-    env: { ...process.env, ...f.env, ...extra },
-    encoding: "utf8",
-  });
+export function run(
+  f: Fixture,
+  action: string,
+  extra: Record<string, string | undefined> = {},
+  controller = cli,
+) {
+  return spawnSync(
+    process.execPath,
+    ["--import", f.preload, controller, action],
+    {
+      cwd: f.repo,
+      env: { ...process.env, ...f.env, ...extra },
+      encoding: "utf8",
+    },
+  );
 }
 
-export async function updateApi(f, values) {
+export async function updateApi(f: Fixture, values: Record<string, unknown>) {
   const current = JSON.parse(await readFile(f.statePath, "utf8"));
   await writeFile(f.statePath, JSON.stringify({ ...current, ...values }));
 }
 
 export function workflowJob(
-  id,
-  name,
+  id: number,
+  name: string,
   status = "completed",
-  conclusion = "success",
-  steps,
+  conclusion: string | null = "success",
+  steps?: GitHubStep[],
 ) {
   return {
     id,
@@ -455,7 +556,12 @@ export function workflowJob(
   };
 }
 
-export function ciScopeJob(git, id, name, source) {
+export function ciScopeJob(
+  git: Fixture["git"],
+  id: number,
+  name: string,
+  source: string,
+) {
   return {
     ...workflowJob(id, name),
     steps: [
@@ -483,8 +589,8 @@ export function approval(login = "reviewer") {
 }
 
 export async function prepareSourceRelease(
-  f,
-  { env = {}, staged = false } = {},
+  f: Fixture,
+  { env = {}, staged = false }: SourceReleaseOptions = {},
 ) {
   if (!staged) assert.equal(run(f, "stage", env).status, 0);
   const sourceSha = env.RELEASE_SHA || f.merge;
@@ -507,7 +613,10 @@ export async function prepareSourceRelease(
   return { sourceSha, env };
 }
 
-export async function prepareAcceptedRelease(f, options = {}) {
+export async function prepareAcceptedRelease(
+  f: Fixture,
+  options: SourceReleaseOptions = {},
+) {
   const { env = {} } = options;
   const source = await prepareSourceRelease(f, options);
   const accepted = path.join(f.root, "accepted.json");
@@ -519,7 +628,7 @@ export async function prepareAcceptedRelease(f, options = {}) {
   return { ...source, accepted };
 }
 
-export async function prepareFinalRelease(f) {
+export async function prepareFinalRelease(f: Fixture) {
   const accepted = await prepareAcceptedRelease(f);
   await updateApi(f, { alias: "dpl_cand" });
   const api = JSON.parse(await readFile(f.statePath, "utf8"));
@@ -549,7 +658,7 @@ export async function prepareFinalRelease(f) {
   return { ...accepted, finalState };
 }
 
-export async function outputsOf(f) {
+export async function outputsOf(f: Fixture) {
   const text = await readFile(f.env.GITHUB_OUTPUT, "utf8");
   return Object.fromEntries(
     text

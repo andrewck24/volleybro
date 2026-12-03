@@ -11,7 +11,9 @@ import {
   prepareAcceptedRelease,
   prepareFinalRelease,
   outputsOf,
-} from "../../test/support/release-controls-fixture.js";
+  type Fixture,
+  type GitHubJob,
+} from "./support/release-controls-fixture.ts";
 
 const SMOKE_TESTS = [
   ["oauth", "@smoke oauth configuration"],
@@ -21,7 +23,7 @@ const SMOKE_TESTS = [
   ["webkit", "@smoke test team read-only page"],
 ];
 
-function smokeResults(statuses = {}) {
+function smokeResults(statuses: Record<string, string> = {}) {
   return SMOKE_TESTS.map(([project, title]) => ({
     project,
     title,
@@ -33,7 +35,13 @@ const SESSION = "@smoke session is valid";
 
 const TEAM = "@smoke test team read-only page";
 
-async function prepareSmokeRun(f, { alias = "dpl_cand", env = {} } = {}) {
+async function prepareSmokeRun(
+  f: Fixture,
+  {
+    alias = "dpl_cand",
+    env = {},
+  }: { alias?: string; env?: Record<string, string | undefined> } = {},
+) {
   const { accepted } = await prepareAcceptedRelease(f);
   const api = JSON.parse(await readFile(f.statePath, "utf8"));
   await updateApi(f, {
@@ -63,7 +71,7 @@ async function prepareSmokeRun(f, { alias = "dpl_cand", env = {} } = {}) {
   };
 }
 
-const ACCEPT_ENV = (f) => ({
+const ACCEPT_ENV = (f: Fixture) => ({
   SMOKE_OUTCOME: "pass",
   SMOKE_AUTH: "unchanged",
   SMOKE_AUTO_ACCEPT: "true",
@@ -71,7 +79,11 @@ const ACCEPT_ENV = (f) => ({
   SMOKE_AFTER_SHA: f.merge,
 });
 
-async function classify(f, env, overrides = {}) {
+async function classify(
+  f: Fixture,
+  env: Record<string, string | undefined>,
+  overrides: Record<string, string | undefined> = {},
+) {
   await writeFile(f.env.GITHUB_OUTPUT, "");
   const result = run(f, "classify-smoke", { ...env, ...overrides });
   assert.equal(result.status, 0, result.stderr);
@@ -111,7 +123,7 @@ test("summarize-smoke flattens nested Playwright suites into compact results", a
   await writeFile(f.env.GITHUB_OUTPUT, "");
   const result = run(f, "summarize-smoke", { SMOKE_REPORT_FILE: report });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse((await outputsOf(f)).smoke_results), [
+  assert.deepEqual(JSON.parse((await outputsOf(f)).smoke_results!), [
     { project: "webkit", title: SESSION, status: "flaky" },
     { project: "chromium", title: TEAM, status: "skipped" },
   ]);
@@ -120,7 +132,7 @@ test("summarize-smoke flattens nested Playwright suites into compact results", a
 test("classify-smoke separates pass, infrastructure and regression and fails closed", async (t) => {
   const f = await fixture(t);
   const env = await prepareSmokeRun(f);
-  const key = (project, title) => `${project} ${title}`;
+  const key = (project: string, title: string) => `${project} ${title}`;
   const cases = [
     ["pass", smokeResults()],
     ["pass", smokeResults({ [key("chromium", SESSION)]: "flaky" })],
@@ -261,7 +273,9 @@ test("record-smoke-acceptance writes a smoke receipt only for a classified uncha
   const { productionQA } = JSON.parse(await readFile(finalState, "utf8"));
   assert.equal(productionQA.approval.kind, "smoke");
   assert.deepEqual(
-    productionQA.approval.jobs.map(({ id, name }) => [id, name]),
+    productionQA.approval.jobs.map(
+      ({ id, name }: { id: string; name: string }) => [id, name],
+    ),
     [
       ["801", JOB.smoke],
       ["802", JOB.classify],
@@ -271,17 +285,23 @@ test("record-smoke-acceptance writes a smoke receipt only for a classified uncha
   assert.equal(productionQA.approval.after.sha, f.merge);
 });
 
-async function setJobs(f, patches) {
+async function setJobs(
+  f: Fixture,
+  patches: Record<string, Partial<GitHubJob>>,
+) {
   const api = JSON.parse(await readFile(f.statePath, "utf8"));
   await updateApi(f, {
     jobs: {
       ...api.jobs,
-      9: api.jobs[9].map((job) => ({ ...job, ...(patches[job.name] || {}) })),
+      9: api.jobs[9].map((job: GitHubJob) => ({
+        ...job,
+        ...(patches[job.name] || {}),
+      })),
     },
   });
 }
 
-async function recordedSmoke(f) {
+async function recordedSmoke(f: Fixture) {
   const env = await prepareSmokeRun(f);
   const finalState = path.join(f.root, "smoke-final.json");
   const result = run(f, "record-smoke-acceptance", {
@@ -296,7 +316,21 @@ async function recordedSmoke(f) {
   return finalState;
 }
 
-async function mutatedReceipt(f, file, mutate) {
+type SmokeReceiptMutation = (qa: {
+  approval: {
+    kind?: string;
+    jobs: { id: string | number; name: string }[];
+    before: { deploymentId: string };
+    after: { sha: string };
+  };
+  runId: string;
+}) => unknown;
+
+async function mutatedReceipt(
+  f: Fixture,
+  file: string,
+  mutate: SmokeReceiptMutation,
+) {
   const state = JSON.parse(await readFile(file, "utf8"));
   mutate(state.productionQA);
   const out = path.join(f.root, `mutated-${Math.random()}.json`);
@@ -311,8 +345,8 @@ test("finalize accepts a smoke receipt and rejects a receipt that does not match
     run(f, "finalize", { RELEASE_STATE_FILE: file });
   const mismatch = /Smoke receipt does not match/;
   const unknownKind = /no known approval kind/;
-  const mutations = [
-    [(qa) => (qa.approval.jobs[0].id = 999), mismatch],
+  const mutations: [SmokeReceiptMutation, RegExp][] = [
+    [(qa) => (qa.approval.jobs[0]!.id = 999), mismatch],
     [(qa) => qa.approval.jobs.pop(), mismatch],
     [(qa) => (qa.approval.after.sha = f.deployed), mismatch],
     [(qa) => (qa.approval.before.deploymentId = "dpl_base"), mismatch],

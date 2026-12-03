@@ -1,8 +1,164 @@
-import { execFile as execFileCallback } from "node:child_process";
+import {
+  execFile as execFileCallback,
+  type ExecFileOptionsWithStringEncoding,
+} from "node:child_process";
 import fs from "node:fs/promises";
 import { promisify } from "node:util";
 
 export const execFile = promisify(execFileCallback);
+export type CommandError = Error & { code?: number; stderr?: string };
+
+export type WorkflowStep = {
+  name: string;
+  status: string;
+  conclusion: string | null;
+};
+type WorkflowJob = WorkflowStep & {
+  id: number;
+  run_attempt?: number;
+  steps?: WorkflowStep[];
+};
+export type WorkflowRun = {
+  id: number;
+  path: string;
+  repository?: { id: number; full_name: string };
+  head_repository?: { id: number; full_name: string };
+  event: string;
+  head_sha: string;
+  head_branch: string;
+  run_attempt: number;
+  workflow_id: number;
+  status: string;
+  actor?: { login: string };
+  triggering_actor?: { login: string };
+};
+export type Workflow = { id: number; path: string };
+export type Inventory<T> = T & { total_count: number };
+export type PullRequest = {
+  number: number;
+  state: string;
+  merged: boolean;
+  draft: boolean;
+  merged_at: string | null;
+  merge_commit_sha: string | null;
+  user?: { login: string };
+  title: string;
+  html_url: string;
+  base: { ref: string; sha: string; repo: { full_name: string } };
+  head: { ref: string; sha: string; repo?: { full_name: string } };
+};
+export type Review = {
+  state: string;
+  environments: string[];
+  user: { login: string; id: number };
+};
+type NativeReview = Omit<Review, "environments"> & {
+  environments: { name: string }[];
+};
+
+type Deployment = {
+  id: string;
+  readyState: string;
+  target: string;
+  projectId: string;
+  meta?: { releaseSha?: string; githubCommitSha?: string };
+  alias: string[];
+  automaticAliases?: string[];
+  createdAt: number;
+};
+export type DeploymentIdentity = { deploymentId: string; sha: string };
+type Baseline = DeploymentIdentity & { updatedAt: string };
+export type PackageVersion = { version: string };
+type SourceRevision = { baseline: { sha: string }; sha: string };
+
+type Scope = "unit" | "integration";
+export type SourceScopeReceipt = Awaited<
+  ReturnType<typeof sourceScopeEvidence>
+>;
+type SourceQAReceipt = {
+  sourceSha: string;
+  boundRunId: string;
+  boundRunAttempt: string;
+  scopes: Record<Scope, SourceScopeReceipt>;
+};
+type CompatibilityReceipt = {
+  runId: string;
+  runAttempt: string;
+  jobId: string;
+  path: string;
+  baselineSha: string;
+  sourceSha: string;
+  sourceTree: string;
+  result: string;
+};
+export type RecoveryPlan = Awaited<
+  ReturnType<typeof recoveryCompatibilityPlan>
+>;
+type RecoveryFacts = Awaited<ReturnType<typeof recoveryReceiptFacts>>;
+type RecoveryEvidence = {
+  schemaVersion: number;
+  runId: string;
+  runAttempt: string;
+  issuedAt: string;
+  expiresAt: string;
+  facts: RecoveryFacts;
+};
+type AcceptanceJob = ReturnType<typeof jobEvidence>;
+export type HumanApproval = {
+  kind: "human";
+  runId: string;
+  runAttempt: string;
+  githubJob: string;
+  jobId: string;
+  jobName: string;
+  environment: string;
+  reviewHistory: Review[];
+};
+export type SmokeApproval = {
+  kind: "smoke";
+  jobs: AcceptanceJob[];
+  before: DeploymentIdentity;
+  after: DeploymentIdentity;
+};
+export type ProductionQAReceipt = {
+  binding: string;
+  runId: string;
+  runAttempt: string;
+  approval: HumanApproval | SmokeApproval;
+};
+export type Authorization = {
+  owner: string;
+  runId: string;
+  pullRequest: string;
+  sha: string;
+  mode: string;
+};
+export type ReleaseState = {
+  stateVersion: number;
+  sha: string;
+  controllerSha: string;
+  releaseRunId: string;
+  releaseRunAttempt: string;
+  releaseMode: string;
+  candidateId: string;
+  projectId: string;
+  productionAlias: string;
+  baseline: Baseline;
+  reviewedSource?: { reviewedSha: string; releaseSha: string; tree: string };
+  authorization?: Authorization;
+  sourceQA?: SourceQAReceipt;
+  compatibilityTest?: CompatibilityReceipt | null;
+  recoveryEvidence?: RecoveryEvidence;
+  productionQA?: ProductionQAReceipt;
+  recovery?: {
+    verified: boolean;
+    owner: string;
+    runId: string;
+    runAttempt: string;
+    originalRunId: string;
+  };
+};
+
 const VERCEL_API = "https://api.vercel.com";
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const RELEASE_STATE_VERSION = 4;
@@ -57,26 +213,33 @@ const KNOWN_UNRELATED_PATTERNS = [
   /^knip\.json$/,
   /^\.(?:worktreeinclude|markdownlint[^/]*|diagram-design)$/,
 ];
-const UNRELATED_MANIFEST_KEYS = {
+const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {
   "package.json": ["version", "devDependencies", "scripts", "packageManager"],
   "vercel.json": ["git"],
 };
 export const SOURCE_QA_SCOPES = [
   ["unit", "Test"],
   ["integration", "Integration"],
-];
+] as const;
 
-export function fail(message) {
+export function fail(message: string): never {
   throw new Error(message);
 }
 
-export function required(name) {
+export function required(name: string) {
   const value = process.env[name];
   if (!value) fail(`Missing required environment value: ${name}`);
   return value;
 }
 
-export async function command(bin, args, { trim = true, ...options } = {}) {
+export async function command(
+  bin: string,
+  args: string[],
+  {
+    trim = true,
+    ...options
+  }: ExecFileOptionsWithStringEncoding & { trim?: boolean } = {},
+) {
   try {
     const result = await execFile(bin, args, {
       maxBuffer: 8 * 1024 * 1024,
@@ -84,11 +247,15 @@ export async function command(bin, args, { trim = true, ...options } = {}) {
     });
     return trim ? result.stdout.trim() : result.stdout;
   } catch (error) {
-    fail(`${bin} ${args[0]} failed: ${error.stderr?.trim() || error.message}`);
+    const { stderr, message } = error as CommandError;
+    fail(`${bin} ${args[0]} failed: ${stderr?.trim() || message}`);
   }
 }
 
-export async function vercel(path, options = {}) {
+export async function vercel<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const team = process.env.VERCEL_TEAM_ID;
   const url = new URL(`${VERCEL_API}${path}`);
   if (team) url.searchParams.set("teamId", team);
@@ -102,10 +269,14 @@ export async function vercel(path, options = {}) {
   });
   if (!response.ok) fail(`Vercel API ${response.status} for ${path}`);
   const body = await response.text();
-  return body ? json(body, "Vercel API response") : undefined;
+  return body ? json<T>(body, "Vercel API response") : (undefined as T);
 }
 
-export async function moveProduction(endpoint, expected, previous) {
+export async function moveProduction(
+  endpoint: string,
+  expected: DeploymentIdentity,
+  previous: DeploymentIdentity,
+) {
   let requestError;
   try {
     await vercel(endpoint, { method: "POST", body: "{}" });
@@ -131,18 +302,18 @@ export async function moveProduction(endpoint, expected, previous) {
   fail("Production transition not confirmed; stop for human recovery");
 }
 
-export async function github(path) {
+export async function github<T>(path: string): Promise<T> {
   const repository = required("GITHUB_REPOSITORY");
   return JSON.parse(
     await command("gh", ["api", `repos/${repository}/${path}`]),
   );
 }
 
-export async function shaAt(ref, path) {
+export async function shaAt(ref: string, path: string) {
   return command("git", ["show", `${ref}:${path}`], { trim: false });
 }
 
-export function json(value, label) {
+export function json<T>(value: string, label: string): T {
   try {
     return JSON.parse(value);
   } catch {
@@ -150,23 +321,23 @@ export function json(value, label) {
   }
 }
 
-export function exactSha(value, label) {
+export function exactSha(value: unknown, label: string) {
   const sha = String(value || "").toLowerCase();
   if (!SHA_PATTERN.test(sha)) fail(`${label} must be a full 40-character SHA`);
   return sha;
 }
 
-export function positiveInteger(value, label) {
+export function positiveInteger(value: unknown, label: string) {
   const result = String(value || "");
   if (!/^[1-9]\d*$/.test(result)) fail(`${label} must be a positive integer`);
   return result;
 }
 
-function workflowFile(run) {
+function workflowFile(run: WorkflowRun) {
   return String(run?.path || "").split("@")[0];
 }
 
-export function hostname(value, label) {
+export function hostname(value: unknown, label: string) {
   const raw = String(value || "").toLowerCase();
   let url;
   try {
@@ -186,7 +357,7 @@ export function hostname(value, label) {
   return raw;
 }
 
-function validateStateSchema(state) {
+function validateStateSchema(state: ReleaseState) {
   if (state.stateVersion !== RELEASE_STATE_VERSION)
     fail("Release state does not use the current QA receipt contract");
   exactSha(state.sha, "Release state SHA");
@@ -201,7 +372,7 @@ function validateStateSchema(state) {
     fail("Release state has no trusted release mode");
 }
 
-export function validateConfiguredPlatform(state) {
+export function validateConfiguredPlatform(state: ReleaseState) {
   validateStateSchema(state);
   if (
     state.projectId !== required("VERCEL_PROJECT_ID") ||
@@ -212,8 +383,22 @@ export function validateConfiguredPlatform(state) {
 }
 
 export function validateWorkflowRun(
-  run,
-  { id, path: expectedPath, repository, event, sha, attempt } = {},
+  run: WorkflowRun,
+  {
+    id,
+    path: expectedPath,
+    repository,
+    event,
+    sha,
+    attempt,
+  }: {
+    id?: string | number;
+    path?: string;
+    repository?: string;
+    event?: string;
+    sha?: string;
+    attempt?: string | number;
+  } = {},
 ) {
   if (
     (id && String(run?.id) !== String(id)) ||
@@ -228,12 +413,14 @@ export function validateWorkflowRun(
   return run;
 }
 
-export async function workflowRun(id) {
-  return github(`actions/runs/${positiveInteger(id, "Workflow run ID")}`);
+export async function workflowRun(id: string | number) {
+  return github<WorkflowRun>(
+    `actions/runs/${positiveInteger(id, "Workflow run ID")}`,
+  );
 }
 
-export async function workflowJobs(id) {
-  const response = await github(
+export async function workflowJobs(id: string | number) {
+  const response = await github<Inventory<{ jobs: WorkflowJob[] }>>(
     `actions/runs/${positiveInteger(id, "Workflow run ID")}/jobs?filter=latest&per_page=100`,
   );
   if (
@@ -244,25 +431,33 @@ export async function workflowJobs(id) {
   return response.jobs;
 }
 
-export function uniqueCompletedJob(jobs, name, attempt) {
+export function uniqueCompletedJob(
+  jobs: WorkflowJob[],
+  name: string,
+  attempt: string | number,
+) {
   const matches = jobs.filter(
     (job) =>
       job.name === name &&
       (!job.run_attempt || String(job.run_attempt) === String(attempt)),
   );
-  return matches.length === 1 && matches[0].status === "completed"
+  return matches.length === 1 && matches[0]!.status === "completed"
     ? matches[0]
     : undefined;
 }
 
-export function successfulJob(jobs, name, attempt) {
+export function successfulJob(
+  jobs: WorkflowJob[],
+  name: string,
+  attempt: string | number,
+) {
   const job = uniqueCompletedJob(jobs, name, attempt);
   if (job?.conclusion !== "success")
     fail(`${name} is not a unique successful native workflow job`);
   return job;
 }
 
-export function jobEvidence(job) {
+export function jobEvidence(job: WorkflowJob) {
   return {
     id: positiveInteger(job.id, `${job.name} job ID`),
     name: job.name,
@@ -270,7 +465,7 @@ export function jobEvidence(job) {
   };
 }
 
-function approvedHistory(history, environment) {
+function approvedHistory(history: NativeReview[], environment: string) {
   if (!Array.isArray(history)) fail("Workflow approval history is invalid");
   const reviews = history
     .filter(
@@ -289,41 +484,56 @@ function approvedHistory(history, environment) {
   return reviews;
 }
 
-export async function nativeApprovalHistory(runId, environment) {
+export async function nativeApprovalHistory(
+  runId: string,
+  environment: string,
+) {
   return approvedHistory(
-    await github(
+    await github<NativeReview[]>(
       `actions/runs/${positiveInteger(runId, "Workflow run ID")}/approvals`,
     ),
     environment,
   );
 }
 
-export function protectedJobKey(name) {
-  const key = {
+export function protectedJobKey(name: string) {
+  const keys: Record<string, string> = {
     [ACCEPTANCE_JOBS.human]: "production-acceptance",
-  }[name];
+  };
+  const key = keys[name];
   if (!key) fail(`Unknown protected workflow job: ${name}`);
   return key;
 }
 
-export function deploymentSourceSha(value, label) {
+export function deploymentSourceSha(value: Deployment, label: string) {
   const candidates = [value.meta?.releaseSha, value.meta?.githubCommitSha]
     .filter(Boolean)
     .map((sha) => exactSha(sha, `${label} source SHA`));
   if (!candidates.length || new Set(candidates).size !== 1)
     fail(`${label} has no single trustworthy source SHA`);
-  return candidates[0];
+  return candidates[0]!;
 }
 
 export async function stagingDomains() {
   const id = required("VERCEL_PROJECT_ID");
-  const project = await vercel(`/v9/projects/${id}`);
+  const project = await vercel<{
+    id: string;
+    ssoProtection?: { deploymentType: string };
+  }>(`/v9/projects/${id}`);
   if (
     project.id !== id ||
     project.ssoProtection?.deploymentType !== "all_except_custom_domains"
   )
     fail("Production staging requires project-bound Standard Protection");
-  const result = await vercel(`/v9/projects/${id}/domains?limit=100`);
+  const result = await vercel<{
+    domains: {
+      name: string;
+      gitBranch?: string;
+      customEnvironmentId?: string;
+      redirect?: string;
+    }[];
+    pagination?: { next?: number };
+  }>(`/v9/projects/${id}/domains?limit=100`);
   if (!Array.isArray(result.domains) || result.pagination?.next)
     fail("Project domain inventory is incomplete");
   const production = result.domains.find(
@@ -339,7 +549,12 @@ export async function stagingDomains() {
   return new Set(result.domains.map((domain) => domain.name));
 }
 
-export function validateCandidate(candidate, id, sha, domains) {
+export function validateCandidate(
+  candidate: Deployment,
+  id: string,
+  sha: string,
+  domains: Set<string>,
+) {
   if (
     candidate.id !== id ||
     candidate.readyState !== "READY" ||
@@ -361,7 +576,7 @@ export function validateCandidate(candidate, id, sha, domains) {
     fail("Candidate has a production or unknown alias");
 }
 
-export function assertBaseline(actual, expected) {
+export function assertBaseline(actual: Baseline, expected: Baseline) {
   if (
     actual.deploymentId !== expected.deploymentId ||
     actual.updatedAt !== expected.updatedAt ||
@@ -370,7 +585,7 @@ export function assertBaseline(actual, expected) {
     fail("Production baseline changed while candidate was being reviewed");
 }
 
-export async function changedSourcePaths(state) {
+export async function changedSourcePaths(state: SourceRevision) {
   return (
     await command("git", [
       "diff",
@@ -384,7 +599,7 @@ export async function changedSourcePaths(state) {
     .sort();
 }
 
-export async function persistedContractChanges(state) {
+export async function persistedContractChanges(state: SourceRevision) {
   const changedPaths = await changedSourcePaths(state);
   const contractPaths = changedPaths.filter(
     (file) =>
@@ -392,25 +607,31 @@ export async function persistedContractChanges(state) {
       (APP_SOURCE_PATTERN.test(file) &&
         !KNOWN_UNRELATED_PATTERNS.some((pattern) => pattern.test(file))),
   );
-  const manifestClass = {};
+  const manifestClass: Record<
+    string,
+    "unclassified" | "contract" | "unrelated"
+  > = {};
   for (const file of Object.keys(UNRELATED_MANIFEST_KEYS)) {
     if (!changedPaths.includes(file)) continue;
     try {
       const [baseline, candidate] = await Promise.all(
-        [state.baseline.sha, state.sha].map(async (sha) =>
-          JSON.parse(await command("git", ["show", `${sha}:${file}`])),
+        [state.baseline.sha, state.sha].map(
+          async (sha) =>
+            JSON.parse(
+              await command("git", ["show", `${sha}:${file}`]),
+            ) as Record<string, unknown>,
         ),
       );
       const keys = new Set([
-        ...Object.keys(baseline),
-        ...Object.keys(candidate),
+        ...Object.keys(baseline!),
+        ...Object.keys(candidate!),
       ]);
       let hasDependencyChange = false;
       let hasUnknownChange = false;
       for (const key of keys) {
         if (
-          JSON.stringify(baseline[key]) === JSON.stringify(candidate[key]) ||
-          UNRELATED_MANIFEST_KEYS[file].includes(key)
+          JSON.stringify(baseline![key]) === JSON.stringify(candidate![key]) ||
+          UNRELATED_MANIFEST_KEYS[file]!.includes(key)
         )
           continue;
         if (
@@ -445,7 +666,7 @@ export async function persistedContractChanges(state) {
   return { changedPaths, contractPaths, unclassifiedPaths };
 }
 
-async function sourcePathExists(sha, sourcePath) {
+async function sourcePathExists(sha: string, sourcePath: string) {
   const listing = await command("git", [
     "ls-tree",
     "--full-tree",
@@ -457,7 +678,7 @@ async function sourcePathExists(sha, sourcePath) {
   return listing !== "";
 }
 
-export async function recoveryCompatibilityPlan(state) {
+export async function recoveryCompatibilityPlan(state: ReleaseState) {
   const { changedPaths, contractPaths, unclassifiedPaths } =
     await persistedContractChanges(state);
   if (unclassifiedPaths.length > 0)
@@ -487,7 +708,7 @@ export async function recoveryCompatibilityPlan(state) {
   };
 }
 
-export async function nativeCompatibilityJob(state) {
+export async function nativeCompatibilityJob(state: ReleaseState) {
   const [run, jobs] = await Promise.all([
     workflowRun(state.releaseRunId),
     workflowJobs(state.releaseRunId),
@@ -506,12 +727,15 @@ export async function nativeCompatibilityJob(state) {
   const steps = (job.steps || []).filter(
     (step) => step.name === "Run exact-baseline compatibility suite",
   );
-  if (steps.length !== 1 || steps[0].conclusion !== "success")
+  if (steps.length !== 1 || steps[0]!.conclusion !== "success")
     fail("Exact-baseline compatibility suite and report did not pass natively");
   return { run, job };
 }
 
-async function verifyCompatibilityTestStep(state, receipt) {
+async function verifyCompatibilityTestStep(
+  state: ReleaseState,
+  receipt: ReleaseState["compatibilityTest"],
+) {
   if (
     !receipt ||
     receipt.runId !== String(state.releaseRunId) ||
@@ -529,7 +753,9 @@ async function verifyCompatibilityTestStep(state, receipt) {
   return receipt;
 }
 
-export async function recoveryReceiptFacts(state) {
+export async function recoveryReceiptFacts(
+  state: ReleaseState & { sourceQA: SourceQAReceipt },
+) {
   const {
     contractPaths,
     unclassifiedPaths,
@@ -558,7 +784,7 @@ export async function recoveryReceiptFacts(state) {
     );
   }
 
-  const scope = (evidence) => ({
+  const scope = (evidence: SourceScopeReceipt) => ({
     scope: evidence.scope,
     sourceSha: evidence.sourceSha,
     testedSha: evidence.testedSha,
@@ -608,7 +834,7 @@ export async function recoveryReceiptFacts(state) {
 }
 
 export async function verifyRecoveryEvidence(
-  state,
+  state: ReleaseState,
   expectedRunId = state.releaseRunId,
   { ignoreExpiry = false } = {},
 ) {
@@ -638,23 +864,29 @@ export async function verifyRecoveryEvidence(
   return receipt;
 }
 
-export async function verifySourceQAScopes(state) {
+export async function verifySourceQAScopes(
+  state: ReleaseState & { sourceQA: SourceQAReceipt },
+) {
   for (const [scope, name] of SOURCE_QA_SCOPES) {
     await verifyReusableSourceQA(state, state.sourceQA.scopes[scope], name);
   }
 }
 
-export function assertTagSha(actual, expected, tag) {
+export function assertTagSha(actual: string, expected: string, tag: string) {
   if (actual && actual !== expected)
     fail(`${tag} already points at a different commit`);
 }
 
-export function assertExistingTagSha(actual, expected, tag) {
+export function assertExistingTagSha(
+  actual: string,
+  expected: string,
+  tag: string,
+) {
   if (!actual) fail(`Could not verify remote target for ${tag}`);
   assertTagSha(actual, expected, tag);
 }
 
-export function remoteTagTarget(output, tag) {
+export function remoteTagTarget(output: string, tag: string) {
   const refs = new Map(
     output
       .split("\n")
@@ -667,29 +899,34 @@ export function remoteTagTarget(output, tag) {
   return refs.get(`refs/tags/${tag}^{}`) || refs.get(`refs/tags/${tag}`) || "";
 }
 
-export async function isAncestor(base, head) {
+export async function isAncestor(base: string, head: string) {
   try {
     await execFile("git", ["merge-base", "--is-ancestor", base, head]);
     return true;
   } catch (error) {
-    if (error.code === 1) return false;
-    fail(`git merge-base failed: ${error.stderr?.trim() || error.message}`);
+    const { code, stderr, message } = error as CommandError;
+    if (code === 1) return false;
+    fail(`git merge-base failed: ${stderr?.trim() || message}`);
   }
 }
 
-export async function assertAncestor(base, head, message) {
+export async function assertAncestor(
+  base: string,
+  head: string,
+  message: string,
+) {
   if (!(await isAncestor(base, head))) fail(message);
 }
 
-function parsedVersion(value, label) {
+function parsedVersion(value: unknown, label: string) {
   const match = String(value || "").match(
     /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
   );
   if (!match) fail(`${label} is not a stable semantic version`);
-  return match.slice(1).map(Number);
+  return match.slice(1).map(Number) as [number, number, number];
 }
 
-function assertPatchVersion(base, repair) {
+function assertPatchVersion(base: string, repair: string) {
   const [baseMajor, baseMinor, basePatch] = parsedVersion(
     base,
     "Deployed package version",
@@ -707,7 +944,7 @@ function assertPatchVersion(base, repair) {
   }
 }
 
-export async function pendingChangesetsAt(ref) {
+export async function pendingChangesetsAt(ref: string) {
   const files = (
     await command("git", [
       "ls-tree",
@@ -726,16 +963,16 @@ export async function pendingChangesetsAt(ref) {
     );
   return new Map(
     await Promise.all(
-      files.map(async (path) => [path, await shaAt(ref, path)]),
+      files.map(async (path) => [path, await shaAt(ref, path)] as const),
     ),
   );
 }
 
-export async function verifyHotfixMetadata(base, repair) {
+export async function verifyHotfixMetadata(base: string, repair: string) {
   const basePackageText = await shaAt(base, "package.json");
   const repairPackageText = await shaAt(repair, "package.json");
-  const basePackage = json(basePackageText, "package.json");
-  const repairPackage = json(repairPackageText, "package.json");
+  const basePackage = json<PackageVersion>(basePackageText, "package.json");
+  const repairPackage = json<PackageVersion>(repairPackageText, "package.json");
   assertPatchVersion(basePackage.version, repairPackage.version);
   const baseChangelog = await shaAt(base, "CHANGELOG.md");
   const repairChangelog = await shaAt(repair, "CHANGELOG.md");
@@ -772,7 +1009,10 @@ export function releaseOwnerContext() {
   return { owner, runId: required("GITHUB_RUN_ID") };
 }
 
-export function validateReleaseAuthorization(authorization, sha) {
+export function validateReleaseAuthorization(
+  authorization: Authorization | undefined,
+  sha: string,
+) {
   const { owner, runId } = releaseOwnerContext();
   if (
     authorization?.owner !== owner ||
@@ -786,14 +1026,16 @@ export function validateReleaseAuthorization(authorization, sha) {
     );
 }
 
-export async function deployment(id) {
-  return vercel(`/v13/deployments/${encodeURIComponent(id)}`);
+export async function deployment(id: string) {
+  return vercel<Deployment>(`/v13/deployments/${encodeURIComponent(id)}`);
 }
 
 export async function currentAlias() {
-  const alias = await vercel(
-    `/v4/aliases/${encodeURIComponent(required("PRODUCTION_ALIAS"))}`,
-  );
+  const alias = await vercel<{
+    deploymentId: string;
+    updatedAt: string | number;
+    alias: string;
+  }>(`/v4/aliases/${encodeURIComponent(required("PRODUCTION_ALIAS"))}`);
   if (
     !alias.deploymentId ||
     !alias.updatedAt ||
@@ -813,19 +1055,21 @@ export async function currentAlias() {
   };
 }
 
-export async function writeState(file, state) {
+export async function writeState(file: string, state: ReleaseState) {
   await fs.writeFile(file, `${JSON.stringify(state, null, 2)}\n`);
 }
 
-export async function appendOutputs(values) {
+export async function appendOutputs(
+  values: Record<string, string | boolean | number>,
+) {
   const lines = Object.entries(values).map(([key, value]) => `${key}=${value}`);
   if (lines.some((line) => /[\r\n]/.test(line)))
     fail("GitHub output contains an unexpected newline");
   await fs.appendFile(required("GITHUB_OUTPUT"), `${lines.join("\n")}\n`);
 }
 
-async function workflowBlob(ref) {
-  const response = await github(
+async function workflowBlob(ref: string) {
+  const response = await github<{ path: string; sha: string }>(
     `contents/${CI_WORKFLOW}?ref=${encodeURIComponent(exactSha(ref, "Workflow ref"))}`,
   );
   if (response.path !== CI_WORKFLOW || !SHA_PATTERN.test(response.sha || ""))
@@ -833,19 +1077,21 @@ async function workflowBlob(ref) {
   return response.sha;
 }
 
-async function commitTree(sha) {
-  const commit = await github(`git/commits/${exactSha(sha, "Tested commit")}`);
+async function commitTree(sha: string) {
+  const commit = await github<{ sha: string; tree?: { sha: string } }>(
+    `git/commits/${exactSha(sha, "Tested commit")}`,
+  );
   if (commit.sha !== sha) fail("GitHub commit identity changed");
   return exactSha(commit.tree?.sha, "Tested tree");
 }
 
 export async function sourceScopeEvidence(
-  state,
-  run,
-  jobs,
-  workflow,
-  scope,
-  name,
+  state: ReleaseState,
+  run: WorkflowRun,
+  jobs: WorkflowJob[],
+  workflow: Workflow,
+  scope: Scope,
+  name: string,
 ) {
   const correction =
     run.event === "workflow_dispatch" && run.head_sha === state.controllerSha;
@@ -873,11 +1119,12 @@ export async function sourceScopeEvidence(
   if (
     markers.length !== 1 ||
     !identity ||
-    marker.status !== "completed" ||
-    marker.conclusion !== "success"
+    marker!.status !== "completed" ||
+    marker!.conclusion !== "success"
   )
     fail("CI scope has no successful native tested-tree receipt");
-  const [, tree, testedSha] = identity;
+  const tree = identity[1]!;
+  const testedSha = identity[2]!;
   const producers = (job.steps || []).filter((step) =>
     /^Producer workflow /.test(step.name),
   );
@@ -909,7 +1156,7 @@ export async function sourceScopeEvidence(
   )
     fail("CI scope content or producer workflow is not trusted");
   return {
-    kind: "ci-reuse",
+    kind: "ci-reuse" as const,
     scope,
     sourceSha: state.sha,
     testedSha,
@@ -924,10 +1171,14 @@ export async function sourceScopeEvidence(
   };
 }
 
-export async function verifyReusableSourceQA(state, receipt, expectedName) {
+export async function verifyReusableSourceQA(
+  state: ReleaseState,
+  receipt: SourceScopeReceipt,
+  expectedName: string,
+) {
   const repository = required("GITHUB_REPOSITORY");
   const [workflow, run, jobs] = await Promise.all([
-    github("actions/workflows/ci.yml"),
+    github<Workflow>("actions/workflows/ci.yml"),
     workflowRun(receipt.producerRunId),
     workflowJobs(receipt.producerRunId),
   ]);
@@ -957,9 +1208,9 @@ export async function verifyReusableSourceQA(state, receipt, expectedName) {
 }
 
 export function assertSourceQAReceipt(
-  state,
+  state: ReleaseState,
   expectedRunId = state.releaseRunId,
-) {
+): asserts state is ReleaseState & { sourceQA: SourceQAReceipt } {
   const receipt = state.sourceQA;
   if (
     !receipt ||
@@ -967,7 +1218,7 @@ export function assertSourceQAReceipt(
     receipt.boundRunId !== String(expectedRunId) ||
     receipt.boundRunAttempt !== String(state.releaseRunAttempt) ||
     !receipt.scopes ||
-    !["unit", "integration"].every((scope) => {
+    !(["unit", "integration"] as const).every((scope) => {
       const evidence = receipt.scopes[scope];
       return (
         evidence?.scope === scope &&
@@ -982,7 +1233,7 @@ export function assertSourceQAReceipt(
     fail("No exact-source QA receipt is bound to this release run");
 }
 
-function validateRecoveryMarker(state) {
+function validateRecoveryMarker(state: ReleaseState) {
   const { owner, runId } = releaseOwnerContext();
   if (
     !state.recovery?.verified ||
@@ -994,8 +1245,10 @@ function validateRecoveryMarker(state) {
     fail("Recovery state is not verified for this owner and workflow run");
 }
 
-export async function loadState({ allowRecovery = false } = {}) {
-  const state = json(
+export async function loadState({
+  allowRecovery = false,
+} = {}): Promise<ReleaseState> {
+  const state = json<ReleaseState>(
     await fs.readFile(required("RELEASE_STATE_FILE"), "utf8"),
     "release state",
   );
@@ -1024,7 +1277,7 @@ export async function loadState({ allowRecovery = false } = {}) {
   return state;
 }
 
-export function forwardOnlyNotice(facts) {
+export function forwardOnlyNotice(facts: RecoveryFacts) {
   return facts.database.rollbackAllowed
     ? ""
     : ` Forward-only: no rollback to ${facts.baseline.sha}`;
