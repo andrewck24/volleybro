@@ -12,9 +12,6 @@ overrides:
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
-  # @napi-rs/wasm-runtime's peer range admits the emnapi 2.0.0 beta, which crashes `astro check` on exit; remove once emnapi 2 is stable.
-  "@emnapi/core@>=2.0.0-0": ^1.7.1
-  "@emnapi/runtime@>=2.0.0-0": ^1.7.1
 
 allowBuilds:
   "@parcel/watcher": false
@@ -25,3 +22,58 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+
+minimumReleaseAgeExclude:
+  - "@babel/helper-create-class-features-plugin@8.1.5"
+  - "@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining@8.1.5"
+  - "@babel/plugin-transform-class-properties@8.1.5"
+  - "@babel/plugin-transform-class-static-block@8.1.5"
+  - "@babel/plugin-transform-classes@8.1.5"
+  - "@babel/plugin-transform-explicit-resource-management@8.1.5"
+  - "@babel/plugin-transform-json-strings@8.1.5"
+  - "@babel/plugin-transform-literals@8.1.5"
+  - "@babel/plugin-transform-logical-assignment-operators@8.1.5"
+  - "@babel/plugin-transform-member-expression-literals@8.1.5"
+  - "@babel/plugin-transform-modules-amd@8.1.5"
+  - "@babel/plugin-transform-modules-commonjs@8.1.5"
+  - "@babel/plugin-transform-modules-systemjs@8.1.5"
+  - "@babel/plugin-transform-modules-umd@8.1.5"
+  - "@babel/plugin-transform-named-capturing-groups-regex@8.1.5"
+  - "@babel/plugin-transform-new-target@8.1.5"
+  - "@babel/plugin-transform-nullish-coalescing-operator@8.1.5"
+  - "@babel/plugin-transform-numeric-separator@8.1.5"
+  - "@babel/plugin-transform-object-rest-spread@8.1.5"
+  - "@babel/plugin-transform-object-super@8.1.5"
+  - "@babel/plugin-transform-optional-catch-binding@8.1.5"
+  - "@babel/plugin-transform-optional-chaining@8.1.5"
+  - "@babel/plugin-transform-parameters@8.1.5"
+  - "@babel/plugin-transform-private-methods@8.1.5"
+  - "@babel/plugin-transform-private-property-in-object@8.1.5"
+  - "@babel/plugin-transform-property-literals@8.1.5"
+  - "@babel/plugin-transform-react-display-name@8.1.5"
+  - "@babel/plugin-transform-react-jsx-development@8.1.5"
+  - "@babel/plugin-transform-react-jsx@8.1.5"
+  - "@babel/plugin-transform-react-pure-annotations@8.1.5"
+  - "@babel/plugin-transform-regenerator@8.1.5"
+  - "@babel/plugin-transform-regexp-modifiers@8.1.5"
+  - "@babel/plugin-transform-reserved-words@8.1.5"
+  - "@babel/plugin-transform-shorthand-properties@8.1.5"
+  - "@babel/plugin-transform-spread@8.1.5"
+  - "@babel/plugin-transform-sticky-regex@8.1.5"
+  - "@babel/plugin-transform-template-literals@8.1.5"
+  - "@babel/plugin-transform-typeof-symbol@8.1.5"
+  - "@babel/plugin-transform-typescript@8.1.5"
+  - "@babel/plugin-transform-unicode-escapes@8.1.5"
+  - "@babel/plugin-transform-unicode-property-regex@8.1.5"
+  - "@babel/plugin-transform-unicode-regex@8.1.5"
+  - "@babel/plugin-transform-unicode-sets-regex@8.1.5"
+  - "@babel/preset-env@8.1.5"
+  - "@babel/preset-react@8.1.5"
+  - "@babel/preset-typescript@8.1.5"
+  - "@shadcn/registry@0.3.0"
+  - fumadocs-core@16.19.9
+  - fumadocs-ui@16.19.9
+  - lucide-react@1.87.0
+  - mongoose@9.13.2
+  - prettier@3.10.2
+  - shadcn@4.24.0
