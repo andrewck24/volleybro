@@ -8,13 +8,10 @@ overrides:
   "@hookform/resolvers@7>ajv": "-"
   # minimatch 9 (fork-ts-checker-webpack-plugin) and 10 (test-exclude) are inside GHSA-g3hv-75wg-m249; remove once those consumers resolve minimatch >=11.0.1 on their own.
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
-  # glob 10 (test-exclude) and 13 (jest) are inside GHSA-3g3m-2fjr-6pw4, whose range also covers the 13.0.7 backport; remove once those consumers resolve glob >=14.0.2 on their own.
+  # test-exclude still resolves glob 10.5.0, affected by GHSA-3g3m-2fjr-6pw4; remove once no consumer resolves an affected glob version without the override.
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
-  # @napi-rs/wasm-runtime's peer range admits the emnapi 2.0.0 beta, which crashes `astro check` on exit; remove once emnapi 2 is stable.
-  "@emnapi/core@>=2.0.0-0": ^1.7.1
-  "@emnapi/runtime@>=2.0.0-0": ^1.7.1
 
 allowBuilds:
   "@parcel/watcher": false
