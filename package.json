@@ -1,6 +1,6 @@
 {
   "name": "volleybro",
-  "version": "0.19.5",
+  "version": "0.19.6",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.26.0",
