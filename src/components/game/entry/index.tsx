@@ -219,7 +219,7 @@ export const EntryRow = ({
           players={players}
           className={cn(
             failedAction &&
-              "ring-1 ring-error pointer-coarse:min-h-(--control-size)",
+              "ring-1 ring-error ring-inset pointer-coarse:min-h-(--control-size)",
           )}
           trailingIcon={
             failedAction && (
