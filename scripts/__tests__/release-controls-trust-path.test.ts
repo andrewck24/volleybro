@@ -223,7 +223,7 @@ for (const [label, pin] of [
   });
 }
 
-test("extraction rejects a trusted tree without the TS entry point", async (t) => {
+test("archiving fails the step when the trusted commit lacks the TS entry point", async (t) => {
   const cwd = await repository(t);
   await commitFiles(
     cwd,
@@ -235,7 +235,10 @@ test("extraction rejects a trusted tree without the TS entry point", async (t) =
     DISPATCH_MODE: "hotfix",
   });
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /release-controls\.ts/);
+  assert.match(
+    result.stderr,
+    /pathspec 'scripts\/release-controls\.ts' did not match/,
+  );
   assert.equal(output, "");
 });
 
