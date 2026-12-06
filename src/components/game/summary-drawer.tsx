@@ -153,11 +153,11 @@ export const SummaryDrawerCard = ({
             aria-expanded={expanded}
             aria-label={expanded ? "收合逐球紀錄" : "展開逐球紀錄"}
             onClick={onToggle}
-            className="w-full shrink-0 pt-2 pb-1.5"
+            className="w-full shrink-0 pt-2 pb-[3px]"
           >
             <span className="mx-auto block h-1.5 w-10 rounded-full bg-muted-foreground/40" />
           </button>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--page-gutter) pb-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--page-gutter) pt-[3px] pb-6">
             {preview && (
               <PreviewCard
                 key={preview.entryIndex}

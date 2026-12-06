@@ -30,6 +30,26 @@ describe("Entry", () => {
 
     expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
   });
+
+  it("renders no control when it has no click handler", () => {
+    render(<Entry entry={entry} players={players} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it.each(["{Enter}", " "])(
+    "is a Tab-reachable button that opens with %s",
+    async (key) => {
+      const user = userEvent.setup();
+      const onClick = jest.fn();
+      render(<Entry entry={entry} players={players} onClick={onClick} />);
+
+      await user.tab();
+      expect(screen.getByRole("button")).toHaveFocus();
+      await user.keyboard(key);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("EntryRow", () => {
@@ -55,6 +75,84 @@ describe("EntryRow", () => {
       "data-expanded",
       "false",
     );
+  });
+
+  it("exposes its header as a collapsed button", () => {
+    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+
+    expect(screen.getByRole("button", { expanded: false })).toBeInTheDocument();
+  });
+
+  it.each(["{Enter}", " "])(
+    "toggles from the keyboard with %s",
+    async (key) => {
+      const user = userEvent.setup();
+      render(<EntryRow entry={entry} players={players} isLatest={true} />);
+
+      await user.tab();
+      const header = screen.getByRole("button", { expanded: false });
+      expect(header).toHaveFocus();
+
+      await user.keyboard(key);
+      expect(header).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByTestId("entry-row")).toHaveAttribute(
+        "data-expanded",
+        "true",
+      );
+
+      await user.keyboard(key);
+      expect(header).toHaveAttribute("aria-expanded", "false");
+    },
+  );
+
+  it("makes the hidden actions of a collapsed row inert", async () => {
+    const user = userEvent.setup();
+    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    const panel = screen.getByTestId("entry-row-expanded");
+
+    expect(panel).toHaveAttribute("inert");
+    await user.click(screen.getByRole("button", { expanded: false }));
+    expect(panel).not.toHaveAttribute("inert");
+  });
+
+  it("reaches the actions from the keyboard without toggling the row", async () => {
+    const user = userEvent.setup();
+    const onEdit = jest.fn();
+    render(
+      <EntryRow
+        entry={entry}
+        players={players}
+        isLatest={true}
+        onEdit={onEdit}
+      />,
+    );
+
+    await user.tab();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(screen.getByTestId("entry-action-edit")).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("entry-row")).toHaveAttribute(
+      "data-expanded",
+      "true",
+    );
+  });
+
+  it("renders no control when it is not interactive", () => {
+    render(
+      <EntryRow
+        entry={entry}
+        players={players}
+        isLatest={true}
+        interactive={false}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { expanded: false }),
+    ).not.toBeInTheDocument();
   });
 
   it("toggles the inline-expanded accordion content on tap", async () => {
