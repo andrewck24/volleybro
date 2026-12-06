@@ -58,7 +58,7 @@ The Vercel project's Root Directory stays `./`, because `stage` checks only the 
 
 Invariants:
 
-- A CI scope is reused only when native CI steps identify the tested commit and its complete Git tree equals the authorized source tree; commit SHAs may differ, but producer workflow, repository, run attempt and scope must be trusted. (`source-qa-receipt.ts`: `sourceScopeEvidence`, `verifyReusableSourceQA`; `stage.ts`: `recordSourceQA`)
+- A CI scope is reused only when native CI steps identify the tested commit and its complete Git tree equals the authorized source tree; commit SHAs may differ, but producer workflow, repository, run attempt and scope must be trusted. (`source-qa-receipt.ts`: `sourceScopeEvidence`, `verifyReusableSourceQA`, `issueSourceQAReceipt`; `stage.ts`: `recordSourceQA`)
 - Vercel may assign generated aliases despite `--skip-domain`, which controls custom production domain assignment. Staging and promotion require project-bound Standard Protection (`all_except_custom_domains`) and a complete project domain inventory. Only aliases Vercel marks as automatically generated and absent from that inventory are permitted; configured or unknown aliases fail closed. The formal production alias is a production domain of the bound project and keeps the recorded baseline after staging. (`core.ts`: `stagingDomains`, `validateCandidate`, `assertBaseline`)
 - pnpm runs the Vercel CLI from the controller directory with `--cwd` pointing at the candidate checkout. A candidate whose root holds `vercel.{ts,mts,js,mjs,cjs}` or `.env*` (except `.env.example`) does not stage. (`stage.ts`: `stage`, `assertNoCliLoadedFiles`)
 
