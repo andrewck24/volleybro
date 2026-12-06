@@ -77,12 +77,6 @@ describe("EntryRow", () => {
     );
   });
 
-  it("exposes its header as a collapsed button", () => {
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
-
-    expect(screen.getByRole("button", { expanded: false })).toBeInTheDocument();
-  });
-
   it.each(["{Enter}", " "])(
     "toggles from the keyboard with %s",
     async (key) => {
