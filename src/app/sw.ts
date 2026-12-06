@@ -10,24 +10,12 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
-const PUBLIC_SHELL_WARM_TIMEOUT_MS = 5000;
-
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching: defaultCache,
-});
-
-self.addEventListener("install", (event) => {
-  const request = new Request(new URL("/", self.location.origin), {
-    credentials: "omit",
-    redirect: "error",
-    signal: AbortSignal.timeout(PUBLIC_SHELL_WARM_TIMEOUT_MS),
-  });
-  const warmPublicShell = serwist.handleRequest({ request, event });
-  event.waitUntil(Promise.resolve(warmPublicShell).catch(() => undefined));
 });
 
 serwist.addEventListeners();
