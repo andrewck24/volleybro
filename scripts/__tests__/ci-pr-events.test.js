@@ -30,50 +30,48 @@ const loadWorkflow = (name) =>
 const ci = loadWorkflow("ci");
 const metadata = loadWorkflow("pr-metadata");
 
-test("workflow test shards cover release controls across the extension change", (t) => {
+test("workflow test shards cover release controls", (t) => {
   const { steps } = ci.jobs["workflow-tests"];
   const shardRun = steps.find(({ run }) => run?.includes("matrix.shard")).run;
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
-  for (const extension of ["js", "ts"]) {
-    const cwd = mkdtempSync(join(tmpdir(), "workflow-test-shard-"));
-    t.after(() => rmSync(cwd, { recursive: true, force: true }));
-    const tests = join(cwd, "scripts", "__tests__");
-    mkdirSync(tests, { recursive: true });
-    const byShard = [
+  const cwd = mkdtempSync(join(tmpdir(), "workflow-test-shard-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const tests = join(cwd, "scripts", "__tests__");
+  mkdirSync(tests, { recursive: true });
+  const byShard = [
+    [
+      "release-controls-promotion.test.ts",
+      "release-controls-trust-path.test.ts",
+    ],
+    [
+      "release-controls-gates.test.ts",
+      "unrelated.test.js",
+      "unrelated.test.ts",
+    ],
+  ];
+  for (const file of byShard.flat())
+    writeFileSync(
+      join(tests, file),
+      `require("node:fs").appendFileSync("ran", ${JSON.stringify(`${file}\n`)});\n`,
+    );
+  for (const [index, names] of byShard.entries()) {
+    writeFileSync(join(cwd, "ran"), "");
+    const run = spawnSync(
+      "bash",
       [
-        `release-controls-promotion.test.${extension}`,
-        `release-controls-trust-path.test.${extension}`,
+        "-ec",
+        interpolateActionsTemplate(shardRun, {
+          matrix: { shard: index + 1 },
+        }),
       ],
-      [
-        `release-controls-gates.test.${extension}`,
-        "unrelated.test.js",
-        "unrelated.test.ts",
-      ],
-    ];
-    for (const file of byShard.flat())
-      writeFileSync(
-        join(tests, file),
-        `require("node:fs").appendFileSync("ran", ${JSON.stringify(`${file}\n`)});\n`,
-      );
-    for (const [index, names] of byShard.entries()) {
-      writeFileSync(join(cwd, "ran"), "");
-      const run = spawnSync(
-        "bash",
-        [
-          "-ec",
-          interpolateActionsTemplate(shardRun, {
-            matrix: { shard: index + 1 },
-          }),
-        ],
-        { cwd, encoding: "utf8", env },
-      );
-      assert.equal(run.status, 0, run.stdout + run.stderr);
-      assert.deepEqual(
-        readFileSync(join(cwd, "ran"), "utf8").trim().split("\n").sort(),
-        names.sort(),
-      );
-    }
+      { cwd, encoding: "utf8", env },
+    );
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.deepEqual(
+      readFileSync(join(cwd, "ran"), "utf8").trim().split("\n").sort(),
+      names.sort(),
+    );
   }
 });
 test("PR edits trigger only the separate metadata workflow", () => {

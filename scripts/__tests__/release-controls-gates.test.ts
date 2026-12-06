@@ -205,46 +205,6 @@ test("normal retry preserves merged version SHA and binds owner authorization th
   assert.notEqual(run(f, "authorize-retry", env).status, 0);
 });
 
-test("normal retry uses the selected JS or TS controller for the same old application SHA", async (t) => {
-  const f = await fixture(t, { legacyCheckout: true });
-  assert.ok(f.legacyEntry);
-  const env = {
-    GITHUB_EVENT_NAME: "workflow_dispatch",
-    RELEASE_PR_NUMBER: "1",
-    RELEASE_SHA: f.merge,
-    CONTROLLER_SHA: f.merge,
-  };
-  const original = run(f, "authorize-retry", env, f.legacyEntry);
-  assert.equal(original.status, 0, original.stderr);
-  assert.equal(JSON.parse(original.stdout).sha, f.merge);
-
-  f.git(["rm", "-r", "scripts"]);
-  await writeFile(path.join(f.repo, "README.md"), "Trusted workflow revision");
-  f.git(["add", "README.md"]);
-  f.git(["commit", "-m", "trusted workflow advances"]);
-  const controller = f.git(["rev-parse", "HEAD"]);
-  const current = { ...env, CONTROLLER_SHA: controller };
-  const retry = run(f, "authorize-retry", current);
-  assert.equal(retry.status, 0, retry.stderr);
-  assert.deepEqual(JSON.parse(retry.stdout), JSON.parse(original.stdout));
-
-  f.git(["checkout", "--quiet", "--detach", f.merge]);
-  assert.match(
-    run(f, "authorize-retry", current).stderr,
-    /does not match the trusted controller SHA/,
-  );
-  const staged = run(f, "stage", {
-    ...current,
-    RELEASE_MODE: "normal-retry",
-    RELEASE_AUTHORIZATION: JSON.stringify(
-      JSON.parse(retry.stdout).authorization,
-    ),
-  });
-  assert.equal(staged.status, 0, staged.stderr);
-  assert.equal(JSON.parse(staged.stdout).sha, f.merge);
-  assert.equal(JSON.parse(staged.stdout).controllerSha, controller);
-});
-
 test("normal and retry staging reject a merge whose tree differs from its reviewed head before deployment", async (t) => {
   for (const mode of ["normal", "normal-retry"]) {
     const f = await fixture(t);
@@ -423,7 +383,7 @@ test("a pull request that adds an unclassified path fails before any release", a
   );
 });
 
-test("CI runs exactly one release path check against the PR base for either entry extension", async (t) => {
+test("CI runs exactly one release path check against the PR base", async (t) => {
   const { steps } = (await loadWorkflow("ci.yml")).jobs.static!;
   const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout"));
   assert.equal(checkout?.with["fetch-depth"], 0);
@@ -437,13 +397,13 @@ test("CI runs exactly one release path check against the PR base for either entr
   const base = await commitFiles(cwd, { "README.md": "base" }, "base");
   await commitFiles(cwd, { "README.md": "head" }, "head");
   const scriptDir = path.join(cwd, "scripts");
-  for (const extensions of [[], ["js"], ["ts"], ["js", "ts"]]) {
+  for (const present of [false, true]) {
     await rm(scriptDir, { recursive: true, force: true });
     await mkdir(scriptDir);
-    for (const extension of extensions)
+    if (present)
       await writeFile(
-        path.join(scriptDir, `release-controls.${extension}`),
-        `console.log(${JSON.stringify(extension)}, process.env.BASE_SHA, process.argv[2]);`,
+        path.join(scriptDir, "release-controls.ts"),
+        'console.log("ts", process.env.BASE_SHA, process.argv[2]);',
       );
     const result: SpawnSyncReturns<string> = spawnSync(
       "bash",
@@ -453,18 +413,11 @@ test("CI runs exactly one release path check against the PR base for either entr
         encoding: "utf8",
       },
     );
-    if (extensions.length === 1) {
+    if (present) {
       assert.equal(result.status, 0, result.stderr);
-      assert.equal(
-        result.stdout,
-        `${extensions[0]} ${base} check-path-classification\n`,
-      );
+      assert.equal(result.stdout, `ts ${base} check-path-classification\n`);
     } else {
       assert.notEqual(result.status, 0);
-      assert.match(
-        result.stderr,
-        /Expected exactly one release controller entry/,
-      );
       assert.equal(result.stdout, "");
     }
   }

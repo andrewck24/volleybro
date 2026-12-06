@@ -75,17 +75,6 @@ jobs:
             controller_sha=$(git rev-parse HEAD^1)
             mode=normal
           fi
-          entries=()
-          for ext in js ts; do
-            entry="scripts/release-controls.$ext"
-            if git cat-file -e "$controller_sha:$entry" 2>/dev/null; then
-              entries+=("$entry")
-            fi
-          done
-          if [ "${#entries[@]}" -ne 1 ]; then
-            echo 'Trusted controller must have exactly one JS or TS entry' >&2
-            exit 1
-          fi
           if [ "$(git cat-file -t "$controller_sha:scripts/release-controls" 2>/dev/null)" != tree ]; then
             echo 'Trusted controller is missing its module tree' >&2
             exit 1
@@ -97,15 +86,13 @@ jobs:
           fi
           trusted="$RUNNER_TEMP/trusted"
           mkdir "$trusted"
-          git archive -o "$RUNNER_TEMP/controller.tar" "$controller_sha" "${entries[0]}" scripts/release-controls
+          git archive -o "$RUNNER_TEMP/controller.tar" "$controller_sha" scripts/release-controls.ts scripts/release-controls
           tar -xf "$RUNNER_TEMP/controller.tar" --strip-components=1 -C "$trusted"
           rm "$RUNNER_TEMP/controller.tar"
-          entry=${entries[0]##*/}
-          if [ ! -f "$trusted/$entry" ] || [ ! -d "$trusted/release-controls" ] || [ -n "$(find "$trusted" -type l -print -quit)" ]; then
+          if [ ! -f "$trusted/release-controls.ts" ] || [ ! -d "$trusted/release-controls" ] || [ -n "$(find "$trusted" -type l -print -quit)" ]; then
             echo 'Trusted controller archive must contain a regular entry and module tree' >&2
             exit 1
           fi
-          printf '%s\n' "$entry" > "$trusted/entry"
           printf '%s\n' "$node_version" > "$trusted/node-version"
           echo "controller_sha=$controller_sha" >> "$GITHUB_OUTPUT"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
@@ -139,9 +126,9 @@ jobs:
           MODE: ${{ steps.controller.outputs.mode }}
         run: |
           if [ "$MODE" = normal-retry ]; then
-            node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize-retry
+            node "$RUNNER_TEMP/trusted/release-controls.ts" authorize-retry
           else
-            node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize
+            node "$RUNNER_TEMP/trusted/release-controls.ts" authorize
           fi
 
   # The only job that references VERCEL_TOKEN before staging: GitHub sends a
@@ -196,7 +183,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" authorize-hotfix
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" authorize-hotfix
 
   candidate:
     needs: [authorize, authorize-hotfix]
@@ -248,7 +235,7 @@ jobs:
           EXPECTED_BASELINE_UPDATED_AT: ${{ needs.authorize-hotfix.outputs.baseline_updated_at || needs.authorize.outputs.baseline_updated_at }}
           EXPECTED_BASELINE_SHA: ${{ needs.authorize-hotfix.outputs.baseline_sha || needs.authorize.outputs.baseline_sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" stage
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" stage
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-state
@@ -286,7 +273,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-source-qa
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-source-qa
       # Git history for the plan only: the sparse checkout leaves no candidate code to run.
       - uses: actions/checkout@v7
         with:
@@ -301,7 +288,7 @@ jobs:
           RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" plan-recovery-compatibility
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" plan-recovery-compatibility
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-source-state
@@ -398,7 +385,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_COMPATIBILITY_REPORT: ${{ runner.temp }}/compatibility-report/release-compatibility-report.json
           GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-recovery-evidence
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-recovery-evidence
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-accepted-state
@@ -450,7 +437,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_SHA: ${{ needs.candidate.outputs.sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" promote
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" promote
       - name: Summarize promotion
         env:
           CANDIDATE_ID: ${{ needs.candidate.outputs.candidate_id }}
@@ -567,7 +554,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" classify-smoke
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" classify-smoke
       - name: Explain the manual gate
         if: steps.classify.outputs.outcome == 'infrastructure'
         run: |
@@ -613,7 +600,7 @@ jobs:
           SMOKE_AUTO_ACCEPT: ${{ needs.classify-production-smoke.outputs.auto_accept }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-smoke-acceptance
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-smoke-acceptance
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-final-state
@@ -664,7 +651,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" record-production-qa
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-production-qa
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-final-state
@@ -714,7 +701,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
           GITHUB_RUN_ID: ${{ github.run_id }}
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" rollback-if-compatible
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" rollback-if-compatible
 
   finalize-release:
     concurrency:
@@ -759,7 +746,7 @@ jobs:
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-final-state.json
-        run: node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" finalize
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" finalize
 
   recover:
     concurrency:
@@ -837,7 +824,7 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          node "$RUNNER_TEMP/trusted/$(<"$RUNNER_TEMP/trusted/entry")" merge-back
+          node "$RUNNER_TEMP/trusted/release-controls.ts" merge-back
 
   failure-summary:
     needs:
