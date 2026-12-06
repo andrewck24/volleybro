@@ -1,5 +1,13 @@
 # VolleyBro CHANGELOG
 
+## [0.19.6](https://github.com/andrewck24/volleybro/compare/v0.19.5...v0.19.6) 2026-12-06
+
+### Fixed
+
+#### Record
+
+- Keep the failure ring visible on the first and last rows of the rally list.
+
 ## [0.19.5](https://github.com/andrewck24/volleybro/compare/v0.19.4...v0.19.5) 2026-12-02
 
 ### Fixed
