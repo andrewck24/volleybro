@@ -108,14 +108,7 @@ jobs:
       - run: pnpm check:workflow
       - name: Classify changed paths for the release
         if: github.event_name == 'pull_request'
-        run: |
-          shopt -s nullglob
-          entries=(scripts/release-controls.[jt]s)
-          if [ "${#entries[@]}" -ne 1 ]; then
-            echo 'Expected exactly one release controller entry' >&2
-            exit 1
-          fi
-          BASE_SHA=$(git rev-parse HEAD^1) node "${entries[0]}" check-path-classification
+        run: BASE_SHA=$(git rev-parse HEAD^1) node scripts/release-controls.ts check-path-classification
       - run: pnpm typecheck:strict
       - run: pnpm lint
 
