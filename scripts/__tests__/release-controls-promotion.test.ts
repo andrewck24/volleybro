@@ -432,7 +432,7 @@ test("finalize states a forward-only release in the GitHub Release notes", async
   assert.equal(create.includes("--generate-notes"), false);
 });
 
-test("owner recovery accepts only the original nonexpired proven artifact from a JS run", async (t) => {
+test("owner recovery accepts only the original nonexpired proven artifact", async (t) => {
   const f = await fixture(t);
   const accepted = (
     await readFile(
