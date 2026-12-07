@@ -71,6 +71,8 @@ describe("SearchUserUseCase", () => {
     const failure = result as { ok: false; error: NotFoundError };
     expect(failure.error).toBeInstanceOf(NotFoundError);
     expect(failure.error.code).toBe("NOT_FOUND");
+    expect(failure.error.detail).toBe("User not found");
+    expect(failure.error.message).not.toContain("notexist@example.com");
   });
 
   it("should return ValidationError for invalid email format", async () => {

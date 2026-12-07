@@ -83,4 +83,26 @@ describe("handleUserCreated (auth hook)", () => {
 
     expect(playerRepository.linkUserToInvitations).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    ["links invitations", () => Promise.resolve(1)],
+    [
+      "fails to link invitations",
+      () => Promise.reject(new Error("write failed")),
+    ],
+  ])("logs the user id, not the email, when it %s", async (_, link) => {
+    const logs = [
+      jest.spyOn(console, "log").mockImplementation(() => {}),
+      jest.spyOn(console, "warn").mockImplementation(() => {}),
+      jest.spyOn(console, "error").mockImplementation(() => {}),
+    ];
+    playerRepository.linkUserToInvitations.mockImplementation(link);
+
+    await handleUserCreated({ id: "user-1", email: "test@example.com" });
+
+    const lines = logs.flatMap((spy) => spy.mock.calls.map(String));
+    expect(lines.some((line) => line.includes("user-1"))).toBe(true);
+    expect(lines.join("\n")).not.toContain("test@example.com");
+    logs.forEach((spy) => spy.mockRestore());
+  });
 });
