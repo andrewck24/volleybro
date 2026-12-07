@@ -93,7 +93,8 @@ async function sourceScopeEvidence(
     /^Source tree ([0-9a-f]{40}) at ([0-9a-f]{40})$/,
   );
   if (!identity) fail("CI scope has no successful native tested-tree receipt");
-  const [, tree, testedSha] = identity as unknown as [string, string, string];
+  const tree = identity[1]!;
+  const testedSha = identity[2]!;
   const producerSha = successfulStep(
     "Producer workflow ",
     /^Producer workflow ([0-9a-f]{40})$/,
