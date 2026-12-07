@@ -52,6 +52,11 @@ const SMOKE_EXPECTED: [string, string][] = [
   ),
 ];
 
+const aliasFromEnv = (prefix: string): DeploymentIdentity => ({
+  deploymentId: required(`${prefix}_DEPLOYMENT_ID`),
+  sha: required(`${prefix}_SHA`),
+});
+
 export async function promote() {
   const state = await loadState();
   validateConfiguredPlatform(state);
@@ -149,10 +154,7 @@ async function authChange(state: ReleaseState) {
 }
 
 async function smokeVerdict(state: ReleaseState) {
-  const before = {
-    deploymentId: required("SMOKE_BEFORE_DEPLOYMENT_ID"),
-    sha: required("SMOKE_BEFORE_SHA"),
-  };
+  const before = aliasFromEnv("SMOKE_BEFORE");
   const after = await currentAlias();
   const isCandidate = (alias: DeploymentIdentity) =>
     alias.deploymentId === state.candidateId && alias.sha === state.sha;
@@ -202,14 +204,8 @@ export async function classifySmoke() {
 export async function recordSmokeAcceptance() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  const before = {
-    deploymentId: required("SMOKE_BEFORE_DEPLOYMENT_ID"),
-    sha: required("SMOKE_BEFORE_SHA"),
-  };
-  const after = {
-    deploymentId: required("SMOKE_AFTER_DEPLOYMENT_ID"),
-    sha: required("SMOKE_AFTER_SHA"),
-  };
+  const before = aliasFromEnv("SMOKE_BEFORE");
+  const after = aliasFromEnv("SMOKE_AFTER");
   if (
     required("SMOKE_OUTCOME") !== "pass" ||
     required("SMOKE_AUTH") !== "unchanged" ||

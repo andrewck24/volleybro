@@ -5,7 +5,7 @@ import path from "node:path";
 import {
   PRODUCTION_WORKFLOW,
   RECOVERY_COMPATIBILITY_TEST,
-  RELEASE_STATE_VERSION,
+  appendSummary,
   command,
   currentAlias,
   deployment,
@@ -17,12 +17,12 @@ import {
   loadState,
   moveProduction,
   positiveInteger,
+  productionRun,
   recoveryCompatibilityPlan,
   releaseOwnerContext,
   required,
   validateConfiguredPlatform,
   validateWorkflowRun,
-  workflowJobs,
   workflowRun,
   writeState,
   type Inventory,
@@ -132,11 +132,6 @@ async function assertRollbackAllowed(
     );
 }
 
-function assertHealthySmoke(status: number, target: string) {
-  if (status < 200 || status >= 300)
-    fail(`${target} health check returned HTTP ${status}`);
-}
-
 export async function rollbackIfCompatible() {
   const state = await loadState({ allowRecovery: true });
   validateConfiguredPlatform(state);
@@ -155,7 +150,10 @@ export async function rollbackIfCompatible() {
   const response = await fetch(`https://${required("PRODUCTION_ALIAS")}/`, {
     signal: AbortSignal.timeout(15_000),
   });
-  assertHealthySmoke(response.status, "Rolled-back production baseline");
+  if (response.status < 200 || response.status >= 300)
+    fail(
+      `Rolled-back production baseline health check returned HTTP ${response.status}`,
+    );
 }
 
 export async function recordRecoveryEvidence() {
@@ -176,8 +174,7 @@ export async function recordRecoveryEvidence() {
     `baseline ${facts.baseline.deploymentId}, candidate ${facts.candidate.deploymentId}; ` +
     `database policy ${facts.database.policy}, valid until ${receipt.expiresAt}.` +
     forwardOnlyNotice(facts);
-  if (process.env.GITHUB_STEP_SUMMARY)
-    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+  await appendSummary(summary);
   process.stdout.write(`${summary}\n`);
 }
 
@@ -245,14 +242,14 @@ export async function recoverVerify() {
   if (originalRunId === runId)
     fail("Recovery must name an earlier release run");
   const repository = required("GITHUB_REPOSITORY");
-  const [currentRun, originalRun, originalJobs, artifacts] = await Promise.all([
-    workflowRun(runId),
-    workflowRun(originalRunId),
-    workflowJobs(originalRunId),
-    github<Inventory<{ artifacts: Artifact[] }>>(
-      `actions/runs/${originalRunId}/artifacts?per_page=100`,
-    ),
-  ]);
+  const [currentRun, { run: originalRun, jobs: originalJobs }, artifacts] =
+    await Promise.all([
+      workflowRun(runId),
+      productionRun(originalRunId),
+      github<Inventory<{ artifacts: Artifact[] }>>(
+        `actions/runs/${originalRunId}/artifacts?per_page=100`,
+      ),
+    ]);
   validateWorkflowRun(currentRun, {
     id: runId,
     path: PRODUCTION_WORKFLOW,
@@ -268,11 +265,6 @@ export async function recoverVerify() {
     (await command("git", ["rev-parse", "HEAD"])) !== required("GITHUB_SHA")
   )
     fail("Recovery is not running from owner-dispatched trusted main");
-  validateWorkflowRun(originalRun, {
-    id: originalRunId,
-    path: PRODUCTION_WORKFLOW,
-    repository,
-  });
   if (
     originalJobs.some(
       (job) =>
@@ -310,8 +302,6 @@ export async function recoverVerify() {
   )
     fail("Original accepted artifact is expired or has invalid provenance");
   const state = await downloadAcceptedState(artifact, repository);
-  if (state.stateVersion !== RELEASE_STATE_VERSION)
-    fail("Legacy release artifacts require a fresh authorized release run");
   validateConfiguredPlatform(state);
   if (
     state.releaseRunId !== originalRunId ||
@@ -324,17 +314,24 @@ export async function recoverVerify() {
     deployment(state.baseline.deploymentId),
     currentAlias(),
   ]);
+  const deployed = [
+    [candidate, "Recovery candidate", state.candidateId, state.sha],
+    [
+      baseline,
+      "Recovery baseline",
+      state.baseline.deploymentId,
+      state.baseline.sha,
+    ],
+  ] as const;
   if (
-    candidate.id !== state.candidateId ||
-    candidate.projectId !== state.projectId ||
-    candidate.readyState !== "READY" ||
-    candidate.target !== "production" ||
-    deploymentSourceSha(candidate, "Recovery candidate") !== state.sha ||
-    baseline.id !== state.baseline.deploymentId ||
-    baseline.projectId !== state.projectId ||
-    baseline.readyState !== "READY" ||
-    baseline.target !== "production" ||
-    deploymentSourceSha(baseline, "Recovery baseline") !== state.baseline.sha ||
+    deployed.some(
+      ([item, label, id, sha]) =>
+        item.id !== id ||
+        item.projectId !== state.projectId ||
+        item.readyState !== "READY" ||
+        item.target !== "production" ||
+        deploymentSourceSha(item, label) !== sha,
+    ) ||
     production.deploymentId !== state.candidateId ||
     production.sha !== state.sha
   )

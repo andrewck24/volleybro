@@ -251,6 +251,16 @@ export async function shaAt(ref: string, path: string) {
   return command("git", ["show", `${ref}:${path}`], { trim: false });
 }
 
+export async function packageVersion(ref: string) {
+  return json<PackageVersion>(await shaAt(ref, "package.json"), "package.json")
+    .version;
+}
+
+export async function appendSummary(message: string) {
+  if (process.env.GITHUB_STEP_SUMMARY)
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
+}
+
 export function json<T>(value: string, label: string): T {
   try {
     return JSON.parse(value);
@@ -297,7 +307,7 @@ export function hostname(value: unknown, label: string) {
 
 function validateStateSchema(state: ReleaseState) {
   if (state.stateVersion !== RELEASE_STATE_VERSION)
-    fail("Release state does not use the current QA receipt contract");
+    fail("Legacy release artifacts require a fresh authorized release run");
   exactSha(state.sha, "Release state SHA");
   exactSha(state.controllerSha, "Release state controller SHA");
   positiveInteger(state.releaseRunId, "Release state run ID");
@@ -367,6 +377,17 @@ export async function workflowJobs(id: string | number) {
   )
     fail("Workflow job inventory is incomplete");
   return response.jobs;
+}
+
+export async function productionRun(id: string, attempt?: string) {
+  const [run, jobs] = await Promise.all([workflowRun(id), workflowJobs(id)]);
+  validateWorkflowRun(run, {
+    id,
+    path: PRODUCTION_WORKFLOW,
+    repository: required("GITHUB_REPOSITORY"),
+    attempt,
+  });
+  return { run, jobs };
 }
 
 export function uniqueCompletedJob(
@@ -564,18 +585,6 @@ export async function persistedContractChanges(state: SourceRevision) {
   return { changedPaths, contractPaths, unclassifiedPaths };
 }
 
-async function sourcePathExists(sha: string, sourcePath: string) {
-  const listing = await command("git", [
-    "ls-tree",
-    "--full-tree",
-    "--name-only",
-    sha,
-    "--",
-    sourcePath,
-  ]);
-  return listing !== "";
-}
-
 export async function recoveryCompatibilityPlan(state: ReleaseState) {
   const { changedPaths, contractPaths, unclassifiedPaths } =
     await persistedContractChanges(state);
@@ -585,7 +594,14 @@ export async function recoveryCompatibilityPlan(state: ReleaseState) {
     );
   const isForwardOnly =
     contractPaths.length > 0 &&
-    !(await sourcePathExists(state.sha, RECOVERY_COMPATIBILITY_TEST));
+    !(await command("git", [
+      "ls-tree",
+      "--full-tree",
+      "--name-only",
+      state.sha,
+      "--",
+      RECOVERY_COMPATIBILITY_TEST,
+    ]));
   const isCompatibilityRequired = contractPaths.length > 0 && !isForwardOnly;
   if (isCompatibilityRequired) {
     const sourceTree = await command("git", [
@@ -620,7 +636,13 @@ export function assertExistingTagSha(
   assertTagSha(actual, expected, tag);
 }
 
-export function remoteTagTarget(output: string, tag: string) {
+export async function remoteTagSha(tag: string) {
+  const output = await command("git", [
+    "ls-remote",
+    "origin",
+    `refs/tags/${tag}`,
+    `refs/tags/${tag}^{}`,
+  ]);
   const refs = new Map(
     output
       .split("\n")
@@ -652,30 +674,20 @@ export async function assertAncestor(
   if (!(await isAncestor(base, head))) fail(message);
 }
 
-function parsedVersion(value: unknown, label: string) {
-  const match = String(value || "").match(
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
-  );
-  if (!match) fail(`${label} is not a stable semantic version`);
-  return match.slice(1).map(Number) as [number, number, number];
-}
-
 function assertPatchVersion(base: string, repair: string) {
-  const [baseMajor, baseMinor, basePatch] = parsedVersion(
-    base,
-    "Deployed package version",
-  );
-  const [repairMajor, repairMinor, repairPatch] = parsedVersion(
-    repair,
-    "Hotfix package version",
-  );
-  if (
-    repairMajor !== baseMajor ||
-    repairMinor !== baseMinor ||
-    repairPatch !== basePatch + 1
-  ) {
+  const [deployed, hotfix] = [
+    [base, "Deployed package version"],
+    [repair, "Hotfix package version"],
+  ].map(([value, label]) => {
+    const match = String(value || "").match(
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
+    );
+    if (!match) fail(`${label} is not a stable semantic version`);
+    return match.slice(1).map(Number);
+  }) as [number[], number[]];
+  deployed[2]! += 1;
+  if (hotfix.join(".") !== deployed.join("."))
     fail("Hotfix package version must be one patch above the deployed version");
-  }
 }
 
 export async function pendingChangesetsAt(ref: string) {
@@ -824,23 +836,18 @@ export async function loadState({
   if (state.recovery) {
     if (!allowRecovery) fail("Recovery state is not valid for this action");
     validateRecoveryMarker(state);
-    if (state.stateVersion !== RELEASE_STATE_VERSION)
-      fail("Legacy release artifacts require a fresh authorized release run");
     validateStateSchema(state);
-  } else if (state.stateVersion === RELEASE_STATE_VERSION) {
-    validateStateSchema(state);
-    if (
-      state.releaseRunId !== required("GITHUB_RUN_ID") ||
-      state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
-    )
-      fail("Release state belongs to a different workflow run or attempt");
-  } else {
-    fail("Legacy release artifacts require a fresh authorized release run");
+    return state;
   }
+  validateStateSchema(state);
   if (
-    !state.recovery &&
-    (state.authorization ||
-      process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
+    state.releaseRunId !== required("GITHUB_RUN_ID") ||
+    state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
+  )
+    fail("Release state belongs to a different workflow run or attempt");
+  if (
+    state.authorization ||
+    process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
   )
     validateReleaseAuthorization(state.authorization, state.sha);
   return state;

@@ -227,14 +227,12 @@ export async function issueSourceQAReceipt(
       `Missing trusted CI evidence for this source tree; complete CI before retrying release${reasons.length ? ` (${reasons.join("; ")})` : ""}`,
     );
   }
-  const receipt = {
+  return {
     sourceSha: state.sha,
     boundRunId: state.releaseRunId,
     boundRunAttempt: state.releaseRunAttempt,
     scopes: { unit: scopes.unit, integration: scopes.integration },
   };
-  assertSourceQAReceipt({ ...state, sourceQA: receipt });
-  return receipt;
 }
 
 async function verifyReusableSourceQA(
