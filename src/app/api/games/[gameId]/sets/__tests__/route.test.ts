@@ -136,17 +136,20 @@ describe.each([
     handler = method === "POST" ? route.POST : route.PUT;
   });
 
-  it.each(["-1", "abc"])("returns 400 for set index %s", async (si) => {
-    const consoleSpy = silenceConsoleError();
+  it.each(["-1", "abc", "100", "99999999999999999999"])(
+    "returns 400 for set index %s",
+    async (si) => {
+      const consoleSpy = silenceConsoleError();
 
-    const res = await send(`?si=${si}`);
-    const body = (await res.json()) as { code: string };
+      const res = await send(`?si=${si}`);
+      const body = (await res.json()) as { code: string };
 
-    expect(res.status).toBe(400);
-    expect(body.code).toBe("VALIDATION");
-    expect(mockController).not.toHaveBeenCalled();
-    consoleSpy.mockRestore();
-  });
+      expect(res.status).toBe(400);
+      expect(body.code).toBe("VALIDATION");
+      expect(mockController).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    },
+  );
 
   it.each([
     ["?si=2", 2],

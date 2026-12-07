@@ -183,5 +183,5 @@ export const GameSummariesQuerySchema = z.object({
 });
 
 export const SetIndexQuerySchema = z.object({
-  si: queryNonNegativeInt.default(0),
+  si: queryNonNegativeInt.pipe(z.number().max(99)).default(0),
 });
