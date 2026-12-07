@@ -1,13 +1,10 @@
 import {
-  PRODUCTION_WORKFLOW,
   RECOVERY_COMPATIBILITY_TEST,
   fail,
+  productionRun,
   recoveryCompatibilityPlan,
   required,
   successfulJob,
-  validateWorkflowRun,
-  workflowJobs,
-  workflowRun,
   type RecoveryPlan,
   type ReleaseState,
 } from "./core.ts";
@@ -46,16 +43,10 @@ const RECOVERY_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const COMPATIBILITY_TEST_JOB = "Run release compatibility suite";
 
 async function nativeCompatibilityJob(state: ReleaseState) {
-  const [run, jobs] = await Promise.all([
-    workflowRun(state.releaseRunId),
-    workflowJobs(state.releaseRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: state.releaseRunId,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt: state.releaseRunAttempt,
-  });
+  const { run, jobs } = await productionRun(
+    state.releaseRunId,
+    state.releaseRunAttempt,
+  );
   const job = successfulJob(
     jobs,
     COMPATIBILITY_TEST_JOB,
@@ -121,11 +112,8 @@ async function recoveryReceiptFacts(
     required: isCompatibilityRequired,
     forwardOnly: isForwardOnly,
   } = await recoveryCompatibilityPlan(state);
-  const integration = state.sourceQA?.scopes?.integration;
-  if (
-    !integration ||
-    integration.testedTree !== state.sourceQA.scopes.unit?.testedTree
-  )
+  const { integration, unit } = state.sourceQA.scopes;
+  if (integration.testedTree !== unit.testedTree)
     fail(
       "Recovery proof requires unit and integration receipts for one source tree",
     );
@@ -135,13 +123,9 @@ async function recoveryReceiptFacts(
     : contractPaths.length === 0
       ? "production-contract-unchanged"
       : "production-targeted-integration-proof";
-  let compatibilityTest;
-  if (isCompatibilityRequired) {
-    compatibilityTest = await verifyCompatibilityTestStep(
-      state,
-      state.compatibilityTest,
-    );
-  }
+  const compatibilityTest = isCompatibilityRequired
+    ? await verifyCompatibilityTestStep(state, state.compatibilityTest)
+    : undefined;
 
   const scope = (evidence: SourceScopeReceipt) => ({
     scope: evidence.scope,
@@ -186,7 +170,7 @@ async function recoveryReceiptFacts(
       rollbackAllowed: !isForwardOnly,
     },
     ci: {
-      unit: scope(state.sourceQA.scopes.unit),
+      unit: scope(unit),
       integration: scope(integration),
     },
   };

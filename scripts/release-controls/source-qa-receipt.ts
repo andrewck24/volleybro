@@ -1,5 +1,6 @@
 import {
   SHA_PATTERN,
+  complete,
   exactSha,
   fail,
   github,
@@ -77,34 +78,29 @@ async function sourceScopeEvidence(
   )
     fail("CI correction must be owner-dispatched from trusted main");
   const job = successfulJob(jobs, name, run.run_attempt);
-  const markers = (job.steps || []).filter((step) =>
-    /^Source tree /.test(step.name),
-  );
-  const marker = markers[0];
-  const identity = marker?.name.match(
+  const successfulStep = (prefix: string, identity: RegExp) => {
+    const steps = (job.steps || []).filter((step) =>
+      step.name.startsWith(prefix),
+    );
+    return steps.length === 1 &&
+      steps[0]!.status === "completed" &&
+      steps[0]!.conclusion === "success"
+      ? steps[0]!.name.match(identity)
+      : null;
+  };
+  const identity = successfulStep(
+    "Source tree ",
     /^Source tree ([0-9a-f]{40}) at ([0-9a-f]{40})$/,
   );
-  if (
-    markers.length !== 1 ||
-    !identity ||
-    marker!.status !== "completed" ||
-    marker!.conclusion !== "success"
-  )
-    fail("CI scope has no successful native tested-tree receipt");
+  if (!identity) fail("CI scope has no successful native tested-tree receipt");
   const tree = identity[1]!;
   const testedSha = identity[2]!;
-  const producers = (job.steps || []).filter((step) =>
-    /^Producer workflow /.test(step.name),
-  );
-  const producer = producers[0];
-  const producerSha = producer?.name.match(
+  const producerSha = successfulStep(
+    "Producer workflow ",
     /^Producer workflow ([0-9a-f]{40})$/,
   )?.[1];
   if (
-    producers.length !== 1 ||
     !producerSha ||
-    producer.status !== "completed" ||
-    producer.conclusion !== "success" ||
     (correction &&
       (producerSha !== state.controllerSha || testedSha !== state.sha)) ||
     (!correction && producerSha !== testedSha)
@@ -164,18 +160,16 @@ async function reusableSourceQA(state: ReleaseState) {
   ]);
   if (workflow.path !== CI_WORKFLOW || !Number.isInteger(workflow.id))
     return { scopes, rejections };
-  if (
-    responses.some(
-      (response) =>
-        !Array.isArray(response.workflow_runs) ||
-        response.total_count > response.workflow_runs.length,
-    )
-  )
-    fail("CI workflow run inventory is incomplete");
   const runs = [
     ...new Map(
       responses
-        .flatMap((response) => response.workflow_runs)
+        .flatMap((response) =>
+          complete(
+            response.workflow_runs,
+            response.total_count,
+            "CI workflow run",
+          ),
+        )
         .map((run) => [run.id, run]),
     ).values(),
   ];
@@ -227,14 +221,12 @@ export async function issueSourceQAReceipt(
       `Missing trusted CI evidence for this source tree; complete CI before retrying release${reasons.length ? ` (${reasons.join("; ")})` : ""}`,
     );
   }
-  const receipt = {
+  return {
     sourceSha: state.sha,
     boundRunId: state.releaseRunId,
     boundRunAttempt: state.releaseRunAttempt,
     scopes: { unit: scopes.unit, integration: scopes.integration },
   };
-  assertSourceQAReceipt({ ...state, sourceQA: receipt });
-  return receipt;
 }
 
 async function verifyReusableSourceQA(

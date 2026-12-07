@@ -14,7 +14,9 @@ import {
   json,
   loadState,
   pendingChangesetsAt,
-  remoteTagTarget,
+  packageVersion,
+  remoteTagSha,
+  appendSummary,
   required,
   shaAt,
   validateConfiguredPlatform,
@@ -32,32 +34,6 @@ import {
   verifyRecoveryEvidence,
 } from "./recovery-receipt.ts";
 
-async function githubAll<T>(path: string): Promise<T[]> {
-  const repository = required("GITHUB_REPOSITORY");
-  const pages = JSON.parse(
-    await command("gh", [
-      "api",
-      `repos/${repository}/${path}`,
-      "--paginate",
-      "--slurp",
-    ]),
-  );
-  return Array.isArray(pages[0]) ? pages.flat() : pages;
-}
-
-function assertSameFiles(
-  actual: Map<string, string>,
-  expected: Map<string, string>,
-  label: string,
-) {
-  if (
-    actual.size !== expected.size ||
-    [...expected].some(([path, contents]) => actual.get(path) !== contents)
-  ) {
-    fail(`${label} changed during merge-back`);
-  }
-}
-
 export async function finalize() {
   const state = await loadState();
   validateConfiguredPlatform(state);
@@ -74,10 +50,7 @@ export async function finalize() {
     fail(
       "Cannot create release evidence before candidate is confirmed on production",
     );
-  const version = json<PackageVersion>(
-    await shaAt(state.sha, "package.json"),
-    "package.json",
-  ).version;
+  const version = await packageVersion(state.sha);
   const tag = `v${version}`;
   const local = await command("git", [
     "rev-parse",
@@ -85,14 +58,7 @@ export async function finalize() {
     `${tag}^{}`,
   ]).catch(() => "");
   assertTagSha(local, state.sha, tag);
-  const lookupRemoteTag = () =>
-    command("git", [
-      "ls-remote",
-      "origin",
-      `refs/tags/${tag}`,
-      `refs/tags/${tag}^{}`,
-    ]);
-  let remote = await lookupRemoteTag();
+  let remote = await remoteTagSha(tag);
   if (!remote) {
     if (!local) await command("git", ["tag", tag, state.sha]);
     let pushError;
@@ -101,10 +67,10 @@ export async function finalize() {
         pushError = error;
       },
     );
-    remote = await lookupRemoteTag();
+    remote = await remoteTagSha(tag);
     if (!remote && pushError) throw pushError;
   }
-  assertExistingTagSha(remoteTagTarget(remote, tag), state.sha, tag);
+  assertExistingTagSha(remote, state.sha, tag);
   const existing = await command("gh", [
     "release",
     "view",
@@ -188,16 +154,17 @@ async function mergeText(
   }
 }
 
-async function appendSummary(message: string) {
-  if (!process.env.GITHUB_STEP_SUMMARY) return;
-  await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
-}
-
 async function existingMergeBack(repository: string, branch: string) {
   const owner = repository.split("/")[0];
-  const pulls = await githubAll<PullRequest>(
-    `pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=100`,
+  const pages: PullRequest[][] = JSON.parse(
+    await command("gh", [
+      "api",
+      `repos/${repository}/pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=100`,
+      "--paginate",
+      "--slurp",
+    ]),
   );
+  const pulls = pages.flat();
   if (pulls.length > 1) fail("Multiple merge-back pull requests exist");
   const pr = pulls[0];
   if (!pr) return null;
@@ -293,11 +260,6 @@ export async function prepareMergeBack() {
     repair,
     "Hotfix state does not descend from its deployed baseline",
   );
-  try {
-    await command("git", ["cat-file", "-e", `${repair}^{commit}`]);
-  } catch {
-    fail("Hotfix commit is unavailable in the merge-back checkout");
-  }
   if (await isAncestor(repair, main)) {
     const message = `Hotfix ${repair} is already contained in main`;
     await appendSummary(`### Hotfix merge-back\n\n${message}.`);
@@ -352,12 +314,6 @@ export async function prepareMergeBack() {
     ) {
       fail("Merged changelog does not match the deployed hotfix");
     }
-    const remaining = await command("git", [
-      "diff",
-      "--name-only",
-      "--diff-filter=U",
-    ]);
-    if (remaining) fail(`Hotfix merge still has conflicts: ${remaining}`);
     await command("git", [
       "commit",
       "-m",
@@ -371,11 +327,12 @@ export async function prepareMergeBack() {
     );
     if ((await command("git", ["rev-parse", "HEAD^2"])) !== repair)
       fail("Merge-back did not retain the hotfix commit as a parent");
-    assertSameFiles(
-      await pendingChangesetsAt(merge),
-      pending,
-      "Pending changesets",
-    );
+    const merged = await pendingChangesetsAt(merge);
+    if (
+      merged.size !== pending.size ||
+      [...pending].some(([file, contents]) => merged.get(file) !== contents)
+    )
+      fail("Pending changesets changed during merge-back");
     await command("git", ["push", "origin", `HEAD:refs/heads/${branch}`]);
     const body = [
       `Merge the deployed hotfix commit \`${repair}\` into main without rebasing.`,

@@ -1,15 +1,13 @@
 import {
-  PRODUCTION_WORKFLOW,
   fail,
   github,
   jobEvidence,
   positiveInteger,
+  productionRun,
   required,
   successfulJob,
   uniqueCompletedJob,
-  validateWorkflowRun,
   workflowJobs,
-  workflowRun,
   type DeploymentIdentity,
   type ReleaseState,
   type Review,
@@ -47,6 +45,7 @@ export type ProductionQAReceipt = {
 };
 
 const REVIEW_ENVIRONMENT = "production-release-review";
+const HUMAN_GITHUB_JOB = "production-acceptance";
 
 const SMOKE_JOBS = ["Production smoke", "Classify production smoke"];
 
@@ -55,13 +54,16 @@ export const ACCEPTANCE_JOBS = {
   smoke: "Accept production smoke",
 };
 
-function approvedHistory(history: NativeReview[], environment: string) {
+async function nativeApprovalHistory(runId: string) {
+  const history = await github<NativeReview[]>(
+    `actions/runs/${positiveInteger(runId, "Workflow run ID")}/approvals`,
+  );
   if (!Array.isArray(history)) fail("Workflow approval history is invalid");
   const reviews = history
     .filter(
       (entry) =>
         entry.state === "approved" &&
-        entry.environments?.some((item) => item.name === environment) &&
+        entry.environments?.some((item) => item.name === REVIEW_ENVIRONMENT) &&
         entry.user?.login &&
         Number.isInteger(entry.user?.id),
     )
@@ -70,26 +72,9 @@ function approvedHistory(history: NativeReview[], environment: string) {
       environments: entry.environments.map((item) => item.name).sort(),
       user: { login: entry.user.login, id: entry.user.id },
     }));
-  if (!reviews.length) fail(`${environment} has no native approval history`);
+  if (!reviews.length)
+    fail(`${REVIEW_ENVIRONMENT} has no native approval history`);
   return reviews;
-}
-
-async function nativeApprovalHistory(runId: string, environment: string) {
-  return approvedHistory(
-    await github<NativeReview[]>(
-      `actions/runs/${positiveInteger(runId, "Workflow run ID")}/approvals`,
-    ),
-    environment,
-  );
-}
-
-function protectedJobKey(name: string) {
-  const keys: Record<string, string> = {
-    [ACCEPTANCE_JOBS.human]: "production-acceptance",
-  };
-  const key = keys[name];
-  if (!key) fail(`Unknown protected workflow job: ${name}`);
-  return key;
 }
 
 function productionQABinding(state: ReleaseState) {
@@ -105,49 +90,6 @@ function productionQAReceipt(
     runId: state.releaseRunId,
     runAttempt: state.releaseRunAttempt,
     approval,
-  };
-}
-
-async function protectedJobReceipt(name: string, environment: string) {
-  const repository = required("GITHUB_REPOSITORY");
-  const runId = required("GITHUB_RUN_ID");
-  const runAttempt = required("GITHUB_RUN_ATTEMPT");
-  const [run, jobs, reviews] = await Promise.all([
-    workflowRun(runId),
-    workflowJobs(runId),
-    nativeApprovalHistory(runId, environment),
-  ]);
-  validateWorkflowRun(run, {
-    id: runId,
-    path: PRODUCTION_WORKFLOW,
-    repository,
-    attempt: runAttempt,
-  });
-  const matches = jobs.filter(
-    (job) =>
-      job.name === name &&
-      (!job.run_attempt || String(job.run_attempt) === runAttempt),
-  );
-  if (
-    matches.length !== 1 ||
-    !(
-      matches[0]!.status === "in_progress" ||
-      (matches[0]!.status === "completed" &&
-        matches[0]!.conclusion === "success")
-    )
-  )
-    fail(`${name} is not the current protected workflow job`);
-  const expectedGithubJob = protectedJobKey(name);
-  if (required("GITHUB_JOB") !== expectedGithubJob)
-    fail(`${name} is running from an unexpected workflow job`);
-  return {
-    runId,
-    runAttempt,
-    githubJob: expectedGithubJob,
-    jobId: positiveInteger(matches[0]!.id, `${name} job ID`),
-    jobName: name,
-    environment,
-    reviewHistory: reviews,
   };
 }
 
@@ -168,9 +110,38 @@ export async function issueSmokeReceipt(
 }
 
 export async function issueHumanReceipt(state: ReleaseState) {
+  const name = ACCEPTANCE_JOBS.human;
+  const runId = required("GITHUB_RUN_ID");
+  const runAttempt = required("GITHUB_RUN_ATTEMPT");
+  const [{ jobs }, reviews] = await Promise.all([
+    productionRun(runId, runAttempt),
+    nativeApprovalHistory(runId),
+  ]);
+  const matches = jobs.filter(
+    (job) =>
+      job.name === name &&
+      (!job.run_attempt || String(job.run_attempt) === runAttempt),
+  );
+  if (
+    matches.length !== 1 ||
+    !(
+      matches[0]!.status === "in_progress" ||
+      (matches[0]!.status === "completed" &&
+        matches[0]!.conclusion === "success")
+    )
+  )
+    fail(`${name} is not the current protected workflow job`);
+  if (required("GITHUB_JOB") !== HUMAN_GITHUB_JOB)
+    fail(`${name} is running from an unexpected workflow job`);
   return productionQAReceipt(state, {
     kind: "human",
-    ...(await protectedJobReceipt(ACCEPTANCE_JOBS.human, REVIEW_ENVIRONMENT)),
+    runId,
+    runAttempt,
+    githubJob: HUMAN_GITHUB_JOB,
+    jobId: positiveInteger(matches[0]!.id, `${name} job ID`),
+    jobName: name,
+    environment: REVIEW_ENVIRONMENT,
+    reviewHistory: reviews,
   });
 }
 
@@ -183,34 +154,21 @@ function sameReview(left: Review, right: Review) {
   );
 }
 
-async function verifyProtectedJobReceipt(
-  receipt: HumanApproval,
-  expectedRunId: string,
-  name: string,
-) {
-  const expectedGithubJob = protectedJobKey(name);
+async function verifyHumanReceipt(state: ReleaseState, receipt: HumanApproval) {
+  const name = ACCEPTANCE_JOBS.human;
   if (
-    !receipt ||
-    receipt.runId !== String(expectedRunId) ||
+    receipt.runId !== state.releaseRunId ||
     receipt.jobName !== name ||
     receipt.environment !== REVIEW_ENVIRONMENT ||
-    receipt.githubJob !== expectedGithubJob ||
+    receipt.githubJob !== HUMAN_GITHUB_JOB ||
     !Array.isArray(receipt.reviewHistory) ||
     !receipt.reviewHistory.length
   )
     fail(`${name} receipt is not bound to the expected release run`);
-  const repository = required("GITHUB_REPOSITORY");
-  const [run, jobs, history] = await Promise.all([
-    workflowRun(receipt.runId),
-    workflowJobs(receipt.runId),
-    nativeApprovalHistory(receipt.runId, receipt.environment),
+  const [{ jobs }, history] = await Promise.all([
+    productionRun(receipt.runId, receipt.runAttempt),
+    nativeApprovalHistory(receipt.runId),
   ]);
-  validateWorkflowRun(run, {
-    id: receipt.runId,
-    path: PRODUCTION_WORKFLOW,
-    repository,
-    attempt: receipt.runAttempt,
-  });
   const job = successfulJob(jobs, name, receipt.runAttempt);
   if (String(job.id) !== receipt.jobId)
     fail(`${name} native job identity changed`);
@@ -239,21 +197,14 @@ async function verifySmokeReceipt(
   state: ReleaseState,
   approval: SmokeApproval,
 ) {
-  const [run, jobs] = await Promise.all([
-    workflowRun(state.releaseRunId),
-    workflowJobs(state.releaseRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: state.releaseRunId,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt: state.releaseRunAttempt,
-  });
-  const names = SMOKE_JOBS;
+  const { jobs } = await productionRun(
+    state.releaseRunId,
+    state.releaseRunAttempt,
+  );
   if (
     !Array.isArray(approval.jobs) ||
-    approval.jobs.length !== names.length ||
-    names.some((name, index) => {
+    approval.jobs.length !== SMOKE_JOBS.length ||
+    SMOKE_JOBS.some((name, index) => {
       const recorded = approval.jobs[index];
       const job = successfulJob(jobs, name, state.releaseRunAttempt);
       return recorded?.name !== name || recorded.id !== String(job.id);
@@ -291,11 +242,6 @@ export async function verifyProductionQAApproval(
   if (!Object.hasOwn(ACCEPTANCE_JOBS, kind))
     fail("Production QA receipt has no known approval kind");
   await assertSingleAcceptance(state, kind);
-  if (kind === "human")
-    await verifyProtectedJobReceipt(
-      approval,
-      state.releaseRunId,
-      ACCEPTANCE_JOBS.human,
-    );
+  if (kind === "human") await verifyHumanReceipt(state, approval);
   else await verifySmokeReceipt(state, approval);
 }
