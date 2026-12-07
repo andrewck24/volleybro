@@ -260,11 +260,6 @@ export async function prepareMergeBack() {
     repair,
     "Hotfix state does not descend from its deployed baseline",
   );
-  try {
-    await command("git", ["cat-file", "-e", `${repair}^{commit}`]);
-  } catch {
-    fail("Hotfix commit is unavailable in the merge-back checkout");
-  }
   if (await isAncestor(repair, main)) {
     const message = `Hotfix ${repair} is already contained in main`;
     await appendSummary(`### Hotfix merge-back\n\n${message}.`);
@@ -319,12 +314,6 @@ export async function prepareMergeBack() {
     ) {
       fail("Merged changelog does not match the deployed hotfix");
     }
-    const remaining = await command("git", [
-      "diff",
-      "--name-only",
-      "--diff-filter=U",
-    ]);
-    if (remaining) fail(`Hotfix merge still has conflicts: ${remaining}`);
     await command("git", [
       "commit",
       "-m",

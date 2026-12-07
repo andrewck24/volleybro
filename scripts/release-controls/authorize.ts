@@ -172,21 +172,16 @@ async function verifyMetadataOnly(base: string, head: string) {
       /^(?:package\.json|packages\/[^/]+\/package\.json)$/.test(path) &&
       change === "M"
     ) {
-      const before = json<Partial<PackageVersion>>(
-        await shaAt(base, path),
-        path,
+      const [before, after] = await Promise.all(
+        [base, head].map(async (ref) =>
+          json<Partial<PackageVersion>>(await shaAt(ref, path), path),
+        ),
       );
-      const after = json<Partial<PackageVersion>>(
-        await shaAt(head, path),
-        path,
-      );
-      const beforeVersion = before.version;
-      const afterVersion = after.version;
+      const { version: beforeVersion, ...beforeRest } = before!;
+      const { version: afterVersion, ...afterRest } = after!;
       if (!beforeVersion || !afterVersion || beforeVersion === afterVersion)
         fail(`Invalid version change in ${path}`);
-      delete before.version;
-      delete after.version;
-      if (JSON.stringify(before) !== JSON.stringify(after))
+      if (JSON.stringify(beforeRest) !== JSON.stringify(afterRest))
         fail(`Non-version package metadata changed in ${path}`);
       versionFiles += 1;
     } else if (

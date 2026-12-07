@@ -7,6 +7,7 @@ import {
   RECOVERY_COMPATIBILITY_TEST,
   appendSummary,
   command,
+  complete,
   currentAlias,
   deployment,
   deploymentSourceSha,
@@ -278,14 +279,11 @@ export async function recoverVerify() {
     )
   )
     fail("Original release already passed production QA or finalized");
-  if (
-    !Array.isArray(artifacts.artifacts) ||
-    artifacts.total_count > artifacts.artifacts.length
-  )
-    fail("Original release artifact inventory is incomplete");
-  const matches = artifacts.artifacts.filter(
-    (item) => item.name === "production-release-accepted-state",
-  );
+  const matches = complete(
+    artifacts.artifacts,
+    artifacts.total_count,
+    "Original release artifact",
+  ).filter((item) => item.name === "production-release-accepted-state");
   if (matches.length !== 1)
     fail("Original release has no unique accepted state artifact");
   const artifact = matches[0]!;

@@ -367,16 +367,17 @@ export async function workflowRun(id: string | number) {
   );
 }
 
+export function complete<T>(items: T[], total: number, label: string) {
+  if (!Array.isArray(items) || total > items.length)
+    fail(`${label} inventory is incomplete`);
+  return items;
+}
+
 export async function workflowJobs(id: string | number) {
   const response = await github<Inventory<{ jobs: WorkflowJob[] }>>(
     `actions/runs/${positiveInteger(id, "Workflow run ID")}/jobs?filter=latest&per_page=100`,
   );
-  if (
-    !Array.isArray(response.jobs) ||
-    response.total_count > response.jobs.length
-  )
-    fail("Workflow job inventory is incomplete");
-  return response.jobs;
+  return complete(response.jobs, response.total_count, "Workflow job");
 }
 
 export async function productionRun(id: string, attempt?: string) {
