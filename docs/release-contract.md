@@ -58,7 +58,7 @@ The Vercel project's Root Directory stays `./`, because `stage` checks only the 
 
 Invariants:
 
-- A CI scope is reused only when native CI steps identify the tested commit and its complete Git tree equals the authorized source tree; commit SHAs may differ, but producer workflow, repository, run attempt and scope must be trusted. (`core.ts`: `sourceScopeEvidence`, `verifyReusableSourceQA`; `stage.ts`: `recordSourceQA`)
+- A CI scope is reused only when native CI steps identify the tested commit and its complete Git tree equals the authorized source tree; commit SHAs may differ, but producer workflow, repository, run attempt and scope must be trusted. (`source-qa-receipt.ts`: `sourceScopeEvidence`, `verifyReusableSourceQA`, `issueSourceQAReceipt`; `stage.ts`: `recordSourceQA`)
 - Vercel may assign generated aliases despite `--skip-domain`, which controls custom production domain assignment. Staging and promotion require project-bound Standard Protection (`all_except_custom_domains`) and a complete project domain inventory. Only aliases Vercel marks as automatically generated and absent from that inventory are permitted; configured or unknown aliases fail closed. The formal production alias is a production domain of the bound project and keeps the recorded baseline after staging. (`core.ts`: `stagingDomains`, `validateCandidate`, `assertBaseline`)
 - pnpm runs the Vercel CLI from the controller directory with `--cwd` pointing at the candidate checkout. A candidate whose root holds `vercel.{ts,mts,js,mjs,cjs}` or `.env*` (except `.env.example`) does not stage. (`stage.ts`: `stage`, `assertNoCliLoadedFiles`)
 
@@ -79,10 +79,10 @@ Invariants:
 Invariants:
 
 - Release state uses contract v4; older state and receipts are rejected. The schema-2 recovery receipt records `database.productionActive: true` as a current fact. (`core.ts`: `RELEASE_STATE_VERSION`, `loadState`)
-- Candidate tests run in their own job without a GitHub token. The receipt is written by a separate job on a fresh runner that runs only the trusted controller, recomputes the plan and checks the test job and step natively. (`recovery.ts` `recordRecoveryEvidence`; `core.ts` `recoveryReceiptFacts`)
-- The compatibility proof is one non-skipped Jest suite with both passing assertions, the baseline SHA in the baseline-reader assertion title; a green job, passed exit code or SHA environment variable alone is not proof. (`core.ts`: `recoveryCompatibilityPlan`, `nativeCompatibilityJob`; `recovery.ts` `verifyCompatibilityReport`)
-- Before promote, a short-lived receipt is bound to the exact recovery baseline, candidate, source tree, release mode and workflow run. (`core.ts` `verifyRecoveryEvidence`)
-- Rollback requires the accepted compatibility evidence; a forward-only release has none. (`recovery.ts`: `assertRollbackAllowed`, `rollbackIfCompatible`; `core.ts` `forwardOnlyNotice`)
+- Candidate tests run in their own job without a GitHub token. The receipt is written by a separate job on a fresh runner that runs only the trusted controller, recomputes the plan and checks the test job and step natively. (`recovery.ts` `recordRecoveryEvidence`; `recovery-receipt.ts` `recoveryReceiptFacts`)
+- The compatibility proof is one non-skipped Jest suite with both passing assertions, the baseline SHA in the baseline-reader assertion title; a green job, passed exit code or SHA environment variable alone is not proof. (`core.ts` `recoveryCompatibilityPlan`; `recovery-receipt.ts` `nativeCompatibilityJob`; `recovery.ts` `verifyCompatibilityReport`)
+- Before promote, a short-lived receipt is bound to the exact recovery baseline, candidate, source tree, release mode and workflow run. (`recovery-receipt.ts`: `issueRecoveryReceipt`, `verifyRecoveryEvidence`)
+- Rollback requires the accepted compatibility evidence; a forward-only release has none. (`recovery.ts`: `assertRollbackAllowed`, `rollbackIfCompatible`; `recovery-receipt.ts` `forwardOnlyNotice`)
 
 ## Post-promotion acceptance
 
@@ -97,7 +97,7 @@ After promote, acceptance follows one rule, for normal and hotfix releases alike
 Invariants:
 
 - The controller classifies the smoke result and decides whether authentication changed. (`promote.ts`: `smokeOutcome`, `classifySmoke`, `authChange`)
-- Exactly one of the two acceptance receipts, smoke or reviewer, is bound to this run and exact deployment before finalization; missing proof cannot create a success tag or Release. (`promote.ts`: `recordSmokeAcceptance`, `recordProductionQA`; `finalize.ts` `assertSingleAcceptance`)
+- Exactly one of the two acceptance receipts, smoke or reviewer, is bound to this run and exact deployment before finalization; missing proof cannot create a success tag or Release. (`promote.ts`: `recordSmokeAcceptance`, `recordProductionQA`; `production-qa-receipt.ts`: `productionQABinding`, `assertSingleAcceptance`)
 
 ## Owner recovery
 

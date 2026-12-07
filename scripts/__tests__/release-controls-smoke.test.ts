@@ -11,6 +11,7 @@ import {
   prepareAcceptedRelease,
   prepareFinalRelease,
   outputsOf,
+  receiptBytes,
   type Fixture,
   type GitHubJob,
 } from "./support/release-controls-fixture.ts";
@@ -283,6 +284,37 @@ test("record-smoke-acceptance writes a smoke receipt only for a classified uncha
   );
   assert.equal(productionQA.approval.after.deploymentId, "dpl_cand");
   assert.equal(productionQA.approval.after.sha, f.merge);
+  assert.equal(
+    receiptBytes(JSON.stringify(productionQA, null, 2)),
+    `{
+  "binding": "dpl_cand:<sha1>:app.test",
+  "runId": "9",
+  "runAttempt": "1",
+  "approval": {
+    "kind": "smoke",
+    "jobs": [
+      {
+        "id": "801",
+        "name": "Production smoke",
+        "conclusion": "success"
+      },
+      {
+        "id": "802",
+        "name": "Classify production smoke",
+        "conclusion": "success"
+      }
+    ],
+    "before": {
+      "deploymentId": "dpl_cand",
+      "sha": "<sha1>"
+    },
+    "after": {
+      "deploymentId": "dpl_cand",
+      "sha": "<sha1>"
+    }
+  }
+}`,
+  );
 });
 
 async function setJobs(

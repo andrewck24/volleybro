@@ -1,39 +1,30 @@
 import { readFile } from "node:fs/promises";
 import {
-  ACCEPTANCE_JOBS,
   AUTH_CONTRACT_PATTERNS,
-  PRODUCTION_WORKFLOW,
-  REVIEW_ENVIRONMENT,
-  SMOKE_JOBS,
   appendOutputs,
   assertBaseline,
   changedSourcePaths,
   currentAlias,
   deployment,
   fail,
-  jobEvidence,
   json,
   loadState,
   moveProduction,
-  nativeApprovalHistory,
-  positiveInteger,
-  protectedJobKey,
   required,
   shaAt,
   stagingDomains,
-  successfulJob,
   validateCandidate,
   validateConfiguredPlatform,
-  validateWorkflowRun,
   vercel,
-  verifyRecoveryEvidence,
-  workflowJobs,
-  workflowRun,
   writeState,
   type DeploymentIdentity,
-  type ProductionQAReceipt,
   type ReleaseState,
 } from "./core.ts";
+import {
+  issueHumanReceipt,
+  issueSmokeReceipt,
+} from "./production-qa-receipt.ts";
+import { verifyRecoveryEvidence } from "./recovery-receipt.ts";
 
 type SmokeResult = { project: string; title: string; status: string };
 type SmokeSuite = {
@@ -60,49 +51,6 @@ const SMOKE_EXPECTED: [string, string][] = [
     ]),
   ),
 ];
-
-async function protectedJobReceipt(name: string, environment: string) {
-  const repository = required("GITHUB_REPOSITORY");
-  const runId = required("GITHUB_RUN_ID");
-  const runAttempt = required("GITHUB_RUN_ATTEMPT");
-  const [run, jobs, reviews] = await Promise.all([
-    workflowRun(runId),
-    workflowJobs(runId),
-    nativeApprovalHistory(runId, environment),
-  ]);
-  validateWorkflowRun(run, {
-    id: runId,
-    path: PRODUCTION_WORKFLOW,
-    repository,
-    attempt: runAttempt,
-  });
-  const matches = jobs.filter(
-    (job) =>
-      job.name === name &&
-      (!job.run_attempt || String(job.run_attempt) === runAttempt),
-  );
-  if (
-    matches.length !== 1 ||
-    !(
-      matches[0]!.status === "in_progress" ||
-      (matches[0]!.status === "completed" &&
-        matches[0]!.conclusion === "success")
-    )
-  )
-    fail(`${name} is not the current protected workflow job`);
-  const expectedGithubJob = protectedJobKey(name);
-  if (required("GITHUB_JOB") !== expectedGithubJob)
-    fail(`${name} is running from an unexpected workflow job`);
-  return {
-    runId,
-    runAttempt,
-    githubJob: expectedGithubJob,
-    jobId: positiveInteger(matches[0]!.id, `${name} job ID`),
-    jobName: name,
-    environment,
-    reviewHistory: reviews,
-  };
-}
 
 export async function promote() {
   const state = await loadState();
@@ -251,18 +199,6 @@ export async function classifySmoke() {
   });
 }
 
-function productionQAReceipt(
-  state: ReleaseState,
-  approval: ProductionQAReceipt["approval"],
-) {
-  return {
-    binding: `${state.candidateId}:${state.sha}:${state.productionAlias}`,
-    runId: state.releaseRunId,
-    runAttempt: state.releaseRunAttempt,
-    approval,
-  };
-}
-
 export async function recordSmokeAcceptance() {
   const state = await loadState();
   validateConfiguredPlatform(state);
@@ -286,15 +222,7 @@ export async function recordSmokeAcceptance() {
     fail(
       "Smoke acceptance refused: classification is not an unchanged-auth pass on the candidate",
     );
-  const jobs = await workflowJobs(state.releaseRunId);
-  state.productionQA = productionQAReceipt(state, {
-    kind: "smoke",
-    jobs: SMOKE_JOBS.map((name) =>
-      jobEvidence(successfulJob(jobs, name, state.releaseRunAttempt)),
-    ),
-    before,
-    after,
-  });
+  state.productionQA = await issueSmokeReceipt(state, before, after);
   await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
 }
 
@@ -310,9 +238,6 @@ export async function recordProductionQA() {
     production.sha !== state.sha
   )
     fail("Production QA does not target the promoted candidate");
-  state.productionQA = productionQAReceipt(state, {
-    kind: "human",
-    ...(await protectedJobReceipt(ACCEPTANCE_JOBS.human, REVIEW_ENVIRONMENT)),
-  });
+  state.productionQA = await issueHumanReceipt(state);
   await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
 }

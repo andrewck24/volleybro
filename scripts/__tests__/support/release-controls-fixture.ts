@@ -629,3 +629,24 @@ export async function outputsOf(f: Fixture) {
       ]),
   );
 }
+
+const RECOVERY_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function receiptBytes(text: string) {
+  const { recoveryEvidence } = JSON.parse(text);
+  if (recoveryEvidence) {
+    assert.equal(
+      Date.parse(recoveryEvidence.expiresAt) -
+        Date.parse(recoveryEvidence.issuedAt),
+      RECOVERY_RECEIPT_TTL_MS,
+    );
+    text = text
+      .replaceAll(recoveryEvidence.issuedAt, "<issuedAt>")
+      .replaceAll(recoveryEvidence.expiresAt, "<expiresAt>");
+  }
+  const shas = new Map<string, string>();
+  return text.replace(/\b[0-9a-f]{40}\b/g, (sha) => {
+    if (!shas.has(sha)) shas.set(sha, `<sha${shas.size + 1}>`);
+    return shas.get(sha)!;
+  });
+}
