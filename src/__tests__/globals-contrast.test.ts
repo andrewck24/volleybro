@@ -87,6 +87,12 @@ const pairs: { fg: string; bg: string; min: number; themes?: Theme[] }[] = [
   { fg: "muted-foreground", bg: "muted", min: TEXT },
   { fg: "muted-foreground", bg: "card", min: TEXT },
   { fg: "muted-foreground", bg: "background", min: TEXT },
+  { fg: "ring", bg: "background", min: ICON },
+  { fg: "ring", bg: "card", min: ICON },
+  { fg: "ring", bg: "popover", min: ICON },
+  { fg: "ring", bg: "accent", min: ICON },
+  { fg: "ring", bg: "muted", min: ICON },
+  { fg: "ring", bg: "secondary", min: ICON },
 ];
 
 describe("globals.css colour tokens", () => {

@@ -60,7 +60,7 @@ const SegmentedPickerItem = ({
   <RadioGroupPrimitive.Item
     data-slot="SegmentedPickerItem"
     className={cn(
-      `touch-target relative z-10 inline-flex ${SEGMENT_BOX} items-center justify-center text-sm font-medium text-foreground transition-colors duration-200 ease-out focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden data-[state=checked]:text-primary-foreground motion-reduce:transition-none`,
+      `touch-target relative z-10 inline-flex ${SEGMENT_BOX} items-center justify-center text-sm font-medium text-foreground transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden data-[state=checked]:text-primary-foreground motion-reduce:transition-none`,
       className,
     )}
     {...props}

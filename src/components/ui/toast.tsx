@@ -60,7 +60,7 @@ const ToastAction = ({
   <ToastPrimitives.Action
     data-slot="ToastAction"
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-transparent px-3 text-sm font-medium ring-1 ring-foreground/10 transition-colors hover:bg-secondary focus:ring-1 focus:ring-ring focus:outline-hidden disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-transparent px-3 text-sm font-medium ring-1 ring-foreground/10 transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50",
       className,
     )}
     {...props}
