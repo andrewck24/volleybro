@@ -172,3 +172,16 @@ const SubstitutionEntrySchema = z
 export const RecordEntriesSchema = z.array(
   z.discriminatedUnion("type", [RallyEntrySchema, SubstitutionEntrySchema]),
 ) satisfies z.ZodType<IRecordEntriesInput["data"]>;
+
+const queryNonNegativeInt = z
+  .string()
+  .regex(/^\d+$/)
+  .transform((v) => Number(v));
+
+export const GameSummariesQuerySchema = z.object({
+  lm: queryNonNegativeInt.pipe(z.number().min(1).max(50)).default(10),
+});
+
+export const SetIndexQuerySchema = z.object({
+  si: queryNonNegativeInt.default(0),
+});

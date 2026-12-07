@@ -72,6 +72,42 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
       { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
     );
 
+  const putWithQuery = (query: string) =>
+    PUT(
+      routeRequest(
+        `http://localhost/api/games/${VALID_OBJECT_ID}/sets/entries${query}`,
+        "PUT",
+        [],
+      ) as never,
+      { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
+    );
+
+  it.each(["-1", "abc"])("returns 400 for set index %s", async (si) => {
+    const consoleSpy = silenceConsoleError();
+
+    const res = await putWithQuery(`?si=${si}`);
+    const body = (await res.json()) as { code: string };
+
+    expect(res.status).toBe(400);
+    expect(body.code).toBe("VALIDATION");
+    expect(mockRecordEntriesController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it.each([
+    ["?si=2", 2],
+    ["", 0],
+  ])("passes set index from query %p as %p", async (query, setIndex) => {
+    mockRecordEntriesController.mockResolvedValue({});
+
+    await putWithQuery(query);
+
+    expect(mockRecordEntriesController).toHaveBeenCalledWith({
+      params: { gameId: VALID_OBJECT_ID, setIndex },
+      data: [],
+    });
+  });
+
   it.each([
     ["names no move type", { home: { score: 1, num: 4 } }],
     [

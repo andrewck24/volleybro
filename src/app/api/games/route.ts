@@ -1,7 +1,10 @@
 import { ValidationError, CommonReason } from "@/entities/errors";
 import { findGameSummariesController } from "@/interface/controllers/game/game-summary.controller";
 import { createGameController } from "@/interface/controllers/game/game.controller";
-import { CreateGameSchema } from "@/interface/validations/game";
+import {
+  CreateGameSchema,
+  GameSummariesQuerySchema,
+} from "@/interface/validations/game";
 import { withErrorHandler } from "@/lib/api/wrappers";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -9,11 +12,13 @@ export const GET = withErrorHandler(async (req: NextRequest) => {
   const searchParams = req.nextUrl.searchParams;
   const teamId = searchParams.get("ti");
   const lastId = searchParams.get("li") ?? undefined;
-  const limitRaw = searchParams.get("lm");
-  const limit = limitRaw ? Number(limitRaw) : 10;
 
   if (!teamId)
     throw new ValidationError(CommonReason.INVALID_INPUT, "teamId is required");
+
+  const { lm: limit } = GameSummariesQuerySchema.parse({
+    lm: searchParams.get("lm") ?? undefined,
+  });
 
   const input = { params: { teamId, lastId, limit } };
   const results = await findGameSummariesController(input);
