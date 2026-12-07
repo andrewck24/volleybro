@@ -2,10 +2,6 @@ import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  ACCEPTANCE_JOBS,
-  PRODUCTION_WORKFLOW,
-  REVIEW_ENVIRONMENT,
-  SMOKE_JOBS,
   assertAncestor,
   assertExistingTagSha,
   assertTagSha,
@@ -14,169 +10,29 @@ import {
   exactSha,
   execFile,
   fail,
-  forwardOnlyNotice,
   isAncestor,
   json,
   loadState,
-  nativeApprovalHistory,
   pendingChangesetsAt,
-  protectedJobKey,
-  remoteTagTarget,
+  packageVersion,
+  remoteTagSha,
+  appendSummary,
   required,
   shaAt,
-  successfulJob,
-  uniqueCompletedJob,
   validateConfiguredPlatform,
-  validateWorkflowRun,
   verifyHotfixMetadata,
-  verifyRecoveryEvidence,
-  workflowJobs,
-  workflowRun,
   type CommandError,
-  type HumanApproval,
   type PackageVersion,
-  type ProductionQAReceipt,
   type PullRequest,
-  type ReleaseState,
-  type Review,
-  type SmokeApproval,
 } from "./core.ts";
-
-async function githubAll<T>(path: string): Promise<T[]> {
-  const repository = required("GITHUB_REPOSITORY");
-  const pages = JSON.parse(
-    await command("gh", [
-      "api",
-      `repos/${repository}/${path}`,
-      "--paginate",
-      "--slurp",
-    ]),
-  );
-  return Array.isArray(pages[0]) ? pages.flat() : pages;
-}
-
-function sameReview(left: Review, right: Review) {
-  return (
-    left.state === right.state &&
-    left.user?.login === right.user?.login &&
-    left.user?.id === right.user?.id &&
-    JSON.stringify(left.environments) === JSON.stringify(right.environments)
-  );
-}
-
-async function verifyProtectedJobReceipt(
-  receipt: HumanApproval,
-  expectedRunId: string,
-  name: string,
-) {
-  const expectedGithubJob = protectedJobKey(name);
-  if (
-    !receipt ||
-    receipt.runId !== String(expectedRunId) ||
-    receipt.jobName !== name ||
-    receipt.environment !== REVIEW_ENVIRONMENT ||
-    receipt.githubJob !== expectedGithubJob ||
-    !Array.isArray(receipt.reviewHistory) ||
-    !receipt.reviewHistory.length
-  )
-    fail(`${name} receipt is not bound to the expected release run`);
-  const repository = required("GITHUB_REPOSITORY");
-  const [run, jobs, history] = await Promise.all([
-    workflowRun(receipt.runId),
-    workflowJobs(receipt.runId),
-    nativeApprovalHistory(receipt.runId, receipt.environment),
-  ]);
-  validateWorkflowRun(run, {
-    id: receipt.runId,
-    path: PRODUCTION_WORKFLOW,
-    repository,
-    attempt: receipt.runAttempt,
-  });
-  const job = successfulJob(jobs, name, receipt.runAttempt);
-  if (String(job.id) !== receipt.jobId)
-    fail(`${name} native job identity changed`);
-  if (
-    receipt.reviewHistory.some(
-      (recorded) => !history.some((actual) => sameReview(recorded, actual)),
-    )
-  )
-    fail(`${name} approval history no longer contains the recorded review`);
-}
-
-function assertSameFiles(
-  actual: Map<string, string>,
-  expected: Map<string, string>,
-  label: string,
-) {
-  if (
-    actual.size !== expected.size ||
-    [...expected].some(([path, contents]) => actual.get(path) !== contents)
-  ) {
-    fail(`${label} changed during merge-back`);
-  }
-}
-
-function assertProductionQAReceipt(
-  state: ReleaseState,
-): asserts state is ReleaseState & { productionQA: ProductionQAReceipt } {
-  const receipt = state.productionQA;
-  const binding = `${state.candidateId}:${state.sha}:${state.productionAlias}`;
-  if (
-    !receipt ||
-    receipt.binding !== binding ||
-    receipt.runId !== state.releaseRunId ||
-    receipt.runAttempt !== state.releaseRunAttempt
-  )
-    fail("No production QA receipt is bound to the promoted candidate");
-}
-
-async function verifySmokeReceipt(
-  state: ReleaseState,
-  approval: SmokeApproval,
-) {
-  const [run, jobs] = await Promise.all([
-    workflowRun(state.releaseRunId),
-    workflowJobs(state.releaseRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: state.releaseRunId,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt: state.releaseRunAttempt,
-  });
-  const names = SMOKE_JOBS;
-  if (
-    !Array.isArray(approval.jobs) ||
-    approval.jobs.length !== names.length ||
-    names.some((name, index) => {
-      const recorded = approval.jobs[index];
-      const job = successfulJob(jobs, name, state.releaseRunAttempt);
-      return recorded?.name !== name || recorded.id !== String(job.id);
-    }) ||
-    [approval.before, approval.after].some(
-      (alias) =>
-        alias?.deploymentId !== state.candidateId || alias.sha !== state.sha,
-    )
-  )
-    fail("Smoke receipt does not match this release run or candidate");
-}
-
-async function assertSingleAcceptance(
-  state: ReleaseState,
-  kind: keyof typeof ACCEPTANCE_JOBS,
-) {
-  const jobs = await workflowJobs(state.releaseRunId);
-  const conclusion = (name: string) =>
-    uniqueCompletedJob(jobs, name, state.releaseRunAttempt)?.conclusion;
-  const other = kind === "human" ? "smoke" : "human";
-  if (
-    conclusion(ACCEPTANCE_JOBS[kind]) !== "success" ||
-    conclusion(ACCEPTANCE_JOBS[other]) !== "skipped"
-  )
-    fail(
-      `Exactly one of ${ACCEPTANCE_JOBS.human} or ${ACCEPTANCE_JOBS.smoke} must succeed and the other be skipped`,
-    );
-}
+import {
+  assertProductionQAReceipt,
+  verifyProductionQAApproval,
+} from "./production-qa-receipt.ts";
+import {
+  forwardOnlyNotice,
+  verifyRecoveryEvidence,
+} from "./recovery-receipt.ts";
 
 export async function finalize() {
   const state = await loadState();
@@ -185,18 +41,7 @@ export async function finalize() {
   const { facts } = await verifyRecoveryEvidence(state, state.releaseRunId, {
     ignoreExpiry: true,
   });
-  const { approval } = state.productionQA;
-  const kind = approval?.kind;
-  if (!Object.hasOwn(ACCEPTANCE_JOBS, kind))
-    fail("Production QA receipt has no known approval kind");
-  await assertSingleAcceptance(state, kind);
-  if (kind === "human")
-    await verifyProtectedJobReceipt(
-      approval,
-      state.releaseRunId,
-      ACCEPTANCE_JOBS.human,
-    );
-  else await verifySmokeReceipt(state, approval);
+  await verifyProductionQAApproval(state);
   const production = await currentAlias();
   if (
     production.deploymentId !== state.candidateId ||
@@ -205,10 +50,7 @@ export async function finalize() {
     fail(
       "Cannot create release evidence before candidate is confirmed on production",
     );
-  const version = json<PackageVersion>(
-    await shaAt(state.sha, "package.json"),
-    "package.json",
-  ).version;
+  const version = await packageVersion(state.sha);
   const tag = `v${version}`;
   const local = await command("git", [
     "rev-parse",
@@ -216,14 +58,7 @@ export async function finalize() {
     `${tag}^{}`,
   ]).catch(() => "");
   assertTagSha(local, state.sha, tag);
-  const lookupRemoteTag = () =>
-    command("git", [
-      "ls-remote",
-      "origin",
-      `refs/tags/${tag}`,
-      `refs/tags/${tag}^{}`,
-    ]);
-  let remote = await lookupRemoteTag();
+  let remote = await remoteTagSha(tag);
   if (!remote) {
     if (!local) await command("git", ["tag", tag, state.sha]);
     let pushError;
@@ -232,10 +67,10 @@ export async function finalize() {
         pushError = error;
       },
     );
-    remote = await lookupRemoteTag();
+    remote = await remoteTagSha(tag);
     if (!remote && pushError) throw pushError;
   }
-  assertExistingTagSha(remoteTagTarget(remote, tag), state.sha, tag);
+  assertExistingTagSha(remote, state.sha, tag);
   const existing = await command("gh", [
     "release",
     "view",
@@ -319,16 +154,17 @@ async function mergeText(
   }
 }
 
-async function appendSummary(message: string) {
-  if (!process.env.GITHUB_STEP_SUMMARY) return;
-  await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
-}
-
 async function existingMergeBack(repository: string, branch: string) {
   const owner = repository.split("/")[0];
-  const pulls = await githubAll<PullRequest>(
-    `pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=100`,
+  const pages: PullRequest[][] = JSON.parse(
+    await command("gh", [
+      "api",
+      `repos/${repository}/pulls?state=all&base=main&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=100`,
+      "--paginate",
+      "--slurp",
+    ]),
   );
+  const pulls = pages.flat();
   if (pulls.length > 1) fail("Multiple merge-back pull requests exist");
   const pr = pulls[0];
   if (!pr) return null;
@@ -424,11 +260,6 @@ export async function prepareMergeBack() {
     repair,
     "Hotfix state does not descend from its deployed baseline",
   );
-  try {
-    await command("git", ["cat-file", "-e", `${repair}^{commit}`]);
-  } catch {
-    fail("Hotfix commit is unavailable in the merge-back checkout");
-  }
   if (await isAncestor(repair, main)) {
     const message = `Hotfix ${repair} is already contained in main`;
     await appendSummary(`### Hotfix merge-back\n\n${message}.`);
@@ -483,12 +314,6 @@ export async function prepareMergeBack() {
     ) {
       fail("Merged changelog does not match the deployed hotfix");
     }
-    const remaining = await command("git", [
-      "diff",
-      "--name-only",
-      "--diff-filter=U",
-    ]);
-    if (remaining) fail(`Hotfix merge still has conflicts: ${remaining}`);
     await command("git", [
       "commit",
       "-m",
@@ -502,11 +327,12 @@ export async function prepareMergeBack() {
     );
     if ((await command("git", ["rev-parse", "HEAD^2"])) !== repair)
       fail("Merge-back did not retain the hotfix commit as a parent");
-    assertSameFiles(
-      await pendingChangesetsAt(merge),
-      pending,
-      "Pending changesets",
-    );
+    const merged = await pendingChangesetsAt(merge);
+    if (
+      merged.size !== pending.size ||
+      [...pending].some(([file, contents]) => merged.get(file) !== contents)
+    )
+      fail("Pending changesets changed during merge-back");
     await command("git", ["push", "origin", `HEAD:refs/heads/${branch}`]);
     const body = [
       `Merge the deployed hotfix commit \`${repair}\` into main without rebasing.`,

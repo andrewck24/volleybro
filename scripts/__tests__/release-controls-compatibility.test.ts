@@ -11,6 +11,7 @@ import {
   workflowJob,
   prepareSourceRelease,
   prepareAcceptedRelease,
+  receiptBytes,
   type Fixture,
   type GitHubJob,
 } from "./support/release-controls-fixture.ts";
@@ -138,6 +139,64 @@ test("a persisted contract change with the exact-source suite records targeted i
   );
   assert.equal(proof.recoveryEvidence.facts.database.rollbackAllowed, true);
   assert.equal(proof.compatibilityTest.jobId, "503");
+  const { compatibilityTest, recoveryEvidence } = proof;
+  assert.equal(
+    receiptBytes(
+      JSON.stringify(
+        { compatibilityTest, database: recoveryEvidence.facts.database },
+        null,
+        2,
+      ),
+    ),
+    `{
+  "compatibilityTest": {
+    "runId": "9",
+    "runAttempt": "1",
+    "jobId": "503",
+    "path": "test/integration/persistence/release-compatibility.itest.ts",
+    "baselineSha": "<sha1>",
+    "sourceSha": "<sha2>",
+    "sourceTree": "<sha3>",
+    "result": "success"
+  },
+  "database": {
+    "productionActive": true,
+    "policy": "production-targeted-integration-proof",
+    "changedContractPaths": [
+      "src/entities/game.ts"
+    ],
+    "unclassifiedPaths": [],
+    "compatibilityTest": {
+      "runId": "9",
+      "runAttempt": "1",
+      "jobId": "503",
+      "path": "test/integration/persistence/release-compatibility.itest.ts",
+      "baselineSha": "<sha1>",
+      "sourceSha": "<sha2>",
+      "sourceTree": "<sha3>",
+      "result": "success"
+    },
+    "integration": {
+      "scope": "integration",
+      "sourceSha": "<sha2>",
+      "testedSha": "<sha2>",
+      "testedTree": "<sha3>",
+      "producerSha": "<sha2>",
+      "producerRunId": "77",
+      "producerRunAttempt": "1",
+      "workflowId": "42",
+      "workflowPath": ".github/workflows/ci.yml",
+      "workflowBlob": "<sha4>",
+      "job": {
+        "id": "602",
+        "name": "Integration",
+        "conclusion": "success"
+      }
+    },
+    "rollbackAllowed": true
+  }
+}`,
+  );
 });
 
 test("unclassified production source paths stop instead of implying compatibility", async (t) => {

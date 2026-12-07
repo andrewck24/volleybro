@@ -5,13 +5,10 @@ import {
   mkdtemp,
   mkdir,
   readFile,
-  readdir,
-  realpath,
   rm,
   writeFile,
   chmod,
 } from "node:fs/promises";
-import { stripTypeScriptTypes } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import type { TestContext } from "node:test";
@@ -65,39 +62,11 @@ export type FixtureOptions = {
   hotfixDependency?: string;
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
-  legacyCheckout?: boolean;
 };
 type SourceReleaseOptions = {
   env?: Record<string, string | undefined>;
   staged?: boolean;
 };
-
-export function asLegacyControllerSource(source: string) {
-  return stripTypeScriptTypes(source).replace(
-    /(from "\.[^"\n]+)\.ts"/g,
-    '$1.js"',
-  );
-}
-
-async function legacyController(cwd: string) {
-  const directory = path.join(path.dirname(cli), "release-controls");
-  const entry = path.join(cwd, "release-controls.js");
-  await mkdir(path.join(cwd, "release-controls"), { recursive: true });
-  for (const [source, target] of [
-    [cli, entry] as const,
-    ...(await readdir(directory)).map(
-      (name) =>
-        [
-          path.join(directory, name),
-          path.join(cwd, "release-controls", name.replace(/\.ts$/, ".js")),
-        ] as const,
-    ),
-  ]) {
-    const contents = await readFile(source, "utf8");
-    await writeFile(target, asLegacyControllerSource(contents));
-  }
-  return realpath(entry);
-}
 
 const jobsOf = (file: string) =>
   (
@@ -158,7 +127,6 @@ export async function fixture(
     hotfixDependency = "2.0.0",
     changelogEntry = true,
     releaseAuthVersion,
-    legacyCheckout = false,
   }: FixtureOptions = {},
 ) {
   const root = await mkdtemp(path.join(os.tmpdir(), "release-cli-"));
@@ -169,9 +137,6 @@ export async function fixture(
   await mkdir(bin);
   const git = (args: string[]) => gitIn(repo, ...args);
   initRepository(repo);
-  const legacyEntry = legacyCheckout
-    ? await legacyController(path.join(repo, "scripts"))
-    : undefined;
   const compatibilityPath = path.join(
     repo,
     "test/integration/persistence/release-compatibility.itest.ts",
@@ -468,7 +433,6 @@ globalThis.fetch=async(u,options={})=>{
   return {
     root,
     repo,
-    legacyEntry,
     remote,
     persistedContract,
     persistedContractPath,
@@ -521,17 +485,12 @@ export function run(
   f: Fixture,
   action: string,
   extra: Record<string, string | undefined> = {},
-  controller = cli,
 ) {
-  return spawnSync(
-    process.execPath,
-    ["--import", f.preload, controller, action],
-    {
-      cwd: f.repo,
-      env: { ...process.env, ...f.env, ...extra },
-      encoding: "utf8",
-    },
-  );
+  return spawnSync(process.execPath, ["--import", f.preload, cli, action], {
+    cwd: f.repo,
+    env: { ...process.env, ...f.env, ...extra },
+    encoding: "utf8",
+  });
 }
 
 export async function updateApi(f: Fixture, values: Record<string, unknown>) {
@@ -669,4 +628,25 @@ export async function outputsOf(f: Fixture) {
         line.slice(line.indexOf("=") + 1),
       ]),
   );
+}
+
+const RECOVERY_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function receiptBytes(text: string) {
+  const { recoveryEvidence } = JSON.parse(text);
+  if (recoveryEvidence) {
+    assert.equal(
+      Date.parse(recoveryEvidence.expiresAt) -
+        Date.parse(recoveryEvidence.issuedAt),
+      RECOVERY_RECEIPT_TTL_MS,
+    );
+    text = text
+      .replaceAll(recoveryEvidence.issuedAt, "<issuedAt>")
+      .replaceAll(recoveryEvidence.expiresAt, "<expiresAt>");
+  }
+  const shas = new Map<string, string>();
+  return text.replace(/\b[0-9a-f]{40}\b/g, (sha) => {
+    if (!shas.has(sha)) shas.set(sha, `<sha${shas.size + 1}>`);
+    return shas.get(sha)!;
+  });
 }

@@ -2,19 +2,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  CI_WORKFLOW,
   RELEASE_STATE_VERSION,
-  SOURCE_QA_SCOPES,
   appendOutputs,
   assertAncestor,
   assertBaseline,
-  assertSourceQAReceipt,
   command,
   currentAlias,
   deployment,
   exactSha,
   fail,
-  github,
   hostname,
   json,
   loadState,
@@ -22,21 +18,15 @@ import {
   positiveInteger,
   recoveryCompatibilityPlan,
   required,
-  sourceScopeEvidence,
   stagingDomains,
   validateCandidate,
   validateConfiguredPlatform,
   validateReleaseAuthorization,
-  validateWorkflowRun,
-  workflowJobs,
   writeState,
   type Authorization,
-  type Inventory,
   type ReleaseState,
-  type SourceScopeReceipt,
-  type Workflow,
-  type WorkflowRun,
 } from "./core.ts";
+import { issueSourceQAReceipt } from "./source-qa-receipt.ts";
 
 async function reviewedSourceMapping(
   sha: string,
@@ -176,101 +166,10 @@ export async function stage() {
   process.stdout.write(`${JSON.stringify(output)}\n`);
 }
 
-async function reusableSourceQA(state: ReleaseState) {
-  const scopes: Record<"unit" | "integration", SourceScopeReceipt | null> = {
-    unit: null,
-    integration: null,
-  };
-  const rejections: Partial<Record<keyof typeof scopes, string>> = {};
-  const repository = required("GITHUB_REPOSITORY");
-  const [workflow, ...responses] = await Promise.all([
-    github<Workflow>("actions/workflows/ci.yml"),
-    ...[
-      ...new Set(
-        [
-          state.sha,
-          state.reviewedSource?.reviewedSha,
-          state.controllerSha,
-        ].filter(Boolean),
-      ),
-    ].map((sha) =>
-      github<Inventory<{ workflow_runs: WorkflowRun[] }>>(
-        `actions/workflows/ci.yml/runs?head_sha=${sha}&per_page=100`,
-      ),
-    ),
-  ]);
-  if (workflow.path !== CI_WORKFLOW || !Number.isInteger(workflow.id))
-    return { scopes, rejections };
-  if (
-    responses.some(
-      (response) =>
-        !Array.isArray(response.workflow_runs) ||
-        response.total_count > response.workflow_runs.length,
-    )
-  )
-    fail("CI workflow run inventory is incomplete");
-  const runs = [
-    ...new Map(
-      responses
-        .flatMap((response) => response.workflow_runs)
-        .map((run) => [run.id, run]),
-    ).values(),
-  ];
-  for (const run of runs) {
-    try {
-      validateWorkflowRun(run, {
-        path: CI_WORKFLOW,
-        repository,
-      });
-    } catch {
-      continue;
-    }
-    if (
-      run.status !== "completed" ||
-      run.workflow_id !== workflow.id ||
-      !run.run_attempt
-    )
-      continue;
-    const jobs = await workflowJobs(run.id);
-    for (const [scope, name] of SOURCE_QA_SCOPES) {
-      if (scopes[scope]) continue;
-      try {
-        scopes[scope] = await sourceScopeEvidence(
-          state,
-          run,
-          jobs,
-          workflow,
-          scope,
-          name,
-        );
-      } catch (error) {
-        rejections[scope] = (error as Error).message;
-      }
-    }
-    if (scopes.unit && scopes.integration) break;
-  }
-  return { scopes, rejections };
-}
-
 export async function recordSourceQA() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  const { scopes, rejections } = await reusableSourceQA(state);
-  if (!scopes.unit || !scopes.integration) {
-    const reasons = Object.entries(rejections)
-      .filter(([scope]) => !scopes[scope as keyof typeof scopes])
-      .map(([scope, reason]) => `${scope}: ${reason}`);
-    fail(
-      `Missing trusted CI evidence for this source tree; complete CI before retrying release${reasons.length ? ` (${reasons.join("; ")})` : ""}`,
-    );
-  }
-  state.sourceQA = {
-    sourceSha: state.sha,
-    boundRunId: state.releaseRunId,
-    boundRunAttempt: state.releaseRunAttempt,
-    scopes: { unit: scopes.unit, integration: scopes.integration },
-  };
-  assertSourceQAReceipt(state);
+  state.sourceQA = await issueSourceQAReceipt(state);
   await writeState(required("RELEASE_STATE_FILE"), state);
 }
 

@@ -4,6 +4,12 @@ import {
 } from "node:child_process";
 import fs from "node:fs/promises";
 import { promisify } from "node:util";
+import type { ProductionQAReceipt } from "./production-qa-receipt.ts";
+import type {
+  CompatibilityReceipt,
+  RecoveryEvidence,
+} from "./recovery-receipt.ts";
+import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 
 export const execFile = promisify(execFileCallback);
 export type CommandError = Error & { code?: number; stderr?: string };
@@ -13,7 +19,7 @@ export type WorkflowStep = {
   status: string;
   conclusion: string | null;
 };
-type WorkflowJob = WorkflowStep & {
+export type WorkflowJob = WorkflowStep & {
   id: number;
   run_attempt?: number;
   steps?: WorkflowStep[];
@@ -52,9 +58,6 @@ export type Review = {
   environments: string[];
   user: { login: string; id: number };
 };
-type NativeReview = Omit<Review, "environments"> & {
-  environments: { name: string }[];
-};
 
 type Deployment = {
   id: string;
@@ -71,61 +74,9 @@ type Baseline = DeploymentIdentity & { updatedAt: string };
 export type PackageVersion = { version: string };
 type SourceRevision = { baseline: { sha: string }; sha: string };
 
-type Scope = "unit" | "integration";
-export type SourceScopeReceipt = Awaited<
-  ReturnType<typeof sourceScopeEvidence>
->;
-type SourceQAReceipt = {
-  sourceSha: string;
-  boundRunId: string;
-  boundRunAttempt: string;
-  scopes: Record<Scope, SourceScopeReceipt>;
-};
-type CompatibilityReceipt = {
-  runId: string;
-  runAttempt: string;
-  jobId: string;
-  path: string;
-  baselineSha: string;
-  sourceSha: string;
-  sourceTree: string;
-  result: string;
-};
 export type RecoveryPlan = Awaited<
   ReturnType<typeof recoveryCompatibilityPlan>
 >;
-type RecoveryFacts = Awaited<ReturnType<typeof recoveryReceiptFacts>>;
-type RecoveryEvidence = {
-  schemaVersion: number;
-  runId: string;
-  runAttempt: string;
-  issuedAt: string;
-  expiresAt: string;
-  facts: RecoveryFacts;
-};
-type AcceptanceJob = ReturnType<typeof jobEvidence>;
-export type HumanApproval = {
-  kind: "human";
-  runId: string;
-  runAttempt: string;
-  githubJob: string;
-  jobId: string;
-  jobName: string;
-  environment: string;
-  reviewHistory: Review[];
-};
-export type SmokeApproval = {
-  kind: "smoke";
-  jobs: AcceptanceJob[];
-  before: DeploymentIdentity;
-  after: DeploymentIdentity;
-};
-export type ProductionQAReceipt = {
-  binding: string;
-  runId: string;
-  runAttempt: string;
-  approval: HumanApproval | SmokeApproval;
-};
 export type Authorization = {
   owner: string;
   runId: string;
@@ -160,12 +111,9 @@ export type ReleaseState = {
 };
 
 const VERCEL_API = "https://api.vercel.com";
-const SHA_PATTERN = /^[0-9a-f]{40}$/;
+export const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const RELEASE_STATE_VERSION = 4;
 export const PRODUCTION_WORKFLOW = ".github/workflows/production-release.yml";
-export const CI_WORKFLOW = ".github/workflows/ci.yml";
-export const REVIEW_ENVIRONMENT = "production-release-review";
-export const RECOVERY_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const RECOVERY_COMPATIBILITY_TEST =
   "test/integration/persistence/release-compatibility.itest.ts";
 export const AUTH_CONTRACT_PATTERNS = [
@@ -173,12 +121,6 @@ export const AUTH_CONTRACT_PATTERNS = [
   /^src\/app\/api\/auth\//,
   /^src\/lib\/auth\.ts$/,
 ];
-export const SMOKE_JOBS = ["Production smoke", "Classify production smoke"];
-const COMPATIBILITY_TEST_JOB = "Run release compatibility suite";
-export const ACCEPTANCE_JOBS = {
-  human: "Accept production QA",
-  smoke: "Accept production smoke",
-};
 const PERSISTED_CONTRACT_PATTERNS = [
   ...AUTH_CONTRACT_PATTERNS,
   /^src\/infrastructure\/db\//,
@@ -217,10 +159,6 @@ const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {
   "package.json": ["version", "devDependencies", "scripts", "packageManager"],
   "vercel.json": ["git"],
 };
-export const SOURCE_QA_SCOPES = [
-  ["unit", "Test"],
-  ["integration", "Integration"],
-] as const;
 
 export function fail(message: string): never {
   throw new Error(message);
@@ -313,6 +251,16 @@ export async function shaAt(ref: string, path: string) {
   return command("git", ["show", `${ref}:${path}`], { trim: false });
 }
 
+export async function packageVersion(ref: string) {
+  return json<PackageVersion>(await shaAt(ref, "package.json"), "package.json")
+    .version;
+}
+
+export async function appendSummary(message: string) {
+  if (process.env.GITHUB_STEP_SUMMARY)
+    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
+}
+
 export function json<T>(value: string, label: string): T {
   try {
     return JSON.parse(value);
@@ -359,7 +307,7 @@ export function hostname(value: unknown, label: string) {
 
 function validateStateSchema(state: ReleaseState) {
   if (state.stateVersion !== RELEASE_STATE_VERSION)
-    fail("Release state does not use the current QA receipt contract");
+    fail("Legacy release artifacts require a fresh authorized release run");
   exactSha(state.sha, "Release state SHA");
   exactSha(state.controllerSha, "Release state controller SHA");
   positiveInteger(state.releaseRunId, "Release state run ID");
@@ -419,16 +367,28 @@ export async function workflowRun(id: string | number) {
   );
 }
 
+export function complete<T>(items: T[], total: number, label: string) {
+  if (!Array.isArray(items) || total > items.length)
+    fail(`${label} inventory is incomplete`);
+  return items;
+}
+
 export async function workflowJobs(id: string | number) {
   const response = await github<Inventory<{ jobs: WorkflowJob[] }>>(
     `actions/runs/${positiveInteger(id, "Workflow run ID")}/jobs?filter=latest&per_page=100`,
   );
-  if (
-    !Array.isArray(response.jobs) ||
-    response.total_count > response.jobs.length
-  )
-    fail("Workflow job inventory is incomplete");
-  return response.jobs;
+  return complete(response.jobs, response.total_count, "Workflow job");
+}
+
+export async function productionRun(id: string, attempt?: string) {
+  const [run, jobs] = await Promise.all([workflowRun(id), workflowJobs(id)]);
+  validateWorkflowRun(run, {
+    id,
+    path: PRODUCTION_WORKFLOW,
+    repository: required("GITHUB_REPOSITORY"),
+    attempt,
+  });
+  return { run, jobs };
 }
 
 export function uniqueCompletedJob(
@@ -463,46 +423,6 @@ export function jobEvidence(job: WorkflowJob) {
     name: job.name,
     conclusion: job.conclusion,
   };
-}
-
-function approvedHistory(history: NativeReview[], environment: string) {
-  if (!Array.isArray(history)) fail("Workflow approval history is invalid");
-  const reviews = history
-    .filter(
-      (entry) =>
-        entry.state === "approved" &&
-        entry.environments?.some((item) => item.name === environment) &&
-        entry.user?.login &&
-        Number.isInteger(entry.user?.id),
-    )
-    .map((entry) => ({
-      state: "approved",
-      environments: entry.environments.map((item) => item.name).sort(),
-      user: { login: entry.user.login, id: entry.user.id },
-    }));
-  if (!reviews.length) fail(`${environment} has no native approval history`);
-  return reviews;
-}
-
-export async function nativeApprovalHistory(
-  runId: string,
-  environment: string,
-) {
-  return approvedHistory(
-    await github<NativeReview[]>(
-      `actions/runs/${positiveInteger(runId, "Workflow run ID")}/approvals`,
-    ),
-    environment,
-  );
-}
-
-export function protectedJobKey(name: string) {
-  const keys: Record<string, string> = {
-    [ACCEPTANCE_JOBS.human]: "production-acceptance",
-  };
-  const key = keys[name];
-  if (!key) fail(`Unknown protected workflow job: ${name}`);
-  return key;
 }
 
 export function deploymentSourceSha(value: Deployment, label: string) {
@@ -666,18 +586,6 @@ export async function persistedContractChanges(state: SourceRevision) {
   return { changedPaths, contractPaths, unclassifiedPaths };
 }
 
-async function sourcePathExists(sha: string, sourcePath: string) {
-  const listing = await command("git", [
-    "ls-tree",
-    "--full-tree",
-    "--name-only",
-    sha,
-    "--",
-    sourcePath,
-  ]);
-  return listing !== "";
-}
-
 export async function recoveryCompatibilityPlan(state: ReleaseState) {
   const { changedPaths, contractPaths, unclassifiedPaths } =
     await persistedContractChanges(state);
@@ -687,7 +595,14 @@ export async function recoveryCompatibilityPlan(state: ReleaseState) {
     );
   const isForwardOnly =
     contractPaths.length > 0 &&
-    !(await sourcePathExists(state.sha, RECOVERY_COMPATIBILITY_TEST));
+    !(await command("git", [
+      "ls-tree",
+      "--full-tree",
+      "--name-only",
+      state.sha,
+      "--",
+      RECOVERY_COMPATIBILITY_TEST,
+    ]));
   const isCompatibilityRequired = contractPaths.length > 0 && !isForwardOnly;
   if (isCompatibilityRequired) {
     const sourceTree = await command("git", [
@@ -708,170 +623,6 @@ export async function recoveryCompatibilityPlan(state: ReleaseState) {
   };
 }
 
-export async function nativeCompatibilityJob(state: ReleaseState) {
-  const [run, jobs] = await Promise.all([
-    workflowRun(state.releaseRunId),
-    workflowJobs(state.releaseRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: state.releaseRunId,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt: state.releaseRunAttempt,
-  });
-  const job = successfulJob(
-    jobs,
-    COMPATIBILITY_TEST_JOB,
-    state.releaseRunAttempt,
-  );
-  const steps = (job.steps || []).filter(
-    (step) => step.name === "Run exact-baseline compatibility suite",
-  );
-  if (steps.length !== 1 || steps[0]!.conclusion !== "success")
-    fail("Exact-baseline compatibility suite and report did not pass natively");
-  return { run, job };
-}
-
-async function verifyCompatibilityTestStep(
-  state: ReleaseState,
-  receipt: ReleaseState["compatibilityTest"],
-) {
-  if (
-    !receipt ||
-    receipt.runId !== String(state.releaseRunId) ||
-    receipt.runAttempt !== String(state.releaseRunAttempt) ||
-    receipt.baselineSha !== state.baseline.sha ||
-    receipt.sourceSha !== state.sha ||
-    receipt.sourceTree !== state.sourceQA?.scopes?.integration?.testedTree ||
-    receipt.path !== RECOVERY_COMPATIBILITY_TEST ||
-    receipt.result !== "success"
-  )
-    fail("Exact-baseline compatibility test receipt is missing or mismatched");
-  const { job } = await nativeCompatibilityJob(state);
-  if (String(job.id) !== receipt.jobId)
-    fail("Exact-baseline compatibility suite and report did not pass natively");
-  return receipt;
-}
-
-export async function recoveryReceiptFacts(
-  state: ReleaseState & { sourceQA: SourceQAReceipt },
-) {
-  const {
-    contractPaths,
-    unclassifiedPaths,
-    required: isCompatibilityRequired,
-    forwardOnly: isForwardOnly,
-  } = await recoveryCompatibilityPlan(state);
-  const integration = state.sourceQA?.scopes?.integration;
-  if (
-    !integration ||
-    integration.testedTree !== state.sourceQA.scopes.unit?.testedTree
-  )
-    fail(
-      "Recovery proof requires unit and integration receipts for one source tree",
-    );
-
-  const policy = isForwardOnly
-    ? "production-forward-only"
-    : contractPaths.length === 0
-      ? "production-contract-unchanged"
-      : "production-targeted-integration-proof";
-  let compatibilityTest;
-  if (isCompatibilityRequired) {
-    compatibilityTest = await verifyCompatibilityTestStep(
-      state,
-      state.compatibilityTest,
-    );
-  }
-
-  const scope = (evidence: SourceScopeReceipt) => ({
-    scope: evidence.scope,
-    sourceSha: evidence.sourceSha,
-    testedSha: evidence.testedSha,
-    testedTree: evidence.testedTree,
-    producerSha: evidence.producerSha,
-    producerRunId: evidence.producerRunId,
-    producerRunAttempt: evidence.producerRunAttempt,
-    workflowId: evidence.workflowId,
-    workflowPath: evidence.workflowPath,
-    workflowBlob: evidence.workflowBlob,
-    job: {
-      id: evidence.job?.id,
-      name: evidence.job?.name,
-      conclusion: evidence.job?.conclusion,
-    },
-  });
-  return {
-    repository: required("GITHUB_REPOSITORY"),
-    release: {
-      runId: String(state.releaseRunId),
-      runAttempt: String(state.releaseRunAttempt),
-      controllerSha: state.controllerSha,
-      mode: state.releaseMode,
-      sourceSha: state.sha,
-      sourceTree: integration.testedTree,
-    },
-    baseline: state.baseline,
-    candidate: {
-      deploymentId: state.candidateId,
-      sourceSha: state.sha,
-      projectId: state.projectId,
-    },
-    database: {
-      productionActive: true,
-      policy,
-      changedContractPaths: contractPaths,
-      unclassifiedPaths,
-      compatibilityTest,
-      integration: scope(integration),
-      rollbackAllowed: !isForwardOnly,
-    },
-    ci: {
-      unit: scope(state.sourceQA.scopes.unit),
-      integration: scope(integration),
-    },
-  };
-}
-
-export async function verifyRecoveryEvidence(
-  state: ReleaseState,
-  expectedRunId = state.releaseRunId,
-  { ignoreExpiry = false } = {},
-) {
-  assertSourceQAReceipt(state, expectedRunId);
-  const receipt = state.recoveryEvidence;
-  if (
-    !receipt ||
-    receipt.schemaVersion !== 2 ||
-    receipt.runId !== String(expectedRunId) ||
-    !Number.isFinite(Date.parse(receipt.issuedAt)) ||
-    !Number.isFinite(Date.parse(receipt.expiresAt)) ||
-    Date.parse(receipt.issuedAt) > Date.now() + 5 * 60 * 1000 ||
-    Date.parse(receipt.expiresAt) - Date.parse(receipt.issuedAt) >
-      RECOVERY_RECEIPT_TTL_MS
-  )
-    fail(
-      "Recovery receipt is missing, malformed, or bound to another release run",
-    );
-  if (!ignoreExpiry && Date.parse(receipt.expiresAt) <= Date.now())
-    fail("Recovery receipt expired");
-  const facts = await recoveryReceiptFacts(state);
-  if (JSON.stringify(receipt.facts) !== JSON.stringify(facts))
-    fail(
-      "Recovery receipt no longer matches the trusted source, baseline, candidate, or data contract",
-    );
-  await verifySourceQAScopes(state);
-  return receipt;
-}
-
-export async function verifySourceQAScopes(
-  state: ReleaseState & { sourceQA: SourceQAReceipt },
-) {
-  for (const [scope, name] of SOURCE_QA_SCOPES) {
-    await verifyReusableSourceQA(state, state.sourceQA.scopes[scope], name);
-  }
-}
-
 export function assertTagSha(actual: string, expected: string, tag: string) {
   if (actual && actual !== expected)
     fail(`${tag} already points at a different commit`);
@@ -886,7 +637,13 @@ export function assertExistingTagSha(
   assertTagSha(actual, expected, tag);
 }
 
-export function remoteTagTarget(output: string, tag: string) {
+export async function remoteTagSha(tag: string) {
+  const output = await command("git", [
+    "ls-remote",
+    "origin",
+    `refs/tags/${tag}`,
+    `refs/tags/${tag}^{}`,
+  ]);
   const refs = new Map(
     output
       .split("\n")
@@ -918,30 +675,20 @@ export async function assertAncestor(
   if (!(await isAncestor(base, head))) fail(message);
 }
 
-function parsedVersion(value: unknown, label: string) {
-  const match = String(value || "").match(
-    /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
-  );
-  if (!match) fail(`${label} is not a stable semantic version`);
-  return match.slice(1).map(Number) as [number, number, number];
-}
-
 function assertPatchVersion(base: string, repair: string) {
-  const [baseMajor, baseMinor, basePatch] = parsedVersion(
-    base,
-    "Deployed package version",
-  );
-  const [repairMajor, repairMinor, repairPatch] = parsedVersion(
-    repair,
-    "Hotfix package version",
-  );
-  if (
-    repairMajor !== baseMajor ||
-    repairMinor !== baseMinor ||
-    repairPatch !== basePatch + 1
-  ) {
+  const [deployed, hotfix] = [
+    [base, "Deployed package version"],
+    [repair, "Hotfix package version"],
+  ].map(([value, label]) => {
+    const match = String(value || "").match(
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
+    );
+    if (!match) fail(`${label} is not a stable semantic version`);
+    return match.slice(1).map(Number);
+  }) as [number[], number[]];
+  deployed[2]! += 1;
+  if (hotfix.join(".") !== deployed.join("."))
     fail("Hotfix package version must be one patch above the deployed version");
-  }
 }
 
 export async function pendingChangesetsAt(ref: string) {
@@ -1068,171 +815,6 @@ export async function appendOutputs(
   await fs.appendFile(required("GITHUB_OUTPUT"), `${lines.join("\n")}\n`);
 }
 
-async function workflowBlob(ref: string) {
-  const response = await github<{ path: string; sha: string }>(
-    `contents/${CI_WORKFLOW}?ref=${encodeURIComponent(exactSha(ref, "Workflow ref"))}`,
-  );
-  if (response.path !== CI_WORKFLOW || !SHA_PATTERN.test(response.sha || ""))
-    fail("CI workflow blob identity is invalid");
-  return response.sha;
-}
-
-async function commitTree(sha: string) {
-  const commit = await github<{ sha: string; tree?: { sha: string } }>(
-    `git/commits/${exactSha(sha, "Tested commit")}`,
-  );
-  if (commit.sha !== sha) fail("GitHub commit identity changed");
-  return exactSha(commit.tree?.sha, "Tested tree");
-}
-
-export async function sourceScopeEvidence(
-  state: ReleaseState,
-  run: WorkflowRun,
-  jobs: WorkflowJob[],
-  workflow: Workflow,
-  scope: Scope,
-  name: string,
-) {
-  const correction =
-    run.event === "workflow_dispatch" && run.head_sha === state.controllerSha;
-  if (
-    !["pull_request", "workflow_dispatch"].includes(run.event) ||
-    (!correction &&
-      ![state.sha, state.reviewedSource?.reviewedSha].includes(run.head_sha))
-  )
-    fail("CI run is not associated with the authorized source");
-  if (
-    correction &&
-    (run.head_branch !== "main" ||
-      run.actor?.login !== required("RELEASE_OWNER_LOGIN") ||
-      run.triggering_actor?.login !== required("RELEASE_OWNER_LOGIN"))
-  )
-    fail("CI correction must be owner-dispatched from trusted main");
-  const job = successfulJob(jobs, name, run.run_attempt);
-  const markers = (job.steps || []).filter((step) =>
-    /^Source tree /.test(step.name),
-  );
-  const marker = markers[0];
-  const identity = marker?.name.match(
-    /^Source tree ([0-9a-f]{40}) at ([0-9a-f]{40})$/,
-  );
-  if (
-    markers.length !== 1 ||
-    !identity ||
-    marker!.status !== "completed" ||
-    marker!.conclusion !== "success"
-  )
-    fail("CI scope has no successful native tested-tree receipt");
-  const tree = identity[1]!;
-  const testedSha = identity[2]!;
-  const producers = (job.steps || []).filter((step) =>
-    /^Producer workflow /.test(step.name),
-  );
-  const producer = producers[0];
-  const producerSha = producer?.name.match(
-    /^Producer workflow ([0-9a-f]{40})$/,
-  )?.[1];
-  if (
-    producers.length !== 1 ||
-    !producerSha ||
-    producer.status !== "completed" ||
-    producer.conclusion !== "success" ||
-    (correction &&
-      (producerSha !== state.controllerSha || testedSha !== state.sha)) ||
-    (!correction && producerSha !== testedSha)
-  )
-    fail("CI scope has no trusted native producer identity");
-  const [testedTree, sourceTree, testedBlob, controllerBlob] =
-    await Promise.all([
-      commitTree(testedSha),
-      commitTree(state.sha),
-      workflowBlob(producerSha),
-      workflowBlob(state.controllerSha),
-    ]);
-  if (
-    tree !== testedTree ||
-    tree !== sourceTree ||
-    testedBlob !== controllerBlob
-  )
-    fail("CI scope content or producer workflow is not trusted");
-  return {
-    kind: "ci-reuse" as const,
-    scope,
-    sourceSha: state.sha,
-    testedSha,
-    testedTree: tree,
-    producerSha,
-    producerRunId: String(run.id),
-    producerRunAttempt: String(run.run_attempt),
-    workflowId: String(workflow.id),
-    workflowPath: CI_WORKFLOW,
-    workflowBlob: testedBlob,
-    job: jobEvidence(job),
-  };
-}
-
-export async function verifyReusableSourceQA(
-  state: ReleaseState,
-  receipt: SourceScopeReceipt,
-  expectedName: string,
-) {
-  const repository = required("GITHUB_REPOSITORY");
-  const [workflow, run, jobs] = await Promise.all([
-    github<Workflow>("actions/workflows/ci.yml"),
-    workflowRun(receipt.producerRunId),
-    workflowJobs(receipt.producerRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: receipt.producerRunId,
-    path: CI_WORKFLOW,
-    repository,
-    attempt: receipt.producerRunAttempt,
-  });
-  if (
-    run.status !== "completed" ||
-    String(run.workflow_id) !== receipt.workflowId ||
-    workflow.path !== CI_WORKFLOW ||
-    String(workflow.id) !== receipt.workflowId
-  )
-    fail("Reusable source QA producer is no longer trusted");
-  const actual = await sourceScopeEvidence(
-    state,
-    run,
-    jobs,
-    workflow,
-    receipt.scope,
-    expectedName,
-  );
-  if (JSON.stringify(actual) !== JSON.stringify(receipt))
-    fail("Reusable source QA native job receipt changed");
-}
-
-export function assertSourceQAReceipt(
-  state: ReleaseState,
-  expectedRunId = state.releaseRunId,
-): asserts state is ReleaseState & { sourceQA: SourceQAReceipt } {
-  const receipt = state.sourceQA;
-  if (
-    !receipt ||
-    receipt.sourceSha !== state.sha ||
-    receipt.boundRunId !== String(expectedRunId) ||
-    receipt.boundRunAttempt !== String(state.releaseRunAttempt) ||
-    !receipt.scopes ||
-    !(["unit", "integration"] as const).every((scope) => {
-      const evidence = receipt.scopes[scope];
-      return (
-        evidence?.scope === scope &&
-        evidence.sourceSha === state.sha &&
-        evidence.kind === "ci-reuse" &&
-        evidence.job?.id &&
-        evidence.job?.name &&
-        evidence.job?.conclusion === "success"
-      );
-    })
-  )
-    fail("No exact-source QA receipt is bound to this release run");
-}
-
 function validateRecoveryMarker(state: ReleaseState) {
   const { owner, runId } = releaseOwnerContext();
   if (
@@ -1255,30 +837,19 @@ export async function loadState({
   if (state.recovery) {
     if (!allowRecovery) fail("Recovery state is not valid for this action");
     validateRecoveryMarker(state);
-    if (state.stateVersion !== RELEASE_STATE_VERSION)
-      fail("Legacy release artifacts require a fresh authorized release run");
     validateStateSchema(state);
-  } else if (state.stateVersion === RELEASE_STATE_VERSION) {
-    validateStateSchema(state);
-    if (
-      state.releaseRunId !== required("GITHUB_RUN_ID") ||
-      state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
-    )
-      fail("Release state belongs to a different workflow run or attempt");
-  } else {
-    fail("Legacy release artifacts require a fresh authorized release run");
+    return state;
   }
+  validateStateSchema(state);
   if (
-    !state.recovery &&
-    (state.authorization ||
-      process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
+    state.releaseRunId !== required("GITHUB_RUN_ID") ||
+    state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
+  )
+    fail("Release state belongs to a different workflow run or attempt");
+  if (
+    state.authorization ||
+    process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
   )
     validateReleaseAuthorization(state.authorization, state.sha);
   return state;
-}
-
-export function forwardOnlyNotice(facts: RecoveryFacts) {
-  return facts.database.rollbackAllowed
-    ? ""
-    : ` Forward-only: no rollback to ${facts.baseline.sha}`;
 }

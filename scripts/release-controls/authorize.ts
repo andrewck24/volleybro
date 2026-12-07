@@ -10,7 +10,8 @@ import {
   github,
   json,
   releaseOwnerContext,
-  remoteTagTarget,
+  packageVersion,
+  remoteTagSha,
   required,
   shaAt,
   verifyHotfixMetadata,
@@ -50,19 +51,22 @@ type ReviewEnvironment = {
 const PUSH_LOOKUP_ATTEMPTS = 12;
 const PUSH_LOOKUP_DELAY_MS = 5_000;
 
+function latest<T>(items: T[], time: (item: T) => string | undefined) {
+  return items
+    .map((item) => ({ item, at: Date.parse(time(item) || "") }))
+    .sort((a, b) => b.at - a.at)[0]?.item;
+}
+
 function validateRequiredChecks(
   sha: string,
   checkRuns: CheckRun[],
   statuses: CommitStatus[],
   repository: string,
 ) {
-  const latestVerify = checkRuns
-    .filter((run) => run.name === "Verify")
-    .sort(
-      (a, b) =>
-        Date.parse(b.started_at || b.created_at || "") -
-        Date.parse(a.started_at || a.created_at || ""),
-    )[0];
+  const latestVerify = latest(
+    checkRuns.filter((run) => run.name === "Verify"),
+    (run) => run.started_at || run.created_at,
+  );
   if (
     !latestVerify ||
     latestVerify.head_sha !== sha ||
@@ -74,13 +78,10 @@ function validateRequiredChecks(
       "Latest Verify check on the PR head is not a successful run from GitHub Actions",
     );
   }
-  const latestVercel = statuses
-    .filter((status) => status.context === "Vercel")
-    .sort(
-      (a, b) =>
-        Date.parse(b.updated_at || b.created_at || "") -
-        Date.parse(a.updated_at || a.created_at || ""),
-    )[0];
+  const latestVercel = latest(
+    statuses.filter((status) => status.context === "Vercel"),
+    (status) => status.updated_at || status.created_at,
+  );
   if (
     !latestVercel ||
     latestVercel.url !==
@@ -92,20 +93,6 @@ function validateRequiredChecks(
   ) {
     fail("Latest Vercel commit status on the PR head is not successful");
   }
-}
-
-function validateAuthorization({
-  sha,
-  pr,
-  expectedAuthor,
-  repository,
-  checkRuns,
-  statuses,
-}: CheckEvidence & { expectedAuthor: string }) {
-  validateVersionPr(pr, expectedAuthor, repository);
-  if (pr.state !== "closed" || !pr.merged || pr.merge_commit_sha !== sha)
-    fail("Version PR must be merged at this exact commit");
-  validateRequiredChecks(pr.head.sha, checkRuns, statuses, repository);
 }
 
 function validateHotfixPr({
@@ -164,17 +151,6 @@ function validateReviewEnvironment(environment: ReviewEnvironment) {
   }
 }
 
-async function assertRemoteBaselineTag(sha: string, version: string) {
-  const tag = `v${version}`;
-  const output = await command("git", [
-    "ls-remote",
-    "origin",
-    `refs/tags/${tag}`,
-    `refs/tags/${tag}^{}`,
-  ]);
-  assertExistingTagSha(remoteTagTarget(output, tag), sha, tag);
-}
-
 async function verifyMetadataOnly(base: string, head: string) {
   const status = await command("git", [
     "diff",
@@ -196,21 +172,16 @@ async function verifyMetadataOnly(base: string, head: string) {
       /^(?:package\.json|packages\/[^/]+\/package\.json)$/.test(path) &&
       change === "M"
     ) {
-      const before = json<Partial<PackageVersion>>(
-        await shaAt(base, path),
-        path,
+      const [before, after] = await Promise.all(
+        [base, head].map(async (ref) =>
+          json<Partial<PackageVersion>>(await shaAt(ref, path), path),
+        ),
       );
-      const after = json<Partial<PackageVersion>>(
-        await shaAt(head, path),
-        path,
-      );
-      const beforeVersion = before.version;
-      const afterVersion = after.version;
+      const { version: beforeVersion, ...beforeRest } = before!;
+      const { version: afterVersion, ...afterRest } = after!;
       if (!beforeVersion || !afterVersion || beforeVersion === afterVersion)
         fail(`Invalid version change in ${path}`);
-      delete before.version;
-      delete after.version;
-      if (JSON.stringify(before) !== JSON.stringify(after))
+      if (JSON.stringify(beforeRest) !== JSON.stringify(afterRest))
         fail(`Non-version package metadata changed in ${path}`);
       versionFiles += 1;
     } else if (
@@ -254,14 +225,11 @@ async function validateMergedVersionPr(
   const { checkRuns, statuses, environment } = await fetchCheckEvidence(
     pr.head.sha,
   );
-  validateAuthorization({
-    sha,
-    pr,
-    expectedAuthor: required("RELEASE_BOT_LOGIN"),
-    repository: required("GITHUB_REPOSITORY"),
-    checkRuns,
-    statuses,
-  });
+  const repository = required("GITHUB_REPOSITORY");
+  validateVersionPr(pr, required("RELEASE_BOT_LOGIN"), repository);
+  if (pr.state !== "closed" || !pr.merged || pr.merge_commit_sha !== sha)
+    fail("Version PR must be merged at this exact commit");
+  validateRequiredChecks(pr.head.sha, checkRuns, statuses, repository);
   const [, parent, ...rest] = (
     await command("git", ["rev-list", "--parents", "-n", "1", sha])
   ).split(" ");
@@ -323,7 +291,7 @@ export async function authorize() {
   await validateMergedVersionPr(pr.number, sha);
   await appendOutputs({ release: true, sha });
   process.stdout.write(
-    `${JSON.stringify({ sha, version: json<PackageVersion>(await shaAt(sha, "package.json"), "package.json").version })}\n`,
+    `${JSON.stringify({ sha, version: await packageVersion(sha) })}\n`,
   );
 }
 
@@ -354,7 +322,7 @@ export async function authorizeRetry() {
     release_authorization: JSON.stringify(authorization),
   });
   process.stdout.write(
-    `${JSON.stringify({ sha, version: json<PackageVersion>(await shaAt(sha, "package.json"), "package.json").version, authorization })}\n`,
+    `${JSON.stringify({ sha, version: await packageVersion(sha), authorization })}\n`,
   );
 }
 
@@ -395,7 +363,8 @@ export async function authorizeHotfix() {
     );
   }
   const metadata = await verifyHotfixMetadata(baseline.sha, sha);
-  await assertRemoteBaselineTag(baseline.sha, metadata.basePackage.version);
+  const tag = `v${metadata.basePackage.version}`;
+  assertExistingTagSha(await remoteTagSha(tag), baseline.sha, tag);
   const authorization = { owner, runId, pullRequest, sha, mode: "hotfix" };
   await appendOutputs({
     sha,
