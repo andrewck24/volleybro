@@ -13,6 +13,9 @@ import { format } from "date-fns";
 import { useState } from "react";
 import { RiErrorWarningFill } from "react-icons/ri";
 
+const FOCUS_RING_CLASS =
+  "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
 export const Entry = ({
   entry,
   players,
@@ -53,23 +56,35 @@ export const EntryContainer = ({
   className?: string;
   trailingIcon?: React.ReactNode;
   children: React.ReactNode;
-}) => (
-  <div
-    className={cn(
-      "relative flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1 pr-8",
-      className,
-    )}
-    onClick={onClick}
-  >
-    {children}
-    <span
-      data-testid="entry-trailing-icon"
-      className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end pr-2 [&>*]:size-5"
+}) => {
+  const containerClassName = cn(
+    "relative flex w-full flex-none basis-8 flex-row items-center justify-start gap-1 rounded-md p-1 pr-8",
+    className,
+  );
+  const content = (
+    <>
+      {children}
+      <span
+        data-testid="entry-trailing-icon"
+        className="pointer-events-none absolute inset-y-0 right-0 flex w-8 items-center justify-end pr-2 [&>*]:size-5"
+      >
+        {trailingIcon}
+      </span>
+    </>
+  );
+
+  return onClick ? (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(containerClassName, "text-left", FOCUS_RING_CLASS)}
     >
-      {trailingIcon}
-    </span>
-  </div>
-);
+      {content}
+    </button>
+  ) : (
+    <div className={containerClassName}>{content}</div>
+  );
+};
 
 export const EntryText = ({
   className,
@@ -181,6 +196,7 @@ export const EntryRow = ({
   onRetry,
   onDiscard,
   recorderNames,
+  interactive = true,
   className,
 }: {
   entry: EntryView;
@@ -195,6 +211,7 @@ export const EntryRow = ({
   onRetry?: () => void;
   onDiscard?: () => void;
   recorderNames?: ReadonlyMap<string, string>;
+  interactive?: boolean;
   className?: string;
 }) => {
   const [localExpanded, setLocalExpanded] = useState(false);
@@ -206,14 +223,22 @@ export const EntryRow = ({
     ? { retry: onRetry, discard: onDiscard, fix: onEdit }[failedAction]
     : undefined;
 
+  const Header = interactive ? "button" : "div";
+
   return (
     <div
       data-testid="entry-row"
       data-expanded={expanded}
       className={cn("flex w-full flex-col", className)}
-      onClick={toggleExpand}
+      onClick={interactive ? toggleExpand : undefined}
     >
-      <div>
+      <Header
+        {...(interactive && {
+          type: "button",
+          "aria-expanded": expanded,
+          className: cn("block w-full rounded-md text-left", FOCUS_RING_CLASS),
+        })}
+      >
         <Entry
           entry={entry}
           players={players}
@@ -231,10 +256,11 @@ export const EntryRow = ({
             )
           }
         />
-      </div>
+      </Header>
       <div
         data-testid="entry-row-expanded"
         data-open={expanded}
+        inert={!expanded}
         className="grid transition-[grid-template-rows] duration-200 ease-out"
         style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
       >

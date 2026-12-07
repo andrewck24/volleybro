@@ -44,6 +44,7 @@ const Row = ({
         entry={ENTRIES[rally - 1]!}
         players={PLAYERS}
         isLatest={false}
+        interactive={false}
       />
     </div>
   );
