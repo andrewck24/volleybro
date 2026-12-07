@@ -51,13 +51,13 @@ export const TeamSwitcher = ({ teamId }: { teamId: string }) => {
       </DrawerTrigger>
       <DrawerContent className="mx-auto max-h-[85dvh] max-w-page">
         <DrawerHandle />
-        <DrawerHeader className="px-(--page-gutter) text-left">
+        <DrawerHeader className="px-(--page-gutter) pb-3 text-left">
           <DrawerTitle>切換球隊</DrawerTitle>
           <DrawerDescription className="sr-only">
             選擇要切換的球隊
           </DrawerDescription>
         </DrawerHeader>
-        <div className="min-h-0 overflow-y-auto px-(--page-gutter) pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 overflow-y-auto px-(--page-gutter) pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <TeamList activeTeamId={teamId} onSelect={() => setOpen(false)} />
         </div>
       </DrawerContent>
