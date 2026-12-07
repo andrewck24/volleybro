@@ -84,19 +84,31 @@ describe("handleUserCreated (auth hook)", () => {
     expect(playerRepository.linkUserToInvitations).toHaveBeenCalledTimes(2);
   });
 
+  const transient = () =>
+    new TransientError(CommonReason.UNHANDLED_ERROR, "DB timeout");
+  const link = playerRepository.linkUserToInvitations;
+
   it.each([
-    ["links invitations", () => Promise.resolve(1)],
+    ["links invitations", () => link.mockResolvedValue(1)],
     [
       "fails to link invitations",
-      () => Promise.reject(new Error("write failed")),
+      () => link.mockRejectedValue(new Error("write failed")),
     ],
-  ])("logs the user id, not the email, when it %s", async (_, link) => {
+    [
+      "links invitations on retry",
+      () => link.mockRejectedValueOnce(transient()).mockResolvedValueOnce(1),
+    ],
+    [
+      "fails to link invitations on retry",
+      () => link.mockRejectedValue(transient()),
+    ],
+  ])("logs the user id, not the email, when it %s", async (_, arrange) => {
     const logs = [
       jest.spyOn(console, "log").mockImplementation(() => {}),
       jest.spyOn(console, "warn").mockImplementation(() => {}),
       jest.spyOn(console, "error").mockImplementation(() => {}),
     ];
-    playerRepository.linkUserToInvitations.mockImplementation(link);
+    arrange();
 
     await handleUserCreated({ id: "user-1", email: "test@example.com" });
 
