@@ -28,7 +28,7 @@ export async function handleUserCreated(user: {
     });
     if (count > 0) {
       console.log(
-        `[Auth Hook] Linked ${count} pending invitation(s) for ${user.email}`,
+        `[Auth Hook] Linked ${count} pending invitation(s) for user ${user.id}`,
       );
     }
   } catch (firstError) {
@@ -43,18 +43,18 @@ export async function handleUserCreated(user: {
         });
         if (count > 0) {
           console.log(
-            `[Auth Hook] Linked ${count} pending invitation(s) for ${user.email}`,
+            `[Auth Hook] Linked ${count} pending invitation(s) for user ${user.id}`,
           );
         }
       } catch (retryError) {
         console.error(
-          `[Auth Hook] Failed to link pending invitations for ${user.email}:`,
+          `[Auth Hook] Failed to link pending invitations for user ${user.id}:`,
           retryError,
         );
       }
     } else {
       console.error(
-        `[Auth Hook] Failed to link pending invitations for ${user.email}:`,
+        `[Auth Hook] Failed to link pending invitations for user ${user.id}:`,
         firstError,
       );
     }

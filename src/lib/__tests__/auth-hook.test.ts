@@ -83,4 +83,38 @@ describe("handleUserCreated (auth hook)", () => {
 
     expect(playerRepository.linkUserToInvitations).toHaveBeenCalledTimes(2);
   });
+
+  const transient = () =>
+    new TransientError(CommonReason.UNHANDLED_ERROR, "DB timeout");
+  const link = playerRepository.linkUserToInvitations;
+
+  it.each([
+    ["links invitations", () => link.mockResolvedValue(1)],
+    [
+      "fails to link invitations",
+      () => link.mockRejectedValue(new Error("write failed")),
+    ],
+    [
+      "links invitations on retry",
+      () => link.mockRejectedValueOnce(transient()).mockResolvedValueOnce(1),
+    ],
+    [
+      "fails to link invitations on retry",
+      () => link.mockRejectedValue(transient()),
+    ],
+  ])("logs the user id, not the email, when it %s", async (_, arrange) => {
+    const logs = [
+      jest.spyOn(console, "log").mockImplementation(() => {}),
+      jest.spyOn(console, "warn").mockImplementation(() => {}),
+      jest.spyOn(console, "error").mockImplementation(() => {}),
+    ];
+    arrange();
+
+    await handleUserCreated({ id: "user-1", email: "test@example.com" });
+
+    const lines = logs.flatMap((spy) => spy.mock.calls.map(String));
+    expect(lines.some((line) => line.includes("user-1"))).toBe(true);
+    expect(lines.join("\n")).not.toContain("test@example.com");
+    logs.forEach((spy) => spy.mockRestore());
+  });
 });

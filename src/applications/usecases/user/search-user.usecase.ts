@@ -64,7 +64,7 @@ export class SearchUserUseCase implements ISearchUserUseCase {
         error: new NotFoundError(
           CommonReason.RESOURCE_NOT_FOUND,
           "User not found",
-          `User with email ${email} not found`,
+          "No user with the searched email",
         ),
       };
     }
