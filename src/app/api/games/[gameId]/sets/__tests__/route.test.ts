@@ -111,3 +111,57 @@ describe("PUT /api/games/[gameId]/sets", () => {
     consoleSpy.mockRestore();
   });
 });
+
+describe.each([
+  ["POST", { lineup: VALID_LINEUP, options: { serve: "home" } }],
+  ["PUT", { options: { serve: "home" } }],
+] as const)("%s /api/games/[gameId]/sets set index", (method, data) => {
+  let handler: typeof POST;
+  const mockController =
+    method === "POST" ? mockCreateSetController : mockUpdateSetController;
+  const send = (query: string) =>
+    handler(
+      routeRequest(
+        `http://localhost/api/games/${VALID_OBJECT_ID}/sets${query}`,
+        method,
+        data,
+      ) as never,
+      { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
+    );
+
+  beforeEach(async () => {
+    jest.resetModules();
+    jest.clearAllMocks();
+    const route = await import("../route");
+    handler = method === "POST" ? route.POST : route.PUT;
+  });
+
+  it.each(["-1", "abc", "100", "99999999999999999999"])(
+    "returns 400 for set index %s",
+    async (si) => {
+      const consoleSpy = silenceConsoleError();
+
+      const res = await send(`?si=${si}`);
+      const body = (await res.json()) as { code: string };
+
+      expect(res.status).toBe(400);
+      expect(body.code).toBe("VALIDATION");
+      expect(mockController).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    },
+  );
+
+  it.each([
+    ["?si=2", 2],
+    ["", 0],
+  ])("passes set index from query %p as %p", async (query, setIndex) => {
+    mockController.mockResolvedValue({});
+
+    await send(query);
+
+    expect(mockController).toHaveBeenCalledWith({
+      params: { gameId: VALID_OBJECT_ID, setIndex },
+      data,
+    });
+  });
+});

@@ -90,6 +90,22 @@ describe("GET /api/games", () => {
       params: { teamId: "team-1", lastId: undefined, limit: 10 },
     });
   });
+
+  it.each(["abc", "0", "-5", "51"])("returns 400 for limit %s", async (lm) => {
+    const consoleSpy = silenceConsoleError();
+    const req = routeRequest(
+      `http://localhost/api/games?ti=team-1&lm=${lm}`,
+      "GET",
+    );
+
+    const res = await GET(req as never);
+    const body = (await res.json()) as { code: string };
+
+    expect(res.status).toBe(400);
+    expect(body.code).toBe("VALIDATION");
+    expect(mockFindGameSummariesController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
 });
 
 describe("POST /api/games", () => {
