@@ -2,7 +2,11 @@ import {
   createSetController,
   updateSetController,
 } from "@/interface/controllers/game/set.controller";
-import { CreateSetSchema, UpdateSetSchema } from "@/interface/validations/game";
+import {
+  CreateSetSchema,
+  SetIndexQuerySchema,
+  UpdateSetSchema,
+} from "@/interface/validations/game";
 import { assertObjectId } from "@/lib/api/guards";
 import { withErrorHandler } from "@/lib/api/wrappers";
 import { NextRequest, NextResponse } from "next/server";
@@ -16,7 +20,9 @@ export const POST = (
     assertObjectId(gameId, "gameId");
     const data = CreateSetSchema.parse(await req.json());
     const searchParams = req.nextUrl.searchParams;
-    const setIndex = parseInt(searchParams.get("si") || "0", 10);
+    const { si: setIndex } = SetIndexQuerySchema.parse({
+      si: searchParams.get("si") ?? undefined,
+    });
 
     const input = { params: { gameId, setIndex }, data };
 
@@ -34,7 +40,9 @@ export const PUT = (
     assertObjectId(gameId, "gameId");
     const data = UpdateSetSchema.parse(await req.json());
     const searchParams = req.nextUrl.searchParams;
-    const setIndex = parseInt(searchParams.get("si") || "0", 10);
+    const { si: setIndex } = SetIndexQuerySchema.parse({
+      si: searchParams.get("si") ?? undefined,
+    });
 
     const input = { params: { gameId, setIndex }, data };
 
