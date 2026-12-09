@@ -1,5 +1,32 @@
 # VolleyBro CHANGELOG
 
+## [0.19.7](https://github.com/andrewck24/volleybro/compare/v0.19.6...v0.19.7) 2026-12-09
+
+### Fixed
+
+#### Match
+
+- Reject an invalid game list page size or set index with a validation error instead of a server error, and cap the game list page size at 50.
+
+#### Record
+
+- Reach and open the rows of the rally list and the set summary with the keyboard.
+
+#### Accessibility
+
+- Show keyboard focus as a clearly visible 2px ring in the app's teal across buttons, fields, list rows, menu items, tabs and toasts, in light and dark mode, and stop showing it after a mouse click on badges, toast actions and select fields.
+
+#### UI
+
+- Make taps outside dismissible dialogs close them reliably on iOS Safari.
+- Keep Escape and Tab from dismissing or moving focus out of overlays while users compose text with an input method editor.
+
+### Security
+
+#### User
+
+- Stop writing email addresses to server logs when a new account links pending invitations or a member search finds no account.
+
 ## [0.19.6](https://github.com/andrewck24/volleybro/compare/v0.19.5...v0.19.6) 2026-12-06
 
 ### Fixed
