@@ -243,7 +243,7 @@ const FormRadioItem = ({
       htmlFor={id}
       className={cn(
         buttonVariants({ variant: "segmented" }),
-        "has-focus-visible:ring-ring",
+        "has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background",
         className,
       )}
     >

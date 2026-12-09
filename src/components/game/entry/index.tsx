@@ -14,7 +14,7 @@ import { useState } from "react";
 import { RiErrorWarningFill } from "react-icons/ri";
 
 const FOCUS_RING_CLASS =
-  "outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export const Entry = ({
   entry,

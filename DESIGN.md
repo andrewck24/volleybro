@@ -37,7 +37,7 @@ colors:
   info-foreground: "hsl(330, 10%, 96.08%)"
   border: "hsl(230, 14%, 88.2%)"
   input: "hsl(230, 14%, 88.2%)"
-  ring: "hsl(230, 16%, 86.5%)"
+  ring: "hsl(192, 77.46%, 27.84%)"
   chart-1: "hsl(192, 77%, 28%)"
   chart-2: "hsl(13, 97%, 66%)"
   chart-3: "hsl(210, 65%, 45%)"
@@ -69,7 +69,7 @@ colors:
   dark-info-foreground: "hsl(217.2, 10%, 96.08%)"
   dark-border: "hsl(217.2, 32.6%, 30.5%)"
   dark-input: "hsl(217.2, 32.6%, 27.5%)"
-  dark-ring: "hsl(212.7, 26.8%, 83.9%)"
+  dark-ring: "hsl(192, 70%, 50%)"
   dark-chart-1: "hsl(192, 70%, 45%)"
   dark-chart-2: "hsl(13, 90%, 70%)"
   dark-chart-3: "hsl(210, 60%, 55%)"
@@ -203,7 +203,7 @@ The Blueprint logo components mirror the frozen mark geometry from `src/componen
 | chart-1 … chart-5              | Teal and coral anchor a palette extended by blue, amber and violet                                                         |
 | foreground / muted-foreground  | Main / supporting text                                                                                                     |
 | border / input                 | Semantic separators / control edges                                                                                        |
-| ring                           | Focus-visible states only                                                                                                  |
+| ring                           | Focus-visible states only; `primary` in light mode and `primary-text` in dark mode                                         |
 
 Away and error share a value today but remain separate semantic tokens. Use text variants on cards and neutral surfaces; use the paired foreground on a filled semantic surface. `court-foreground` on `court` reaches 6.67:1; near-white on coral fails AA, so never substitute `destructive-foreground`. Target at least 4.5:1 for normal text and 3:1 for meaningful icons; the executable contrast check guards the adopted pairs, not every possible feedback or chart pairing.
 
@@ -364,7 +364,7 @@ Prefer Item composition for scannable data rows and for tappable list rows such 
 | Ghost-destructive            | transparent         | hover:bg-muted/30  | a tint above muted/30                                           |
 | Selected navigation on body  | transparent         | bg-muted/60        | bg-accent/80                                                    |
 
-Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Inputs keep a clear focus-visible ring and error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
+Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Keyboard focus is one rule everywhere: a solid 2px `ring-ring` on `focus-visible`, never on pointer focus; fields and menu items draw it inset, and primary-filled controls (default and segmented Buttons, SegmentedPicker items, selected Items) offset it by 2px so it never merges with their fill. Over the coral court, where `ring` falls below 3:1, the stats carousel dots use `court-foreground` instead. Inputs keep error feedback; never remove keyboard focus to satisfy No-Ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 
 ## Do's and Don'ts
 
