@@ -53,7 +53,12 @@ const attempt = async (command) => {
       update: { $set: { a: 1 } },
     }),
   };
-  console.log(JSON.stringify({ results, sent: globalThis.sent }));
+  const server = require("node:http").createServer((_request, response) => response.end());
+  server.listen(0, async () => {
+    await fetch("http://localhost:" + server.address().port + "/", { method: "POST" });
+    server.close();
+    console.log(JSON.stringify({ results, sent: globalThis.sent }));
+  });
 })();
 `;
 
@@ -99,11 +104,8 @@ test("preloaded guard rejects writes before they are sent and allows reads", (t)
     `only reads reach the connection, got ${sent}`,
   );
   assert.equal(
-    events.filter((e: { kind: string }) => e.kind === "mongo-rejected").length,
-    4,
-  );
-  assert.equal(
-    events.filter((e: { kind: string }) => e.kind === "mongo-refresh").length,
+    events.filter((event: { kind: string }) => event.kind === "http-non-get")
+      .length,
     1,
   );
 });

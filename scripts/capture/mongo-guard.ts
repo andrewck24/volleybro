@@ -1,4 +1,5 @@
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
+import path from "node:path";
 import http from "node:http";
 import Module, { createRequire } from "node:module";
 
@@ -142,6 +143,14 @@ async function answerRefresh(
 type Loader = (request: string, parent: unknown, isMain: boolean) => unknown;
 type DriverModule = { Connection?: { prototype?: { command: Original } } };
 
+function driverRoot(file: string): string {
+  let directory = path.dirname(file);
+  while (!existsSync(path.join(directory, "package.json"))) {
+    directory = path.dirname(directory);
+  }
+  return directory;
+}
+
 function guardEveryDriverCopy(record: Recorder) {
   const loader = Module as unknown as { _load: Loader };
   const resolver = Module as unknown as {
@@ -158,10 +167,12 @@ function guardEveryDriverCopy(record: Recorder) {
     if (prototype && "exhaustCommand" in prototype && !guarded.has(prototype)) {
       guarded.add(prototype);
       const file = resolver._resolveFilename(request, parent);
-      const { BSON } = createRequire(file)("../..") as {
+      const driver = createRequire(file)(driverRoot(file)) as {
         BSON: { serialize: (document: object) => Uint8Array };
       };
-      install(prototype, record, { serialize: (d) => BSON.serialize(d) });
+      install(prototype, record, {
+        serialize: (document) => driver.BSON.serialize(document),
+      });
       record({ kind: "guard-patched" });
     }
     return exports;
@@ -191,4 +202,4 @@ function start() {
   record({ kind: "guard-ready" });
 }
 
-if (process.env.CAPTURE_GUARD_LOG) start();
+start();

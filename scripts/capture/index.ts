@@ -296,7 +296,8 @@ async function capture(options: Options, work: string, state: RunState) {
         `reading the game on ${side.name} failed with HTTP ${response.status()}`,
       );
     }
-    if (readGuardLog(side.log).reads <= readsBefore) {
+    const guardLog = readGuardLog(side.log);
+    if (!guardLog.isPatched || guardLog.reads <= readsBefore) {
       throw new Error(
         `MongoDB guard did not see the game read on ${side.name}; refusing to continue`,
       );
@@ -363,6 +364,13 @@ async function main() {
   await runCleanups();
 }
 
+function withoutCookies(message: string): string {
+  return message
+    .split("\n")
+    .filter((line) => !/cookie/i.test(line))
+    .join("\n");
+}
+
 type RunState = { aborted: number; files: string[]; failure?: Error };
 
 function report(options: Options, work: string, state: RunState) {
@@ -371,7 +379,7 @@ function report(options: Options, work: string, state: RunState) {
     .map((file) => readGuardLog(join(work, file)));
   const total = (key: "rejected" | "refreshed" | "nonGet") =>
     guards.reduce((sum, guard) => sum + guard[key], 0);
-  if (state.failure) console.error(state.failure.message);
+  if (state.failure) console.error(withoutCookies(state.failure.message));
   console.log(
     `Mongo writes rejected: ${total("rejected")} | non-GET requests aborted: ${state.aborted} | non-GET requests that reached the server: ${total("nonGet")}`,
   );
