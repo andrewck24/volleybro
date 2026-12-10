@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   openSync,
+  readdirSync,
   readFileSync,
   rmSync,
 } from "node:fs";
@@ -15,6 +16,12 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import {
+  assertPairSizes,
+  assertSixPlayerLineup,
+  readGuardLog,
+  type GameForCheck,
+} from "./checks.ts";
 
 const GUARD = fileURLToPath(new URL("./mongo-guard.ts", import.meta.url));
 const WIDTH = 390;
@@ -59,71 +66,6 @@ built in a temporary git worktree that is removed afterwards. This checkout's
 .next is rebuilt.
 `;
 
-export function pngSize(png: Buffer): { width: number; height: number } {
-  if (png.length < 24 || png.toString("latin1", 1, 4) !== "PNG") {
-    throw new Error("not a PNG image");
-  }
-  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };
-}
-
-export function assertPairSizes(
-  pairs: { name: string; before: Buffer; after: Buffer }[],
-): void {
-  const mismatches = pairs.flatMap(({ name, before, after }) => {
-    const a = pngSize(before);
-    const b = pngSize(after);
-    return a.width === b.width && a.height === b.height
-      ? []
-      : [
-          `${name}: ${a.width}x${a.height} before, ${b.width}x${b.height} after`,
-        ];
-  });
-  if (mismatches.length > 0) {
-    throw new Error(
-      `Before/After images differ in pixel size:\n  ${mismatches.join("\n  ")}`,
-    );
-  }
-}
-
-type LineupSlot = { id: string | null };
-type GameForCheck = {
-  sets?: { lineups?: { home?: { starting?: LineupSlot[] } } }[];
-};
-
-export function assertSixPlayerLineup(
-  game: GameForCheck,
-  setIndex: number,
-): void {
-  const starting = game.sets?.[setIndex]?.lineups?.home?.starting;
-  if (!starting) throw new Error(`Game has no set ${setIndex} lineup`);
-  const players = starting.filter((slot) => slot.id != null).length;
-  if (players !== 6) {
-    throw new Error(
-      `Set ${setIndex} has ${players} starting players, expected 6`,
-    );
-  }
-}
-
-export function readGuardLog(file: string) {
-  const events = existsSync(file)
-    ? readFileSync(file, "utf8")
-        .split("\n")
-        .filter(Boolean)
-        .map((line) => JSON.parse(line) as { kind: string; name?: string })
-    : [];
-  const count = (kind: string) => events.filter((e) => e.kind === kind).length;
-  return {
-    ready: count("guard-ready") > 0,
-    reads: events.filter(
-      (e) =>
-        e.kind === "mongo-read" && ["find", "aggregate"].includes(e.name ?? ""),
-    ).length,
-    rejected: count("mongo-rejected"),
-    refreshed: count("mongo-refresh"),
-    nonGet: count("http-non-get"),
-  };
-}
-
 type Cleanup = () => void | Promise<void>;
 const cleanups: Cleanup[] = [];
 async function runCleanups() {
@@ -154,12 +96,12 @@ type Side = {
   port: number;
 };
 
-function sideEnv(side: Side): NodeJS.ProcessEnv {
+function sideEnv(side: Side, guardLog: string): NodeJS.ProcessEnv {
   return {
     ...process.env,
     NODE_OPTIONS:
       `${process.env.NODE_OPTIONS ?? ""} --import ${JSON.stringify(GUARD)}`.trim(),
-    CAPTURE_GUARD_LOG: side.log,
+    CAPTURE_GUARD_LOG: guardLog,
     BETTER_AUTH_URL: `http://localhost:${side.port}`,
     NEXT_TELEMETRY_DISABLED: "1",
   };
@@ -181,7 +123,7 @@ async function runLogged(
   const fd = openSync(logFile, "w");
   const child = spawn(process.execPath, [nextBin(side), ...args], {
     cwd: side.dir,
-    env: sideEnv(side),
+    env: sideEnv(side, logFile.replace(/\.log$/, "-guard.log")),
     stdio: ["ignore", fd, fd],
   });
   const code = await new Promise<number | null>((done) =>
@@ -200,17 +142,17 @@ async function serve(side: Side, work: string): Promise<void> {
   const child: ChildProcess = spawn(
     process.execPath,
     [nextBin(side), "start", "-p", String(side.port)],
-    { cwd: side.dir, env: sideEnv(side), stdio: ["ignore", fd, fd] },
+    { cwd: side.dir, env: sideEnv(side, side.log), stdio: ["ignore", fd, fd] },
   );
-  let exited = false;
-  child.once("exit", () => (exited = true));
+  let hasExited = false;
+  child.once("exit", () => (hasExited = true));
   cleanups.push(async () => {
-    if (exited) return;
+    if (hasExited) return;
     child.kill("SIGTERM");
     await new Promise((done) => child.once("exit", done));
   });
   for (let i = 0; i < 120; i += 1) {
-    if (exited) {
+    if (hasExited) {
       throw new Error(
         `next start exited for ${side.name}; last lines:\n${tail(logFile)}`,
       );
@@ -312,16 +254,20 @@ async function capture(options: Options, work: string, state: RunState) {
 
   const browser = await chromium.launch();
   cleanups.push(() => browser.close());
-  const context = await browser.newContext({
-    storageState: options["storage-state"],
-    viewport: { width: WIDTH, height: HEIGHT },
-    deviceScaleFactor: SCALE,
-    reducedMotion: "reduce",
-    serviceWorkers: "block",
-  });
+  const context = await browser
+    .newContext({
+      storageState: options["storage-state"],
+      viewport: { width: WIDTH, height: HEIGHT },
+      deviceScaleFactor: SCALE,
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    })
+    .catch(() => {
+      throw new Error("could not open the storage state; check its path");
+    });
 
   await context.route(
-    (url) => url.pathname.startsWith("/api/"),
+    (url) => /^\/api(\/|$)/.test(url.pathname),
     (route) => {
       if (route.request().method() === "GET") return route.continue();
       state.aborted += 1;
@@ -333,19 +279,31 @@ async function capture(options: Options, work: string, state: RunState) {
   const session = await context.request.get(
     `http://localhost:${head.port}/api/auth/get-session`,
   );
-  const signedIn = session.ok() && (await session.json()) !== null;
-  if (!signedIn) {
+  const isSignedIn = session.ok() && (await session.json()) !== null;
+  if (!isSignedIn) {
     throw new Error(
       "session expired or invalid: log in again and refresh the storage state",
     );
   }
-  const response = await context.request.get(
-    `http://localhost:${head.port}/api/games/${options.game}`,
-  );
-  if (!response.ok()) {
-    throw new Error(`reading the game failed with HTTP ${response.status()}`);
+  let game: GameForCheck | undefined;
+  for (const side of sides) {
+    const readsBefore = readGuardLog(side.log).reads;
+    const response = await context.request.get(
+      `http://localhost:${side.port}/api/games/${options.game}`,
+    );
+    if (!response.ok()) {
+      throw new Error(
+        `reading the game on ${side.name} failed with HTTP ${response.status()}`,
+      );
+    }
+    if (readGuardLog(side.log).reads <= readsBefore) {
+      throw new Error(
+        `MongoDB guard did not see the game read on ${side.name}; refusing to continue`,
+      );
+    }
+    game = (await response.json()) as GameForCheck;
   }
-  assertSixPlayerLineup((await response.json()) as GameForCheck, setIndex);
+  assertSixPlayerLineup(game!, setIndex);
 
   const outDir = resolve(options.out);
   mkdirSync(outDir, { recursive: true });
@@ -408,20 +366,12 @@ async function main() {
 type RunState = { aborted: number; files: string[]; failure?: Error };
 
 function report(options: Options, work: string, state: RunState) {
-  const guards = ["before", "after"].map((name) => ({
-    name,
-    ...readGuardLog(join(work, `${name}-guard.log`)),
-  }));
+  const guards = readdirSync(work)
+    .filter((file) => file.endsWith("guard.log"))
+    .map((file) => readGuardLog(join(work, file)));
   const total = (key: "rejected" | "refreshed" | "nonGet") =>
     guards.reduce((sum, guard) => sum + guard[key], 0);
-  const unengaged = state.failure
-    ? []
-    : guards.filter((guard) => !guard.ready || guard.reads === 0);
-
   if (state.failure) console.error(state.failure.message);
-  for (const guard of unengaged) {
-    console.error(`MongoDB guard did not engage on ${guard.name}`);
-  }
   console.log(
     `Mongo writes rejected: ${total("rejected")} | non-GET requests aborted: ${state.aborted} | non-GET requests that reached the server: ${total("nonGet")}`,
   );
@@ -429,10 +379,8 @@ function report(options: Options, work: string, state: RunState) {
     `Session refreshes answered locally: ${total("refreshed")} | base ${options.base}`,
   );
   if (!state.failure) console.log(state.files.join("\n"));
-  const ok = !state.failure && unengaged.length === 0 && total("nonGet") === 0;
-  process.exitCode = ok ? 0 : 1;
+  const isOk = !state.failure && total("nonGet") === 0;
+  process.exitCode = isOk ? 0 : 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await main();
-}
+await main();

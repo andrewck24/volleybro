@@ -1,61 +1,111 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test, { type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 
-import { assertPairSizes, assertSixPlayerLineup } from "../capture/index.ts";
-import { install } from "../capture/mongo-guard.ts";
+import { assertPairSizes, assertSixPlayerLineup } from "../capture/checks.ts";
 
-function guardedConnection() {
-  const sent: string[] = [];
-  const events: { kind: string }[] = [];
-  const prototype = {
-    command: async (_ns: unknown, command: object) => {
-      sent.push(Object.keys(command)[0]!);
-      return { ok: 1, cursor: { firstBatch: [] } };
-    },
-  };
-  install(prototype, (event) => events.push(event as { kind: string }), {
-    serialize: () => new Uint8Array(),
-  });
-  return { prototype, sent, events };
-}
+const guard = fileURLToPath(
+  new URL("../capture/mongo-guard.ts", import.meta.url),
+);
 
-test("guard rejects writes before they are sent and allows reads", async () => {
-  const { prototype, sent, events } = guardedConnection();
+const driverConnection = `
+exports.Connection = class Connection {
+  async command(_ns, command) {
+    globalThis.sent.push(Object.keys(command)[0]);
+    return { ok: 1, cursor: { firstBatch: [] } };
+  }
+  exhaustCommand() {}
+};
+`;
 
-  await prototype.command({}, { find: "games", filter: {} });
-  await assert.rejects(
-    prototype.command({}, { insert: "games", documents: [{}] }),
-    /rejected MongoDB command "insert"/,
-  );
-  await assert.rejects(
-    prototype.command({}, { createIndexes: "games", indexes: [] }),
-    /rejected MongoDB command "createIndexes"/,
-  );
-  await assert.rejects(
-    prototype.command({}, { aggregate: "games", pipeline: [{ $out: "x" }] }),
-  );
-
-  assert.deepEqual(sent, ["find"]);
-  assert.deepEqual(
-    events.map((event) => event.kind),
-    ["mongo-read", "mongo-rejected", "mongo-rejected", "mongo-rejected"],
-  );
-});
-
-test("guard answers a session refresh without sending the write", async () => {
-  const { prototype, sent } = guardedConnection();
-
-  const reply = (await prototype.command(
-    {},
-    {
+const client = `
+globalThis.sent = [];
+const { Connection } = require("mongodb/lib/cmap/connection.js");
+const connection = new Connection();
+const attempt = async (command) => {
+  try {
+    await connection.command({}, command);
+    return "sent";
+  } catch (error) {
+    return error.message;
+  }
+};
+(async () => {
+  const results = {
+    find: await attempt({ find: "games" }),
+    insert: await attempt({ insert: "games", documents: [{}] }),
+    createIndexes: await attempt({ createIndexes: "games", indexes: [] }),
+    merge: await attempt({ aggregate: "games", pipeline: [{ $merge: "x" }] }),
+    deleteSession: await attempt({ delete: "sessions", deletes: [] }),
+    refresh: await attempt({
       findAndModify: "sessions",
       query: { token: "t" },
       update: { $set: { a: 1 } },
-    },
-  )) as { ok: number };
+    }),
+  };
+  console.log(JSON.stringify({ results, sent: globalThis.sent }));
+})();
+`;
 
-  assert.equal(reply.ok, 1);
-  assert.deepEqual(sent, ["find"]);
+function runGuarded(t: TestContext) {
+  const directory = mkdtempSync(join(tmpdir(), "capture-guard-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const driver = join(directory, "node_modules/mongodb");
+  mkdirSync(join(driver, "lib/cmap"), { recursive: true });
+  writeFileSync(
+    join(driver, "package.json"),
+    '{"name":"mongodb","version":"0.0.0"}',
+  );
+  writeFileSync(
+    join(driver, "index.js"),
+    "exports.BSON = { serialize: () => new Uint8Array() };",
+  );
+  writeFileSync(join(driver, "lib/cmap/connection.js"), driverConnection);
+  writeFileSync(join(directory, "client.cjs"), client);
+  const log = join(directory, "guard.log");
+  const run = spawnSync(process.execPath, ["--import", guard, "client.cjs"], {
+    cwd: directory,
+    env: { ...process.env, CAPTURE_GUARD_LOG: log },
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const events = readFileSync(log, "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as { kind: string });
+  return { ...JSON.parse(run.stdout), events };
+}
+
+test("preloaded guard rejects writes before they are sent and allows reads", (t) => {
+  const { results, sent, events } = runGuarded(t);
+
+  assert.equal(results.find, "sent");
+  for (const command of ["insert", "createIndexes", "merge", "deleteSession"]) {
+    assert.match(results[command], /capture guard rejected/);
+  }
+  assert.equal(results.refresh, "sent");
+  assert.ok(
+    sent.every((name: string) => name === "find"),
+    `only reads reach the connection, got ${sent}`,
+  );
+  assert.equal(
+    events.filter((e: { kind: string }) => e.kind === "mongo-rejected").length,
+    4,
+  );
+  assert.equal(
+    events.filter((e: { kind: string }) => e.kind === "mongo-refresh").length,
+    1,
+  );
 });
 
 const png = (width: number, height: number) => {

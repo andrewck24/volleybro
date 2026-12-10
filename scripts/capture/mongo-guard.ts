@@ -1,7 +1,6 @@
 import { appendFileSync } from "node:fs";
 import http from "node:http";
-import { createRequire } from "node:module";
-import path from "node:path";
+import Module, { createRequire } from "node:module";
 
 const READ_COMMANDS = new Set([
   "find",
@@ -49,10 +48,10 @@ function classify(command: Command) {
   const collection = typeof command[name] === "string" ? command[name] : "";
   if (READ_COMMANDS.has(name)) return { name, collection, action: "read" };
   if (name === "aggregate") {
-    const writes = (command.pipeline ?? []).some(
+    const hasWrites = (command.pipeline ?? []).some(
       (stage: object) => "$out" in stage || "$merge" in stage,
     );
-    return { name, collection, action: writes ? "reject" : "read" };
+    return { name, collection, action: hasWrites ? "reject" : "read" };
   }
   if (
     collection === SESSION_COLLECTION &&
@@ -75,7 +74,7 @@ function rejection(name: string, collection: string) {
   return error;
 }
 
-export function install(
+function install(
   prototype: { command: Original },
   record: Recorder,
   helpers: Helpers,
@@ -140,14 +139,32 @@ async function answerRefresh(
   return responseType ? responseType.make(serialize(answer)) : answer;
 }
 
-function mongodbFrom(directory: string) {
-  const require = createRequire(path.join(directory, "package.json"));
-  const pkg = require.resolve("mongodb/package.json");
-  const root = path.dirname(pkg);
-  return {
-    Connection: require(path.join(root, "lib", "cmap", "connection.js"))
-      .Connection,
-    BSON: require(root).BSON,
+type Loader = (request: string, parent: unknown, isMain: boolean) => unknown;
+type DriverModule = { Connection?: { prototype?: { command: Original } } };
+
+function guardEveryDriverCopy(record: Recorder) {
+  const loader = Module as unknown as { _load: Loader };
+  const resolver = Module as unknown as {
+    _resolveFilename: (request: string, parent: unknown) => string;
+  };
+  const guarded = new WeakSet<object>();
+  const load = loader._load;
+  loader._load = function guardedLoad(request, parent, isMain) {
+    const exports = load.call(this, request, parent, isMain) as DriverModule;
+    const prototype =
+      exports && typeof exports === "object" && "Connection" in exports
+        ? exports.Connection?.prototype
+        : undefined;
+    if (prototype && "exhaustCommand" in prototype && !guarded.has(prototype)) {
+      guarded.add(prototype);
+      const file = resolver._resolveFilename(request, parent);
+      const { BSON } = createRequire(file)("../..") as {
+        BSON: { serialize: (document: object) => Uint8Array };
+      };
+      install(prototype, record, { serialize: (d) => BSON.serialize(d) });
+      record({ kind: "guard-patched" });
+    }
+    return exports;
   };
 }
 
@@ -157,10 +174,7 @@ function start() {
   const record = (event: object) =>
     appendFileSync(logFile, `${JSON.stringify(event)}\n`);
 
-  const { Connection, BSON } = mongodbFrom(process.cwd());
-  install(Connection.prototype, record, {
-    serialize: (document: object) => BSON.serialize(document),
-  });
+  guardEveryDriverCopy(record);
 
   const emit = http.Server.prototype.emit;
   http.Server.prototype.emit = function emitRequest(
@@ -169,10 +183,7 @@ function start() {
     request: http.IncomingMessage,
     ...rest: unknown[]
   ) {
-    if (
-      event === "request" &&
-      !["GET", "HEAD"].includes(request.method ?? "")
-    ) {
+    if (event === "request" && request.method !== "GET") {
       record({ kind: "http-non-get", method: request.method });
     }
     return emit.call(this, event, request, ...rest);
