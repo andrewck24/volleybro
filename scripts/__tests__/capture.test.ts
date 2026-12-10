@@ -103,6 +103,10 @@ test("preloaded guard rejects writes before they are sent and allows reads", (t)
     sent.every((name: string) => name === "find"),
     `only reads reach the connection, got ${sent}`,
   );
+  const count = (kind: string) =>
+    events.filter((event: { kind: string }) => event.kind === kind).length;
+  assert.equal(count("mongo-rejected"), 4);
+  assert.equal(count("mongo-refresh"), 1);
   assert.equal(
     events.filter((event: { kind: string }) => event.kind === "http-non-get")
       .length,

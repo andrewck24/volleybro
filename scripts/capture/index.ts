@@ -73,7 +73,9 @@ async function runCleanups() {
     try {
       await cleanups.pop()?.();
     } catch (error) {
-      console.error(`cleanup failed: ${(error as Error).message}`);
+      console.error(
+        `cleanup failed: ${withoutCookies((error as Error).message)}`,
+      );
     }
   }
 }

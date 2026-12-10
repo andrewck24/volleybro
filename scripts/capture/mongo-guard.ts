@@ -146,7 +146,10 @@ type DriverModule = { Connection?: { prototype?: { command: Original } } };
 function driverRoot(file: string): string {
   let directory = path.dirname(file);
   while (!existsSync(path.join(directory, "package.json"))) {
-    directory = path.dirname(directory);
+    const parent = path.dirname(directory);
+    if (parent === directory)
+      throw new Error("capture guard: driver root not found");
+    directory = parent;
   }
   return directory;
 }
