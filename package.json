@@ -25,6 +25,7 @@
     "verify": "node scripts/verify.ts",
     "verify:all": "node scripts/verify.ts --all",
     "pr:wait": "node scripts/pr-wait.ts",
+    "capture": "node scripts/capture/index.ts",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "knip": "knip",
