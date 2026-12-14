@@ -99,6 +99,7 @@ async function runExtraction(
     encoding: "utf8",
     env: {
       ...process.env,
+      LC_ALL: "C",
       ...env,
       RUNNER_TEMP: runnerTemp,
       GITHUB_OUTPUT: output,
