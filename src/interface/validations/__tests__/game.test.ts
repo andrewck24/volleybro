@@ -4,6 +4,7 @@ import {
   CreateGameSchema,
   CreateSetSchema,
   RecordEntriesSchema,
+  SetIndexQuerySchema,
 } from "../game";
 
 const OID = "507f1f77bcf86cd799439011";
@@ -169,5 +170,18 @@ describe("RecordEntriesSchema substitutions", () => {
   it("rejects an entry whose type it does not record", () => {
     const body = { ...substitution(), type: EntryType.TIMEOUT };
     expect(() => RecordEntriesSchema.parse([body])).toThrow();
+  });
+});
+
+describe("SetIndexQuerySchema", () => {
+  it.each(["-1", "100"])("rejects set index %s", (si) => {
+    expect(SetIndexQuerySchema.safeParse({ si }).success).toBe(false);
+  });
+
+  it.each([
+    [{ si: "99" }, 99],
+    [{}, 0],
+  ])("parses %p as set index %p", (query, si) => {
+    expect(SetIndexQuerySchema.parse(query)).toEqual({ si });
   });
 });
