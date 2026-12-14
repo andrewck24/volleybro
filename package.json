@@ -89,7 +89,7 @@
     "@storybook/addon-docs": "^11.0.5",
     "@storybook/addon-onboarding": "^11.0.5",
     "@storybook/addon-themes": "^11.0.5",
-    "@storybook/nextjs": "^11.0.5",
+    "@storybook/nextjs-vite": "^11.0.5",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -133,6 +133,7 @@
     "ts-node": "^10.9.2",
     "tsgo": "npm:typescript@^7.0.2",
     "typescript": "^6.0.3",
+    "vite": "^8.4.2",
     "yaml": "2.9.1"
   }
 }

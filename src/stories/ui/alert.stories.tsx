@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { RiAlertLine, RiInformationLine } from "react-icons/ri";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
