@@ -46,7 +46,7 @@
     "@babel/preset-react": "^8.1.5",
     "@babel/preset-typescript": "^8.1.5",
     "@fontsource-variable/saira": "^5.3.1",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
