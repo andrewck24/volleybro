@@ -183,7 +183,6 @@ if (opts.help) {
   try {
     await capture();
   } catch (error) {
-    // Playwright errors can quote the session cookie.
     const message = (error as Error).message;
     const lines = message.split("\n").filter((l) => !/cookie/i.test(l));
     console.error(lines.join("\n"));
