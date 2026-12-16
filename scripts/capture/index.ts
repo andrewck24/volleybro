@@ -29,7 +29,8 @@ before and after.
 
 const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
-const SESSION_REFRESH_AGE_MS = 24 * 60 * 60 * 1000;
+const READY_REQUEST_TIMEOUT_MS = 2_000;
+const SESSION_REFRESH_AGE_MS = 23 * 60 * 60 * 1000;
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -76,6 +77,11 @@ function tail(log: string) {
 
 const mentionsCookie = (line: string) => /cookie/i.test(line);
 
+function isRefreshedWithinUpdateAge(current: SessionBody) {
+  const refreshedAt = Date.parse(current?.session?.updatedAt ?? "");
+  return Date.now() - refreshedAt < SESSION_REFRESH_AGE_MS;
+}
+
 function withoutCookieLines(message: string) {
   return message
     .split("\n")
@@ -108,7 +114,7 @@ async function serve(uri: string): Promise<string> {
       throw new Error(`next start did not come up; last lines:\n${tail(log)}`);
     }
     try {
-      const signal = AbortSignal.timeout(READY_POLL_MS * 4);
+      const signal = AbortSignal.timeout(READY_REQUEST_TIMEOUT_MS);
       await fetch(`${base}/`, { redirect: "manual", signal });
       return base;
     } catch {
@@ -180,8 +186,7 @@ async function capture(opts: Options) {
     `${base}/api/auth/get-session?disableRefresh=true`,
   );
   const current: SessionBody = session.ok() ? await session.json() : null;
-  const refreshedAt = Date.parse(current?.session?.updatedAt ?? "");
-  if (!(Date.now() - refreshedAt < SESSION_REFRESH_AGE_MS)) {
+  if (!isRefreshedWithinUpdateAge(current)) {
     throw new Error(
       "session expired, invalid or older than a day: log in again and refresh the storage state",
     );
