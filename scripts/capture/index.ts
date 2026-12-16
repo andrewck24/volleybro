@@ -17,14 +17,8 @@ import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-
-Builds and serves this checkout against CAPTURE_MONGODB_URI (a read-only user
-on the test database, set in .env.local) and saves 390x844 @2x screenshots.
---screen is repeatable, starts with /, and has {game} and {set} replaced.
-Non-GET /api requests are aborted, and set --set must have six starters.
-The stored session must be under 23 hours old: the read-only user cannot
-refresh an older one, so log in again first. WORKFLOW.md says when to run
-before and after.
+Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local and a login
+under 23 hours old. --screen starts with / and replaces {game} and {set}.
 `;
 
 const READY_POLL_MS = 500;
