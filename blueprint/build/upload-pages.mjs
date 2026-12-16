@@ -3,9 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { getPlatformProxy, unstable_readConfig } from "wrangler";
+import { getPlatformProxy } from "wrangler";
 import { blueprintRendererId } from "./renderer-id.mjs";
 import { uploadArtifacts } from "./upload-artifacts.mjs";
+import cloudflareConfig from "../cloudflare.config.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -23,16 +24,9 @@ if (manifest.rendererId !== (await blueprintRendererId(root))) {
     "Build artifacts do not match the current renderer; rebuild first.",
   );
 }
-const source = unstable_readConfig({
-  config: path.join(root, "wrangler.jsonc"),
-});
-const binding = source.r2_buckets?.find(
-  (item) => item.binding === "BLUEPRINT_PAGES",
-);
-const media = source.r2_buckets?.find(
-  (item) => item.binding === "BLUEPRINT_MEDIA",
-);
-if (!binding?.bucket_name || binding.bucket_name === media?.bucket_name) {
+const { compatibilityDate, env: bindings } = cloudflareConfig.worker;
+const pages = bindings.BLUEPRINT_PAGES;
+if (!pages?.name || pages.name === bindings.BLUEPRINT_MEDIA?.name) {
   throw new Error("A separate private BLUEPRINT_PAGES bucket is required.");
 }
 const temporary = await fs.mkdtemp(
@@ -45,9 +39,10 @@ try {
     configPath,
     JSON.stringify({
       name: "blueprint-artifact-upload",
-      compatibility_date: source.compatibility_date,
-      ...(source.account_id ? { account_id: source.account_id } : {}),
-      r2_buckets: [{ ...binding, remote }],
+      compatibility_date: compatibilityDate,
+      r2_buckets: [
+        { binding: "BLUEPRINT_PAGES", bucket_name: pages.name, remote },
+      ],
     }),
     { mode: 0o600 },
   );

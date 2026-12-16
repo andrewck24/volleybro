@@ -55,6 +55,7 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.5.1",
     "babel-jest": "^30.5.2",
+    "cf": "1.1.0",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "tailwindcss": "^4.3.5",

@@ -20,7 +20,6 @@ import {
 const astroConfig = {
   output: "server",
   adapter: cloudflare({
-    configPath: "./wrangler.jsonc",
     imageService: "passthrough",
     sessionKVBindingName: "SESSION",
   }),

@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { blueprintRendererId } from "./renderer-id.mjs";
 import { changeArtifactKey } from "../src/lib/change-artifact.ts";
 
@@ -31,6 +30,15 @@ export async function blueprintStaticGeneration(root) {
             },
             plugins: [
               {
+                name: "blueprint-client-output-directory",
+                configResolved(viteConfig) {
+                  clientDirectory = path.resolve(
+                    viteConfig.root,
+                    viteConfig.environments.client.build.outDir,
+                  );
+                },
+              },
+              {
                 name: "blueprint-private-build-source",
                 resolveId(id) {
                   return id === "virtual:blueprint-build-source"
@@ -51,9 +59,6 @@ export async function blueprintStaticGeneration(root) {
           entrypoint: path.join(root, "build/change-page.astro"),
           prerender: true,
         });
-      },
-      "astro:config:done": ({ config }) => {
-        clientDirectory = fileURLToPath(config.build.client);
       },
       "astro:build:done": async () => {
         if (!source) return;
