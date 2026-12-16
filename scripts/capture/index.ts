@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -67,7 +73,8 @@ async function serve(uri: string): Promise<string> {
     BETTER_AUTH_URL: `http://localhost:${port}`,
     NEXT_TELEMETRY_DISABLED: "1",
   };
-  const log = join(mkdtempSync(join(tmpdir(), "volleybro-capture-")), "next.log");
+  const dir = mkdtempSync(join(tmpdir(), "volleybro-capture-"));
+  const log = join(dir, "next.log");
   console.log("building this checkout");
   const build = next(["build"], env, log);
   if ((await new Promise((done) => build.once("exit", done))) !== 0) {
@@ -108,7 +115,9 @@ async function capture() {
   const uri = local.CAPTURE_MONGODB_URI;
   if (!uri) throw new Error("CAPTURE_MONGODB_URI is not set in .env.local");
   if (uri === local.MONGODB_URI) {
-    throw new Error("CAPTURE_MONGODB_URI must be the read-only user, not MONGODB_URI");
+    throw new Error(
+      "CAPTURE_MONGODB_URI must be the read-only user, not MONGODB_URI",
+    );
   }
 
   const base = await serve(uri);
@@ -133,10 +142,14 @@ async function capture() {
 
   const session = await context.request.get(`${base}/api/auth/get-session`);
   if (!session.ok() || (await session.json()) === null) {
-    throw new Error("session expired or invalid: log in again and refresh the storage state");
+    throw new Error(
+      "session expired or invalid: log in again and refresh the storage state",
+    );
   }
   const game = await context.request.get(`${base}/api/games/${opts.game}`);
-  if (!game.ok()) throw new Error(`reading the game failed with HTTP ${game.status()}`);
+  if (!game.ok()) {
+    throw new Error(`reading the game failed with HTTP ${game.status()}`);
+  }
   assertSixPlayerLineup((await game.json()) as GameForCheck, setIndex);
 
   const outDir = resolve(opts.out);
@@ -152,8 +165,12 @@ async function capture() {
       throw new Error(`${screen} redirected to ${landed}`);
     }
     await page.evaluate(() => document.fonts.ready);
-    const slug = screen.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase();
-    const name = `${String(index + 1).padStart(2, "0")}-${slug}-${opts.label}.png`;
+    const slug = screen
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "")
+      .toLowerCase();
+    const number = String(index + 1).padStart(2, "0");
+    const name = `${number}-${slug}-${opts.label}.png`;
     await page.screenshot({ path: join(outDir, name), animations: "disabled" });
     console.log(join(outDir, name));
   }
@@ -168,7 +185,8 @@ if (opts.help) {
   } catch (error) {
     // Playwright errors can quote the session cookie.
     const message = (error as Error).message;
-    console.error(message.split("\n").filter((l) => !/cookie/i.test(l)).join("\n"));
+    const lines = message.split("\n").filter((l) => !/cookie/i.test(l));
+    console.error(lines.join("\n"));
     process.exitCode = 1;
   }
   for (const cleanup of cleanups.reverse()) await cleanup();
