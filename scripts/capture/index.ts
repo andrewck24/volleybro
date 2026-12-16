@@ -22,7 +22,7 @@ Builds and serves this checkout against CAPTURE_MONGODB_URI (a read-only user
 on the test database, set in .env.local) and saves 390x844 @2x screenshots.
 --screen is repeatable, starts with /, and has {game} and {set} replaced.
 Non-GET /api requests are aborted, and set --set must have six starters.
-The stored session must be refreshed within a day: the read-only user cannot
+The stored session must be under 23 hours old: the read-only user cannot
 refresh an older one, so log in again first. WORKFLOW.md says when to run
 before and after.
 `;
@@ -188,7 +188,7 @@ async function capture(opts: Options) {
   const current: SessionBody = session.ok() ? await session.json() : null;
   if (!isRefreshedWithinUpdateAge(current)) {
     throw new Error(
-      "session expired, invalid or older than a day: log in again and refresh the storage state",
+      "session expired, invalid or over 23 hours old: log in again and refresh the storage state",
     );
   }
   const game = await context.request.get(`${base}/api/games/${opts.game}`);
