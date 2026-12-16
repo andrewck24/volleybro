@@ -4,13 +4,13 @@ import test from "node:test";
 import { assertSixPlayerLineup } from "../capture/checks.ts";
 
 test("six-player check fails unless the set has six starters", () => {
-  const set = (ids: (string | null)[]) => ({
+  const game = (ids: (string | null)[]) => ({
     sets: [{ lineups: { home: { starting: ids.map((id) => ({ id })) } } }],
   });
-  assertSixPlayerLineup(set(["1", "2", "3", "4", "5", "6"]), 0);
+  assertSixPlayerLineup(game(["1", "2", "3", "4", "5", "6"]), 0);
   assert.throws(
-    () => assertSixPlayerLineup(set(["1", "2", "3", "4", "5", null]), 0),
+    () => assertSixPlayerLineup(game(["1", "2", "3", "4", "5", null]), 0),
     /5 starting players/,
   );
-  assert.throws(() => assertSixPlayerLineup(set([]), 1), /no set 1 lineup/);
+  assert.throws(() => assertSixPlayerLineup(game([]), 1), /no set 1 lineup/);
 });
