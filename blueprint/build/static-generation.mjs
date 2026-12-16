@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { blueprintRendererId } from "./renderer-id.mjs";
 import { changeArtifactKey } from "../src/lib/change-artifact.ts";
 
+export const BUILD_ROUTE = "__blueprint_build";
 const MAX_GENERATION_BYTES = 64 * 1024 * 1024;
 
 export async function blueprintStaticGeneration(root) {
@@ -55,17 +56,14 @@ export async function blueprintStaticGeneration(root) {
           },
         });
         injectRoute({
-          pattern: "/__blueprint_build/[view]/[contentId]/[revisionId]",
+          pattern: `/${BUILD_ROUTE}/[view]/[contentId]/[revisionId]`,
           entrypoint: path.join(root, "build/change-page.astro"),
           prerender: true,
         });
       },
       "astro:build:done": async () => {
         if (!source) return;
-        const generatedDirectory = path.join(
-          clientDirectory,
-          "__blueprint_build",
-        );
+        const generatedDirectory = path.join(clientDirectory, BUILD_ROUTE);
         const privateDirectory = path.join(root, ".emdash/page-artifacts");
         let stagingDirectory;
         try {

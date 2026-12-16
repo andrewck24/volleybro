@@ -13,11 +13,6 @@ function checkedOutSha() {
   }
 }
 
-/**
- * cf deploy arguments; tags the version with its source commit.
- * Deploy-hook builds report the branch name in WORKERS_CI_COMMIT_SHA, so only a full SHA is trusted
- * and the checked-out commit is the fallback.
- */
 export function cfDeployArgs(env, gitSha = checkedOutSha) {
   const sha = [env.WORKERS_CI_COMMIT_SHA, gitSha()].find((value) =>
     FULL_SHA.test(value ?? ""),

@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { blueprintRendererId } from "./renderer-id.mjs";
+import { BUILD_ROUTE } from "./static-generation.mjs";
 import { readChangeBuildSnapshot } from "./read-change-build-snapshot.mjs";
 import { createD1SnapshotReader } from "./d1-snapshot-reader.mjs";
 import {
@@ -16,7 +17,6 @@ import { changeArtifactKey } from "../src/lib/change-artifact.ts";
 import cloudflareConfig from "../cloudflare.config.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const BUILD_ROUTE = "__blueprint_build";
 const args = process.argv.slice(2);
 const options = new Map();
 for (let index = 0; index < args.length; index++) {
