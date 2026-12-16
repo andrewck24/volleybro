@@ -12,7 +12,9 @@ overrides:
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
+  # @serwist/turbopack pins semver 7.8.5, inside GHSA-rfgr-cjwv-66j6; remove once it accepts 7.8.6 or later.
   semver@>=7.0.0 <7.8.6: ^7.8.6
+  # css-select (via renderkid) and svgo keep css-what below 8.1.0, inside GHSA-4x64-245j-54h4; remove once both resolve 8.1.0 or later on their own.
   css-what@<8.1.0: ^8.1.0
 
 allowBuilds:
