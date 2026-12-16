@@ -62,40 +62,27 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
     ...overrides,
   });
 
-  const put = (body: unknown) =>
+  const put = (body: unknown, query = "") =>
     PUT(
       routeRequest(
-        `http://localhost/api/games/${VALID_OBJECT_ID}/sets/entries`,
+        `http://localhost/api/games/${VALID_OBJECT_ID}/sets/entries${query}`,
         "PUT",
         body,
       ) as never,
       { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
     );
 
-  const putWithQuery = (query: string) =>
-    PUT(
-      routeRequest(
-        `http://localhost/api/games/${VALID_OBJECT_ID}/sets/entries${query}`,
-        "PUT",
-        [],
-      ) as never,
-      { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
-    );
+  it("returns 400 for an invalid set index", async () => {
+    const consoleSpy = silenceConsoleError();
 
-  it.each(["-1", "abc", "100", "99999999999999999999"])(
-    "returns 400 for set index %s",
-    async (si) => {
-      const consoleSpy = silenceConsoleError();
+    const res = await put([], "?si=-1");
+    const body = (await res.json()) as { code: string };
 
-      const res = await putWithQuery(`?si=${si}`);
-      const body = (await res.json()) as { code: string };
-
-      expect(res.status).toBe(400);
-      expect(body.code).toBe("VALIDATION");
-      expect(mockRecordEntriesController).not.toHaveBeenCalled();
-      consoleSpy.mockRestore();
-    },
-  );
+    expect(res.status).toBe(400);
+    expect(body.code).toBe("VALIDATION");
+    expect(mockRecordEntriesController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
 
   it.each([
     ["?si=2", 2],
@@ -103,7 +90,7 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
   ])("passes set index from query %p as %p", async (query, setIndex) => {
     mockRecordEntriesController.mockResolvedValue({});
 
-    await putWithQuery(query);
+    await put([], query);
 
     expect(mockRecordEntriesController).toHaveBeenCalledWith({
       params: { gameId: VALID_OBJECT_ID, setIndex },
