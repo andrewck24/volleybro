@@ -8,13 +8,15 @@ See also: [Maintenance Policy](./maintenance-policy.md)
 
 ## Test Tiers
 
-A test's tier follows from what it touches, not from its folder or its entry point (ADR-0085, ADR-0140). The file name states the tier, and `pnpm check:workflow` fails on a test file whose suffix does not match its directory (ADR-0091).
+A test's tier follows from what it touches, not from its folder or its entry point (ADR-0085, ADR-0140). For tests of the app, the file name states the tier and the table below names its file and runner; `pnpm check:workflow` fails on a test file whose suffix does not match its directory (ADR-0091).
 
 | Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
 | Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                     | `pnpm test` (Jest `backend` and `frontend` projects) |
 | Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/` | `pnpm test:integration` (Jest `integration` project) |
 | End-to-end  | A real client, the web app in a browser or a mobile app, against a deployed backend         | `*.e2e.ts` under `test/e2e/`                                 | `pnpm test:smoke` (Playwright)                       |
+
+Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
 End-to-end tests cover critical paths only, one suite per client. The production smoke test is the subset tagged `@smoke`, run by `pnpm test:smoke` against `PRODUCTION_ALIAS` after promotion; it uses a real session a person established once and never a test-only sign-in path. That path is for end-to-end tests outside production and must never reach production. A check against a deployed backend is an end-to-end test even when it sends HTTP requests without opening a page (ADR-0140).
 
@@ -250,6 +252,7 @@ Each run replaces `.verify-logs/` with every lane's full output (`<lane>.log`, g
 | React component or hook (behavior)       | `*.test.tsx` beside the component           | Classical | HTTP (MSW), `next/navigation`   |
 | A database read or write through a route | `test/integration/api/*.itest.ts`           | Classical | Auth services (DI doubles)      |
 | Repository or transaction behaviour      | `test/integration/persistence/*.itest.ts`   | Classical | Auth services (DI doubles)      |
+| A test of `scripts/`, with or without DB | `scripts/__tests__/*.test.{js,ts}`          | —         | —                               |
 | React component (visual)                 | Storybook story                             | —         | —                               |
 | New `ui/` or `custom/` component         | Story **required**                          | —         | —                               |
 | New domain component                     | Story optional, layout-sensitive only       | —         | —                               |
