@@ -19,7 +19,6 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "node node_modules/tsgo/bin/tsc --noEmit && node node_modules/tsgo/bin/tsc --noEmit -p scripts",
-    "typecheck:strict": "node node_modules/typescript/bin/tsc --noEmit --incremental false && node node_modules/typescript/bin/tsc --noEmit -p scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify": "node scripts/verify.ts",
@@ -132,7 +131,7 @@
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "ts-node": "^10.9.2",
-    "tsgo": "npm:typescript@^7.0.2",
+    "tsgo": "npm:typescript@^7.1.2",
     "typescript": "^6.0.3",
     "yaml": "2.9.1"
   }
