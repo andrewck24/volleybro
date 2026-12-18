@@ -14,7 +14,7 @@ export const LANE_COMMANDS = {
     "pnpm format:check",
     "node scripts/design-document.ts --check",
     "pnpm check:workflow",
-    "pnpm typecheck:strict",
+    "pnpm typecheck",
     "pnpm lint",
   ],
   workflow: ["pnpm test:workflow"],

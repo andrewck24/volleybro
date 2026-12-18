@@ -13,6 +13,7 @@ Read `.agents/skills/code-review/SKILL.md` and follow it, with only these overri
 4. Every finding quotes the applicable rule or spec sentence and includes a code excerpt or failing output. Sub-agents only report and leave no changes.
 5. The word limit excludes the multi-write and authorization evidence `CODING_STANDARDS.md` requires.
 6. A later round gives each sub-agent every earlier report and disposition.
-7. Next step: classify the findings under `WORKFLOW.md` (Finding dispositions and fixed point).
+7. When the PR body carries Before/After screenshots, the Spec brief opens each pair and reports every visible difference outside the diff's scope; each such difference blocks unless the body explains it.
+8. Next step: classify the findings under `WORKFLOW.md` (Finding dispositions and fixed point).
 
 Read the adapters named for this skill in `docs/agents/skill-adapters.md` before invoking it.

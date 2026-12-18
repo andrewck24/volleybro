@@ -10,6 +10,8 @@ overrides:
   minimatch@>=7.0.0 <11.0.1: ^11.0.1
   # test-exclude still resolves glob 10.5.0, affected by GHSA-3g3m-2fjr-6pw4; remove once no consumer resolves an affected glob version without the override.
   glob@>=9.0.0 <14.0.2: ^14.0.2
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  css-what@<8.1.0: ^8.1.0
 
 allowBuilds:
   "@parcel/watcher": false
