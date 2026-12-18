@@ -8,7 +8,7 @@ See also: [Maintenance Policy](./maintenance-policy.md)
 
 ## Test Tiers
 
-A test's tier follows from what it touches, not from its folder or its entry point (ADR-0085, ADR-0140). For tests of the app, the file name states the tier, and `pnpm check:workflow` fails on a test file whose suffix does not match its directory (ADR-0091).
+A test's tier follows from what it touches, not from its folder or its entry point (ADR-0085, ADR-0140). For tests of the app, the file name states the tier and the table below names its file and runner; `pnpm check:workflow` fails on a test file whose suffix does not match its directory (ADR-0091).
 
 | Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
