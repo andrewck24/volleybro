@@ -169,7 +169,7 @@ components:
 - Clear
 - Efficient
 
-Calm, clear and efficient. A recorder works one-handed with divided attention; scores and the next action lead, while supporting detail stays quiet. Teal anchors the interface and coral makes the court recognisable. Tonal surfaces, restrained shadows and compact, legible controls keep the hierarchy clear.
+Calm, clear and efficient. A recorder works one-handed with divided attention; scores and the next action lead, while supporting detail stays quiet. Teal anchors the interface and coral makes the court recognisable. Tonal surfaces, flat content and compact, legible controls keep the hierarchy clear.
 
 This file is the authoritative design entry point. Keep it self-contained while it stays concise. Introduce a supplement only when a topic creates a meaningful reading burden and can be read independently; list its path, scope and reading trigger here. No supplements are currently required. Read the relevant sections for the task; Landing's narrative and composition belong in its [surface brief](.impeccable/surfaces/src-app-page-tsx.md).
 
@@ -275,15 +275,28 @@ Three distinct tonal layers express depth; no two share a value within a theme. 
 | 0.5   | popover    | Non-overlay floats: Popover, Select, Dropdown and Tooltip                |
 | 1     | card       | Card, Item and every modal-class surface: Dialog, AlertDialog and Drawer |
 
-All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal is separated by shadow, not another background layer; a route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
+All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal shares that fill and takes no other background layer: spacing and headings group its content. A route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
 
 The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar.
 
-### No-Ring scope
+### Flat content
 
-The rule governs container elevation only: do not convey depth with a decorative ring or border. Overlay-backed surfaces use the scrim; non-overlay floats use the popover step plus `shadow-md`; in-flow Card/Item surfaces use the card step and shadow. Same-color nested containers use shadow, never a decorative ring.
+Only layers above content are elevated: Dialog, Drawer and Sheet, Popover, Select and Menu content, Toast, the mobile floating nav and its action button, the Landing floating header, the sign-in sheet and glass controls. Everything in content casts no shadow: Button, Item, Card, Badge, the SegmentedPicker thumb, Input, the Select trigger and the recording move buttons. Landing objects keep their own shadows.
 
-Ring-instead-of-border is a formal edge technique for controls and small media. Semantic-color rings may express selected or invalid states; `--ring` stays reserved for focus-visible. Keep semantic borders for table rows, accordion separators and tab indicators. They divide content or indicate state; they do not create container elevation.
+Fill separates a control from its surroundings. Where the two fills match or nearly match, a 1px inset hairline takes over:
+
+| Element                                                            | Hairline |
+| ------------------------------------------------------------------ | -------- |
+| `default` or `outline` Item inside a Card, Panel, Dialog or Drawer | yes      |
+| `secondary` Button, and `segmented` Button that is not selected    | yes      |
+| Item or Card directly on the page, muted or selected Item          | no       |
+| Card inside a Panel, Dialog or Drawer, and tinted move buttons     | no       |
+
+The shared component derives the line from the surrounding surface; callers do not choose it. A new surface filled with `card` joins the `in-card-surface` variant in `globals.css`.
+
+### Edge technique
+
+Do not convey depth with a decorative ring or border. Ring-instead-of-border is a formal edge technique for controls and small media; `outline` Buttons draw it inset. Semantic-color rings may express selected or invalid states; `--ring` stays reserved for focus-visible. Keep semantic borders for table rows, accordion separators and tab indicators. They divide content or indicate state; they do not create container elevation.
 
 Following HIG [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), preserve readable foregrounds when transparency is reduced or contrast is increased. Where the browser exposes these preferences, adapt glass and translucent surfaces (the `opaque` variant in `globals.css` matches `prefers-reduced-transparency` and `prefers-contrast: more`); provide a sufficiently opaque fallback and stronger separation when needed. Verify against the underlying content in both themes. Functional edges needed for accessibility take precedence over decorative No-Ring styling. These are requirements for affected surfaces, not claims that existing CSS already handles every preference.
 
@@ -293,7 +306,7 @@ Following HIG [Materials](https://developer.apple.com/design/human-interface-gui
 shadows:
   - name: shadow-sm
     value: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)"
-    purpose: In-flow card and action separation.
+    purpose: Glass controls floating above content.
   - name: shadow-md
     value: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)"
     purpose: Non-overlay floating surfaces.
@@ -319,7 +332,7 @@ Use `step_walkthrough` when a proposal compares paths through a flow: readers pi
 
 ### Buttons and controls
 
-Actions use medium radius (`rounded-md`) and a clear label. Height follows the size rule below: 44px under touch, 36 or 40 under a fine pointer. Elevated variants use an outer ring rather than a solid border; non-outline variants may use a transparent ring and shadow.
+Actions use medium radius (`rounded-md`) and a clear label. Height follows the size rule below: 44px under touch, 36 or 40 under a fine pointer. Buttons are flat: filled variants keep only their fill, so the primary fill marks the main action; `outline` and `outline-destructive` draw their edge with an inset ring; `secondary` and unselected `segmented` carry the hairline (see Flat content); `ghost` and `link` have no edge.
 
 Button sizes are `default`, `lg` and `icon`. Under `pointer: coarse` all three are 44px tall; under `pointer: fine` they are 36, 40 and 36×36. Buttons are for actions only; list rows use Item.
 
@@ -349,7 +362,7 @@ The [Overlays Feature](blueprint/content/features/platform/design-system/overlay
 
 ### Item-first data surfaces
 
-Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`asChild` over a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): `bg-card + shadow-sm + ring-1 ring-transparent`. Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
+Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`asChild` over a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): flat `bg-card`, with the hairline inside a card-filled surface (see Flat content). Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
 
 ### Hover and states
 
@@ -383,7 +396,7 @@ Follow Apple HIG for hierarchy, feedback and accessibility when applying these r
 
 - Don't animate layout properties; custom PWA motion uses transform and opacity only.
 - Don't reuse the `destructive` token family for opponent data or errors; this does not prohibit red error feedback.
-- Don't add a decorative container ring to express elevation; preserve functional accessibility edges and keyboard focus.
+- Don't give in-content elements a shadow or a decorative ring; preserve functional accessibility edges and keyboard focus.
 - Don't use `accent` as a page or resting surface background.
 - Don't use a full-width Button as a list row; use Item.
 

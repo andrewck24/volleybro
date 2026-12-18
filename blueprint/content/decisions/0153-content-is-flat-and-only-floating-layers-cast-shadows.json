@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "0153",
+  "title": "Content is flat and only layers above content cast a shadow",
+  "capabilities": ["platform/design-system"],
+  "context": "Every filled or outlined button and the card-style item carried a shadow and an outer ring even inside page content, so in-content controls looked raised, outer rings were clipped by overflow containers, and no rule said when an edge is outer and when it is inset. A global rule that removed the shadow of an item inside a card had no effect, because the utility layer overrode it.",
+  "decision": "Only layers above content are elevated: dialogs, drawers and sheets, popover, select and menu content, toasts, the floating navigation and its action button, the landing floating header, the sign-in sheet and glass controls. Everything in content casts no shadow, and fill separates a control from its surroundings. Where the two fills match or nearly match, a 1px inset hairline marks the edge: default and outline items inside a card, panel, dialog or drawer, and secondary and unselected segmented buttons. A card inside a panel, dialog or drawer gets no line; spacing and headings group its content. The shared component derives the line from the surrounding surface, and callers do not choose it. The ring-instead-of-border technique stays a formal edge technique on controls and small media, and a semantically coloured ring may still express state such as selected or invalid.",
+  "alternatives": [
+    {
+      "option": "Keep the shadow and outer ring on in-content controls",
+      "reason": "They read as raised layers and the rings are clipped unless every scroll container reserves padding."
+    },
+    {
+      "option": "Draw a hairline on every item and card",
+      "reason": "Where the fills already differ the line adds noise without separating anything."
+    },
+    {
+      "option": "Let each caller choose the line",
+      "reason": "Callers would have to know the surface they render in and would drift apart."
+    }
+  ],
+  "consequences": [
+    "A card that shares the fill of its panel, dialog or drawer has no visible outline.",
+    "A new surface that uses the card fill must be added to the list the hairline derives from.",
+    "Removing the global item-in-card shadow rule settles that the components alone decide elevation."
+  ],
+  "revisitTriggers": [
+    "A surface token changes so that fills which matched now differ, or the reverse.",
+    "People cannot find the edge of a control or row on a real device."
+  ],
+  "originChange": "flat-elevation"
+}

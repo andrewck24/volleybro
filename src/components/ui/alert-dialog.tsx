@@ -38,6 +38,7 @@ const AlertDialogContent = React.forwardRef<
   <AlertDialogPortal>
     <AlertDialogOverlay />
     <AlertDialogPrimitive.Content
+      data-slot="AlertDialogContent"
       ref={ref}
       onEscapeKeyDown={(event) => event.preventDefault()}
       className={cn(dialogContentVariants({ className }))}

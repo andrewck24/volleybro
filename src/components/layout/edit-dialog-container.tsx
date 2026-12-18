@@ -24,7 +24,7 @@ import { useState } from "react";
 import { RiExpandDiagonalLine } from "react-icons/ri";
 
 const FLAT_PAGE_CARD =
-  "[&_[data-slot=DialogBody]>[data-slot=Card]]:rounded-none [&_[data-slot=DialogBody]>[data-slot=Card]]:bg-transparent [&_[data-slot=DialogBody]>[data-slot=Card]]:p-0 [&_[data-slot=DialogBody]>[data-slot=Card]]:shadow-none";
+  "[&_[data-slot=DialogBody]>[data-slot=Card]]:rounded-none [&_[data-slot=DialogBody]>[data-slot=Card]]:bg-transparent [&_[data-slot=DialogBody]>[data-slot=Card]]:p-0";
 
 interface EditDialogContainerProps {
   title: string;

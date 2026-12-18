@@ -5,6 +5,7 @@ import { RiGroupLine } from "react-icons/ri";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   Item,
   ItemActions,
@@ -181,5 +182,36 @@ export const SizeLarge: Story = {
         </ItemContent>
       </Link>
     </Item>
+  ),
+};
+
+export const InCard: Story = {
+  render: () => (
+    <Card className="py-4">
+      <Item>
+        <ItemContent>
+          <ItemTitle>Default row</ItemTitle>
+        </ItemContent>
+      </Item>
+      <Item asChild variant="outline">
+        <button type="button">
+          <ItemContent>
+            <ItemTitle>Outline row</ItemTitle>
+          </ItemContent>
+        </button>
+      </Item>
+      <Item asChild variant="outline">
+        <button type="button" aria-pressed>
+          <ItemContent>
+            <ItemTitle>Selected row</ItemTitle>
+          </ItemContent>
+        </button>
+      </Item>
+      <Item variant="muted">
+        <ItemContent>
+          <ItemTitle>Muted row</ItemTitle>
+        </ItemContent>
+      </Item>
+    </Card>
   ),
 };
