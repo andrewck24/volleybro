@@ -3,7 +3,6 @@ packages:
   - blueprint
 
 # The @hookform/resolvers entry: only the Zod resolver is used, so its optional ajv peer is stripped.
-# Its ajv-formats peer is kept: stripping it also drops ajv-formats 3's own ajv peer, breaking the Storybook build.
 overrides:
   "@hookform/resolvers@7>ajv": "-"
   # minimatch 10 (test-exclude) is inside GHSA-g3hv-75wg-m249; remove once test-exclude resolves minimatch >=11.0.1 on its own.
