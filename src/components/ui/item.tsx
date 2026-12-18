@@ -35,7 +35,7 @@ const HAIRLINE_ON_CARD_SURFACE =
   "in-card-surface:inset-ring in-card-surface:inset-ring-foreground/10";
 
 const itemVariants = cva(
-  "group/item flex min-h-11 flex-wrap items-center rounded-md text-sm transition-[background-color,color,box-shadow] duration-100 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:inset-ring-0 aria-pressed:hover:bg-primary/90 aria-pressed:focus-visible:ring-offset-2 aria-pressed:focus-visible:ring-offset-background [&_a]:transition-colors [&_a]:hover:bg-muted/40 [button&]:w-full [button&]:cursor-pointer [button&]:text-left [button&]:disabled:pointer-events-none [button&]:disabled:opacity-50",
+  "group/item flex min-h-11 flex-wrap items-center rounded-md text-sm transition-[background-color,color,box-shadow] duration-100 outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:inset-ring-0 aria-pressed:hover:bg-primary/90 aria-pressed:focus-visible:ring-4 aria-pressed:focus-visible:inset-ring-2 aria-pressed:focus-visible:ring-primary-foreground aria-pressed:focus-visible:ring-inset [&_a]:transition-colors [&_a]:hover:bg-muted/40 [button&]:w-full [button&]:cursor-pointer [button&]:text-left [button&]:disabled:pointer-events-none [button&]:disabled:opacity-50",
   {
     variants: {
       variant: {

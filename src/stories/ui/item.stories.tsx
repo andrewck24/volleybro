@@ -215,3 +215,21 @@ export const InCard: Story = {
     </Card>
   ),
 };
+
+export const ScrollingList: Story = {
+  render: () => (
+    <ItemGroup className="h-40 overflow-y-auto bg-card">
+      {["First row", "Selected row", "Third row", "Fourth row", "Last row"].map(
+        (title) => (
+          <Item key={title} asChild variant="outline">
+            <button type="button" aria-pressed={title === "Selected row"}>
+              <ItemContent>
+                <ItemTitle>{title}</ItemTitle>
+              </ItemContent>
+            </button>
+          </Item>
+        ),
+      )}
+    </ItemGroup>
+  ),
+};
