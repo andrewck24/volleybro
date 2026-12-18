@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
+  rmSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -14,10 +16,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
+import { publishRefusal, comparisonPage, type CaptureRun } from "./publish.ts";
 
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local and a login
+       pnpm capture --publish <PR> [--out <dir>=.scratch/capture]
+--publish puts the before and after runs in --out on the open PR as one artifact;
+it does not capture, build or sign in.
+Capturing needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local and a login
 under 23 hours old. --screen starts with / and replaces {game} and {set}.
 `;
 
@@ -25,6 +31,7 @@ const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
 const SESSION_REFRESH_AGE_MS = 23 * 60 * 60 * 1000;
+const ARTIFACT_NAME = "before-after";
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -36,6 +43,7 @@ function readOptions() {
       screen: { type: "string", multiple: true },
       set: { type: "string", default: "0" },
       out: { type: "string", default: ".scratch/capture" },
+      publish: { type: "string" },
       "storage-state": {
         type: "string",
         default: join(homedir(), ".config/volleybro/storage-state.json"),
@@ -131,6 +139,66 @@ function readCaptureUri() {
   return uri;
 }
 
+const runFile = (outDir: string, label: string) =>
+  join(outDir, `${label}.json`);
+
+function readRun(outDir: string, label: string): CaptureRun | null {
+  const file = runFile(outDir, label);
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+}
+
+const localHead = () =>
+  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+
+function publish(number: string, out: string) {
+  if (!/^[1-9]\d*$/.test(number)) {
+    throw new Error("--publish takes a PR number\n\n" + HELP);
+  }
+  const outDir = resolve(out);
+  const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
+  const pull = JSON.parse(
+    execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
+  ) as { state: string; head: { sha: string } };
+  const before = readRun(outDir, "before");
+  const after = readRun(outDir, "after");
+  const head = localHead();
+  const refusal = publishRefusal({
+    before,
+    after,
+    localHead: head,
+    pull: { state: pull.state, headSha: pull.head.sha },
+  });
+  if (refusal || !before || !after) {
+    throw new Error(`not published: ${refusal}`);
+  }
+  const body = comparisonPage(
+    after.screens.map(({ route, image }, index) => ({
+      route,
+      before: readFileSync(join(outDir, before.screens[index]!.image)),
+      after: readFileSync(join(outDir, image)),
+    })),
+    { before: before.commit, after: after.commit },
+  );
+  execFileSync(
+    "gh",
+    [
+      "api",
+      "--method",
+      "PUT",
+      `${endpoint}/artifacts/${ARTIFACT_NAME}`,
+      "--input",
+      "-",
+    ],
+    {
+      input: JSON.stringify({ type: "embedded_html", commit_oid: head, body }),
+      stdio: ["pipe", "ignore", "inherit"],
+    },
+  );
+  console.log(
+    `published ${ARTIFACT_NAME} with ${after.screens.length} screens on PR ${number}`,
+  );
+}
+
 async function capture(opts: Options) {
   const setIndex = Number(opts.set);
   if (opts.label !== "before" && opts.label !== "after") {
@@ -150,6 +218,9 @@ async function capture(opts: Options) {
     throw new Error("storage state file not found; pass --storage-state");
   }
   const uri = readCaptureUri();
+  const outDir = resolve(opts.out);
+  rmSync(runFile(outDir, opts.label), { force: true });
+  const run: CaptureRun = { commit: localHead(), screens: [] };
 
   const base = await serve(uri);
   const browser = await chromium.launch();
@@ -191,7 +262,6 @@ async function capture(opts: Options) {
   }
   assertSixPlayerLineup((await game.json()) as GameForCheck, setIndex);
 
-  const outDir = resolve(opts.out);
   mkdirSync(outDir, { recursive: true });
   const page = await context.newPage();
   for (const [index, route] of opts.screen.entries()) {
@@ -211,13 +281,16 @@ async function capture(opts: Options) {
     const number = String(index + 1).padStart(2, "0");
     const name = `${number}-${slug}-${opts.label}.png`;
     await page.screenshot({ path: join(outDir, name), animations: "disabled" });
+    run.screens.push({ route: screen, image: name });
     console.log(join(outDir, name));
   }
+  writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
 try {
   const opts = readOptions();
   if (opts.help) console.log(HELP);
+  else if (opts.publish !== undefined) publish(opts.publish, opts.out);
   else await capture(opts);
 } catch (error) {
   console.error(withoutCookieLines((error as Error).message));
