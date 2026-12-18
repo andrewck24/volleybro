@@ -15,16 +15,17 @@ import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 
+const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local and a login
-under 23 hours old. --screen starts with / and replaces {game} and {set}.
+Needs CAPTURE_MONGODB_URI in .env.local with ${CAPTURE_DB_PERMISSIONS}.
+Saved sessions expire after 7 days without renewal.
+--screen starts with / and replaces {game} and {set}.
 `;
 
 const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
-const SESSION_REFRESH_AGE_MS = 23 * 60 * 60 * 1000;
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -45,7 +46,6 @@ function readOptions() {
   }).values;
 }
 type Options = ReturnType<typeof readOptions>;
-type SessionBody = { session?: { updatedAt: string } } | null;
 
 function freePort(): Promise<number> {
   return new Promise((done, fail) => {
@@ -70,11 +70,6 @@ function tail(log: string) {
 }
 
 const mentionsCookie = (line: string) => /cookie/i.test(line);
-
-function isRefreshedWithinUpdateAge(current: SessionBody) {
-  const refreshedAt = Date.parse(current?.session?.updatedAt ?? "");
-  return Date.now() - refreshedAt < SESSION_REFRESH_AGE_MS;
-}
 
 function withoutCookieLines(message: string) {
   return message
@@ -125,7 +120,7 @@ function readCaptureUri() {
   if (!uri) throw new Error("CAPTURE_MONGODB_URI is not set in .env.local");
   if (uri === local.MONGODB_URI) {
     throw new Error(
-      "CAPTURE_MONGODB_URI must be the read-only user, not MONGODB_URI",
+      `CAPTURE_MONGODB_URI must use a separate capture user with ${CAPTURE_DB_PERMISSIONS}`,
     );
   }
   return uri;
@@ -176,13 +171,16 @@ async function capture(opts: Options) {
     },
   );
 
-  const session = await context.request.get(
-    `${base}/api/auth/get-session?disableRefresh=true`,
-  );
-  const current: SessionBody = session.ok() ? await session.json() : null;
-  if (!isRefreshedWithinUpdateAge(current)) {
+  const session = await context.request.get(`${base}/api/auth/get-session`);
+  if (!session.ok()) {
     throw new Error(
-      "session expired, invalid or over 23 hours old: log in again and refresh the storage state",
+      `Session check failed with HTTP ${session.status()}. Capture needs ${CAPTURE_DB_PERMISSIONS}.`,
+    );
+  }
+  const current: { session?: object } | null = await session.json();
+  if (!current?.session) {
+    throw new Error(
+      "Saved session unavailable. Log in again and save a new storage state.",
     );
   }
   const game = await context.request.get(`${base}/api/games/${opts.game}`);
