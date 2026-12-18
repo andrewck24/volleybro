@@ -13,18 +13,27 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
-import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
+import {
+  assertSixPlayerLineup,
+  hasSessionLifetimeForCapture,
+  type GameForCheck,
+  type SessionBody,
+} from "./checks.ts";
+
+const SESSION_REQUIREMENT = `Capture needs a session with more than 6 days and 1 hour remaining.
+Open the app once under pnpm dev with that login to extend it.
+If the session is gone, log in again and save a new storage state.`;
 
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local and a login
-under 23 hours old. --screen starts with / and replaces {game} and {set}.
+Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local.
+${SESSION_REQUIREMENT}
+--screen starts with / and replaces {game} and {set}.
 `;
 
 const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
-const SESSION_REFRESH_AGE_MS = 23 * 60 * 60 * 1000;
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -45,7 +54,6 @@ function readOptions() {
   }).values;
 }
 type Options = ReturnType<typeof readOptions>;
-type SessionBody = { session?: { updatedAt: string } } | null;
 
 function freePort(): Promise<number> {
   return new Promise((done, fail) => {
@@ -70,11 +78,6 @@ function tail(log: string) {
 }
 
 const mentionsCookie = (line: string) => /cookie/i.test(line);
-
-function isRefreshedWithinUpdateAge(current: SessionBody) {
-  const refreshedAt = Date.parse(current?.session?.updatedAt ?? "");
-  return Date.now() - refreshedAt < SESSION_REFRESH_AGE_MS;
-}
 
 function withoutCookieLines(message: string) {
   return message
@@ -180,10 +183,8 @@ async function capture(opts: Options) {
     `${base}/api/auth/get-session?disableRefresh=true`,
   );
   const current: SessionBody = session.ok() ? await session.json() : null;
-  if (!isRefreshedWithinUpdateAge(current)) {
-    throw new Error(
-      "session expired, invalid or over 23 hours old: log in again and refresh the storage state",
-    );
+  if (!hasSessionLifetimeForCapture(current)) {
+    throw new Error(SESSION_REQUIREMENT);
   }
   const game = await context.request.get(`${base}/api/games/${opts.game}`);
   if (!game.ok()) {
