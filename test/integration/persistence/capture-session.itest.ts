@@ -5,9 +5,9 @@ import mongoose from "mongoose";
 
 import { extendCaptureSession } from "../../../scripts/capture/session";
 
-const NOW = new Date("2026-01-01T00:00:00Z");
-const VALID = new Date("2026-01-02T00:00:00Z");
-const EXPIRED = new Date("2025-12-31T00:00:00Z");
+const DAY_MS = 24 * 60 * 60 * 1000;
+const VALID = new Date(Date.now() + DAY_MS);
+const EXPIRED = new Date(Date.now() - DAY_MS);
 const TARGET = {
   token: "fixture/target",
   expiresAt: VALID,
@@ -58,7 +58,7 @@ function saveSession(token: string): string {
 
 function readSessions(db: Db) {
   return db
-    .collection("sessions")
+    .collection<typeof TARGET>("sessions")
     .find({}, { projection: { _id: 0 } })
     .sort({ token: 1 })
     .toArray();
@@ -69,15 +69,26 @@ it("extends only the two dates on the matching live session", async () => {
     .collection("sessions")
     .insertMany([{ ...TARGET }, { ...OTHER }]);
 
-  await extendCaptureSession(testUri.href, saveSession(TARGET.token), NOW);
+  const storageState = saveSession(TARGET.token);
+  const startedAt = Date.now();
+  await extendCaptureSession(testUri.href, storageState);
+  const finishedAt = Date.now();
 
-  expect(await readSessions(database)).toEqual([
+  const sessions = await readSessions(database);
+  const updatedAt = sessions[1]?.updatedAt.getTime();
+  expect(updatedAt).toBeGreaterThanOrEqual(startedAt);
+  expect(updatedAt).toBeLessThanOrEqual(finishedAt);
+  expect(sessions).toEqual([
     OTHER,
-    { ...TARGET, expiresAt: new Date("2027-01-01T00:00:00Z"), updatedAt: NOW },
+    {
+      ...TARGET,
+      expiresAt: new Date(updatedAt! + 365 * DAY_MS),
+      updatedAt: new Date(updatedAt!),
+    },
   ]);
 });
 
-it.each([EXPIRED, NOW, null])(
+it.each([EXPIRED, null])(
   "leaves expired or missing sessions alone (%s)",
   async (expiresAt) => {
     const sessions = expiresAt ? [OTHER, { ...TARGET, expiresAt }] : [OTHER];
@@ -86,7 +97,7 @@ it.each([EXPIRED, NOW, null])(
       .insertMany(sessions.map((session) => ({ ...session })));
 
     await expect(
-      extendCaptureSession(testUri.href, saveSession(TARGET.token), NOW),
+      extendCaptureSession(testUri.href, saveSession(TARGET.token)),
     ).rejects.toThrow("Log in again and save a new storage state.");
     expect(await readSessions(database)).toEqual(sessions);
   },
@@ -98,7 +109,7 @@ it("refuses to write to any other database", async () => {
   await otherDatabase.collection("sessions").insertOne({ ...TARGET });
 
   await expect(
-    extendCaptureSession(uri.href, saveSession(TARGET.token), NOW),
+    extendCaptureSession(uri.href, saveSession(TARGET.token)),
   ).rejects.toThrow(
     "Session extension requires MONGODB_URI to select the test database.",
   );

@@ -25,8 +25,8 @@ function readSessionToken(storageState: string): string {
 export async function extendCaptureSession(
   uri: string,
   storageState: string,
-  now = new Date(),
 ): Promise<void> {
+  const now = new Date();
   const token = readSessionToken(storageState);
   let status: "matched" | "missing" | "wrong-database";
   try {
