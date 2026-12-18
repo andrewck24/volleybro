@@ -77,7 +77,7 @@ test("publishing is refused when the PR is not open", () => {
   );
 });
 
-test("the page embeds each pair with alt text and a keyboard slider", () => {
+test("the page embeds each pair with alt text and a range input", () => {
   const html = comparisonPage(
     [
       {
