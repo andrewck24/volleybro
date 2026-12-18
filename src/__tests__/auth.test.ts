@@ -12,7 +12,7 @@ jest.mock("@/lib/data/mongodb", () => ({
 
 afterEach(() => jest.restoreAllMocks());
 
-it.each([
+it.each<[NodeJS.ProcessEnv["NODE_ENV"] | undefined, number]>([
   ["development", 365],
   ["production", 7],
   [undefined, 7],
