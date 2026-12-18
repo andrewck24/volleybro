@@ -12,6 +12,8 @@ overrides:
   glob@>=9.0.0 <14.0.2: ^14.0.2
   # @storybook/builder-webpack5 pins ^6.1.2, inside GHSA-g84c-rxfj-3j2c; remove once Storybook ships webpack-dev-middleware >=7.4.6.
   webpack-dev-middleware@<7.4.6: ^7.4.6
+  semver@>=7.0.0 <7.8.6: ^7.8.6
+  css-what@<8.1.0: ^8.1.0
 
 allowBuilds:
   "@parcel/watcher": false
