@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { RiStarFill } from "react-icons/ri";
 
 import { Badge } from "@/components/ui/badge";

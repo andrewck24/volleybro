@@ -1,5 +1,5 @@
 import { Calendar } from "@/components/ui/calendar";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { type DateRange } from "@daypicker/react";
 
