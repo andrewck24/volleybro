@@ -74,7 +74,7 @@ The [legacy account migration](./migrations/migrate-legacy-accounts.js) converte
 
 `typescript` 6.x supplies the JS Compiler API for `typescript-eslint` via `eslint-config-next` and `ts-node` loading `jest.config.ts`. TS 7 lacks `lib/typescript.js`, so these tools stay on TS 6 until they support TS 7's new API. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
 
-`tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI. The stable TS 7 release enforces `noUncheckedIndexedAccess`, which the native preview skipped, and TS 7.1 reports the same results as TS 6 on this codebase, so no separate TS 6 lane is needed.
+`tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI.
 
 Keep the explicit `node node_modules/tsgo/bin/tsc` invocation in `typecheck`. The alias and TS 6 both install a `tsc` bin, so bare `tsc` and `pnpm exec tsc` are ambiguous, and no `tsgo` CLI is installed. Scripts, CI and docs use `pnpm typecheck`.
 
