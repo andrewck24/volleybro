@@ -12,7 +12,7 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
 import { makeStore } from "@/lib/redux/store";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 import { fn } from "storybook/test";

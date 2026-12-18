@@ -1,5 +1,5 @@
 import { Separator } from "@/components/ui/separator";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta = {
   title: "Design System/Atoms/Separator",

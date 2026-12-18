@@ -2,7 +2,7 @@ import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { EntryProgressBar } from "@/components/game/panel/progress-bar";
 import { MoveType } from "@/entities/game";
 import type { ReduxEntryDraft } from "@/lib/features/game/types";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 
 const draft = (home: Partial<ReduxEntryDraft["home"]>): ReduxEntryDraft => ({

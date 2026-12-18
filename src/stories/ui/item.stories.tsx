@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
 import { FiSettings, FiUser } from "react-icons/fi";
 import { RiGroupLine } from "react-icons/ri";

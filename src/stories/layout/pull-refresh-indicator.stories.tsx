@@ -1,5 +1,5 @@
 import { PullRefreshIndicator } from "@/components/layout/pull-refresh-indicator";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta = {
   title: "Design System/Layout/PullRefreshIndicator",

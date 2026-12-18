@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { RiDeleteBinLine, RiEditFill, RiMore2Fill } from "react-icons/ri";
 
 import { Button } from "@/components/ui/button";

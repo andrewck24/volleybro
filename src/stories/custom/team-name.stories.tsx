@@ -1,5 +1,5 @@
 import { TeamName } from "@/components/custom/team-name";
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
 const meta = {
   title: "Design System/Composites/TeamName",
