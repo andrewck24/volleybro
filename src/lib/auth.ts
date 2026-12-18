@@ -13,8 +13,6 @@ export const auth = betterAuth({
   },
   session: {
     modelName: "sessions",
-    expiresIn:
-      60 * 60 * 24 * (process.env.NODE_ENV === "development" ? 365 : 7),
     cookieCache: {
       enabled: true,
       maxAge: 5 * 60,

@@ -13,21 +13,14 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
-import {
-  assertSixPlayerLineup,
-  hasSessionLifetimeForCapture,
-  type GameForCheck,
-  type SessionBody,
-} from "./checks.ts";
-
-const SESSION_REQUIREMENT = `Capture needs a session with more than 6 days and 1 hour remaining.
-Open the app once under pnpm dev with that login to extend it.
-If the session is gone, log in again and save a new storage state.`;
+import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
+import { extendCaptureSession, NEW_CAPTURE_LOGIN } from "./session.ts";
 
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-Needs CAPTURE_MONGODB_URI (read-only user on test) in .env.local.
-${SESSION_REQUIREMENT}
+Needs MONGODB_URI (writable on test) and CAPTURE_MONGODB_URI (read-only on test)
+in .env.local. Capture extends the saved session to 365 days before the build.
+${NEW_CAPTURE_LOGIN}
 --screen starts with / and replaces {game} and {set}.
 `;
 
@@ -77,12 +70,10 @@ function tail(log: string) {
   return readFileSync(log, "utf8").split("\n").slice(-25).join("\n");
 }
 
-const mentionsCookie = (line: string) => /cookie/i.test(line);
-
-function withoutCookieLines(message: string) {
+function withoutSensitiveLines(message: string) {
   return message
     .split("\n")
-    .filter((line) => !mentionsCookie(line))
+    .filter((line) => !/cookie|mongodb(?:\+srv)?:\/\//i.test(line))
     .join("\n");
 }
 
@@ -120,18 +111,20 @@ async function serve(uri: string): Promise<string> {
   }
 }
 
-function readCaptureUri() {
+function readCaptureUris() {
   const local = existsSync(".env.local")
     ? parseEnv(readFileSync(".env.local", "utf8"))
     : {};
-  const uri = local.CAPTURE_MONGODB_URI;
-  if (!uri) throw new Error("CAPTURE_MONGODB_URI is not set in .env.local");
-  if (uri === local.MONGODB_URI) {
+  const { CAPTURE_MONGODB_URI: readOnly, MONGODB_URI: writable } = local;
+  if (!readOnly)
+    throw new Error("CAPTURE_MONGODB_URI is not set in .env.local");
+  if (!writable) throw new Error("MONGODB_URI is not set in .env.local");
+  if (readOnly === writable) {
     throw new Error(
       "CAPTURE_MONGODB_URI must be the read-only user, not MONGODB_URI",
     );
   }
-  return uri;
+  return { readOnly, writable };
 }
 
 async function capture(opts: Options) {
@@ -152,9 +145,10 @@ async function capture(opts: Options) {
   if (!existsSync(storageState)) {
     throw new Error("storage state file not found; pass --storage-state");
   }
-  const uri = readCaptureUri();
+  const { readOnly, writable } = readCaptureUris();
+  await extendCaptureSession(writable, storageState);
 
-  const base = await serve(uri);
+  const base = await serve(readOnly);
   const browser = await chromium.launch();
   cleanups.push(() => browser.close());
   const context = await browser
@@ -182,9 +176,9 @@ async function capture(opts: Options) {
   const session = await context.request.get(
     `${base}/api/auth/get-session?disableRefresh=true`,
   );
-  const current: SessionBody = session.ok() ? await session.json() : null;
-  if (!hasSessionLifetimeForCapture(current)) {
-    throw new Error(SESSION_REQUIREMENT);
+  const current = session.ok() ? await session.json().catch(() => null) : null;
+  if (!current?.session) {
+    throw new Error(NEW_CAPTURE_LOGIN);
   }
   const game = await context.request.get(`${base}/api/games/${opts.game}`);
   if (!game.ok()) {
@@ -221,7 +215,7 @@ try {
   if (opts.help) console.log(HELP);
   else await capture(opts);
 } catch (error) {
-  console.error(withoutCookieLines((error as Error).message));
+  console.error(withoutSensitiveLines((error as Error).message));
   process.exitCode = 1;
 }
 for (const cleanup of cleanups.reverse()) await cleanup();

@@ -1,15 +1,3 @@
-const MIN_SESSION_REMAINING_MS = (6 * 24 + 1) * 60 * 60 * 1000;
-
-export type SessionBody = { session?: { expiresAt?: string } | null } | null;
-
-export function hasSessionLifetimeForCapture(
-  current: SessionBody,
-  now = Date.now(),
-): boolean {
-  const expiresAt = Date.parse(current?.session?.expiresAt ?? "");
-  return expiresAt - now > MIN_SESSION_REMAINING_MS;
-}
-
 type LineupSlot = { id: string | null };
 export type GameForCheck = {
   sets?: { lineups?: { home?: { starting?: LineupSlot[] } } }[];
