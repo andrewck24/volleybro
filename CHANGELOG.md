@@ -1,5 +1,26 @@
 # VolleyBro CHANGELOG
 
+## [0.19.8](https://github.com/andrewck24/volleybro/compare/v0.19.7...v0.19.8) 2026-12-19
+
+### Fixed
+
+#### UI
+
+- Keep keyboard focus on the next control inside dialogs and popovers when the focused element is removed, instead of jumping to the overlay container.
+- Keep form validation errors from reappearing after a form is reset while validation is still running.
+
+#### Accessibility
+
+- Keep toast notifications announced to screen readers while a modal popover is open.
+- Keep the whole keyboard focus outline visible on list rows and recording entries, including selected rows and rows at the edge of a scrolling list.
+
+### Changed
+
+#### UI
+
+- Show buttons, rows and cards flat against the page, keeping shadows for dialogs, menus, toasts and navigation that sit above it. A thin inner line marks an edge where a control would blend into its surface.
+- Use the same page background on the game overview and set list as on other screens, so that cards stand out.
+
 ## [0.19.7](https://github.com/andrewck24/volleybro/compare/v0.19.6...v0.19.7) 2026-12-09
 
 ### Fixed
