@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   headers: async () => noIndexHeaders,
   experimental: {
+    agentUpgrade: false,
     optimizePackageImports: ["react-icons"],
   },
   allowedDevOrigins: process.env.ALLOWED_DEV_ORIGINS?.split(",").map((s) =>

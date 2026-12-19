@@ -52,9 +52,6 @@ delivery:
       adapter: repository-commands
     archive:
       adapter: repository-workflow
-    evaluation:
-      adapter: symphony
-      text_retention: ephemeral
 ---
 
 # Delivery contract
@@ -156,8 +153,8 @@ test("reports a front matter that is not valid YAML", async () => {
 
 test("reports durable provider-text keys however YAML spells them", async () => {
   for (const spelling of [
-    "evaluation: { adapter: symphony, text_retention: ephemeral, prompt_log: keep }",
-    'evaluation:\n  "prompt_log": keep',
+    "audit: { prompt_log: keep }",
+    'audit:\n  "prompt_log": keep',
     "audit:\n  - transcript: keep",
   ]) {
     const workflow = validWorkflow.replace("\n---\n", `\n${spelling}\n---\n`);
@@ -253,20 +250,6 @@ test("reports a duplicated lifecycle in a provider bridge", async () => {
       heading,
     );
   }
-});
-
-test("reports durable provider-text retention", async () => {
-  assert.match(
-    (
-      await messages({
-        "WORKFLOW.md": validWorkflow.replace(
-          "text_retention: ephemeral",
-          "text_retention: durable",
-        ),
-      })
-    ).join("\n"),
-    /text_retention.*ephemeral/i,
-  );
 });
 
 test("reports when shared agent skills are ignored", async () => {

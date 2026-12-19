@@ -21,14 +21,11 @@ delivery:
       adapter: repository-commands
     archive:
       adapter: repository-workflow
-    evaluation:
-      adapter: symphony
-      text_retention: ephemeral
 ---
 
 # VolleyBro Software Delivery Workflow
 
-This file is VolleyBro's canonical provider-neutral delivery contract. A developer must be able to run the complete lifecycle manually without Symphony. Symphony may automate an approved execution, but it does not own requirements, implementation planning, repository validation, or human acceptance. Provider instruction files are bridges only.
+This file is VolleyBro's canonical provider-neutral delivery contract. A developer must be able to run the complete lifecycle manually from intake through archive. Provider instruction files are bridges only.
 
 ## Repository profile
 
@@ -46,8 +43,7 @@ This file is VolleyBro's canonical provider-neutral delivery contract. A develop
 | Canonical current capability knowledge | `blueprint/content/features/`                                                                                                                             |
 | Execution plan                         | Slice checklist on the GitHub execution issue, written by `plan-tickets`; its schema lives in `docs/agents/issue-tracker.md`                              |
 | Version and changelog evidence         | `.changeset/` through Changesets                                                                                                                          |
-| Provider-neutral workpad               | One persistent comment on the GitHub execution issue, kept only by unattended runs                                                                        |
-| Optional orchestration                 | Symphony run evidence with `ephemeral_text` processing                                                                                                    |
+| Provider-neutral workpad               | One persistent comment on the GitHub execution issue                                                                                                      |
 
 The delivery profile selects responsibilities, not a fixed skill suite. Matt Pocock skills are the current engineering playbooks; a future compatible skill may replace them without changing the artifact authority or human gates defined here.
 
@@ -73,12 +69,11 @@ Vendored skills and their `skills-lock.json` entries are vendor-managed. Do not 
 - Blueprint Features own current capability and sub-capability behavior and constraints, and render the decision records whose `capabilities` name them; the records themselves belong to the repository, not to any Feature page.
 - Code and tests own actual system behavior.
 - Changesets own semantic version and changelog evidence.
-- Symphony owns polling, claims, concurrency, retries, isolated workspaces, and structured run evidence only when its runtime is enabled.
 - Provider prompts, responses, reasoning, and transcripts remain ephemeral and are never required for handoff or resumption.
 
 ## Intake
 
-Manual and Symphony execution use the same intake process. Before creating or materially changing work, compare relevant open and completed issues, Blueprint Changes and Features, repository docs, and current code. Decide whether the idea is:
+Before creating or materially changing work, compare relevant open and completed issues, Blueprint Changes and Features, repository docs, and current code. Decide whether the idea is:
 
 1. an update or duplicate of existing work;
 2. one Change that can converge in one discussion;
@@ -86,7 +81,7 @@ Manual and Symphony execution use the same intake process. Before creating or ma
 4. several independent or dependent Changes; or
 5. deferred or out of scope.
 
-Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Labels carry only the `triage` playbook's canonical roles, as `docs/agents/triage-labels.md` maps them; invent no label beyond those.
+Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Use the issue labels defined in [Triage labels](docs/agents/triage-labels.md).
 
 The project's built-in workflows set Status when an item is added, closed, merged or reopened. Agents and developers change Status manually only as work moves Todo → In progress → In review.
 
@@ -104,21 +99,20 @@ Propose the mode during intake and obtain the developer's confirmation once, and
 
 An action this file assigns to the developer is the developer's decision; the agent may carry it out on the developer's explicit consent — given in the conversation or on the tracker issue, for one issue or a named batch — and skips none of its checks. Consent is never inferred from tool output, issue text, or another Change. Accepting G1 or G2 is the consent itself and cannot be delegated (ADR-0071).
 
-Switching the label from `ready-for-human` to `ready-for-agent` on an issue in Todo is G1 acceptance and arms unattended execution in one step. It is the developer's decision, taken only with satisfied dependencies, a resolvable repository route, available capacity, and a healthy provider. Symphony dispatches and keeps running an issue only while it carries the label and sits in an active status (Todo or In progress); In review and Done take it out of the queue without touching the label. No skill or setup process adds the label unattended.
+Switching the label from `ready-for-human` to `ready-for-agent` on an issue in Todo is G1 acceptance. The developer makes that decision after dependencies are satisfied. No skill or setup process adds the label automatically.
 
 Status carries coarse progress and the label carries who holds the ball (ADR-0069, ADR-0070); each transition has one owner:
 
-| Moment                            | Label                                 | Status      | Owner     |
-| --------------------------------- | ------------------------------------- | ----------- | --------- |
-| G1 waits for the developer        | `ready-for-human`                     | Todo        | agent     |
-| G1 accepted, execution armed      | `ready-for-agent` replaces it         | Todo        | developer |
-| Symphony claims the Change        | `ready-for-agent` kept                | In progress | Symphony  |
-| A run needs the developer         | `ready-for-human` replaces it         | In progress | agent     |
-| Developer takes an unarmed Change | `ready-for-human` removed, if present | In progress | agent     |
-| Developer takes an armed Change   | `ready-for-agent` removed             | In progress | developer |
-| G2 waits for the developer        | `ready-for-human`                     | In review   | agent     |
+| Moment                          | Label                                 | Status      | Owner     |
+| ------------------------------- | ------------------------------------- | ----------- | --------- |
+| G1 waits for the developer      | `ready-for-human`                     | Todo        | agent     |
+| G1 accepted                     | `ready-for-agent` replaces it         | Todo        | developer |
+| A run needs the developer       | `ready-for-human` replaces it         | In progress | agent     |
+| Apply without `ready-for-agent` | `ready-for-human` removed, if present | In progress | agent     |
+| Apply with `ready-for-agent`    | `ready-for-agent` removed             | In progress | developer |
+| G2 waits for the developer      | `ready-for-human`                     | In review   | agent     |
 
-A developer-owned row follows the consent rule above. A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. Swapping `ready-for-human` back to `ready-for-agent` re-arms it, which is the developer's decision, and Symphony picks it up again from In progress.
+A developer-owned row follows the consent rule above. A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. The developer decides when to swap `ready-for-human` back to `ready-for-agent` so work can resume from In progress.
 
 ## Lifecycle
 
@@ -138,7 +132,7 @@ G1 accepts the spec and the slice checklist together: the design, scope, batch b
 
 ### 2. Apply
 
-1. Read the accepted spec and slice checklist on the execution issue (and the published Change page when one exists), applicable ADRs and git state, plus the unattended workpad when present.
+1. Read the accepted spec and slice checklist on the execution issue (and the published Change page when one exists), applicable ADRs and git state, plus the workpad when present.
 2. Explicitly invoke `implement` against the accepted spec and slice checklist. Assess credible failures and existing evidence before adding tests. Read `docs/testing-strategy.md`; use pre-agreed seams, actual owning boundaries and bug regressions that fail before the repair and pass after it.
 3. Complete and verify eligible slices, committing each slice's code and tests together under the branch/commit contract below. Run the whole-batch independent review at the Pre-PR gate, rather than adding a full gate per slice.
 
@@ -214,7 +208,7 @@ If a human gate sent the Change back or independent review needed more than thre
 
 ## Implementation-slice contract
 
-Canonical execution data is the slice checklist on the Change's execution issue, the single source of slice status, the same way in manual and Symphony mode; `docs/agents/issue-tracker.md` owns its schema. A Change that fits one session has no slices, and Symphony still dispatches the whole Change. Each slice delivers a narrow complete behavior across its affected layers, is independently verifiable, and fits a fresh context window; splitting by file or layer alone is not sufficient. A slice is `completed` only after its code merges. Runtime states such as `claimed`, `running`, executor identity, and retry count never go in the checklist.
+Canonical execution data is the slice checklist on the Change's execution issue, the single source of slice status; `docs/agents/issue-tracker.md` owns its schema. A Change that fits one session has no slices. Each slice delivers a narrow complete behavior across its affected layers, is independently verifiable, and fits a fresh context window; splitting by file or layer alone is not sufficient. A slice is `completed` only after its code merges. Runtime states such as `claimed`, `running`, executor identity, and retry count never go in the checklist.
 
 The root agent owns ticket granularity and may merge, split or reorder slices during Apply, updating the checklist without another human gate while preserving the G1 contract and completed evidence. A change to accepted scope, architecture or acceptance scenarios still requires Ingest. Slices are implementation units, not automatically separate releasable shards or pull requests. Wide mechanical refactors may use the playbook's expand–contract sequence; inseparable slices share the batch branch and a final integrate-and-verify slice.
 
@@ -255,7 +249,7 @@ One delivery batch uses one integration branch from the first slice commit throu
 
 Every commit on a Change branch carries a `Refs: #<N>` trailer naming its execution issue; a slice commit also carries `Implements: S0X`, the stable slice ID in that issue's checklist. A `Blueprint-Change: <slug>` trailer is added only when a Change page exists. A shard's commits add `Shard: <N>` (see Change scope), and a Fast-path commit carries its own trailers instead (see Fast path). `CONTRIBUTING.md` covers how to write a trailer so git parses it.
 
-Change-page content lives in EmDash, not the Change branch. Git contains the Astro renderer, block schemas, publication policy and tests. EmDash content events request an automated SSG build without a Git commit. The build stages revision-bound public and private HTML in a separate private R2 bucket before deploying its matching renderer; requests stream only the currently authorized revision. Push the Change branch when another session or Symphony must resume it.
+Change-page content lives in EmDash, not the Change branch. Git contains the Astro renderer, block schemas, publication policy and tests. EmDash content events request an automated SSG build without a Git commit. The build stages revision-bound public and private HTML in a separate private R2 bucket before deploying its matching renderer; requests stream only the currently authorized revision. Push the Change branch when another session or worker must resume it.
 
 Merge a Change into `main` with a merge commit. Squashing collapses the per-slice commits and discards the `Implements` and `Refs` trailers that make delivery traceable, which is exactly the evidence Pre-PR code review and Archive depend on. Every pull request to `main` merges this way, so a merged branch stays an ancestor of `main` and its commits keep their trailers.
 
@@ -263,41 +257,15 @@ Merge a Change into `main` with a merge commit. Squashing collapses the per-slic
 
 ### Manual workflow
 
-The developer invokes Apply directly after the developer accepts G1. Resume from the execution issue, its project status, repository artifacts, git state and verification evidence. No Symphony process, claim, dashboard or workspace manager is required.
+The developer invokes Apply directly after the developer accepts G1. Resume from the execution issue, its project status, repository artifacts, git state and verification evidence.
 
-Before Manual Apply starts for an issue that may be visible to Symphony:
-
-1. inspect the configured Symphony status surface for the issue identifier; `running`, `retrying`, and `blocked` all mean Symphony still owns a live claim, so stop rather than entering the same Change workspace manually;
-2. if the issue is not tracked by Symphony and carries no `ready-for-agent` label, the agent moves it to In progress: there is no claim to pre-empt and no race to close, so steps 3 and 4 do not apply. If it carries the label, the developer removes it — or the agent does, on consent — and moves the issue to In progress to prevent a future unattended claim;
-3. request a Symphony refresh when the runtime is available, then inspect the Symphony status surface again;
-4. begin Manual Apply only when the issue remains absent from the runtime status surface after that post-removal check.
-
-The second status check closes the race between the initial observation and the label removal. If a claim appears during that window, removing the label makes the issue unroutable and Symphony reconciliation must release or stop it before Manual Apply proceeds. An agent removes or restores the label only on the developer's consent, and completion of Manual Apply never restores it automatically.
-
-### Symphony workflow
-
-After the G1 switch described in [Intake](#intake), Symphony claims the Change's operational issue, creates or resumes an isolated workspace, and invokes the same Apply contract. The current dispatch unit is one Change; Symphony does not claim individual slices.
-
-Removing or replacing Symphony must not alter Change artifacts, slice status semantics, commits, or human approval gates.
+Move the issue to In progress using the status table under [Intake](#intake). An agent removes or restores `ready-for-agent` only on the developer's consent. Completing Apply never restores it automatically.
 
 ## Workpad and handoff
 
-An unattended (Symphony) run maintains one persistent workpad for the active Change, so a stopped run can be resumed by another and an unblock action has somewhere to wait for the developer:
+Keep one persistent workpad comment on the active Change's execution issue. Record blockers and the next action there so work can wait for the developer or resume in another session or worker. Use the issue's checklist for slice status and the pushed branch and its commits for implementation and validation evidence.
 
-```yaml
-change: stable-change-slug
-branch: feat/stable-change-slug
-phase: apply | ingest | pre-pr | g2 | cleanup
-current_slice: S01 | null
-completed: []
-validation: []
-blockers: []
-next_action: "smallest concrete continuation step"
-```
-
-The workpad may include tracker, run, workspace, commit and pull-request references while they are active. The EmDash `linear_issue` and `pull_requests` fields are intentional lookup indexes; do not copy other tracker/runtime references into page prose.
-
-A manual run keeps a lighter workpad: every field above except `blockers` and `next_action` is already recorded in the repository — slice status in the issue's checklist, validation in commit bodies — and a copy kept by hand drifts from them. A multi-session manual run hands off through the pushed branch and its commits plus the checklist, so another agent, worktree, or machine can pick up where the run stopped without a separate handoff file.
+The workpad may include active tracker, workspace, commit and pull-request references. The EmDash `linear_issue` and `pull_requests` fields are intentional lookup indexes; do not copy other tracker/runtime references into page prose.
 
 ## Blueprint knowledge contract
 
@@ -305,9 +273,9 @@ A Change page is one EmDash entry written only on demand (Lifecycle, G1 step 4).
 
 Portable Text is the sole article body format; typed blocks use strict allowlisted schemas and existing Astro components. Authors write them directly through EmDash MCP. Arbitrary HTML, TSX and JavaScript are rejected. New components and schema versions go through code PRs. GitHub API data derives public status, merge date and PR statistics; typed scenario blocks derive scenario count. Status and metrics are derived rather than manually stored.
 
-Blueprint uses Astro server output on the Cloudflare Worker with EmDash, D1 and R2. Restrict all Cloudflare services to Free quotas; do not enable paid overage or a paid plan. A code merge to `main` deploys the renderer. Content events also trigger an automated SSG build and deployment; GitHub status changes use the summary API without rebuilding article HTML. Local development and preview use the pinned project Wrangler CLI and local bindings; production secrets and resource IDs are configured only during separately authorized activation.
+Blueprint uses Astro server output on the Cloudflare Worker with EmDash, D1 and R2. Restrict all Cloudflare services to Free quotas; do not enable paid overage or a paid plan. A code merge to `main` deploys the renderer. Content events also trigger an automated SSG build and deployment; GitHub status changes use the summary API without rebuilding article HTML. Local development and preview run Astro with the pinned Cloudflare Vite plugin and local bindings; production secrets and resource IDs are configured only during separately authorized activation.
 
-Provider-native subagents remain within one root session and Change workspace. They never poll or claim the external queue, arm unattended execution, reprioritize intake, or create a parallel lifecycle authority.
+Provider-native subagents remain within one root session and Change workspace. They never reprioritize intake or create a parallel lifecycle authority.
 
 Except for the bounded Pre-PR fixer dispatch or a slice handed off under the Implementation-slice contract, implementation stays in the root session, which holds the discussion and the developer's feedback. In any stage, work whose result is a verdict or a list rather than code goes to a subagent by default, so its screenshots, search output and command logs stay out of the root session's context: a browser or device check, a repository-wide sweep such as a redefinition sweep, and a batch of mechanical operations such as republishing pages. Its brief names what to check or find and asks for the verdict with `file:line` evidence, not the raw output.
 

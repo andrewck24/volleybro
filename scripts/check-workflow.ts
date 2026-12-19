@@ -27,7 +27,6 @@ const REQUIRED_BINDINGS = {
   review: { adapter: "github-pr" },
   validation: { adapter: "repository-commands" },
   archive: { adapter: "repository-workflow" },
-  evaluation: { adapter: "symphony", text_retention: "ephemeral" },
 };
 
 const GUIDANCE_IMPORT = "@AGENTS.md";
