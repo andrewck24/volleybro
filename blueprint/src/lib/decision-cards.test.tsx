@@ -28,6 +28,22 @@ describe("canonical compact decision cards", () => {
     ).toHaveProperty("tagName", "CODE");
   });
 
+  it("links to a replacement whose first capability is retired", () => {
+    const replacement = parseDecisionRecord({
+      ...replacementDecision,
+      capabilities: [
+        "platform/agent-orchestration",
+        "platform/delivery-workflow",
+      ],
+    });
+
+    const [card] = decisionCardsFor([records[0], replacement], ["0045"]);
+
+    expect(card?.supersededHref).toBe(
+      "/features/platform/delivery-workflow#adr-0061",
+    );
+  });
+
   it("links to a replacement on the same page", () => {
     const [card] = decisionCardsFor(records, ["0045", "0061"]);
     expect(card?.supersededHref).toBe("#adr-0061");

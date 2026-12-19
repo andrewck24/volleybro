@@ -4,12 +4,21 @@ export type FeatureCapabilityLink = {
   shortLabel: string;
 };
 
+export function resolveFeatureCapability(capability: string): string {
+  return capability === "platform/agent-orchestration"
+    ? "platform/delivery-workflow"
+    : capability;
+}
+
 export function featureCapabilityLinks(
   capabilities: string[],
   featureTitles: Map<string, string>,
 ): FeatureCapabilityLink[] {
   const paths = [...featureTitles.keys()];
-  return capabilities.flatMap((capability) => {
+  const resolvedCapabilities = new Set(
+    capabilities.map(resolveFeatureCapability),
+  );
+  return [...resolvedCapabilities].map((capability) => {
     const segments = capability.split("/");
     const labels = segments.map((_, index) =>
       featureTitles.get(segments.slice(0, index + 1).join("/")),
@@ -35,7 +44,7 @@ export function featureCapabilityLinks(
         break;
       }
     }
-    return [{ href: `/features/${capability}`, fullLabel, shortLabel }];
+    return { href: `/features/${capability}`, fullLabel, shortLabel };
   });
 }
 

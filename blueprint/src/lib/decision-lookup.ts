@@ -1,10 +1,5 @@
+import { resolveFeatureCapability } from "./feature-capabilities";
 import type { DecisionRecord } from "@/lib/decision-record";
-
-export function decisionFeature(capability: string): string {
-  return capability === "platform/agent-orchestration"
-    ? "platform/delivery-workflow"
-    : capability;
-}
 
 function decisionNumber(record: DecisionRecord): number {
   return Number(record.id);
@@ -21,7 +16,7 @@ export function decisionsForFrom(
   return records
     .filter((record) =>
       record.capabilities.some(
-        (value) => decisionFeature(value) === capability,
+        (value) => resolveFeatureCapability(value) === capability,
       ),
     )
     .sort((a, b) => decisionNumber(a) - decisionNumber(b));
