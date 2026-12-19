@@ -7,13 +7,13 @@ GitHub issues in `andrewck24/volleybro` own intake, execution status, dependenci
 - Dependencies use native relations: a blocked issue is marked blocked by its blocker, and a Mapped Change's decision tickets are sub-issues of its parent. Write no dependency as label or prose alone.
 - Milestones group themed work. Every issue is added to the Atelier Dev project (`gh project item-add 1 --owner andrewck24 --url <issue-url>`), which holds the fields:
 
-| Field     | Values                                              |
-| --------- | --------------------------------------------------- |
-| Status    | Backlog, Todo, In progress, In review, Done         |
-| Track     | the product track the work advances                 |
-| Priority  | P0 (highest) to P3                                  |
-| Estimate  | points, set as Estimation and capacity below states |
-| Iteration | the 1-week cycle the work is planned in             |
+| Field     | Values                                      |
+| --------- | ------------------------------------------- |
+| Status    | Backlog, Todo, In progress, In review, Done |
+| Track     | the product track the work advances         |
+| Priority  | P0 (highest) to P3                          |
+| Estimate  | points, set as Estimation below states      |
+| Iteration | the cycle the work is planned in            |
 
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
@@ -52,7 +52,7 @@ The checklist in the execution issue description is the single source of slice s
 - Status is `pending` or `completed`. Switch an item to `completed` and tick its box only after its code merges. Runtime state such as claimed, executor or retries is never written into the checklist.
 - A slice commit carries `Implements: S0X`.
 
-## Estimation and capacity
+## Estimation
 
 Estimate in points, set in two steps:
 
@@ -65,11 +65,11 @@ Estimate in points, set in two steps:
 - A slice that turns out larger than expected does not change the final value; the gap stays in the issue's timeline for calibration.
 - After two Iterations, compare provisional and final values and adjust the tiers if they drift.
 
-An Iteration holds 20 points (Linear cycles 2–4 averaged about 23; the figure is lowered for weekly dev-notes and articles); revisit it after a few more Iterations. A Change whose slices landed in an earlier Iteration counts only its remaining point.
+A Change whose slices landed in an earlier Iteration counts only its remaining point.
 
 ## Per-Iteration maintenance
 
-The hq workflow opens the weekly `[Iteration N] 例行任務` issue. Follow [Iteration maintenance](../maintenance-policy.md#iteration-maintenance) for VolleyBro's checklist.
+Each Iteration has one maintenance issue. Follow [Iteration maintenance](../maintenance-policy.md#iteration-maintenance) for VolleyBro's checklist.
 
 ## Grill decisions
 
