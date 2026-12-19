@@ -32,7 +32,7 @@ GitHub is the source for status, merge dates and PR statistics; EmDash stores no
 
 `plan-tickets` (wrapping `to-tickets`) writes the slice checklist on the execution issue according to `WORKFLOW.md`; slices are not sub-issues and carry no native blocking relations. The root performs granularity and dependency assessment. Fetch referenced issue bodies and comments when needed. Preserve completed evidence.
 
-When creating an issue, follow [Triage labels](triage-labels.md). `implement-spec` draft-PR, concurrency and cleanup defaults defer to repository gates, delegation and worktree ownership. Explicitly invoke `implement` for Apply. Skill outputs keep their full relevant contents.
+When creating an issue, follow [Triage labels](triage-labels.md). Ticket creation adds no dispatch label. `ready-for-agent` remains the developer's G1 switch. `implement-spec` draft-PR, concurrency and cleanup defaults defer to repository gates, delegation and worktree ownership. Explicitly invoke `implement` for Apply. Skill outputs keep their full relevant contents.
 
 ### Slice checklist
 

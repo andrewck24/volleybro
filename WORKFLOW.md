@@ -272,7 +272,7 @@ Before Manual Apply starts for an issue that may be visible to Symphony:
 3. request a Symphony refresh when the runtime is available, then inspect the Symphony status surface again;
 4. begin Manual Apply only when the issue remains absent from the runtime status surface after that post-removal check.
 
-The second status check closes the race between the initial observation and the label removal. If a claim appears during that window, removing the label makes the issue unroutable and Symphony reconciliation must release or stop it before Manual Apply proceeds. An agent removes the label only on the developer's consent. Completion of Manual Apply never restores it automatically.
+The second status check closes the race between the initial observation and the label removal. If a claim appears during that window, removing the label makes the issue unroutable and Symphony reconciliation must release or stop it before Manual Apply proceeds. An agent removes or restores the label only on the developer's consent, and completion of Manual Apply never restores it automatically.
 
 ### Symphony workflow
 
