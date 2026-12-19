@@ -49,3 +49,18 @@ describe("decision lookup", () => {
     ).toEqual(["0010", "0001"]);
   });
 });
+
+it("orders the delivery archive before the App sequence and resolves both citation forms", () => {
+  const capability = "platform/pwa";
+  const records = ["APP-0010", "APP-0001", "0001"].map((id) =>
+    record(id, [capability]),
+  );
+  expect(decisionsForFrom(records, capability).map(({ id }) => id)).toEqual([
+    "0001",
+    "APP-0001",
+    "APP-0010",
+  ]);
+  expect(
+    decisionsByIdFrom(records, ["ADR-0001", "APP-0001"]).map(({ id }) => id),
+  ).toEqual(["0001", "APP-0001"]);
+});

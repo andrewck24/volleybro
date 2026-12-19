@@ -9,7 +9,7 @@ import type { DecisionRecord } from "@/lib/decision-record";
 function useScrollToDecisionAnchor() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (!id.startsWith("adr-")) return;
+    if (!/^(?:app|adr)-[0-9]{4}$/.test(id)) return;
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
   }, []);
 }

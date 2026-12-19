@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { parseDecisionRecord } from "./decision-record";
+import { decisionLabel, parseDecisionRecord } from "./decision-record";
 
 const CONTENT = path.join(__dirname, "..", "..", "content");
 const DECISIONS = path.join(CONTENT, "decisions");
@@ -32,9 +32,15 @@ describe("the decision record tree", () => {
     }
   });
 
-  it("uses each number exactly once", () => {
-    const ids = decisionFiles().map((name) => name.split("-")[0]);
-    expect(ids).toEqual([...new Set(ids)]);
+  it("uses each decision id exactly once and prefixes its filename with it", () => {
+    const labels = decisionFiles().map((name) => {
+      const { id } = parseDecisionRecord(
+        JSON.parse(readFileSync(path.join(DECISIONS, name), "utf8")),
+      );
+      expect(name.startsWith(`${id}-`)).toBe(true);
+      return decisionLabel(id);
+    });
+    expect(new Set(labels).size).toBe(labels.length);
   });
 
   it("names only capabilities whose page renders the timeline", () => {
