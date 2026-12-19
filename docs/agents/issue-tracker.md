@@ -65,7 +65,7 @@ Estimate in points, set in two steps:
 - A slice that turns out larger than expected does not change the final value; the gap stays in the issue's timeline for calibration.
 - After two Iterations, compare provisional and final values and adjust the tiers if they drift.
 
-A Change whose slices landed in an earlier Iteration counts only its remaining point.
+When planning an Iteration, count only the remaining point of a Change whose slices landed in an earlier Iteration; its Estimate stays unchanged.
 
 ## Per-Iteration maintenance
 
