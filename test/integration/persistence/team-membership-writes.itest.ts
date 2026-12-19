@@ -74,24 +74,36 @@ describe("player writes leave the roster readable", () => {
     });
   });
 
-  it("refuses an accept when the invitation is cancelled after it was read", async () => {
-    const userId = oid();
-    const invitee = await invite(userId);
-    class CancelledAfterRead extends PlayerRepositoryImpl {
+  const cancelInvitation = (playerId: string) =>
+    container
+      .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
+      .execute({ playerId, userId: ownerUserId });
+
+  const acceptAfter = (
+    interfere: (playerId: string) => Promise<unknown>,
+    input: { playerId: string; userId: string },
+  ) => {
+    class ChangedAfterRead extends PlayerRepositoryImpl {
       override async findById(id: string) {
         const read = await super.findById(id);
-        await container
-          .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
-          .execute({ playerId: id, userId: ownerUserId });
+        await interfere(id);
         return read;
       }
     }
+    return new AcceptInvitationUseCase(new ChangedAfterRead()).execute(input);
+  };
+
+  const refusedAsNoLongerPending = {
+    httpStatus: 409,
+    reason: PlayerReason.NOT_INVITED,
+  };
+
+  it("refuses an accept when the invitation is cancelled after it was read", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
 
     const [accept] = await Promise.allSettled([
-      new AcceptInvitationUseCase(new CancelledAfterRead()).execute({
-        playerId: invitee.id,
-        userId,
-      }),
+      acceptAfter(cancelInvitation, { playerId: invitee.id, userId }),
     ]);
 
     const stored = await players().findById(invitee.id);
@@ -100,7 +112,49 @@ describe("player writes leave the roster readable", () => {
     expect(await roster(teamId)).toHaveLength(2);
     expect(accept).toMatchObject({
       status: "rejected",
-      reason: { httpStatus: 409, reason: PlayerReason.NOT_INVITED },
+      reason: refusedAsNoLongerPending,
+    });
+  });
+
+  it("refuses an accept when the invitation passes to another account after it was read", async () => {
+    const userId = oid();
+    const otherUserId = oid();
+    const invitee = await invite(userId);
+    const reinviteOtherAccount = async (playerId: string) => {
+      await cancelInvitation(playerId);
+      await players().update(playerId, {
+        status: PlayerStatus.INVITED,
+        userId: otherUserId,
+        role: PlayerRole.MEMBER,
+      });
+    };
+
+    await expect(
+      acceptAfter(reinviteOtherAccount, { playerId: invitee.id, userId }),
+    ).rejects.toMatchObject(refusedAsNoLongerPending);
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.INVITED,
+      userId: otherUserId,
+    });
+  });
+
+  it("refuses the second of two accepts that both read a pending invitation", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+    const input = { playerId: invitee.id, userId };
+    const acceptFirst = () =>
+      container
+        .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
+        .execute(input);
+
+    await expect(acceptAfter(acceptFirst, input)).rejects.toMatchObject(
+      refusedAsNoLongerPending,
+    );
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
     });
   });
 
