@@ -86,7 +86,7 @@ Manual and Symphony execution use the same intake process. Before creating or ma
 4. several independent or dependent Changes; or
 5. deferred or out of scope.
 
-Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Labels carry only the `triage` playbook's canonical roles, as `docs/agents/triage-labels.md` maps them; invent no label beyond those.
+Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Use the issue labels defined in [Triage labels](docs/agents/triage-labels.md).
 
 The project's built-in workflows set Status when an item is added, closed, merged or reopened. Agents and developers change Status manually only as work moves Todo → In progress → In review.
 
