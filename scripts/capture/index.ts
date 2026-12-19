@@ -1,14 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
-  copyFileSync,
   existsSync,
-  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
   rmSync,
-  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -18,6 +15,7 @@ import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import { publishRefusal, comparisonPage, type CaptureRun } from "./publish.ts";
+import { recordCaptureRun, runFile } from "./run.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
@@ -136,9 +134,6 @@ function readCaptureUri() {
   return uri;
 }
 
-const runFile = (outDir: string, label: string) =>
-  join(outDir, `${label}.json`);
-
 function readRun(outDir: string, label: string): CaptureRun | null {
   const file = runFile(outDir, label);
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
@@ -254,7 +249,6 @@ async function capture(opts: Options) {
   }
   const uri = readCaptureUri();
   const outDir = resolve(opts.out);
-  rmSync(runFile(outDir, opts.label), { force: true });
   const run: CaptureRun = { commit, screens: [] };
 
   const base = await serve(uri, commit);
@@ -326,12 +320,7 @@ async function capture(opts: Options) {
     run.screens.push({ route: screen, image: name });
   }
   assertCaptureSource(commit);
-  mkdirSync(outDir, { recursive: true });
-  for (const { image } of run.screens) {
-    copyFileSync(join(imageDir, image), join(outDir, image));
-    console.log(join(outDir, image));
-  }
-  writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
+  recordCaptureRun(outDir, opts.label, imageDir, run);
 }
 
 try {
