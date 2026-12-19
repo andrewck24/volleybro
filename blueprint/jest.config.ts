@@ -10,6 +10,7 @@ export default async function jestConfig(): Promise<Config> {
   const nextResolved = await createJestConfig({})();
   const allTests = ["**/?(*.)+(spec|test).[jt]s?(x)"];
   const nodeTests = [
+    "<rootDir>/build/content-deployment.test.ts",
     "<rootDir>/build/d1-snapshot-reader.test.ts",
     "<rootDir>/build/cf-deploy-args.test.ts",
     "<rootDir>/src/lib/change-artifact.test.ts",

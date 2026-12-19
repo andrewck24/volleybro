@@ -1,24 +1,31 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { cfDeployArgs } from "./cf-deploy-args.mjs";
+import cloudflareConfig from "../cloudflare.config.ts";
+import { deployContent } from "./content-deployment.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 if (process.argv.length !== 2)
   throw new Error("Content deployment accepts no argument overrides.");
-async function run(command, args) {
+
+async function run(step, command, args, capture = false) {
   const child = spawn(command, args, {
     cwd: root,
     env: process.env,
-    stdio: "inherit",
+    stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
   });
-  const code = await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", resolve);
+  let output = "";
+  child.stdout?.setEncoding("utf8").on("data", (chunk) => {
+    output += chunk;
+  });
+  const code = await new Promise((resolve) => {
+    child.once("error", () => resolve(null));
+    child.once("close", resolve);
   });
   if (code !== 0)
-    throw new Error("Content deployment stopped before its next step.");
+    throw new Error(
+      `Content deployment stopped (exit ${code ?? "unavailable"}). ${step}`,
+    );
+  return output;
 }
-// Each failure stops the pipeline before the matching renderer can be deployed.
-await run(process.execPath, ["build/blueprint.mjs", "--remote"]);
-await run(process.execPath, ["build/upload-pages.mjs", "--remote"]);
-await run("pnpm", cfDeployArgs(process.env));
+
+await deployContent({ run, env: process.env, config: cloudflareConfig });
