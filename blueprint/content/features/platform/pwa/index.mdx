@@ -29,7 +29,7 @@ The standalone PWA uses an opaque status bar (`statusBarStyle: "default"`, ADR-0
 
 - Auth routes use `--color-primary` to match their brand ground.
 - The recording screen uses `--color-card` to match its raised header; the declaration lives in its `entry/layout.tsx`.
-- Tab and workspace routes use `--color-background`, and so do the game overview and set list, which declare it in their `page.tsx`: a declaration in `app/game/layout.tsx` would override the one of the recording screen. They declare it too: the root `theme-color` can only follow the system colour scheme, not the theme chosen in the app, so it serves first paint alone.
+- Tab and workspace routes use `--color-background`, and so do the game overview and set list, which declare it in their `page.tsx`: a declaration in `app/game/layout.tsx` would override the one of the recording screen. These routes declare the colour even though it equals the root value: the root `theme-color` can only follow the system colour scheme, not the theme chosen in the app, so it serves first paint alone.
 
 `StatusBarColor` resolves the token against the current theme and rewrites `theme-color` when the user switches between light and dark. It also sets `document.body.style.backgroundColor` to the same token, so installs added before ADR-0068 and still on `black-translucent` keep their colours. That backdrop is not the source of truth for page or surface backgrounds and does not create a fourth layer: page content still uses `bg-background`, raised surfaces still use `bg-card`, and `accent` remains hover/highlight only.
 
