@@ -88,17 +88,77 @@ describe("deployContent", () => {
     expect(probe).not.toHaveBeenCalled();
   });
 
-  it("stops before deploying when the migration fails", async () => {
+  it("leaves the old Worker active after an interrupted apply and retries after operator recovery", async () => {
     const { deploy, run } = deployment();
-    const runStep = run.getMockImplementation()!;
+    const original = run.getMockImplementation()!;
+    const writes: string[] = [];
+    let lock = false;
+    let deployed = false;
     run.mockImplementation(async (step, command, args) => {
-      if (args.includes("--expected-target-fingerprint")) {
-        throw new Error("Migration failed");
+      if (args.includes("--status")) {
+        return JSON.stringify({
+          target: {
+            kind: "d1",
+            accountId,
+            resourceId: databaseId,
+            fingerprint,
+          },
+          pending: writes.includes("second") ? [] : ["second"],
+          unknownApplied: [],
+          lock: lock ? { id: "123" } : undefined,
+        });
       }
-      return runStep(step, command, args);
+      if (args.includes("--expected-target-fingerprint")) {
+        if (!writes.includes("first")) {
+          writes.push("first");
+          lock = true;
+          throw new Error("Migration failed after first write");
+        }
+        writes.push("second");
+      }
+      if (args.includes("deploy")) deployed = true;
+      return original(step, command, args);
     });
-    await expect(deploy()).rejects.toThrow("Migration failed");
-    expect(run).toHaveBeenCalledTimes(4);
+
+    await expect(deploy()).rejects.toThrow(
+      "Migration failed after first write",
+    );
+    expect(writes).toEqual(["first"]);
+    expect(deployed).toBe(false);
+    await expect(deploy()).rejects.toThrow("migration lock is held");
+    expect(writes).toEqual(["first"]);
+    expect(deployed).toBe(false);
+    writes.push("second");
+    lock = false;
+    await deploy();
+    expect(writes).toEqual(["first", "second"]);
+    expect(deployed).toBe(true);
+    expect(probe).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not deploy when another job acquires the lock after status", async () => {
+    const { deploy, run } = deployment();
+    const original = run.getMockImplementation()!;
+    let lock = false;
+    let deployed = false;
+    run.mockImplementation(async (step, command, args) => {
+      if (args.includes("--status")) {
+        const status = await original(step, command, args);
+        lock = true;
+        return status;
+      }
+      if (args.includes("--expected-target-fingerprint") && lock) {
+        throw new Error("Migration lock acquired by another job");
+      }
+      if (args.includes("deploy")) deployed = true;
+      return original(step, command, args);
+    });
+
+    await expect(deploy()).rejects.toThrow(
+      "Migration lock acquired by another job",
+    );
+    expect(lock).toBe(true);
+    expect(deployed).toBe(false);
     expect(probe).not.toHaveBeenCalled();
   });
 });
