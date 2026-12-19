@@ -492,6 +492,21 @@ describe("GitHub derived Change status and metrics", () => {
     expect(summary.metrics).toBeUndefined();
   });
 
+  it("still rejects a Change capability with no Feature page", () => {
+    expect(() =>
+      summarizeChange(
+        {
+          id: "unknown",
+          data: { title: "Unknown", capabilities: ["platform/unknown"] },
+        },
+        [],
+        new Map([["platform", "Platform"]]),
+      ),
+    ).toThrow(
+      "Change capability points to a missing Feature page: platform/unknown",
+    );
+  });
+
   it("sorts unmerged Changes by their EmDash publication date", () => {
     const older = summarizeChange(
       {
