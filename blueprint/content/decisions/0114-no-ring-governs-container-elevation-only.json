@@ -19,5 +19,6 @@
     "DESIGN.md states the rule in this narrower form when the docs migrate.",
     "Focus rings stay on --ring, reserved for focus-visible."
   ],
-  "originChange": "design-authority"
+  "originChange": "design-authority",
+  "supersededBy": "0153"
 }

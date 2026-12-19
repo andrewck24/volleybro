@@ -14,7 +14,7 @@ import { useState } from "react";
 import { RiErrorWarningFill } from "react-icons/ri";
 
 const FOCUS_RING_CLASS =
-  "outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring";
 
 export const Entry = ({
   entry,
@@ -236,7 +236,10 @@ export const EntryRow = ({
         {...(interactive && {
           type: "button",
           "aria-expanded": expanded,
-          className: cn("block w-full rounded-md text-left", FOCUS_RING_CLASS),
+          className: cn(
+            "group/row block w-full rounded-md text-left",
+            FOCUS_RING_CLASS,
+          ),
         })}
       >
         <Entry
@@ -244,7 +247,7 @@ export const EntryRow = ({
           players={players}
           className={cn(
             failedAction &&
-              "ring-1 ring-error ring-inset pointer-coarse:min-h-(--control-size)",
+              "ring-1 ring-error ring-inset group-focus-visible/row:ring-0 pointer-coarse:min-h-(--control-size)",
           )}
           trailingIcon={
             failedAction && (
