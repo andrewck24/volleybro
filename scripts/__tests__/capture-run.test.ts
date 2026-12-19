@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import {
+import fs, {
   mkdtempSync,
   mkdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -55,4 +56,51 @@ test("captured pixels stay paired with their manifest across a failed write and 
     "next team pixels",
   ]);
   assert.deepEqual(previous.screens.map(pixels), ["first pixels"]);
+});
+
+test("overlapping writers only expose complete runs under the shared label", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "capture-race-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const out = join(root, "out");
+  const firstStage = join(root, "first");
+  const nextStage = join(root, "next");
+  const screens = [
+    { route: "/", image: "01-after.png" },
+    { route: "/team", image: "02-after.png" },
+  ];
+  for (const [stage, prefix] of [
+    [firstStage, "first"],
+    [nextStage, "next"],
+  ] as const) {
+    mkdirSync(stage);
+    for (const { image } of screens)
+      writeFileSync(join(stage, image), `${prefix} ${image}`);
+  }
+  const readRun = (): CaptureRun =>
+    JSON.parse(readFileSync(runFile(out, "after"), "utf8"));
+  const assertComplete = (run: CaptureRun, commit: string) => {
+    assert.equal(run.commit, commit);
+    assert.deepEqual(
+      run.screens.map(({ image }) => readFileSync(join(out, image), "utf8")),
+      screens.map(({ image }) => `${commit} ${image}`),
+    );
+  };
+
+  const copyFile = fs.copyFileSync;
+  const interleave = t.mock.method(fs, "copyFileSync", (source, target) => {
+    copyFile(source, target);
+    if (source === join(firstStage, "01-after.png")) {
+      recordCaptureRun(out, "after", nextStage, { commit: "next", screens });
+      assertComplete(readRun(), "next");
+    }
+  });
+  syncBuiltinESMExports();
+  try {
+    recordCaptureRun(out, "after", firstStage, { commit: "first", screens });
+  } finally {
+    interleave.mock.restore();
+    syncBuiltinESMExports();
+  }
+
+  assertComplete(readRun(), "first");
 });
