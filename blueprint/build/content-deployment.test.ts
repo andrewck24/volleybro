@@ -1,5 +1,7 @@
 import { deployContent } from "./content-deployment.mjs";
 
+jest.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
+
 const accountId = "a".repeat(32);
 const databaseId = "079d5cc7-4d2f-4fcd-809f-ea1a62af546a";
 const fingerprint =
@@ -168,5 +170,17 @@ describe("deployContent", () => {
     expect(isLockHeld).toBe(true);
     expect(hasDeployed).toBe(false);
     expect(probe).not.toHaveBeenCalled();
+  });
+
+  it("fails after three probe attempts and says the Worker was deployed", async () => {
+    probe.mockImplementation(async () => new Response("", { status: 503 }));
+    const { deploy, run } = deployment();
+    await expect(deploy()).rejects.toThrow(
+      "Worker was deployed, but GET /api/change-summaries failed after 3 attempts (HTTP 503)",
+    );
+    expect(
+      run.mock.calls.filter(([, , args]) => args.includes("deploy")),
+    ).toHaveLength(1);
+    expect(probe).toHaveBeenCalledTimes(3);
   });
 });
