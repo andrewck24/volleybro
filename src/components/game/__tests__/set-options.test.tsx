@@ -4,6 +4,7 @@ import { Position } from "@/entities/team";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import { makeStore } from "@/lib/redux/store";
 import { deferred } from "@test/support/gates";
+import { createGame } from "@test/support/fixtures/entities";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { act, render, screen } from "@testing-library/react";
@@ -21,29 +22,34 @@ const players = [
 ];
 
 const lineupWith = (...substitutes: string[]) => ({
-  options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+  options: {
+    liberoReplaceMode: 0 as const,
+    liberoReplacePosition: Position.NONE as const,
+  },
   starting: [],
   liberos: [],
   substitutes: substitutes.map((id) => ({ id })),
 });
 
+const baseGame = createGame();
+
 const setWith = (...substitutes: string[]) => ({
-  win: null,
-  options: { serve: "home" },
-  entries: [],
-  startingLineups: { home: lineupWith(...substitutes) },
+  ...baseGame.sets[0]!,
+  startingLineups: {
+    ...baseGame.sets[0]!.startingLineups,
+    home: lineupWith(...substitutes),
+  },
 });
 
-const gameWith = (...sets: ReturnType<typeof setWith>[]) => ({
-  id: "rec-1",
-  win: null,
-  teamId: "team-1",
-  teams: {
-    home: { id: "team-1", name: "Home", players },
-    away: { name: "Away", players: [] },
-  },
-  sets,
-});
+const gameWith = (...sets: ReturnType<typeof setWith>[]) =>
+  createGame({
+    id: "rec-1",
+    teams: {
+      ...baseGame.teams,
+      home: { ...baseGame.teams.home, players },
+    },
+    sets,
+  });
 
 const serve = (game: ReturnType<typeof gameWith>) =>
   server.use(http.get("/api/games/rec-1", () => HttpResponse.json(game)));
@@ -133,6 +139,9 @@ describe("SetOptions dialog lineup", () => {
       }),
     );
     setUp();
+    expect(
+      screen.queryByRole("heading", { name: /替補名單 \(\d/ }),
+    ).not.toBeInTheDocument();
 
     release();
 
