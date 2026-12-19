@@ -139,6 +139,9 @@ export const SummaryDrawerCard = ({
         <LargeDrawerContent
           data-testid="summary-drawer"
           data-state={state}
+          onKeyDownCapture={(event) => {
+            if (event.key === "Tab") event.stopPropagation();
+          }}
           onEscapeKeyDown={(e) => {
             if (expanded) {
               e.preventDefault();

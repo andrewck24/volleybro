@@ -71,6 +71,23 @@ const baseProps = {
 };
 
 describe("SummaryDrawerCard structure", () => {
+  it("lets Tab leave the collapsed drawer for the recording controls", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SummaryDrawerCard {...baseProps} entries={[]} state="idle" />
+        <button type="button">Recording control</button>
+      </>,
+    );
+
+    screen.getByRole("button", { name: "展開逐球紀錄" }).focus();
+    await user.tab();
+
+    expect(
+      screen.getByRole("button", { name: "Recording control" }),
+    ).toHaveFocus();
+  });
+
   it("renders only the newest row in the collapsed peek", async () => {
     render(<SummaryDrawerCard {...baseProps} state="idle" />);
 

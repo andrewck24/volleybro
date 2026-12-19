@@ -21,3 +21,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   workerd: true
+
+patchedDependencies:
+  vaul@1.1.2: patches/vaul@1.1.2.patch
