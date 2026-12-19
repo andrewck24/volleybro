@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -145,6 +145,18 @@ function readRun(outDir: string, label: string): CaptureRun | null {
 const localHead = () =>
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
+function isAncestor(ancestor: string, descendant: string) {
+  return (
+    spawnSync(
+      "git",
+      ["merge-base", "--is-ancestor", "--", ancestor, descendant],
+      {
+        stdio: "ignore",
+      },
+    ).status === 0
+  );
+}
+
 function publish(number: string, out: string) {
   if (!/^[1-9]\d*$/.test(number)) {
     throw new Error("--publish takes a PR number\n\n" + HELP);
@@ -153,7 +165,7 @@ function publish(number: string, out: string) {
   const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
   const pull = JSON.parse(
     execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; head: { sha: string } };
+  ) as { state: string; head: { sha: string }; base: { sha: string } };
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -161,7 +173,8 @@ function publish(number: string, out: string) {
     before,
     after,
     localHead: head,
-    pull: { state: pull.state, headSha: pull.head.sha },
+    pull: { state: pull.state, headSha: pull.head.sha, baseSha: pull.base.sha },
+    isAncestor,
   });
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
@@ -207,6 +220,21 @@ async function capture(opts: Options) {
   }
   if (!Number.isInteger(setIndex) || setIndex < 0) {
     throw new Error("--set must be a non-negative integer");
+  }
+  const changes = execFileSync(
+    "git",
+    [
+      "status",
+      "--porcelain",
+      "--untracked-files=all",
+      "--ignore-submodules=none",
+    ],
+    { encoding: "utf8" },
+  );
+  if (changes) {
+    throw new Error(
+      "Capture requires a clean working tree: commit or stash changes (including untracked files), then retry.",
+    );
   }
   const storageState = opts["storage-state"];
   if (!existsSync(storageState)) {

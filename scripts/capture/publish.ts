@@ -3,7 +3,7 @@ export type CaptureRun = {
   screens: { route: string; image: string }[];
 };
 
-export type PullState = { state: string; headSha: string };
+export type PullState = { state: string; headSha: string; baseSha: string };
 
 export type ScreenPair = { route: string; before: Buffer; after: Buffer };
 
@@ -15,11 +15,13 @@ export function publishRefusal({
   after,
   localHead,
   pull,
+  isAncestor,
 }: {
   before: CaptureRun | null;
   after: CaptureRun | null;
   localHead: string;
   pull: PullState;
+  isAncestor: (ancestor: string, descendant: string) => boolean;
 }): string | null {
   if (!before) return "no recorded before run: capture with --label before";
   if (!after) return "no recorded after run: capture with --label after";
@@ -29,9 +31,19 @@ export function publishRefusal({
   if (after.commit !== localHead) {
     return `the after run captured ${after.commit}, not the local HEAD ${localHead}: capture after again`;
   }
-  if (pull.state !== "open") return `the PR is ${pull.state}, not open`;
+  if (pull.state !== "open")
+    return `the PR is ${pull.state}: retry with an open PR`;
   if (pull.headSha !== localHead) {
     return `the PR head is ${pull.headSha}, not the local HEAD ${localHead}: push or check out the PR head`;
+  }
+  if (before.commit === after.commit) {
+    return "both runs captured the same commit: capture before again from a shared ancestor of the PR head and base";
+  }
+  if (
+    !isAncestor(before.commit, pull.headSha) ||
+    !isAncestor(before.commit, pull.baseSha)
+  ) {
+    return `could not verify that before commit ${before.commit} is an ancestor of both the PR head and base: fetch their history and capture before again from a shared ancestor`;
   }
   return null;
 }

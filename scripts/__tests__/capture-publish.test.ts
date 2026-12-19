@@ -16,11 +16,19 @@ const publishable = {
   before: run("base", "/home", "/team/1"),
   after: run("head", "/home", "/team/1"),
   localHead: "head",
-  pull: { state: "open", headSha: "head" },
+  pull: { state: "open", headSha: "head", baseSha: "base" },
+  isAncestor: () => true,
 };
 
 test("publishing is allowed for matching runs of the open PR head", () => {
   assert.equal(publishRefusal(publishable), null);
+});
+
+test("publishing is refused when both runs captured the PR head", () => {
+  assert.match(
+    publishRefusal({ ...publishable, before: publishable.after }) ?? "",
+    /same commit.*capture before again/i,
+  );
 });
 
 test("publishing is refused when a run was not recorded", () => {
@@ -61,7 +69,7 @@ test("publishing is refused when the PR head is not the local HEAD", () => {
   assert.match(
     publishRefusal({
       ...publishable,
-      pull: { state: "open", headSha: "pushed" },
+      pull: { ...publishable.pull, headSha: "pushed" },
     }) ?? "",
     /PR head is pushed/,
   );
@@ -71,7 +79,7 @@ test("publishing is refused when the PR is not open", () => {
   assert.match(
     publishRefusal({
       ...publishable,
-      pull: { state: "closed", headSha: "head" },
+      pull: { ...publishable.pull, state: "closed" },
     }) ?? "",
     /PR is closed/,
   );
