@@ -87,13 +87,14 @@ test("overlapping writers only expose complete runs under the shared label", (t)
   };
 
   const copyFile = fs.copyFileSync;
-  const interleave = t.mock.method(fs, "copyFileSync", (source, target) => {
-    copyFile(source, target);
+  const interleavingCopy: typeof copyFile = (source, target, mode) => {
+    copyFile(source, target, mode);
     if (source === join(firstStage, "01-after.png")) {
       recordCaptureRun(out, "after", nextStage, { commit: "next", screens });
       assertComplete(readRun(), "next");
     }
-  });
+  };
+  const interleave = t.mock.method(fs, "copyFileSync", interleavingCopy);
   syncBuiltinESMExports();
   try {
     recordCaptureRun(out, "after", firstStage, { commit: "first", screens });
