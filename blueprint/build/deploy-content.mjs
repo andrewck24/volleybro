@@ -12,7 +12,7 @@ async function run(step, command, args, capture = false) {
   const child = spawn(command, args, {
     cwd: root,
     env: process.env,
-    stdio: ["ignore", capture ? "pipe" : "ignore", "ignore"],
+    stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
   });
   let output = "";
   child.stdout?.setEncoding("utf8").on("data", (chunk) => {

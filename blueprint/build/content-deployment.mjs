@@ -89,6 +89,7 @@ export async function deployContent({ run, env, config }) {
     );
   }
   if (status.pending.length > 0) {
+    console.log(`Pending EmDash migrations: ${status.pending.join(", ")}`);
     await run(
       `Apply EmDash migrations. If credentials failed: ${CREDENTIAL_HELP} For a held lock, see docs/agents/blueprint.md`,
       "pnpm",
