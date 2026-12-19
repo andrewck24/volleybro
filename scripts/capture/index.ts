@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -86,7 +87,7 @@ function withoutCookieLines(message: string) {
     .join("\n");
 }
 
-async function serve(uri: string): Promise<string> {
+async function serve(uri: string, commit: string): Promise<string> {
   const port = await freePort();
   const base = `http://localhost:${port}`;
   const env = {
@@ -102,6 +103,7 @@ async function serve(uri: string): Promise<string> {
   if ((await new Promise((done) => build.once("exit", done))) !== 0) {
     throw new Error(`next build failed; last lines:\n${tail(log)}`);
   }
+  assertCaptureSource(commit);
   const server = runNext(["start", "-p", String(port)], env, log);
   cleanups.push(() => server.kill("SIGTERM"));
   const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -144,6 +146,29 @@ function readRun(outDir: string, label: string): CaptureRun | null {
 
 const localHead = () =>
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+
+function assertCaptureSource(commit: string) {
+  const changes = execFileSync(
+    "git",
+    [
+      "status",
+      "--porcelain",
+      "--untracked-files=all",
+      "--ignore-submodules=none",
+    ],
+    { encoding: "utf8" },
+  );
+  if (changes) {
+    throw new Error(
+      "Capture requires a clean working tree: commit or stash changes (including untracked files), then retry.",
+    );
+  }
+  if (localHead() !== commit) {
+    throw new Error(
+      "HEAD changed during capture: check out the intended commit and capture again.",
+    );
+  }
+}
 
 function isAncestor(ancestor: string, descendant: string) {
   return (
@@ -221,21 +246,8 @@ async function capture(opts: Options) {
   if (!Number.isInteger(setIndex) || setIndex < 0) {
     throw new Error("--set must be a non-negative integer");
   }
-  const changes = execFileSync(
-    "git",
-    [
-      "status",
-      "--porcelain",
-      "--untracked-files=all",
-      "--ignore-submodules=none",
-    ],
-    { encoding: "utf8" },
-  );
-  if (changes) {
-    throw new Error(
-      "Capture requires a clean working tree: commit or stash changes (including untracked files), then retry.",
-    );
-  }
+  const commit = localHead();
+  assertCaptureSource(commit);
   const storageState = opts["storage-state"];
   if (!existsSync(storageState)) {
     throw new Error("storage state file not found; pass --storage-state");
@@ -243,9 +255,9 @@ async function capture(opts: Options) {
   const uri = readCaptureUri();
   const outDir = resolve(opts.out);
   rmSync(runFile(outDir, opts.label), { force: true });
-  const run: CaptureRun = { commit: localHead(), screens: [] };
+  const run: CaptureRun = { commit, screens: [] };
 
-  const base = await serve(uri);
+  const base = await serve(uri, commit);
   const browser = await chromium.launch();
   cleanups.push(() => browser.close());
   const context = await browser
@@ -288,7 +300,8 @@ async function capture(opts: Options) {
   }
   assertSixPlayerLineup((await game.json()) as GameForCheck, setIndex);
 
-  mkdirSync(outDir, { recursive: true });
+  const imageDir = mkdtempSync(join(tmpdir(), "volleybro-capture-images-"));
+  cleanups.push(() => rmSync(imageDir, { recursive: true, force: true }));
   const page = await context.newPage();
   for (const [index, route] of opts.screen.entries()) {
     const screen = route
@@ -306,9 +319,17 @@ async function capture(opts: Options) {
       .toLowerCase();
     const number = String(index + 1).padStart(2, "0");
     const name = `${number}-${slug}-${opts.label}.png`;
-    await page.screenshot({ path: join(outDir, name), animations: "disabled" });
+    await page.screenshot({
+      path: join(imageDir, name),
+      animations: "disabled",
+    });
     run.screens.push({ route: screen, image: name });
-    console.log(join(outDir, name));
+  }
+  assertCaptureSource(commit);
+  mkdirSync(outDir, { recursive: true });
+  for (const { image } of run.screens) {
+    copyFileSync(join(imageDir, image), join(outDir, image));
+    console.log(join(outDir, image));
   }
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }

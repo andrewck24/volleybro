@@ -52,6 +52,52 @@ test("capture allows ignored files and refuses staged, unstaged and untracked ch
   assert.match(capture(), /clean working tree.*commit or stash/i);
 });
 
+test("capture refuses a working tree changed by the build", async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "capture-build-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  initRepository(cwd);
+  await commitFiles(
+    cwd,
+    {
+      ".gitignore": ".env.local\n.scratch/\nnode_modules/\n",
+      "page.ts": "base",
+    },
+    "base",
+  );
+  await mkdir(join(cwd, ".scratch"));
+  await writeFile(join(cwd, ".scratch", "state.json"), "{}");
+  await writeFile(join(cwd, ".env.local"), "CAPTURE_MONGODB_URI=fixture");
+  const next = join(cwd, "node_modules", "next", "dist", "bin");
+  await mkdir(next, { recursive: true });
+  await writeFile(
+    join(next, "next"),
+    `
+const { writeFileSync } = require("node:fs");
+if (process.argv[2] !== "build") process.exit(1);
+writeFileSync("page.ts", "changed during build");
+`,
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    [
+      captureCli,
+      "--label",
+      "before",
+      "--game",
+      "fixture",
+      "--screen",
+      "/",
+      "--storage-state",
+      ".scratch/state.json",
+    ],
+    { cwd, encoding: "utf8" },
+  );
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /clean working tree.*commit or stash/i);
+});
+
 test("publish requires the before commit in both the PR head and base history", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "capture-publish-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
@@ -69,7 +115,15 @@ test("publish requires the before commit in both the PR head and base history", 
   await mkdir(fixtures);
   await writeFile(
     join(fixtures, "gh"),
-    '#!/bin/sh\nif [ "$#" -ne 2 ]; then exit 0; fi\nprintf "%s\\n" "$FIXTURE_PULL"\n',
+    `#!/bin/sh
+for argument do
+  case "$argument" in
+    'repos/{owner}/{repo}/pulls/1') printf "%s\\n" "$FIXTURE_PULL"; exit 0 ;;
+    'repos/{owner}/{repo}/pulls/1/artifacts/before-after') cat >/dev/null; exit 0 ;;
+  esac
+done
+exit 1
+`,
     { mode: 0o755 },
   );
   await writeFile(
