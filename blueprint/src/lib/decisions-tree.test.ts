@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { decisionFeature } from "./decision-lookup";
 import { parseDecisionRecord } from "./decision-record";
 
 const CONTENT = path.join(__dirname, "..", "..", "content");
@@ -43,7 +44,11 @@ describe("the decision record tree", () => {
         JSON.parse(readFileSync(path.join(DECISIONS, name), "utf8")),
       );
       for (const capability of record.capabilities) {
-        const page = path.join(FEATURES, capability, "index.mdx");
+        const page = path.join(
+          FEATURES,
+          decisionFeature(capability),
+          "index.mdx",
+        );
         expect(existsSync(page)).toBe(true);
         expect(`${capability}: ${readFileSync(page, "utf8")}`).toContain(
           "<DecisionTimeline />",
