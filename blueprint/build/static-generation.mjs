@@ -1,10 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { blueprintRendererId } from "./renderer-id.mjs";
 import { changeArtifactKey } from "../src/lib/change-artifact.ts";
 
+export const BUILD_ROUTE = "__blueprint_build";
 const MAX_GENERATION_BYTES = 64 * 1024 * 1024;
 
 export async function blueprintStaticGeneration(root) {
@@ -31,6 +31,15 @@ export async function blueprintStaticGeneration(root) {
             },
             plugins: [
               {
+                name: "blueprint-client-output-directory",
+                configResolved(viteConfig) {
+                  clientDirectory = path.resolve(
+                    viteConfig.root,
+                    viteConfig.environments.client.build.outDir,
+                  );
+                },
+              },
+              {
                 name: "blueprint-private-build-source",
                 resolveId(id) {
                   return id === "virtual:blueprint-build-source"
@@ -47,20 +56,14 @@ export async function blueprintStaticGeneration(root) {
           },
         });
         injectRoute({
-          pattern: "/__blueprint_build/[view]/[contentId]/[revisionId]",
+          pattern: `/${BUILD_ROUTE}/[view]/[contentId]/[revisionId]`,
           entrypoint: path.join(root, "build/change-page.astro"),
           prerender: true,
         });
       },
-      "astro:config:done": ({ config }) => {
-        clientDirectory = fileURLToPath(config.build.client);
-      },
       "astro:build:done": async () => {
         if (!source) return;
-        const generatedDirectory = path.join(
-          clientDirectory,
-          "__blueprint_build",
-        );
+        const generatedDirectory = path.join(clientDirectory, BUILD_ROUTE);
         const privateDirectory = path.join(root, ".emdash/page-artifacts");
         let stagingDirectory;
         try {

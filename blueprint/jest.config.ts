@@ -11,7 +11,7 @@ export default async function jestConfig(): Promise<Config> {
   const allTests = ["**/?(*.)+(spec|test).[jt]s?(x)"];
   const nodeTests = [
     "<rootDir>/build/d1-snapshot-reader.test.ts",
-    "<rootDir>/build/wrangler-deploy-args.test.ts",
+    "<rootDir>/build/cf-deploy-args.test.ts",
     "<rootDir>/src/lib/change-artifact.test.ts",
     "<rootDir>/src/lib/cloudflare-deploy-hook.test.ts",
     "<rootDir>/src/lib/emdash-change-record.test.ts",

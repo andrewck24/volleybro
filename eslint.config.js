@@ -90,7 +90,7 @@ const eslintConfig = defineConfig([
     ".claude/**",
     "**/.next/**",
     "**/.astro/**",
-    "blueprint/dist/**",
+    "blueprint/.cloudflare/**",
     "**/out/**",
     "**/build/**",
     "**/.source/**",
