@@ -28,6 +28,8 @@ export interface IPlayerRepository {
     to: PlayerRole,
   ): Promise<Player | null>;
 
+  joinIfInvited(id: string, userId: string): Promise<Player | null>;
+
   delete(id: string): Promise<boolean>;
 
   findByTeamIdAndUserId(teamId: string, userId: string): Promise<Player | null>;

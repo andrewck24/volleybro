@@ -175,6 +175,19 @@ export class PlayerRepositoryImpl implements IPlayerRepository {
     }
   }
 
+  async joinIfInvited(id: string, userId: string): Promise<Player | null> {
+    try {
+      const updated = await PlayerModel.findOneAndUpdate(
+        { _id: id, status: PlayerStatus.INVITED, userId },
+        toPlayerUpdateOps({ status: PlayerStatus.JOINED, email: undefined }),
+        { returnDocument: "after" },
+      ).exec();
+      return updated ? fromDocument(updated) : null;
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
   async delete(id: string): Promise<boolean> {
     try {
       const result = await PlayerModel.findByIdAndDelete(id).exec();
