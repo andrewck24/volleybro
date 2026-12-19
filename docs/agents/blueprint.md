@@ -77,7 +77,7 @@ At request time, select lifecycle metadata without loading article blocks. Publi
 
 Public article headers and navigation load `/api/change-summaries`. This endpoint reads compact published metadata and catalog scenario counts, then reuses the existing GitHub PR cache. It does not parse article bodies, traverse JSON blocks, poll or stack another browser TTL. GitHub merges therefore do not rebuild article HTML. Build failure or an unfinished build cannot expose a draft; publishing a new revision may temporarily return 503 until its artifact is ready.
 
-In the production Worker's **Settings → Build → Build variables and secrets**, supply `CLOUDFLARE_ACCOUNT_ID` for the production account and `CLOUDFLARE_API_TOKEN` as a secret. The token needs D1 Write in that account and the existing permissions for artifact upload and Worker deploy. Keep these credentials in Workers Builds so the deploy command can read them.
+The production Workers Builds trigger sets `CLOUDFLARE_ACCOUNT_ID` to the production account. Workers Builds supplies the trigger's build token to the deploy command as `CLOUDFLARE_API_TOKEN`. The build token needs D1 Write, Workers R2 Storage Write and Workers Scripts Write on that account.
 
 Run core migrations after artifact verification so build or upload failures leave production D1 untouched. Pending migrations must be compatible with the currently deployed Worker, which continues serving until deploy succeeds. The current EmDash migrations add tables and indexes, and the previous runtime accepts a migration count at or above its own expected count. Review schema compatibility before upgrading EmDash.
 

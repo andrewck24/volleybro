@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { wranglerDeployArgs } from "./wrangler-deploy-args.mjs";
 
 const CREDENTIAL_HELP =
-  "In the production Worker's Settings > Build > Build variables and secrets, set CLOUDFLARE_ACCOUNT_ID to the production account ID and CLOUDFLARE_API_TOKEN as a secret with D1 Write on that account and the existing build/deploy permissions.";
+  "Check that the production Workers Builds trigger sets CLOUDFLARE_ACCOUNT_ID and that its build token, supplied as CLOUDFLARE_API_TOKEN, has D1 Write, Workers R2 Storage Write, and Workers Scripts Write on that account.";
 
 export async function deployContent({ run, env, config }) {
   const accountId = env.CLOUDFLARE_ACCOUNT_ID?.toLowerCase();
