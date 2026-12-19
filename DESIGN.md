@@ -332,7 +332,7 @@ Use `step_walkthrough` when a proposal compares paths through a flow: readers pi
 
 ### Buttons and controls
 
-Actions use medium radius (`rounded-md`) and a clear label. Height follows the size rule below: 44px under touch, 36 or 40 under a fine pointer. Buttons are flat: filled variants keep only their fill, so the primary fill marks the main action; `outline` and `outline-destructive` draw their edge with an inset ring; `secondary` and unselected `segmented` carry the hairline (see Flat content); `ghost` and `link` have no edge.
+Actions use medium radius (`rounded-md`) and a clear label. Height follows the size rule below: 44px under touch, 36 or 40 under a fine pointer. Buttons are flat: filled variants keep only their fill, so the primary fill marks the main action; `outline` and `outline-destructive` draw their edge with an inset ring that stays distinguishable from the `card` fill in both themes; `secondary` and unselected `segmented` carry the hairline (see Flat content); `ghost` and `link` have no edge.
 
 Button sizes are `default`, `lg` and `icon`. Under `pointer: coarse` all three are 44px tall; under `pointer: fine` they are 36, 40 and 36×36. Buttons are for actions only; list rows use Item.
 

@@ -20,9 +20,9 @@ const buttonVariants = cva(
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         court: "bg-court text-court-foreground hover:bg-court/90",
         outline:
-          "bg-background text-foreground inset-ring inset-ring-gray-950/10 hover:bg-muted/40 dark:inset-ring-white/10",
+          "bg-background text-foreground inset-ring inset-ring-gray-950/10 hover:bg-muted/40 dark:inset-ring-white/20",
         "outline-destructive":
-          "bg-background text-destructive-text inset-ring inset-ring-gray-950/10 hover:bg-muted/40 dark:inset-ring-white/10",
+          "bg-background text-destructive-text inset-ring inset-ring-gray-950/10 hover:bg-muted/40 dark:inset-ring-white/20",
         secondary: SECONDARY,
         ghost: "hover:bg-muted/50",
         "ghost-destructive": "text-destructive-text hover:bg-muted/30",
