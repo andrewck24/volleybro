@@ -1,5 +1,4 @@
 import { decisionsByIdFrom } from "@/lib/decision-lookup";
-import { resolveFeatureCapability } from "@/lib/feature-capabilities";
 import { pullRequestNumber, type DecisionRecord } from "@/lib/decision-record";
 
 export type DecisionCardEntry = {
@@ -27,7 +26,7 @@ export function decisionCardsFor(
     return {
       record,
       supersededHref: capability
-        ? `/features/${resolveFeatureCapability(capability)}#adr-${replacement}`
+        ? `/features/${capability}#adr-${replacement}`
         : undefined,
     };
   });

@@ -1,4 +1,3 @@
-import { resolveFeatureCapability } from "./feature-capabilities";
 import type { DecisionRecord } from "@/lib/decision-record";
 
 function decisionNumber(record: DecisionRecord): number {
@@ -14,11 +13,7 @@ export function decisionsForFrom(
   capability: string,
 ): DecisionRecord[] {
   return records
-    .filter((record) =>
-      record.capabilities.some(
-        (value) => resolveFeatureCapability(value) === capability,
-      ),
-    )
+    .filter((record) => record.capabilities.includes(capability))
     .sort((a, b) => decisionNumber(a) - decisionNumber(b));
 }
 

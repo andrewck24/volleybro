@@ -492,34 +492,6 @@ describe("GitHub derived Change status and metrics", () => {
     expect(summary.metrics).toBeUndefined();
   });
 
-  it.each([
-    [
-      "triage-state-mapping",
-      ["platform/agent-orchestration", "platform/delivery-workflow"],
-    ],
-    [
-      "unified-software-delivery-workflow",
-      ["platform/delivery-workflow", "platform/agent-orchestration"],
-    ],
-  ])("links %s to Delivery workflow once", (id, capabilities) => {
-    const summary = summarizeChange(
-      { id, data: { title: id, capabilities } },
-      [],
-      new Map([
-        ["platform", "Platform"],
-        ["platform/delivery-workflow", "Delivery workflow"],
-      ]),
-    );
-
-    expect(summary.capabilities).toEqual([
-      {
-        href: "/features/platform/delivery-workflow",
-        fullLabel: "Platform › Delivery workflow",
-        shortLabel: "Platform › Delivery workflow",
-      },
-    ]);
-  });
-
   it("still rejects a Change capability with no Feature page", () => {
     expect(() =>
       summarizeChange(
