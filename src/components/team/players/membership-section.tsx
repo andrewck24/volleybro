@@ -13,19 +13,20 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { FormSubmitError } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/components/ui/use-toast";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
-import { apiClient } from "@/lib/api/api-client";
+import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay, showErrorToast } from "@/lib/api/error-toast";
 import { OWNER_LABEL, ROLE_LABELS } from "@/lib/constants/labels";
 import type { PlayerView } from "@/lib/features/team/types";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 
 interface MembershipSectionProps {
@@ -251,6 +252,11 @@ export function MembershipSection({
 
 type FoundUser = { id: string; name: string; image?: string };
 
+type AccountSearch =
+  | { status: "idle" | "searching" | "not-found" }
+  | { status: "found"; user: FoundUser }
+  | { status: "failed"; error: ErrorMessage };
+
 function InviteSection({
   player,
   teamId,
@@ -264,32 +270,35 @@ function InviteSection({
 }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<PlayerRole>(PlayerRole.MEMBER);
-  const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [foundUser, setFoundUser] = useState<FoundUser | null>(null);
-  const [searchDone, setSearchDone] = useState(false);
+  const [search, setSearch] = useState<AccountSearch>({ status: "idle" });
+  const searchVersion = useRef(0);
+  const canInvite = search.status === "found" || search.status === "not-found";
 
   const handleSearch = async () => {
     if (!email) return;
-    setIsSearching(true);
-    setFoundUser(null);
-    setSearchDone(false);
+    const version = ++searchVersion.current;
+    setSearch({ status: "searching" });
 
     try {
-      const data = await apiClient<FoundUser>(
+      const user = await apiClient<FoundUser>(
         `/api/users?email=${encodeURIComponent(email)}&teamId=${encodeURIComponent(teamId)}`,
       );
-      setFoundUser(data);
-    } catch {
-      setFoundUser(null);
-    } finally {
-      setIsSearching(false);
-      setSearchDone(true);
+      if (version === searchVersion.current)
+        setSearch({ status: "found", user });
+    } catch (error) {
+      if (version !== searchVersion.current) return;
+      if (error instanceof ApiClientError && error.status === 404) {
+        setSearch({ status: "not-found" });
+      } else {
+        setSearch({ status: "failed", error: resolveErrorDisplay(error) });
+      }
     }
   };
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canInvite || isSubmitting) return;
     setIsSubmitting(true);
 
     try {
@@ -302,8 +311,7 @@ function InviteSection({
       toast({ title: "邀請已發送", description: `已向 ${email} 發送邀請` });
       setEmail("");
       setRole(PlayerRole.MEMBER);
-      setFoundUser(null);
-      setSearchDone(false);
+      setSearch({ status: "idle" });
       onSuccess();
     } catch (err) {
       showErrorToast(err, toast);
@@ -325,9 +333,9 @@ function InviteSection({
               placeholder="user@example.com"
               value={email}
               onChange={(e) => {
+                searchVersion.current += 1;
                 setEmail(e.target.value);
-                setFoundUser(null);
-                setSearchDone(false);
+                setSearch({ status: "idle" });
               }}
               disabled={isSubmitting}
               required
@@ -336,8 +344,8 @@ function InviteSection({
               type="button"
               variant="outline"
               onClick={handleSearch}
-              disabled={!email}
-              loading={isSearching}
+              disabled={!email || isSubmitting}
+              loading={search.status === "searching"}
               loadingText="搜尋中..."
             >
               搜尋
@@ -345,11 +353,12 @@ function InviteSection({
           </div>
         </div>
 
-        {searchDone && (
+        {canInvite && (
           <div className="rounded-md bg-muted/50 p-3 text-sm">
-            {foundUser ? (
+            {search.status === "found" ? (
               <p className="text-foreground">
-                找到用戶：<span className="font-medium">{foundUser.name}</span>
+                找到用戶：
+                <span className="font-medium">{search.user.name}</span>
               </p>
             ) : (
               <p className="text-muted-foreground">
@@ -359,6 +368,8 @@ function InviteSection({
           </div>
         )}
 
+        {search.status === "failed" && <FormSubmitError error={search.error} />}
+
         <div className="space-y-1.5">
           <Label>角色</Label>
           <RoleSelect value={role} onChange={setRole} disabled={isSubmitting} />
@@ -367,7 +378,7 @@ function InviteSection({
           type="submit"
           size="lg"
           className="w-full"
-          disabled={!email}
+          disabled={!canInvite}
           loading={isSubmitting}
           loadingText="發送中..."
         >
