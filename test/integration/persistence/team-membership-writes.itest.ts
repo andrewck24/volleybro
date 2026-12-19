@@ -1,5 +1,10 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
+import {
+  AcceptInvitationUseCase,
+  type IAcceptInvitationUseCase,
+} from "@/applications/usecases/player/accept-invitation.usecase";
+import type { ICancelInvitationUseCase } from "@/applications/usecases/player/cancel-invitation.usecase";
 import type { ICreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
 import type { ICreatePlayerUseCase } from "@/applications/usecases/player/create-player.usecase";
 import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
@@ -43,6 +48,60 @@ describe("player writes leave the roster readable", () => {
     await container
       .get<ITeamRepository>(TYPES.TeamRepository)
       .update(teamId, { ownerPlayerId: owner.id });
+  });
+
+  const invite = (userId: string) =>
+    players().create({
+      name: "Invitee",
+      status: PlayerStatus.INVITED,
+      teamId,
+      userId,
+      role: PlayerRole.ADMIN,
+    });
+
+  it("joins the invitee with the role the invitation offered", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+
+    await container
+      .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
+      .execute({ playerId: invitee.id, userId });
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
+      role: PlayerRole.ADMIN,
+    });
+  });
+
+  it("refuses an accept when the invitation is cancelled after it was read", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+    class CancelledAfterRead extends PlayerRepositoryImpl {
+      override async findById(id: string) {
+        const read = await super.findById(id);
+        await container
+          .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
+          .execute({ playerId: id, userId: ownerUserId });
+        return read;
+      }
+    }
+
+    const [accept] = await Promise.allSettled([
+      new AcceptInvitationUseCase(new CancelledAfterRead()).execute({
+        playerId: invitee.id,
+        userId,
+      }),
+    ]);
+
+    const stored = await players().findById(invitee.id);
+    expect(stored).toMatchObject({ status: PlayerStatus.NONE });
+    expect(stored).not.toHaveProperty("userId");
+    expect(await roster(teamId)).toHaveLength(2);
+    expect(accept).toMatchObject({
+      status: "rejected",
+      reason: { httpStatus: 409, reason: PlayerReason.NOT_INVITED },
+    });
   });
 
   it("rejects a roster read containing a document outside the player union", async () => {
