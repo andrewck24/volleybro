@@ -26,7 +26,7 @@ export async function blueprintRendererId(root) {
     "package.json",
     ".emdash/seed.json",
     "astro.config.mjs",
-    "wrangler.jsonc",
+    "cloudflare.config.ts",
     "../pnpm-lock.yaml",
   ]) {
     await include(file);

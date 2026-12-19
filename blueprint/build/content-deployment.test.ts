@@ -11,7 +11,7 @@ function deployment(lock?: { id: string }) {
     CLOUDFLARE_API_TOKEN: "test",
   };
   const config = {
-    d1_databases: [{ binding: "BLUEPRINT_DB", database_id: databaseId }],
+    worker: { env: { BLUEPRINT_DB: { type: "d1", id: databaseId } } },
   };
   const status = JSON.stringify({
     target: { kind: "d1", accountId, resourceId: databaseId, fingerprint },
@@ -49,7 +49,7 @@ describe("deployContent", () => {
       ["build/upload-pages.mjs", "--remote"],
       ["exec", "emdash", "migrate"],
       ["exec", "emdash", "migrate"],
-      ["exec", "wrangler", "deploy"],
+      ["exec", "cf", "deploy"],
     ]);
     expect(run.mock.calls[2][2]).toEqual([
       "exec",
@@ -72,6 +72,14 @@ describe("deployContent", () => {
       accountId,
       "--expected-target-fingerprint",
       fingerprint,
+    ]);
+    expect(run.mock.calls[4][2].slice(0, 6)).toEqual([
+      "exec",
+      "cf",
+      "deploy",
+      "--prebuilt",
+      "--mode",
+      "production",
     ]);
     expect(probe.mock.calls[0][0]).toBe(
       "https://volleybro-blueprint.andrewck24.workers.dev/api/change-summaries",

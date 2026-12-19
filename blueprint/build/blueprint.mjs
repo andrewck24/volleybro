@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { blueprintRendererId } from "./renderer-id.mjs";
+import { BUILD_ROUTE } from "./static-generation.mjs";
 import { readChangeBuildSnapshot } from "./read-change-build-snapshot.mjs";
 import { createD1SnapshotReader } from "./d1-snapshot-reader.mjs";
 import {
@@ -13,6 +14,7 @@ import {
 } from "../src/lib/emdash-change-record.ts";
 import { scenarioCount } from "../src/lib/github-change-data.ts";
 import { changeArtifactKey } from "../src/lib/change-artifact.ts";
+import cloudflareConfig from "../cloudflare.config.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -93,22 +95,16 @@ try {
       query: async (sql, params) => database.prepare(sql).all(...params),
     });
   } else if (remote) {
-    const { unstable_readConfig } = await import("wrangler");
-    const config = unstable_readConfig({
-      config: path.join(root, "wrangler.jsonc"),
-    });
-    const db = config.d1_databases?.find(
-      (binding) => binding.binding === "BLUEPRINT_DB",
-    );
-    const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? config.account_id;
+    const db = cloudflareConfig.worker.env.BLUEPRINT_DB;
+    const account = process.env.CLOUDFLARE_ACCOUNT_ID;
     const token = process.env.CLOUDFLARE_API_TOKEN;
-    if (!db?.database_id || !account || !token)
+    if (!db?.id || !account || !token)
       throw new Error(
         "The authorized Cloudflare build identity is not configured.",
       );
     const reader = createD1SnapshotReader({
       accountId: account,
-      databaseId: db.database_id,
+      databaseId: db.id,
       token,
     });
     snapshot = await readChangeBuildSnapshot({
@@ -167,10 +163,14 @@ try {
   await astro("check");
   await astro("build");
 } finally {
-  await fs.rm(path.join(root, "dist/client/__blueprint_build"), {
-    recursive: true,
-    force: true,
-  });
+  await fs.rm(
+    path.join(
+      root,
+      ".cloudflare/output/v1/workers/default/assets",
+      BUILD_ROUTE,
+    ),
+    { recursive: true, force: true },
+  );
   if (server) {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));

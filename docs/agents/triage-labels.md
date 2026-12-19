@@ -1,13 +1,18 @@
 # Triage labels
 
-The installed `triage` playbook speaks in two category roles and five state roles. This file maps each role to what carries it on a GitHub issue — a label or a close reason (ADR-0069).
+This file defines issue creation labels and maps the triage playbook’s state roles to GitHub (ADR-0069).
 
 ## Category roles
 
-| Role          | Carrier | Value         |
-| ------------- | ------- | ------------- |
-| `bug`         | label   | `bug`         |
-| `enhancement` | label   | `enhancement` |
+Apply exactly one category when creating an issue.
+
+| Label           | Use                                                                  |
+| --------------- | -------------------------------------------------------------------- |
+| `bug`           | Current behavior is wrong.                                           |
+| `documentation` | The deliverable is only docs or written decisions or guidance.       |
+| `enhancement`   | All other work, including features, refactors, tooling and research. |
+
+When creating an issue, add `needs-triage` if the developer has yet to confirm the work. Omit it for confirmed work.
 
 ## State roles
 

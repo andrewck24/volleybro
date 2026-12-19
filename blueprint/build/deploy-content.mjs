@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import cloudflareConfig from "../cloudflare.config.ts";
 import { deployContent } from "./content-deployment.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -29,12 +28,4 @@ async function run(step, command, args, capture = false) {
   return output;
 }
 
-const configUrl = new URL("../wrangler.jsonc", import.meta.url);
-const { config, error } = ts.parseConfigFileTextToJson(
-  "wrangler.jsonc",
-  await readFile(configUrl, "utf8"),
-);
-if (error || !config)
-  throw new Error("Cannot read the Blueprint Wrangler configuration.");
-
-await deployContent({ run, env: process.env, config });
+await deployContent({ run, env: process.env, config: cloudflareConfig });

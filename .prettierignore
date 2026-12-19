@@ -10,7 +10,7 @@ pnpm-lock.yaml
 CHANGELOG.md
 .source/
 .astro/
-blueprint/dist/
+blueprint/.cloudflare/
 blueprint/.astro/
 blueprint/.wrangler/
 blueprint/.emdash/page-artifacts/

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { wranglerDeployArgs } from "./wrangler-deploy-args.mjs";
+import { cfDeployArgs } from "./cf-deploy-args.mjs";
 
 const CREDENTIAL_HELP =
   "Check that the production Workers Builds trigger sets CLOUDFLARE_ACCOUNT_ID and that its build token, supplied as CLOUDFLARE_API_TOKEN, has D1 Write, Workers R2 Storage Write, and Workers Scripts Write on that account.";
@@ -13,18 +13,15 @@ export async function deployContent({ run, env, config }) {
     );
   }
 
-  const bindings = config.d1_databases?.filter(
-    (binding) => binding.binding === "BLUEPRINT_DB",
-  );
-  const databaseId = bindings?.[0]?.database_id?.toLowerCase();
+  const database = config.worker?.env?.BLUEPRINT_DB;
+  const databaseId = database?.id?.toLowerCase();
   if (
-    bindings?.length !== 1 ||
-    bindings[0].preview_database_id !== undefined ||
+    database?.type !== "d1" ||
     !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(databaseId ?? "") ||
-    (config.account_id && config.account_id.toLowerCase() !== accountId)
+    (config.accountId && config.accountId.toLowerCase() !== accountId)
   ) {
     throw new Error(
-      "Expected one production BLUEPRINT_DB binding in wrangler.jsonc for this account.",
+      "Expected one production BLUEPRINT_DB binding in cloudflare.config.ts for this account.",
     );
   }
 
@@ -40,7 +37,7 @@ export async function deployContent({ run, env, config }) {
     "--account-id",
     accountId,
   ];
-  const deploy = wranglerDeployArgs(env);
+  const deploy = cfDeployArgs(env);
 
   await run("Build Blueprint content", process.execPath, [
     "build/blueprint.mjs",

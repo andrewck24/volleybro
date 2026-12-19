@@ -86,7 +86,7 @@ Manual and Symphony execution use the same intake process. Before creating or ma
 4. several independent or dependent Changes; or
 5. deferred or out of scope.
 
-Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Labels carry only the `triage` playbook's canonical roles, as `docs/agents/triage-labels.md` maps them; invent no label beyond those.
+Use ordinary issue statuses, parent/child relationships, duplicate relations, and blocking edges to express intake and wayfinding state. Use the issue labels defined in [Triage labels](docs/agents/triage-labels.md).
 
 The project's built-in workflows set Status when an item is added, closed, merged or reopened. Agents and developers change Status manually only as work moves Todo → In progress → In review.
 
@@ -305,7 +305,7 @@ A Change page is one EmDash entry written only on demand (Lifecycle, G1 step 4).
 
 Portable Text is the sole article body format; typed blocks use strict allowlisted schemas and existing Astro components. Authors write them directly through EmDash MCP. Arbitrary HTML, TSX and JavaScript are rejected. New components and schema versions go through code PRs. GitHub API data derives public status, merge date and PR statistics; typed scenario blocks derive scenario count. Status and metrics are derived rather than manually stored.
 
-Blueprint uses Astro server output on the Cloudflare Worker with EmDash, D1 and R2. Restrict all Cloudflare services to Free quotas; do not enable paid overage or a paid plan. A code merge to `main` deploys the renderer. Content events also trigger an automated SSG build and deployment; GitHub status changes use the summary API without rebuilding article HTML. Local development and preview use the pinned project Wrangler CLI and local bindings; production secrets and resource IDs are configured only during separately authorized activation.
+Blueprint uses Astro server output on the Cloudflare Worker with EmDash, D1 and R2. Restrict all Cloudflare services to Free quotas; do not enable paid overage or a paid plan. A code merge to `main` deploys the renderer. Content events also trigger an automated SSG build and deployment; GitHub status changes use the summary API without rebuilding article HTML. Local development and preview run Astro with the pinned Cloudflare Vite plugin and local bindings; production secrets and resource IDs are configured only during separately authorized activation.
 
 Provider-native subagents remain within one root session and Change workspace. They never poll or claim the external queue, arm unattended execution, reprioritize intake, or create a parallel lifecycle authority.
 
