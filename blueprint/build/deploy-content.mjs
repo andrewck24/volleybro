@@ -1,24 +1,40 @@
 import { spawn } from "node:child_process";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { wranglerDeployArgs } from "./wrangler-deploy-args.mjs";
+import ts from "typescript";
+import { deployContent } from "./content-deployment.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 if (process.argv.length !== 2)
   throw new Error("Content deployment accepts no argument overrides.");
-async function run(command, args) {
+
+async function run(step, command, args, capture = false) {
   const child = spawn(command, args, {
     cwd: root,
     env: process.env,
-    stdio: "inherit",
+    stdio: ["ignore", capture ? "pipe" : "ignore", "ignore"],
   });
-  const code = await new Promise((resolve, reject) => {
-    child.once("error", reject);
-    child.once("exit", resolve);
+  let output = "";
+  child.stdout?.setEncoding("utf8").on("data", (chunk) => {
+    output += chunk;
+  });
+  const code = await new Promise((resolve) => {
+    child.once("error", () => resolve(null));
+    child.once("close", resolve);
   });
   if (code !== 0)
-    throw new Error("Content deployment stopped before its next step.");
+    throw new Error(
+      `Content deployment stopped (exit ${code ?? "unavailable"}). ${step}`,
+    );
+  return output;
 }
-// Each failure stops the pipeline before the matching renderer can be deployed.
-await run(process.execPath, ["build/blueprint.mjs", "--remote"]);
-await run(process.execPath, ["build/upload-pages.mjs", "--remote"]);
-await run("pnpm", wranglerDeployArgs(process.env));
+
+const configUrl = new URL("../wrangler.jsonc", import.meta.url);
+const { config, error } = ts.parseConfigFileTextToJson(
+  "wrangler.jsonc",
+  await readFile(configUrl, "utf8"),
+);
+if (error || !config)
+  throw new Error("Cannot read the Blueprint Wrangler configuration.");
+
+await deployContent({ run, env: process.env, config });
