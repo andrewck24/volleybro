@@ -118,7 +118,7 @@ Status carries coarse progress and the label carries who holds the ball (ADR-006
 | Developer takes an armed Change   | `ready-for-agent` removed             | In progress | developer |
 | G2 waits for the developer        | `ready-for-human`                     | In review   | agent     |
 
-A developer-owned row follows the consent rule above and the ownership restriction in [Triage labels](docs/agents/triage-labels.md). A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. Swapping `ready-for-human` back to `ready-for-agent` re-arms it, which is the developer's decision, and Symphony picks it up again from In progress.
+A developer-owned row follows the consent rule above. A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. Swapping `ready-for-human` back to `ready-for-agent` re-arms it, which is the developer's decision, and Symphony picks it up again from In progress.
 
 ## Lifecycle
 
@@ -272,7 +272,7 @@ Before Manual Apply starts for an issue that may be visible to Symphony:
 3. request a Symphony refresh when the runtime is available, then inspect the Symphony status surface again;
 4. begin Manual Apply only when the issue remains absent from the runtime status surface after that post-removal check.
 
-The second status check closes the race between the initial observation and the label removal. If a claim appears during that window, removing the label makes the issue unroutable and Symphony reconciliation must release or stop it before Manual Apply proceeds. An agent removes the label only on the developer's consent.
+The second status check closes the race between the initial observation and the label removal. If a claim appears during that window, removing the label makes the issue unroutable and Symphony reconciliation must release or stop it before Manual Apply proceeds. An agent removes the label only on the developer's consent. Completion of Manual Apply never restores it automatically.
 
 ### Symphony workflow
 

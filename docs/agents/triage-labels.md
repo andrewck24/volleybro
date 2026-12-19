@@ -12,7 +12,7 @@ Apply exactly one category when creating an issue.
 | `documentation` | The deliverable is only docs or written decisions or guidance.       |
 | `enhancement`   | All other work, including features, refactors, tooling and research. |
 
-When creating an issue, add `needs-triage` if the developer has yet to confirm the work. Omit it for confirmed work. Only the developer adds `ready-for-agent`, including when re-arming an issue.
+When creating an issue, add `needs-triage` if the developer has yet to confirm the work. Omit it for confirmed work. The developer decides on `ready-for-agent`; an agent adds it only on the developer's explicit consent, including when re-arming an issue.
 
 ## State roles
 
