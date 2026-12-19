@@ -102,6 +102,7 @@ export class TeamRepositoryImpl implements ITeamRepository {
           updateOne: {
             filter: { _id: teamId, ownerPlayerId: { $ne: objectId } },
             update: {
+              $inc: { __v: 1 },
               $set: {
                 "lineups.$[].starting.$[slot].playerId": null,
                 "lineups.$[].starting.$[startingSub].sub.playerId": null,
