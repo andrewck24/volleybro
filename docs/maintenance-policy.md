@@ -72,7 +72,9 @@ The [legacy account migration](./migrations/migrate-legacy-accounts.js) converte
 
 ## TypeScript dual toolchain
 
-`typescript` 6.x supplies the JS Compiler API for `typescript-eslint` via `eslint-config-next` and `ts-node` loading `jest.config.ts`. `next build` uses the TypeScript CLI. `tsgo`, the npm alias for Go-native `typescript@7`, powers the faster `pnpm typecheck` lane. TS 7 lacks `lib/typescript.js`.
+`typescript` 6.x supplies the JS Compiler API for `typescript-eslint` via `eslint-config-next` and `ts-node` loading `jest.config.ts`. TS 7 lacks `lib/typescript.js`, so these tools stay on TS 6 until they support TS 7's new API. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
+
+`tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI.
 
 Keep the explicit `node node_modules/tsgo/bin/tsc` invocation in `typecheck`. The alias and TS 6 both install a `tsc` bin, so bare `tsc` and `pnpm exec tsc` are ambiguous, and no `tsgo` CLI is installed. Scripts, CI and docs use `pnpm typecheck`.
 
