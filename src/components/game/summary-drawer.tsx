@@ -137,6 +137,7 @@ export const SummaryDrawerCard = ({
         shouldScaleBackground={false}
       >
         <LargeDrawerContent
+          bottomSpacing={24}
           data-testid="summary-drawer"
           data-state={state}
           onEscapeKeyDown={(e) => {
