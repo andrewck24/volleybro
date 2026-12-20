@@ -5,7 +5,7 @@ delivery:
     sdd:
       adapter: repository-workflow
     change_comprehension:
-      adapter: blueprint
+      adapter: github
     release_planning:
       adapter: github
       mode: milestone
@@ -38,8 +38,8 @@ This file is VolleyBro's canonical provider-neutral delivery contract. A develop
 | Section gate                           | `pnpm verify` — format, design document, lint, type checks, unit tests, workflow conformance                                                              |
 | Final gate                             | `pnpm verify:all` — static checks and the lanes reached by the diff against the remote default integration branch; `--full` runs all; CI runs every check |
 | Intake and active work                 | GitHub issues, relations, dependencies and milestones; Atelier Dev project status, priority and estimate                                                  |
-| Change specification and G1            | The GitHub execution issue; G1 is defined under Intake. A Blueprint Change page (EmDash) exists only on demand, see Lifecycle                             |
-| Code review surface                    | GitHub PR at G2; G2 reviews code and does not republish a Change page                                                                                     |
+| Change specification and G1            | The GitHub execution issue; G1 is defined under Intake                                                                                                    |
+| Code review surface                    | GitHub PR at G2                                                                                                                                           |
 | Canonical current capability knowledge | `blueprint/content/features/`                                                                                                                             |
 | Execution plan                         | Slice checklist on the GitHub execution issue, written by `plan-tickets`; its schema lives in `docs/agents/issue-tracker.md`                              |
 | Version and changelog evidence         | `.changeset/` through Changesets                                                                                                                          |
@@ -65,7 +65,7 @@ Vendored skills and their `skills-lock.json` entries are vendor-managed. Do not 
 
 - GitHub issues and the Atelier Dev project own intake and current operational state. Durable repository knowledge must not depend on tracker URLs or IDs; Linear is read-only history. Name other work by its Change slug, or by a short description of it when it has no slug yet.
 - The GitHub execution issue owns execution state and the working specification: its description is the spec, with no parallel specification document. Read `docs/agents/issue-tracker.md` before producing or consuming these artifacts.
-- GitHub PRs own G2 code review and acceptance evidence. A Change page, when one exists, is published from EmDash and derives delivery status and statistics from GitHub.
+- GitHub PRs own G2 code review and acceptance evidence.
 - Blueprint Features own current capability and sub-capability behavior and constraints, and render the decision records whose `capabilities` name them; the records themselves belong to the repository, not to any Feature page.
 - Code and tests own actual system behavior.
 - Changesets own semantic version and changelog evidence.
@@ -73,7 +73,7 @@ Vendored skills and their `skills-lock.json` entries are vendor-managed. Do not 
 
 ## Intake
 
-Before creating or materially changing work, compare relevant open and completed issues, Blueprint Changes and Features, repository docs, and current code. Decide whether the idea is:
+Before creating or materially changing work, compare relevant open and completed issues, Blueprint Features, repository docs, and current code. Decide whether the idea is:
 
 1. an update or duplicate of existing work;
 2. one Change that can converge in one discussion;
@@ -123,16 +123,16 @@ Every Change has a stable kebab-case slug and each batch has one integration bra
 1. Compare existing work and owners during intake. Invoke `grill-with-docs`; use `wayfinder`, `research` or `prototype` only for unresolved questions. Evaluate `improve-codebase-architecture` before `plan-spec` when evidence reveals architectural uncertainty or costly coupling, rather than as a routine G2 check.
 2. Invoke `domain-modeling` through `docs/agents/domain.md` for resolved vocabulary and adopted decisions. Determine the coherent, independently releasable boundary, exclusions and credible failures.
 3. Invoke `plan-spec` (the agent entry point for `to-spec`) through `docs/agents/issue-tracker.md`. Resolve its test seams during discussion and put the complete working spec in the execution issue. Do not create a parallel specification document or a repository content copy.
-4. Write a Blueprint Change page only when the Change needs one: (a) a major UI change, such as a design-system change, or (b) a flow change that needs a Pele interactive flowchart. Create it as an EmDash draft and read it back through the signed private preview at the same Blueprint route. Otherwise the spec stays on the issue and no Change page exists.
+4. Attach a Claude artifact to the execution issue when the plan needs diagrams, variants or images. Cite the sources actually consulted on the issue, naming what each supports and how strong it is. Include the strongest dissenting source when one exists.
 5. Invoke `plan-tickets` (the agent entry point for `to-tickets`) for every Change, including each Change a Mapped Change yields. It writes the slice checklist on the execution issue, none when the Change fits one session, and sets the final estimate per `docs/agents/issue-tracker.md`.
 6. Run one pre-G1 plan review before asking for acceptance: a single fresh-context agent capable of checking scope, conflicts and verifiable acceptance criteria reads the spec and the slice checklist once and returns at most 5 findings, each tagged `cut`, `simplify`, `add` or `conflict`. It checks, in priority order: (1) conflicts with ADRs, Features, glossary terms, in-flight issues and branches, and between the Change's own slices; (2) missed reach — callers, tests, data and docs; (3) leanness, as `CODING_STANDARDS.md` defines it; (4) never-cut items — trust-boundary validation, data loss, security and accessibility; (5) acceptance criteria that can be verified. The review does not rewrite the draft and does not loop to a fixed point; the developer decides at G1 which findings to adopt.
-7. The developer accepts G1 (Intake); the issue's timeline is the record. Passing a tool check, answering individual questions or saving a draft is not G1 acceptance. When a Change page exists, the developer publishes it after reviewing the private preview, and any content change after acceptance needs a new draft and renewed G1.
+7. The developer accepts G1 (Intake); the issue's timeline is the record. Passing a tool check, answering individual questions or saving a draft is not G1 acceptance.
 
 G1 accepts the spec and the slice checklist together: the design, scope, batch boundaries, acceptance criteria and slices. It authorizes implementation through the next G2; it does not authorize platform activation.
 
 ### 2. Apply
 
-1. Read the accepted spec and slice checklist on the execution issue (and the published Change page when one exists), applicable ADRs and git state, plus the workpad when present.
+1. Read the accepted spec and slice checklist on the execution issue, applicable ADRs and git state, plus the workpad when present.
 2. Explicitly invoke `implement` against the accepted spec and slice checklist. Assess credible failures and existing evidence before adding tests. Read `docs/testing-strategy.md`; use pre-agreed seams, actual owning boundaries and bug regressions that fail before the repair and pass after it.
 3. Complete and verify eligible slices, committing each slice's code and tests together under the branch/commit contract below. Run the whole-batch independent review at the Pre-PR gate, rather than adding a full gate per slice.
 
@@ -144,7 +144,7 @@ Fix implementation defects inside Apply. Sweep all affected identifiers, prose, 
 
 #### Optional Ingest action
 
-A material change to accepted scope, behavior, acceptance criteria or architecture pauses Apply for developer-authorized Ingest and renewed G1. Clarify the change, replace adopted decisions with successor ADRs, preserve completed slices and evidence, and, when a Change page exists, create a new EmDash draft and private preview; never overwrite the accepted revision. Progress, verification evidence, PR URL updates and meaning-preserving wording edits to the working issue keep the existing G1 acceptance and any published Change-page revision.
+A material change to accepted scope, behavior, acceptance criteria or architecture pauses Apply for developer-authorized Ingest and renewed G1. Clarify the change, replace adopted decisions with successor ADRs, and preserve completed slices and evidence. Progress, verification evidence, PR URL updates and meaning-preserving wording edits to the working issue keep the existing G1 acceptance.
 
 ### 3. Pre-PR gate
 
@@ -178,11 +178,11 @@ Use the last reviewed commit as the delta starting point; the first round covers
 
 A delta reviewer may upgrade to whole-diff review, with no line-count threshold; the author cannot downgrade.
 
-All same-branch knowledge edits participate in this gate before opening the PR. After it passes, open the PR using `pr` and the G2 contract below. No new Blueprint Review is produced, and the repository does not automatically launch another Agent review after opening the PR.
+All same-branch knowledge edits participate in this gate before opening the PR. After it passes, open the PR using `pr` and the G2 contract below. The repository does not automatically launch another Agent review after opening the PR.
 
 ### 4. Open PR and accept (G2)
 
-The GitHub PR is the primary and complete G2 entry point. Its body links the execution issue and the public Change page when one exists, and reports G1 acceptance, verification, review findings/fixes, deviations, residual risks, developer actions and review focus. Use the complete relevant skill output without Blueprint length limits. Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
+The GitHub PR is the primary and complete G2 entry point. Its body links the execution issue, and reports G1 acceptance, verification, review findings/fixes, deviations, residual risks, developer actions and review focus. Attach supporting acceptance artifacts to the PR. Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
 
 When a PR changes a shared component — anything under `src/components/ui/` or `src/components/custom/`, or a global token — its body lists every caller and attaches a Before and an After screenshot at 390px for each distinct screen that renders it: run `pnpm capture --label before` on `main` and `pnpm capture --label after` on the branch, with the same game and screens. Both are required; a PR with only After screenshots is incomplete. `pnpm capture --publish <PR>` publishes the two runs as one artifact on the PR, and the artifact replaces attached screenshots for the screens it covers: those reachable by URL, in the light theme. Attach every other piece of evidence to the PR body. The repository is public, so publish or attach test-team data only, no screen that shows an account or an invitation, and look at every image before publishing. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the remaining screens as not captured.
 
@@ -214,7 +214,7 @@ The root agent owns ticket granularity and may merge, split or reorder slices du
 
 The Pre-PR fixer exception is limited to review findings; it does not authorize ordinary slice handoffs. A slice handed to a subagent travels through context pointers to its ticket, accepted specification and relevant commits, plus the applicable rules from `CONTRIBUTING.md` and `CODING_STANDARDS.md`, the exclusions and the report format. Quote only rules the slice touches; do not duplicate the full spec or repeat background in follow-up messages. The root agent starts only slices with satisfied dependencies and delegates only when independence or context isolation earns its cost. A fresh context must be able to resolve every pointer.
 
-Authors and Agents write Portable Text and typed blocks directly through EmDash MCP. Read `docs/agents/blueprint.md` for block and publication contracts. A Change page's accepted content stays in EmDash, not the repository or a parallel Team Doc. The [decision-record contract](#decision-record-contract) governs repository-wide decision records.
+The [decision-record contract](#decision-record-contract) governs repository-wide decision records.
 
 ### Change scope
 
@@ -233,10 +233,10 @@ Fast path sits beside Change and Mapped Change for work that fits in one session
 1. Eligibility follows size, not fix type, semantic version impact or whether a decision is involved. A change may qualify whether it restores existing behavior, changes behavior, updates docs or configuration, or changes dependencies (including a major pnpm upgrade). Work exceeding the Change soft size targets needs a delivery-boundary assessment; work too large or foggy for one spec uses Mapped Change, while independent goals use separate Changes.
 2. The agent proposes Fast path during intake; the developer confirms it once — on the tracker issue when the work came from one, or in the session when it did not. For auth, session, production-gate or secrets work the confirmation lists the risks. The GitHub issue description is the spec; work that has no issue, including a bug fix under item 8, uses its pull request body.
 3. Kept: run the Pre-PR gate against that spec. Keep migration verification when applicable. Bug work also keeps a regression demonstrating failure before repair and success after it.
-4. Skipped: Change page, `plan-spec` and `plan-tickets`, G1 and slices. Assess and update affected current knowledge on the same branch before review; unchanged pages need no edit.
+4. Skipped: `plan-spec` and `plan-tickets`, G1 and slices. Assess and update affected current knowledge on the same branch before review; unchanged pages need no edit.
 5. The only human gate is the pull request: its body names Fast path and carries a short verification summary; the developer explicitly authorizes exact-revision merge and cleanup in the conversation after reviewing the PR; direct human merging is acceptance.
 6. Upgrade to a Change — plan it, pass the pre-G1 review and G1 — when the work grows beyond one session, and estimate it again per `docs/agents/issue-tracker.md`. A decision record, including editing its `decision` body or setting `supersededBy`, takes the mode its size calls for. Editing a `decision` body is therefore no reason on its own to upgrade. A new decision must be stated explicitly by the developer, on the issue or in the session, before implementation; the pull request body names any decision it supersedes.
-7. A Fast-path commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not; either way it omits `Implements` and `Blueprint-Change`, and the body states what triggered the work.
+7. A Fast-path commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not; either way it omits `Implements`, and the body states what triggered the work.
 8. A bug found while working on something else is fixed through its own Fast-path pull request rather than parked, unless the fix needs a developer judgement. A choice that follows established practice — atomic or idempotent writes, a retryable failure order, Clean Architecture layering, matching the existing pattern — needs no confirmation; the pull request names the practice. Such a fix's pull request is the Fast-path confirmation: the issue or pull request body is its spec, and the fix goes no further than that bug. A bug in auth, session, production-gate or secrets work is the exception: its risks are confirmed first, as item 2 requires.
 
 ## Decision-record contract
@@ -247,9 +247,9 @@ Read `docs/agents/domain.md` before changing vocabulary or adopted decisions. It
 
 One delivery batch uses one integration branch from the first slice commit through delivery. Each completed slice is a separate reviewable commit; use temporary slice branches only when truly independent work must run in parallel, then integrate them back into that batch's branch before final verification.
 
-Every commit on a Change branch carries a `Refs: #<N>` trailer naming its execution issue; a slice commit also carries `Implements: S0X`, the stable slice ID in that issue's checklist. A `Blueprint-Change: <slug>` trailer is added only when a Change page exists. A shard's commits add `Shard: <N>` (see Change scope), and a Fast-path commit carries its own trailers instead (see Fast path). `CONTRIBUTING.md` covers how to write a trailer so git parses it.
+Every commit on a Change branch carries a `Refs: #<N>` trailer naming its execution issue; a slice commit also carries `Implements: S0X`, the stable slice ID in that issue's checklist. A shard's commits add `Shard: <N>` (see Change scope), and a Fast-path commit carries its own trailers instead (see Fast path). `CONTRIBUTING.md` covers how to write a trailer so git parses it.
 
-Change-page content lives in EmDash, not the Change branch. Git contains the Astro renderer, block schemas, publication policy and tests. EmDash content events request an automated SSG build without a Git commit. The build stages revision-bound public and private HTML in a separate private R2 bucket before deploying its matching renderer; requests stream only the currently authorized revision. Push the Change branch when another session or worker must resume it.
+Push the Change branch when another session or worker must resume it.
 
 Merge a Change into `main` with a merge commit. Squashing collapses the per-slice commits and discards the `Implements` and `Refs` trailers that make delivery traceable, which is exactly the evidence Pre-PR code review and Archive depend on. Every pull request to `main` merges this way, so a merged branch stays an ancestor of `main` and its commits keep their trailers.
 
@@ -265,20 +265,14 @@ Move the issue to In progress using the status table under [Intake](#intake). An
 
 Keep one persistent workpad comment on the active Change's execution issue. Record blockers and the next action there so work can wait for the developer or resume in another session or worker. Use the issue's checklist for slice status and the pushed branch and its commits for implementation and validation evidence.
 
-The workpad may include active tracker, workspace, commit and pull-request references. The EmDash `linear_issue` and `pull_requests` fields are intentional lookup indexes; do not copy other tracker/runtime references into page prose.
+The workpad may include active tracker, workspace, commit and pull-request references.
 
 ## Blueprint knowledge contract
 
-A Change page is one EmDash entry written only on demand (Lifecycle, G1 step 4). New content is a draft before G1 and the published public page afterward. The build reads published content and current drafts through a bounded read-only snapshot. Content events trigger automated SSG without a Git commit; requests read only lifecycle metadata and stream the matching private R2 artifact. The EmDash entry contains the accepted specification, Portable Text and typed page blocks, an optional Linear issue key, required GitHub PR URL list and canonical Feature paths in `capabilities`. The paths are navigation metadata; the accepted body defines scope and acceptance. GitHub PRs record G2 code review. An empty PR list is valid for a newly published Change and displays **進行中** without PR-derived metrics.
-
-Portable Text is the sole article body format; typed blocks use strict allowlisted schemas and existing Astro components. Authors write them directly through EmDash MCP. Arbitrary HTML, TSX and JavaScript are rejected. New components and schema versions go through code PRs. GitHub API data derives public status, merge date and PR statistics; typed scenario blocks derive scenario count. Status and metrics are derived rather than manually stored.
-
-Blueprint uses Astro server output on the Cloudflare Worker with EmDash, D1 and R2. Restrict all Cloudflare services to Free quotas; do not enable paid overage or a paid plan. A code merge to `main` deploys the renderer. Content events also trigger an automated SSG build and deployment; GitHub status changes use the summary API without rebuilding article HTML. Local development and preview run Astro with the pinned Cloudflare Vite plugin and local bindings; production secrets and resource IDs are configured only during separately authorized activation.
+Blueprint builds Features, the Design System, decision records and search to static assets. A merge to `main` deploys the site through the Cloudflare Worker. Read `docs/agents/blueprint.md` for the content and deployment rules.
 
 Provider-native subagents remain within one root session and Change workspace. They never reprioritize intake or create a parallel lifecycle authority.
 
-Except for the bounded Pre-PR fixer dispatch or a slice handed off under the Implementation-slice contract, implementation stays in the root session, which holds the discussion and the developer's feedback. In any stage, work whose result is a verdict or a list rather than code goes to a subagent by default, so its screenshots, search output and command logs stay out of the root session's context: a browser or device check, a repository-wide sweep such as a redefinition sweep, and a batch of mechanical operations such as republishing pages. Its brief names what to check or find and asks for the verdict with `file:line` evidence, not the raw output.
+Except for the bounded Pre-PR fixer dispatch or a slice handed off under the Implementation-slice contract, implementation stays in the root session, which holds the discussion and the developer's feedback. In any stage, work whose result is a verdict or a list rather than code goes to a subagent by default, so its screenshots, search output and command logs stay out of the root session's context: a browser or device check, a repository-wide sweep such as a redefinition sweep, and a batch of mechanical operations. Its brief names what to check or find and asks for the verdict with `file:line` evidence, not the raw output.
 
 ### Presentation
-
-How a Change page is written — the components that carry its structure, the minimum each page holds, its language, and its title — lives in `docs/agents/blueprint.md`. Read it before writing or editing any Blueprint page.

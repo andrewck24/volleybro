@@ -60,7 +60,7 @@ Keep pnpm's default environment and project lockfile documents and native versio
 
 `package.json`'s exact `packageManager` pin is the sole pnpm version authority. From the repo root, run `pnpm self-update <version>` with a trusted launcher that honors the pin. Let pnpm update the environment document at the start of `pnpm-lock.yaml`, leave project resolutions intact unless separately authorized, and leave other repositories alone. Run `pnpm install --frozen-lockfile` and `pnpm verify:all`. Keep version mismatches visible by avoiding `pmOnFail: ignore`.
 
-GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Workers Builds sets `SKIP_DEPENDENCY_INSTALL=1` and uses custom install and build commands that select pnpm from the same pin.
+GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Workers Builds sets `SKIP_DEPENDENCY_INSTALL=1` and uses custom install and build commands that select pnpm from the same pin. The Blueprint deploy command builds the static site and uploads its assets.
 
 ## Constraints an upgrade adds to existing data
 

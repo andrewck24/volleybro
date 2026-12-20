@@ -14,5 +14,6 @@
   "consequences": [
     "The after-merge publish that records archivedAt stays a plain publish, since it is not a gate."
   ],
-  "originChange": "gate-consolidation"
+  "originChange": "gate-consolidation",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

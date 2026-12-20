@@ -1,6 +1,6 @@
 # Contributing to VolleyBro
 
-This guide covers how to work in this repository. Read [`WORKFLOW.md`](./WORKFLOW.md) before starting delivery work: it is the canonical contract for intake, Blueprint Change pages, gates, review, and archive. The standards code review applies live in [`CODING_STANDARDS.md`](./CODING_STANDARDS.md).
+This guide covers how to work in this repository. Read [`WORKFLOW.md`](./WORKFLOW.md) before starting delivery work: it is the canonical contract for intake, gates, review, and archive. The standards code review applies live in [`CODING_STANDARDS.md`](./CODING_STANDARDS.md).
 
 ---
 
