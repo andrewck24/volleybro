@@ -71,7 +71,7 @@ export const DarkMode = () => {
             </Button>
           ))}
         </div>
-        <DrawerFooter className="px-(--page-gutter) pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <DrawerFooter className="px-(--page-gutter) pb-4">
           <DrawerClose asChild>
             <Button variant="outline">取消</Button>
           </DrawerClose>
