@@ -1,6 +1,6 @@
 # Testing Strategy
 
-This document defines which tier a test belongs to, what it may replace, and where it lives. Consult it before writing a new test file. The decisions behind it are ADR-0085 to ADR-0092 and ADR-0140 in `blueprint/content/decisions/`.
+This document defines which tier a test belongs to, what it may replace, and where it lives. Consult it before writing a new test file. The decisions behind it are APP-0042, APP-0043, APP-0044, APP-0045, APP-0046, APP-0047, APP-0048, ADR-0092 and APP-0078 in `blueprint/content/decisions/`.
 
 See also: [Maintenance Policy](./maintenance-policy.md)
 
@@ -8,7 +8,7 @@ See also: [Maintenance Policy](./maintenance-policy.md)
 
 ## Test Tiers
 
-A test's tier follows from what it touches, not from its folder or its entry point (ADR-0085, ADR-0140). For tests of the app, the file name states the tier and the table below names its file and runner; `pnpm check:workflow` fails on a test file whose suffix does not match its directory (ADR-0091).
+A test's tier follows from what it touches, not from its folder or its entry point (APP-0042, APP-0078). For tests of the app, the file name states the tier and the table below names its file and runner; `pnpm check:workflow` fails on a test file whose suffix does not match its directory (APP-0048).
 
 | Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
@@ -18,7 +18,7 @@ A test's tier follows from what it touches, not from its folder or its entry poi
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only, one suite per client. The production smoke test is the subset tagged `@smoke`, run by `pnpm test:smoke` against `PRODUCTION_ALIAS` after promotion; it uses a real session a person established once and never a test-only sign-in path. That path is for end-to-end tests outside production and must never reach production. A check against a deployed backend is an end-to-end test even when it sends HTTP requests without opening a page (ADR-0140).
+End-to-end tests cover critical paths only, one suite per client. The production smoke test is the subset tagged `@smoke`, run by `pnpm test:smoke` against `PRODUCTION_ALIAS` after promotion; it uses a real session a person established once and never a test-only sign-in path. That path is for end-to-end tests outside production and must never reach production. A check against a deployed backend is an end-to-end test even when it sends HTTP requests without opening a page (APP-0078).
 
 ```mermaid
 flowchart TB
@@ -75,7 +75,7 @@ A test that asserts values it built itself, restates the implementation, or woul
 
 ### What a unit test may replace
 
-A unit test replaces only what is out of process — the network and the database — and framework runtime its environment cannot run, such as the Next router under jsdom (ADR-0086). Everything else stays real.
+A unit test replaces only what is out of process — the network and the database — and framework runtime its environment cannot run, such as the Next router under jsdom (APP-0043). Everything else stays real.
 
 | Layer                                     | School    | What to replace                                   | What stays real                              |
 | ----------------------------------------- | --------- | ------------------------------------------------- | -------------------------------------------- |
@@ -90,7 +90,7 @@ A unit test replaces only what is out of process — the network and the databas
 
 **London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, because a controller today only forwards to one use case; they move to real use cases when controllers take over request parsing and mapping.
 
-Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver (ADR-0090). A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
+Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver (APP-0047). A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
@@ -103,9 +103,9 @@ Repository query and write behaviour is proven in `persistence/` integration tes
 
 ### API routes
 
-Each API route whose handler the repository writes has exactly one unit test file, `__tests__/route.test.ts` beside its `route.ts`, holding every unit case for that route (ADR-0089). Request-schema rejections belong there: validation completes before any use case runs, so a case asserting the 400 `VALIDATION` response and that the controller was not called also shows nothing was written.
+Each API route whose handler the repository writes has exactly one unit test file, `__tests__/route.test.ts` beside its `route.ts`, holding every unit case for that route (APP-0046). Request-schema rejections belong there: validation completes before any use case runs, so a case asserting the 400 `VALIDATION` response and that the controller was not called also shows nothing was written.
 
-A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test (ADR-0089).
+A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test (APP-0046).
 
 Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `jest.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
@@ -113,13 +113,13 @@ Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, a
 
 ## Integration Tests
 
-Integration tests run against a disposable instance of the production database engine and topology (ADR-0087): one in-memory replica set (`MongoMemoryReplSet`) for each test run, with a fresh database for each test file. The replica set supports transactions, so a write that must be atomic can be proven here. Auth services stay DI doubles: `useFakeAuth` from `test/integration/support/auth.ts` rebinds them in the container.
+Integration tests run against a disposable instance of the production database engine and topology (APP-0044): one in-memory replica set (`MongoMemoryReplSet`) for each test run, with a fresh database for each test file. The replica set supports transactions, so a write that must be atomic can be proven here. Auth services stay DI doubles: `useFakeAuth` from `test/integration/support/auth.ts` rebinds them in the container.
 
 Blueprint's Cloudflare D1 cache has its own persistence contract test at `blueprint/test/integration/persistence/`; it runs against Node's real in-memory SQLite engine, applies the checked-in EmDash D1 migration, and is included in the Blueprint verification lane. This keeps SQL, migration schema, cache expiry and permanent merge-SHA behavior on a real SQL boundary without involving the app's MongoDB topology.
 
 Blueprint query-cost verification is a measurement method, not a test tier; see [the Blueprint adapter](agents/blueprint.md#static-change-delivery).
 
-The directory says what a test proves (ADR-0088):
+The directory says what a test proves (APP-0045):
 
 - **`test/integration/api/`** — assertions that depend on a real database read or write reached through a route. Arrange and read data only through routes and repository interfaces, never through the driver, a Mongoose schema, or a helper that writes through them.
 - **`test/integration/persistence/`** — database behaviour itself, entering at a repository or use case. These tests may use the driver directly.
@@ -148,8 +148,8 @@ Frontend component tests are split across two tools with distinct responsibiliti
 
 - Stories are the component catalogue and living documentation; the static-assets Cloudflare Worker `volleybro-storybook` (`.storybook/wrangler.jsonc`) deploys `main` and a preview for every other branch. Workers Builds builds only pushes that touch one of the watch paths set on its Cloudflare triggers, which exclude `__tests__` folders, so a docs-only or test-only push gets no new preview
 - In the toolbar, every story can switch between the viewports `.storybook/preview.tsx` defines. A story that pins one width sets `globals.viewport`, which locks the toolbar
-- No hosted pixel diff runs (ADR-0151). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
-- A story renders the real component; it never retypes a component's copy or structure (ADR-0152)
+- No hosted pixel diff runs (APP-0088). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
+- A story renders the real component; it never retypes a component's copy or structure (APP-0089)
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
 - The behavioral ↔ visual split is intentional: Jest + RTL owns interactions, Storybook and PR screenshots own appearance
@@ -191,7 +191,7 @@ Defines what belongs in shared setup files versus inline per-test mocks.
 
 ### Setup Files
 
-Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root (ADR-0091).
+Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root (APP-0048).
 
 | File                                 | What it does                                                                                                                                                                                                                                                                                                                                      | Used by               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
@@ -224,9 +224,9 @@ The replica set starts in global setup because the driver that initiates it cann
 | ------------------------------------ | ------------------------------------------- | ----------------------- |
 | `ui/`                                | **Yes** — every component                   | `src/stories/ui/`       |
 | `custom/`                            | **Yes** — cross-domain composites           | `src/stories/custom/`   |
-| `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (ADR-0152) | `src/stories/{domain}/` |
+| `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (APP-0089) | `src/stories/{domain}/` |
 
-New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. ADR-0152 sets when a domain component may have one.
+New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. APP-0089 sets when a domain component may have one.
 
 ---
 

@@ -52,7 +52,7 @@ Leanness means nothing beyond what the spec needs and nothing written twice: no 
 
 ### Multi-write and cross-aggregate writes
 
-For a diff that writes more than once, name the persisted state after each of a mid-batch failure, a race and a retry, and cite the test (path and case) proving each outcome. Follow the whole write path, including unmatched operations and error translation that can drop the MongoDB driver's `TransientTransactionError` or `UnknownTransactionCommitResult` labels. For cross-aggregate writes, cite [ADR-0146](./blueprint/content/decisions/0146-cross-aggregate-writes-run-in-one-transaction.json) and check the diff against it.
+For a diff that writes more than once, name the persisted state after each of a mid-batch failure, a race and a retry, and cite the test (path and case) proving each outcome. Follow the whole write path, including unmatched operations and error translation that can drop the MongoDB driver's `TransientTransactionError` or `UnknownTransactionCommitResult` labels. For cross-aggregate writes, cite [APP-0083](./blueprint/content/decisions/APP-0083-cross-aggregate-writes-run-in-one-transaction.json) and check the diff against it.
 
 ### Authorization and data ownership
 
