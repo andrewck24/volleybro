@@ -18,6 +18,7 @@ import ElevationDepthPage from "../../../content/design-system/elevation-depth/i
 import RadiusPage from "../../../content/design-system/radius/index";
 import SpacingPage from "../../../content/design-system/spacing/index";
 import TypographyPage from "../../../content/design-system/typography/index";
+import { decisionSearchIdentity } from "../../lib/decision-record";
 import { allDecisions } from "../../lib/decisions-index";
 import { visibleShowcaseText } from "../../lib/design-system-search";
 import { createBlueprintSources } from "../../lib/source";
@@ -122,9 +123,7 @@ export async function GET() {
   });
 
   const decisions: AdvancedIndex[] = allDecisions().map((record) => ({
-    id: `adr-${record.id}`,
-    title: `ADR-${record.id} ${record.title}`,
-    url: `/features/${record.capabilities[0]}#adr-${record.id}`,
+    ...decisionSearchIdentity(record),
     structuredData: {
       headings: [],
       contents: [record.decision, record.context ?? ""]
