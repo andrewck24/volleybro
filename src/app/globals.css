@@ -110,6 +110,7 @@
   --nav-rail-width: 4rem;
   --page-inset-start: 0px;
   --safe-area-inset-top: env(safe-area-inset-top);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom);
 }
 
 @media (pointer: coarse) {
