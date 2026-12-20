@@ -599,9 +599,9 @@ test("checkDecisionRecordLength does not re-warn for an edited decision", async 
 test("the CLI keeps oversized-decision warnings non-blocking", async () => {
   const { root, git } = await initWorkflowRepository("decision-length-cli");
   await writeFiles(root, {
-    "blueprint/content/decisions/0124-oversized.json": `${JSON.stringify({
+    "blueprint/content/decisions/APP-0001-oversized.json": `${JSON.stringify({
       schemaVersion: 2,
-      id: "0124",
+      id: "APP-0001",
       title: "Oversized decision",
       capabilities: ["platform/blueprint"],
       decision: "d".repeat(1001),
@@ -675,13 +675,60 @@ test("checkDecisionImmutability rejects deleting a decision", async () => {
   assert.match(diagnostics[0]!, /\[decision-immutable\].*deleted/);
 });
 
-test("checkDecisionImmutability allows a new decision", async () => {
+test("checkDecisionImmutability allows the first App decision", async () => {
   const root = await amendAdoptedDecision("immutable-new", (directory) =>
     writeFiles(directory, {
-      "blueprint/content/decisions/0124-new.json": `${JSON.stringify({ ...ADOPTED, id: "0124" })}\n`,
+      "blueprint/content/decisions/APP-0001-new.json": `${JSON.stringify({ ...ADOPTED, id: "APP-0001" })}\n`,
     }),
   );
   assert.deepEqual(await checkDecisionImmutability(root), []);
+});
+
+test("checkDecisionImmutability rejects a new archived id, skipped App id and missing replacement", async () => {
+  const root = await amendAdoptedDecision(
+    "immutable-app-numbering",
+    (directory) =>
+      writeFiles(directory, {
+        "blueprint/content/decisions/0124-new.json": JSON.stringify({
+          ...ADOPTED,
+          id: "0124",
+        }),
+        "blueprint/content/decisions/APP-0001-new.json": JSON.stringify({
+          ...ADOPTED,
+          id: "APP-0001",
+          supersededBy: "APP-0005",
+        }),
+        "blueprint/content/decisions/APP-0003-new.json": JSON.stringify({
+          ...ADOPTED,
+          id: "APP-0003",
+        }),
+      }),
+  );
+  const diagnostics = (await checkDecisionImmutability(root)).join("\n");
+  assert.match(diagnostics, /0124-new\.json.*new records must use APP-/);
+  assert.match(diagnostics, /APP-0001-new\.json.*existing App record/);
+  assert.match(diagnostics, /APP-0003-new\.json.*must use APP-0002/);
+});
+
+test("checkDecisionImmutability rejects duplicate and mismatched App ids", async () => {
+  const root = await amendAdoptedDecision("immutable-app-id", (directory) =>
+    writeFiles(directory, {
+      "blueprint/content/decisions/APP-0001-first.json": JSON.stringify({
+        ...ADOPTED,
+        id: "APP-0001",
+      }),
+      "blueprint/content/decisions/APP-0001-second.json": JSON.stringify({
+        ...ADOPTED,
+        id: "APP-0002",
+      }),
+    }),
+  );
+  const diagnostics = (await checkDecisionImmutability(root)).join("\n");
+  assert.match(diagnostics, /APP-0001-second\.json.*duplicate id APP-0001/);
+  assert.match(
+    diagnostics,
+    /APP-0001-second\.json.*id must match the filename/,
+  );
 });
 
 test("checkDecisionImmutability honours a Decision-Amend trailer for that record only", async () => {
@@ -699,6 +746,28 @@ test("checkDecisionImmutability honours a Decision-Amend trailer for that record
     "amend\n\nDecision-Amend: 0999",
   );
   assert.equal((await checkDecisionImmutability(other)).length, 1);
+});
+
+test("checkDecisionImmutability protects an App decision unless its trailer names it", async () => {
+  const decisionPath = "blueprint/content/decisions/APP-0001-existing.json";
+  const record = { ...ADOPTED, id: "APP-0001" };
+  for (const [message, expected] of [
+    ["amend", 1],
+    ["amend\n\nDecision-Amend: APP-0001", 0],
+  ] as const) {
+    const { root, git } = await initGitRepository(
+      "immutable-app-amend",
+      (directory) =>
+        writeFiles(directory, { [decisionPath]: JSON.stringify(record) }),
+    );
+    await git(["checkout", "-q", "-b", "fast/immutable-app-amend"]);
+    await writeFiles(root, {
+      [decisionPath]: JSON.stringify({ ...record, decision: "rewritten" }),
+    });
+    await git(["add", "-A"]);
+    await git(["commit", "-q", "-m", message]);
+    assert.equal((await checkDecisionImmutability(root)).length, expected);
+  }
 });
 
 test("checkDecisionImmutability fails closed when the base cannot be compared", async () => {

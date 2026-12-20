@@ -214,7 +214,7 @@ The root agent owns ticket granularity and may merge, split or reorder slices du
 
 The Pre-PR fixer exception is limited to review findings; it does not authorize ordinary slice handoffs. A slice handed to a subagent travels through context pointers to its ticket, accepted specification and relevant commits, plus the applicable rules from `CONTRIBUTING.md` and `CODING_STANDARDS.md`, the exclusions and the report format. Quote only rules the slice touches; do not duplicate the full spec or repeat background in follow-up messages. The root agent starts only slices with satisfied dependencies and delegates only when independence or context isolation earns its cost. A fresh context must be able to resolve every pointer.
 
-Authors and Agents write Portable Text and typed blocks directly through EmDash MCP. Read `docs/agents/blueprint.md` for block and publication contracts. A Change page's accepted content stays in EmDash, not the repository or a parallel Team Doc. Decision records remain flat repository-wide files at `blueprint/content/decisions/<nnnn>-<slug>.json`.
+Authors and Agents write Portable Text and typed blocks directly through EmDash MCP. Read `docs/agents/blueprint.md` for block and publication contracts. A Change page's accepted content stays in EmDash, not the repository or a parallel Team Doc. The [decision-record contract](#decision-record-contract) governs repository-wide decision records.
 
 ### Change scope
 
@@ -241,7 +241,7 @@ Fast path sits beside Change and Mapped Change for work that fits in one session
 
 ## Decision-record contract
 
-Read `docs/agents/domain.md` before changing vocabulary or adopted decisions. It binds `domain-modeling` to the repository's glossary, flat ADR storage and executable schema. Decision records already occupy permanent paths; knowledge promotion never copies or renumbers them.
+Read `docs/agents/domain.md` before changing vocabulary or adopted decisions. It binds `domain-modeling` to the repository's glossary, flat ADR storage and executable schema. Knowledge promotion leaves decisions at their adopted repository paths.
 
 ## Branch and commit strategy
 
