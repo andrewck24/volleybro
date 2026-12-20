@@ -30,5 +30,6 @@
     "Field evidence of storage failures actually occurring, which would move this ahead of the offline work rather than travelling with it.",
     "A second consumer of the port appears and needs its own failure policy, which would show whether keeping the policy at the call site was the right split."
   ],
-  "originChange": "retryable-queue-persistence"
+  "originChange": "retryable-queue-persistence",
+  "supersededBy": "APP-0091"
 }
