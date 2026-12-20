@@ -129,6 +129,7 @@ const PERSISTED_CONTRACT_PATTERNS = [
   /^src\/entities\//,
   /^src\/interface\//,
   /^(?:pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/,
+  /^patches\/[^/]+\.patch$/,
 ];
 const APP_SOURCE_PATTERN = /^src\//;
 const KNOWN_UNRELATED_PATTERNS = [
