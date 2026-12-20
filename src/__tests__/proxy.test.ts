@@ -6,6 +6,9 @@ jest.mock("next/server", () => ({
       headers: { location: url.toString() },
       json: async () => ({}),
     })),
+    rewrite: jest.fn((url: URL) => ({
+      headers: { "x-middleware-rewrite": url.toString() },
+    })),
     json: jest.fn((body: unknown, init?: ResponseInit) => ({
       status: init?.status ?? 200,
       json: async () => body,
@@ -37,7 +40,7 @@ const mockGetSessionCookie = getSessionCookie as jest.Mock;
 const mockGetSession = auth.api.getSession as unknown as jest.Mock;
 
 const makeRequest = (pathname: string) => ({
-  nextUrl: { pathname },
+  nextUrl: new URL(`http://localhost${pathname}`),
   url: `http://localhost${pathname}`,
   headers: new Headers(),
 });
@@ -84,5 +87,37 @@ describe("proxy — API authentication gate", () => {
       const res = await proxy(makeRequest("/api/teams") as never);
       expect(res.status).not.toBe(401);
     });
+  });
+});
+
+describe("proxy — page session failures", () => {
+  it.each(["/", "/auth/sign-in"])(
+    "serves %s without a session cookie",
+    async (path) => {
+      mockGetSessionCookie.mockReturnValue(null);
+      mockGetSession.mockRejectedValue(new Error("Database unavailable"));
+
+      await expect(proxy(makeRequest(path) as never)).resolves.toMatchObject({
+        status: 200,
+      });
+    },
+  );
+
+  it("rewrites to the connection error page when a request with a session cookie cannot check its session", async () => {
+    mockGetSessionCookie.mockReturnValue("mock-session-token");
+    mockGetSession.mockRejectedValue(new Error("Database unavailable"));
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      await expect(
+        proxy(makeRequest("/home?view=recent") as never),
+      ).resolves.toMatchObject({
+        headers: {
+          "x-middleware-rewrite": "http://localhost/connection-error",
+        },
+      });
+    } finally {
+      log.mockRestore();
+    }
   });
 });

@@ -7,16 +7,14 @@ import {
   DEFAULT_SIGN_IN_REDIRECT,
   publicRoutes,
 } from "@/lib/features/auth/routes";
-import { headers } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {
   const { nextUrl } = request;
 
-  if (
-    nextUrl.pathname.startsWith("/api") &&
-    !nextUrl.pathname.startsWith(apiAuthPrefix)
-  ) {
+  if (nextUrl.pathname.startsWith(apiAuthPrefix)) return NextResponse.next();
+
+  if (nextUrl.pathname.startsWith("/api")) {
     const sessionToken = getSessionCookie(request);
     if (!sessionToken) {
       return NextResponse.json(
@@ -27,20 +25,24 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (nextUrl.pathname.startsWith("/apple-splash/")) {
+  if (
+    nextUrl.pathname.startsWith("/apple-splash/") ||
+    nextUrl.pathname === "/connection-error"
+  ) {
     return NextResponse.next();
   }
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  const isSignedIn = !!session;
-  const isApiAuthRoute = nextUrl.pathname.startsWith(apiAuthPrefix);
+  let isSignedIn = false;
+  if (getSessionCookie(request)) {
+    try {
+      isSignedIn = !!(await auth.api.getSession({ headers: request.headers }));
+    } catch (error) {
+      console.error("Session check failed", error);
+      return NextResponse.rewrite(new URL("/connection-error", nextUrl));
+    }
+  }
   const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
   const isAuthRoute = authRoutes.includes(nextUrl.pathname);
-
-  if (isApiAuthRoute) return NextResponse.next();
 
   if (isAuthRoute) {
     if (isSignedIn) {
