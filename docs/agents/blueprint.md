@@ -26,8 +26,8 @@ target accordion after hydration and realigns the anchor afterward.
 
 ## Deployment
 
-Workers Builds uses the repository root and `pnpm --filter blueprint deploy:content` as its deploy
-command. This builds the site and deploys the assets with the pinned `cf` CLI and
+Workers Builds uses `blueprint/` as its root directory and `pnpm --filter blueprint deploy:content`
+as its deploy command. This builds the site and deploys the assets with the pinned `cf` CLI and
 `blueprint/cloudflare.config.ts`. The Worker version is tagged with the source commit SHA.
 
 Read the install, build and deploy commands back from Workers Builds before a deployment change
