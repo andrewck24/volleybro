@@ -25,10 +25,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  if (
-    nextUrl.pathname.startsWith("/apple-splash/") ||
-    nextUrl.pathname === "/connection-error"
-  ) {
+  if (nextUrl.pathname.startsWith("/apple-splash/")) {
     return NextResponse.next();
   }
 
@@ -38,7 +35,7 @@ export async function proxy(request: NextRequest) {
       isSignedIn = !!(await auth.api.getSession({ headers: request.headers }));
     } catch (error) {
       console.error("Session check failed", error);
-      return NextResponse.rewrite(new URL("/connection-error", nextUrl));
+      return NextResponse.next();
     }
   }
   const isPublicRoute = publicRoutes.includes(nextUrl.pathname);

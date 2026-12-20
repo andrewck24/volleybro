@@ -41,7 +41,7 @@ export const TabContainer = ({
   team,
   modal,
 }: TabContainerProps) => {
-  const pathname = usePathname() ?? "/home";
+  const pathname = usePathname();
   const router = useRouter();
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const activeTab = pendingTab ?? resolveTabFromPath(pathname);

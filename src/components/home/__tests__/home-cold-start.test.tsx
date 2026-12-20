@@ -1,11 +1,14 @@
 import Home from "@/components/home";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+import { http, HttpResponse } from "msw";
 
 import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { answerTeamRequests } from "@test/support/msw/team-handlers";
+import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 
@@ -59,4 +62,42 @@ describe("Home on a cold start with an active team preference", () => {
     await waitFor(() => expect(arrived).toContain("/api/games?ti=team-B"));
     expect(arrived).not.toContain("/api/games?ti=team-A");
   });
+});
+
+describe("Home team discovery", () => {
+  beforeEach(() => localStorage.clear());
+
+  it.each(["/api/users", "/api/users/user-1/players"])(
+    "retries %s before deciding the user has no team",
+    async (path) => {
+      let isReachable = false;
+      answerTeamRequests({ user: createUser({ id: "user-1" }), teams: [] });
+      server.use(
+        http.get(path, () =>
+          isReachable
+            ? HttpResponse.json(
+                path === "/api/users" ? createUser({ id: "user-1" }) : [],
+              )
+            : HttpResponse.json(
+                { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+                { status: 500 },
+              ),
+        ),
+      );
+
+      renderHome();
+
+      const retry = await screen.findByRole("button", { name: "再試一次" });
+      expect(
+        screen.queryByText("歡迎使用 VolleyBro !"),
+      ).not.toBeInTheDocument();
+
+      isReachable = true;
+      fireEvent.click(retry);
+
+      expect(
+        await screen.findByText("歡迎使用 VolleyBro !"),
+      ).toBeInTheDocument();
+    },
+  );
 });

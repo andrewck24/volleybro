@@ -6,9 +6,6 @@ jest.mock("next/server", () => ({
       headers: { location: url.toString() },
       json: async () => ({}),
     })),
-    rewrite: jest.fn((url: URL) => ({
-      headers: { "x-middleware-rewrite": url.toString() },
-    })),
     json: jest.fn((body: unknown, init?: ResponseInit) => ({
       status: init?.status ?? 200,
       json: async () => body,
@@ -103,7 +100,7 @@ describe("proxy — page session failures", () => {
     },
   );
 
-  it("rewrites to the connection error page when a request with a session cookie cannot check its session", async () => {
+  it("lets the requested page render when a session check fails", async () => {
     mockGetSessionCookie.mockReturnValue("mock-session-token");
     mockGetSession.mockRejectedValue(new Error("Database unavailable"));
     const log = jest.spyOn(console, "error").mockImplementation(() => {});
@@ -112,9 +109,7 @@ describe("proxy — page session failures", () => {
       await expect(
         proxy(makeRequest("/home?view=recent") as never),
       ).resolves.toMatchObject({
-        headers: {
-          "x-middleware-rewrite": "http://localhost/connection-error",
-        },
+        status: 200,
       });
     } finally {
       log.mockRestore();

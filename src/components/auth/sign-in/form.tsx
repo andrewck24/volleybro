@@ -20,7 +20,7 @@ const signInErrorMessage = (code: string) =>
 
 const SignInError = ({ hasFailed }: { hasFailed: boolean }) => {
   const searchParams = useSearchParams();
-  const code = searchParams?.get("error");
+  const code = searchParams.get("error");
   const message = hasFailed
     ? SIGN_IN_FAILED_MESSAGE
     : code && signInErrorMessage(code);

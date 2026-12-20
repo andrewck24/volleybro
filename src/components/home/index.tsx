@@ -1,4 +1,5 @@
 "use client";
+import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GameHistory } from "@/components/home/game-history";
 import { PullRefreshIndicator } from "@/components/layout/pull-refresh-indicator";
 import { useToast } from "@/components/ui/use-toast";
@@ -9,7 +10,13 @@ import { useCallback, useRef } from "react";
 
 const Home = () => {
   const { toast } = useToast();
-  const { teamId, isLoading, mutate: mutateTeamId } = useActiveTeamId();
+  const {
+    teamId,
+    isLoading,
+    error: teamIdError,
+    mutate: mutateTeamId,
+    retry: retryTeamId,
+  } = useActiveTeamId();
   const { gameSummaries, mutate: mutateSummaries } = useGameSummaries(teamId);
 
   const mutate = useCallback(
@@ -27,11 +34,15 @@ const Home = () => {
   return (
     <div ref={containerRef}>
       <PullRefreshIndicator state={refreshState} />
-      <GameHistory
-        teamId={teamId}
-        isLoading={isLoading}
-        refreshError={refreshState.refreshError}
-      />
+      {!teamId && teamIdError ? (
+        <ServerErrorState onRetry={() => retryTeamId()} />
+      ) : (
+        <GameHistory
+          teamId={teamId}
+          isLoading={isLoading}
+          refreshError={refreshState.refreshError}
+        />
+      )}
     </div>
   );
 };
