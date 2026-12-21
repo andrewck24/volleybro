@@ -4,7 +4,7 @@ declare global {
   var _mongooseConnecting: Promise<unknown> | undefined;
 }
 
-const options = {};
+const SERVER_SELECTION_TIMEOUT_MS = 5_000;
 
 mongoose.set("transactionAsyncLocalStorage", true);
 
@@ -16,9 +16,11 @@ export const connectToMongoDB = async () => {
     return mongoose.connection;
   }
 
-  global._mongooseConnecting ??= mongoose.connect(uri, options).finally(() => {
-    global._mongooseConnecting = undefined;
-  });
+  global._mongooseConnecting ??= mongoose
+    .connect(uri, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
+    .finally(() => {
+      global._mongooseConnecting = undefined;
+    });
   await global._mongooseConnecting;
   return mongoose.connection;
 };

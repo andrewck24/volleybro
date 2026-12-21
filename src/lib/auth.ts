@@ -1,10 +1,10 @@
 import { handleUserCreated } from "@/lib/auth-hook";
-import client from "@/lib/data/mongodb";
-import { betterAuth } from "better-auth";
+import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
+import type { Db, MongoClient } from "mongodb";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
-export const auth = betterAuth({
-  database: mongodbAdapter(client.db()),
+const authOptions = {
   onAPIError: {
     errorURL: "/auth/error",
   },
@@ -38,7 +38,35 @@ export const auth = betterAuth({
       },
     },
   },
-});
+} satisfies BetterAuthOptions;
 
-export type Session = typeof auth.$Infer.Session;
+const createAuth = (db: Db) =>
+  betterAuth({ ...authOptions, database: mongodbAdapter(db) });
+
+let connectedAuth:
+  { client: MongoClient; instance: ReturnType<typeof createAuth> } | undefined;
+
+async function getConnectedAuth() {
+  const connection = await connectToMongoDB();
+  const client = connection.getClient();
+
+  if (connectedAuth?.client !== client) {
+    connectedAuth = { client, instance: createAuth(client.db()) };
+  }
+
+  return connectedAuth.instance;
+}
+
+export const auth = {
+  api: {
+    async getSession(options: { headers: Headers }) {
+      return (await getConnectedAuth()).api.getSession(options);
+    },
+  },
+  async handler(request: Request) {
+    return (await getConnectedAuth()).handler(request);
+  },
+};
+
+export type Session = ReturnType<typeof createAuth>["$Infer"]["Session"];
 export type User = Session["user"];
