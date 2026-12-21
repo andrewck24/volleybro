@@ -129,10 +129,18 @@ test(
         assert.equal(left.y, right.y);
         assert.ok(left.x + left.width <= right.x);
         assert.ok(right.x + right.width <= 390);
-        assert.equal(
-          await after.evaluate((img) => getComputedStyle(img).clipPath),
-          "none",
-        );
+        for (const image of [before, after]) {
+          await image.scrollIntoViewIfNeeded();
+          assert.ok(
+            await image.evaluate((img) => {
+              const { left, right, top, height } = img.getBoundingClientRect();
+              const middle = top + height / 2;
+              return [left + 1, right - 1].every(
+                (edge) => document.elementFromPoint(edge, middle) === img,
+              );
+            }),
+          );
+        }
       }
     } finally {
       await browser.close();
