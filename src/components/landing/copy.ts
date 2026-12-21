@@ -70,8 +70,8 @@ export const moveLabel = (num: number, win: boolean) =>
     : `${MOVE_TEXT[num]}${win ? "得分" : "失分"}`;
 
 export const BTN_PRIMARY =
-  "bg-primary font-semibold text-primary-foreground shadow-md ring-transparent hover:bg-primary/90 dark:ring-transparent";
+  "bg-primary font-semibold text-primary-foreground shadow-md hover:bg-primary/90";
 export const BTN_CARD =
-  "bg-foreground font-semibold text-background shadow-md ring-transparent hover:bg-foreground/90 dark:ring-transparent";
+  "bg-foreground font-semibold text-background shadow-md hover:bg-foreground/90";
 export const GLASS_PILL =
   "bg-background/94 text-foreground shadow-lg ring-foreground/10 backdrop-blur-sm";

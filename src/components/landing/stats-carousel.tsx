@@ -92,7 +92,7 @@ export const StatsCarousel = () => {
             size="icon"
             aria-label={label}
             className={cn(
-              "touch-target absolute top-1/2 size-8 -translate-y-1/2",
+              "touch-target absolute top-1/2 size-8 -translate-y-1/2 inset-ring-0",
               edge,
             )}
             onClick={() => goTo(activeIndex + step)}

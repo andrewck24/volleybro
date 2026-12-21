@@ -25,7 +25,7 @@ const GameOverview = ({ gameId }: { gameId: string }) => {
 export function GameOverviewSkeleton() {
   return (
     <>
-      <div className="fixed top-0 left-0 z-10 flex h-[calc(env(safe-area-inset-top)+var(--header-height))] w-full items-center gap-4 border-b-2 border-accent bg-card px-[5%] pt-[env(safe-area-inset-top)]">
+      <div className="fixed top-0 left-0 z-10 flex h-[calc(env(safe-area-inset-top)+var(--header-height))] w-full items-center gap-4 bg-background px-[5%] pt-[env(safe-area-inset-top)]">
         <Skeleton className="size-(--control-size) rounded-full" />{" "}
         <Skeleton className="my-0.5 h-5 w-24 flex-1" />
       </div>
