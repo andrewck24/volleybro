@@ -44,7 +44,7 @@ const SegmentedPicker = ({
       {index >= 0 && (
         <span
           aria-hidden
-          className={`absolute top-0.5 left-0.5 ${SEGMENT_BOX} bg-primary shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none`}
+          className={`absolute top-0.5 left-0.5 ${SEGMENT_BOX} bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none`}
           style={{ transform: `translateX(${index * 100}%)` }}
         />
       )}

@@ -184,7 +184,7 @@ describe("DecisionCard full mode", () => {
   it("marks a superseded record", () => {
     renderFull({ ...fullRecord, supersededBy: "0045" });
 
-    expect(screen.getByText("Superseded by 0045")).toBeInTheDocument();
+    expect(screen.getByText("Superseded by ADR-0045")).toBeInTheDocument();
   });
 
   it("renders authored strong text in full mode", () => {

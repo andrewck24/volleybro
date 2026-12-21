@@ -38,6 +38,7 @@ const AlertDialogContent = React.forwardRef<
   <AlertDialogPortal>
     <AlertDialogOverlay />
     <AlertDialogPrimitive.Content
+      data-slot="AlertDialogContent"
       ref={ref}
       onEscapeKeyDown={(event) => event.preventDefault()}
       className={cn(dialogContentVariants({ className }))}
@@ -80,7 +81,7 @@ const AlertDialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-wrap-reverse gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] max-sm:*:min-w-[calc(50%-var(--spacing))] max-sm:*:grow max-sm:has-[>:nth-child(3)]:flex-col-reverse sm:flex-nowrap sm:justify-end",
+      "flex flex-wrap-reverse gap-2 px-4 pt-2 pb-4 max-sm:*:min-w-[calc(50%-var(--spacing))] max-sm:*:grow max-sm:has-[>:nth-child(3)]:flex-col-reverse sm:flex-nowrap sm:justify-end",
       className,
     )}
     {...props}
