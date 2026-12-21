@@ -78,18 +78,18 @@ export const Container = ({
 };
 
 const WIN_STYLE =
-  "bg-primary/30 text-foreground [&_svg]:text-primary-text shadow-sm hover:bg-primary/80";
+  "bg-primary/30 text-foreground [&_svg]:text-primary-text hover:bg-primary/80";
 const LOSE_STYLE =
-  "bg-away/30 text-foreground [&_svg]:text-away-text shadow-sm hover:bg-away/80";
+  "bg-away/30 text-foreground [&_svg]:text-away-text hover:bg-away/80";
 
 const moveLook = (
   win: boolean,
   toggled: boolean,
-): { variant: "default" | "court" | "secondary"; tint?: string } => {
+): { variant: "default" | "court" | "ghost"; tint?: string } => {
   if (toggled) return { variant: win ? "default" : "court" };
   return win
     ? { variant: "default", tint: WIN_STYLE }
-    : { variant: "secondary", tint: LOSE_STYLE };
+    : { variant: "ghost", tint: LOSE_STYLE };
 };
 
 export const MOVE_CELL_CLASS =

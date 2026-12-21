@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { RiArrowRightLine, RiHome2Fill } from "react-icons/ri";
 
 const children = (
@@ -92,5 +93,20 @@ export const States: Story = {
         </Button>
       ))}
     </div>
+  ),
+};
+
+export const InCard: Story = {
+  render: (args) => (
+    <Card className="flex-row flex-wrap items-center py-4">
+      {variants.map((variant) => (
+        <Button key={variant} {...args} variant={variant}>
+          {variant}
+        </Button>
+      ))}
+      <Button {...args} variant="segmented" aria-pressed>
+        segmented selected
+      </Button>
+    </Card>
   ),
 };

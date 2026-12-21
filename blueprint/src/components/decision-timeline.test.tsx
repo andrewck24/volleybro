@@ -29,3 +29,26 @@ describe("DecisionTimeline layout", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+it("scrolls to the App decision named in the location hash", () => {
+  const priorScroll = HTMLElement.prototype.scrollIntoView;
+  const frame = jest
+    .spyOn(window, "requestAnimationFrame")
+    .mockImplementation((callback) => {
+      callback(0);
+      return 1;
+    });
+  HTMLElement.prototype.scrollIntoView = jest.fn();
+  window.location.hash = "#app-0001";
+  try {
+    render(<DecisionTimeline decisions={[{ ...decision, id: "APP-0001" }]} />);
+    expect(
+      screen.getByRole("button", { name: /APP-0001/ }),
+    ).toBeInTheDocument();
+    expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+  } finally {
+    HTMLElement.prototype.scrollIntoView = priorScroll;
+    frame.mockRestore();
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+});

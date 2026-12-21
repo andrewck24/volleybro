@@ -70,7 +70,7 @@ export const MatchInfoForm = ({
         className,
       )}
     >
-      <Card className="flex-1 overflow-y-auto px-0 py-0 shadow-none">
+      <Card className="flex-1 overflow-y-auto px-0 py-0">
         <BasicInfoFields form={form} />
         <Accordion type="single" collapsible>
           <MatchInfoFields form={form} />

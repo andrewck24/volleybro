@@ -59,3 +59,27 @@ describe("canonical compact decision cards", () => {
     ).toEqual(["ADR-0061", "ADR-0045"]);
   });
 });
+
+it("links to the App replacement anchor on its Feature", () => {
+  const before = parseDecisionRecord({
+    ...oldDecision,
+    id: "APP-0001",
+    supersededBy: "APP-0002",
+  });
+  const after = parseDecisionRecord({
+    ...replacementDecision,
+    id: "APP-0002",
+    capabilities: ["platform/pwa"],
+  });
+  const { container } = render(
+    <DecisionCardsList
+      cards={decisionCardsFor([before, after], [before.id])}
+    />,
+  );
+  const card = screen.getByRole("button", { name: /APP-0001/ });
+  fireEvent.click(card);
+  expect(
+    screen.getByRole("link", { name: "查看取代它的 APP-0002" }),
+  ).toHaveAttribute("href", "/features/platform/pwa#app-0002");
+  expect(container.innerHTML).toContain('id="app-0001"');
+});

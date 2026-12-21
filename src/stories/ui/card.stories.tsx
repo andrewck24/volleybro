@@ -11,6 +11,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Item, ItemContent, ItemTitle } from "@/components/ui/item";
 
 const meta = {
   title: "Design System/Molecules/Card",
@@ -53,5 +62,32 @@ export const Default: Story = {
         <p className="text-sm text-muted-foreground">Updated on 2024/03/21</p>
       </CardFooter>
     </Card>
+  ),
+};
+
+export const InDialog: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Card in a dialog</DialogTitle>
+          <DialogDescription srOnly>A card grouping rows</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <Card>
+            <CardHeader>
+              <CardTitle>Card Title</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Item>
+                <ItemContent>
+                  <ItemTitle>Row in the card</ItemTitle>
+                </ItemContent>
+              </Item>
+            </CardContent>
+          </Card>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
   ),
 };

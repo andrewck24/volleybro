@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../");
 
 @plugin "tailwindcss-animate";
 @custom-variant dark (&:is(.dark *));
@@ -13,6 +13,8 @@
 }
 
 @custom-variant narrow (@media (width < 22.5rem));
+
+@custom-variant in-card-surface (:where([data-slot="Card"], [data-slot="Panel"], [data-slot="DialogContent"], [data-slot="AlertDialogContent"], [data-slot="DrawerContent"]) &);
 
 :root,
 .light {
@@ -108,9 +110,7 @@
   --nav-rail-width: 4rem;
   --page-inset-start: 0px;
   --safe-area-inset-top: env(safe-area-inset-top);
-  --safe-area-inset-right: env(safe-area-inset-right);
   --safe-area-inset-bottom: env(safe-area-inset-bottom);
-  --safe-area-inset-left: env(safe-area-inset-left);
 }
 
 @media (pointer: coarse) {
@@ -204,14 +204,10 @@
   }
 
   * {
-    @apply box-border overscroll-x-none border-border outline-ring/50;
+    @apply overscroll-x-none border-border outline-ring/50;
   }
   body {
     @apply h-lvh w-screen max-w-full overflow-y-scroll overscroll-y-contain bg-background text-foreground transition-colors select-none;
-  }
-
-  [data-slot="Card"] [data-slot="item"] {
-    box-shadow: none;
   }
 
   html:has(.auth-layout) {
@@ -222,15 +218,6 @@
     height: auto;
     overflow-y: auto;
     overscroll-behavior-y: none;
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
   }
 }
 
@@ -268,30 +255,6 @@
   to {
     transform: translateX(100%);
   }
-}
-
-.main-view {
-  view-transition-name: main-view;
-}
-
-.sub-view {
-  view-transition-name: sub-view;
-}
-
-::view-transition-old(main-view) {
-  animation: 300ms fade-in reverse;
-}
-
-::view-transition-new(main-view) {
-  animation: 300ms slide-from-right;
-}
-
-::view-transition-old(sub-view) {
-  animation: 300ms fade-in reverse;
-}
-
-::view-transition-new(sub-view) {
-  animation: 300ms slide-from-left;
 }
 
 ::view-transition-old(bottom-nav) {
@@ -373,6 +336,5 @@
 
   * {
     scrollbar-width: none;
-    -ms-overflow-style: none;
   }
 }
