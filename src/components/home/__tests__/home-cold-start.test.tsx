@@ -93,7 +93,7 @@ describe("Home team discovery", () => {
   });
 
   it.each(["/api/users", "/api/users/user-1/players"])(
-    "retries %s before deciding the user has no team",
+    "retries %s before deciding the user has no team, showing the error once",
     async (path) => {
       let isReachable = false;
       answerTeamRequests({ user: createUser({ id: "user-1" }), teams: [] });
@@ -141,28 +141,48 @@ describe("Home team discovery", () => {
     expect(serverErrorTitles()).toHaveLength(1);
   });
 
-  it("toasts a membership failure when the preferred team keeps Home usable", async () => {
-    seedActiveTeamPreference("user-1", "team-1");
-    const players = deferred();
-    const { answered } = answerTeamRequests({
-      user: createUser({ id: "user-1" }),
-      teams: [createTeam({ id: "team-1" })],
-    });
-    server.use(
-      http.get("/api/users/user-1/players", async () => {
-        await players.promise;
-        return serverError();
-      }),
-    );
+  it.each([
+    ["/api/users/user-1/players", "/api/teams/team-1"],
+    ["/api/teams/team-1", "/api/users/user-1/players"],
+  ])(
+    "toasts a failure of %s once %s gives Home a team",
+    async (failing, late) => {
+      seedActiveTeamPreference("user-1", "team-1");
+      const held = deferred();
+      const { arrived } = answerTeamRequests({
+        user: createUser({ id: "user-1" }),
+        teams: [createTeam({ id: "team-1" })],
+      });
+      server.use(
+        http.get(failing, serverError),
+        http.get(late, async () => {
+          await held.promise;
+        }),
+      );
+
+      renderHome();
+      await screen.findByRole("button", { name: "再試一次" });
+      await settleToasts();
+      expect(serverErrorTitles()).toHaveLength(1);
+      held.release();
+
+      await waitFor(() => expect(arrived).toContain("/api/games?ti=team-1"));
+      await settleToasts();
+      expect(serverErrorTitles()).toHaveLength(1);
+      expect(
+        screen.queryByRole("button", { name: "再試一次" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps the toast on routes other than /home", async () => {
+    window.history.pushState({}, "", "/user");
+    server.use(http.get("/api/users", serverError));
 
     renderHome();
-    await waitFor(() => expect(answered).toContain("/api/teams/team-1"));
+    await screen.findByRole("button", { name: "再試一次" });
     await settleToasts();
-    players.release();
 
-    expect(await screen.findByText("哎呀，發球掛網！")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "再試一次" }),
-    ).not.toBeInTheDocument();
+    expect(serverErrorTitles()).toHaveLength(2);
   });
 });

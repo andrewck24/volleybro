@@ -13,7 +13,6 @@ import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
 import {
   decidePreferenceAction,
   resolveActiveTeam,
-  type ActiveTeamPreference,
   type PreferenceAction,
   type PreferenceState,
 } from "@/lib/features/team/active-team-preference";
@@ -48,19 +47,17 @@ const SWR_CONFIG = {
   },
 } as const;
 
-const useToastUnlessHomeShowsInline = (hasTeamToShow?: () => boolean) => {
+export const isOnHome = () => window.location.pathname === "/home";
+
+const useToastExceptOnHome = () => {
   const swrConfig = useSWRConfig();
   return (error: ApiClientError, key: string) => {
-    const isShownInlineByHome =
-      window.location.pathname === "/home" &&
-      swrConfig.cache.get(key)?.data === undefined &&
-      !hasTeamToShow?.();
-    if (!isShownInlineByHome) swrConfig.onError(error, key, swrConfig);
+    if (!isOnHome()) swrConfig.onError(error, key, swrConfig);
   };
 };
 
 export const useUser = () => {
-  const onError = useToastUnlessHomeShowsInline();
+  const onError = useToastExceptOnHome();
   const { data, error, isLoading, isValidating, mutate } = useSWR<
     User,
     ApiClientError
@@ -74,13 +71,7 @@ export const userPlayersKey = (userId: string) =>
 
 export const useUserPlayers = (userId: string | undefined) => {
   const key = userId ? userPlayersKey(userId) : null;
-  const { cache } = useSWRConfig();
-  const { preference } = useActiveTeamPreference();
-  const onError = useToastUnlessHomeShowsInline(
-    () =>
-      preference?.userId === userId &&
-      cache.get(`/api/teams/${preference?.teamId}`)?.data !== undefined,
-  );
+  const onError = useToastExceptOnHome();
   const { data, error, isLoading, isValidating, mutate } = useSWR<
     UserPlayerView[],
     ApiClientError
@@ -112,21 +103,11 @@ const useTeamRequest = (
   });
 };
 
-const usePreferredTeam = (preference: ActiveTeamPreference | null) => {
-  const { cache } = useSWRConfig();
-  const onError = useToastUnlessHomeShowsInline(() => {
-    const memberships: UserPlayerView[] | undefined =
-      preference && cache.get(userPlayersKey(preference.userId))?.data;
-    return !!memberships?.some(
-      (p) => p.status === PlayerStatus.JOINED && p.teamId,
-    );
+const usePreferredTeam = (teamId: string | undefined) => {
+  const onError = useToastExceptOnHome();
+  const { data, error, mutate } = useTeamRequest(teamId ?? "", (err, key) => {
+    if (!isTeamRefusal(err)) onError(err, key);
   });
-  const { data, error, mutate } = useTeamRequest(
-    preference?.teamId ?? "",
-    (err, key) => {
-      if (!isTeamRefusal(err)) onError(err, key);
-    },
-  );
   return { team: data, error, mutate };
 };
 
@@ -173,7 +154,7 @@ export const useActiveTeamId = () => {
     team: preferredTeam,
     error: preferredTeamError,
     mutate: mutatePreferredTeam,
-  } = usePreferredTeam(preference);
+  } = usePreferredTeam(preference?.teamId);
 
   const isUserUnavailable = !!userError && !user;
   const preferredTeamStatus = isTeamRefusal(preferredTeamError)

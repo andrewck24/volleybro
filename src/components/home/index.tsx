@@ -3,10 +3,10 @@ import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GameHistory } from "@/components/home/game-history";
 import { PullRefreshIndicator } from "@/components/layout/pull-refresh-indicator";
 import { useToast } from "@/components/ui/use-toast";
-import { useActiveTeamId, useGameSummaries } from "@/hooks/use-data";
+import { isOnHome, useActiveTeamId, useGameSummaries } from "@/hooks/use-data";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { showErrorToast } from "@/lib/api/error-toast";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 const Home = () => {
   const { toast } = useToast();
@@ -23,6 +23,12 @@ const Home = () => {
     () => Promise.all([mutateTeamId(), ...(teamId ? [mutateSummaries()] : [])]),
     [teamId, mutateTeamId, mutateSummaries],
   );
+
+  useEffect(() => {
+    if (isOnHome() && teamId && teamIdError) {
+      showErrorToast(teamIdError, toast);
+    }
+  }, [teamId, teamIdError, toast]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const refreshState = usePullToRefresh(containerRef, mutate, {
