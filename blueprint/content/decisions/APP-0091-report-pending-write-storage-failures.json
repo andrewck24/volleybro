@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0091",
+  "title": "Report pending-write storage failures in the sync indicator",
+  "capabilities": ["game-recording/persistence"],
+  "decision": "Let the local-storage adapter's save error reach the pending-writes listener. The listener catches and logs the error, then dispatches `storageUnavailable`. The reducer sets the flag, and `deriveSyncStatus` gives `unwritable` priority over queue status. The sync indicator shows a warning and explains what the recorder can do in its popover.",
+  "context": "A local-storage write can fail during recording. The recorder needs to know when the pending-write queue cannot be saved on the device.",
+  "alternatives": [
+    {
+      "option": "Catch and log the failure only",
+      "reason": "The recorder would have no indication that the local save failed."
+    },
+    {
+      "option": "Show a toast for each failed save",
+      "reason": "Repeated failures could interrupt rally recording while the storage condition persists."
+    }
+  ],
+  "consequences": [
+    "A failed local save does not interrupt the listener with an uncaught error.",
+    "The storage warning takes priority even when the current game's queue is empty."
+  ],
+  "revisitTriggers": [
+    "The app gains a way to verify that local storage is writable again."
+  ]
+}
