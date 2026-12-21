@@ -1,7 +1,14 @@
 import Home from "@/components/home";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "@/components/ui/use-toast";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 import { http, HttpResponse } from "msw";
 
@@ -64,8 +71,26 @@ describe("Home on a cold start with an active team preference", () => {
   });
 });
 
+const serverError = () =>
+  HttpResponse.json(
+    { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+    { status: 500 },
+  );
+
+const settleToasts = () =>
+  act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+const serverErrorTitles = () => screen.queryAllByText("哎呀，發球掛網！");
+
 describe("Home team discovery", () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.pushState({}, "", "/home");
+  });
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
+    act(() => toast({}).dismiss());
+  });
 
   it.each(["/api/users", "/api/users/user-1/players"])(
     "retries %s before deciding the user has no team",
@@ -78,16 +103,19 @@ describe("Home team discovery", () => {
             ? HttpResponse.json(
                 path === "/api/users" ? createUser({ id: "user-1" }) : [],
               )
-            : HttpResponse.json(
-                { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
-                { status: 500 },
-              ),
+            : serverError(),
         ),
       );
 
       renderHome();
 
       const retry = await screen.findByRole("button", { name: "再試一次" });
+      await settleToasts();
+      expect(serverErrorTitles()).toHaveLength(1);
+
+      fireEvent.click(retry);
+      await settleToasts();
+      expect(serverErrorTitles()).toHaveLength(1);
       expect(
         screen.queryByText("歡迎使用 VolleyBro !"),
       ).not.toBeInTheDocument();
@@ -100,4 +128,41 @@ describe("Home team discovery", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("shows a preferred team failure once when there is no team to fall back on", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    answerTeamRequests({ user: createUser({ id: "user-1" }), teams: [] });
+    server.use(http.get("/api/teams/team-1", serverError));
+
+    renderHome();
+
+    await screen.findByRole("button", { name: "再試一次" });
+    await settleToasts();
+    expect(serverErrorTitles()).toHaveLength(1);
+  });
+
+  it("toasts a membership failure when the preferred team keeps Home usable", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    const players = deferred();
+    const { answered } = answerTeamRequests({
+      user: createUser({ id: "user-1" }),
+      teams: [createTeam({ id: "team-1" })],
+    });
+    server.use(
+      http.get("/api/users/user-1/players", async () => {
+        await players.promise;
+        return serverError();
+      }),
+    );
+
+    renderHome();
+    await waitFor(() => expect(answered).toContain("/api/teams/team-1"));
+    await settleToasts();
+    players.release();
+
+    expect(await screen.findByText("哎呀，發球掛網！")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "再試一次" }),
+    ).not.toBeInTheDocument();
+  });
 });
