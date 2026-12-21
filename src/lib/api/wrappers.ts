@@ -12,7 +12,9 @@ import {
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import { auth } from "@/lib/auth";
 
-type RouteHandler = (req: NextRequest) => Promise<NextResponse>;
+type RouteHandler<T extends Response = NextResponse> = (
+  req: NextRequest,
+) => Promise<T>;
 type AuthedRouteHandler = (
   req: NextRequest,
   ctx: { userId: string; email: string },
@@ -83,7 +85,9 @@ function logError(error: AppError | Error, req: NextRequest): void {
   }
 }
 
-export function withErrorHandler(handler: RouteHandler): RouteHandler {
+export function withErrorHandler<T extends Response>(
+  handler: RouteHandler<T>,
+): RouteHandler<T | NextResponse> {
   return async (req: NextRequest) => {
     try {
       await connectToMongoDB();

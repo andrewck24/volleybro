@@ -57,7 +57,7 @@ export const TeamSwitcher = ({ teamId }: { teamId: string }) => {
             選擇要切換的球隊
           </DrawerDescription>
         </DrawerHeader>
-        <div className="min-h-0 overflow-y-auto px-(--page-gutter) pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 overflow-y-auto px-(--page-gutter) pt-1 pb-4">
           <TeamList activeTeamId={teamId} onSelect={() => setOpen(false)} />
         </div>
       </DrawerContent>

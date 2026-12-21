@@ -77,17 +77,34 @@ export function comparisonPage(
 body { margin: 0 auto; max-width: 390px; padding: 16px; font-family: system-ui, sans-serif; }
 h1 { font-size: 1.25rem; }
 h2 { font-size: 1rem; overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
+.view-options label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding-inline: 8px; }
 .labels { display: flex; justify-content: space-between; }
 .compare { position: relative; --split: 50%; }
 .compare img { display: block; width: 100%; }
 .compare .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--split)); }
 .compare::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; }
-input { width: 100%; }
+input[type="range"] { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
+body:has(#side-by-side:checked) { max-width: 796px; }
+body:has(#side-by-side:checked) :is(.labels, .compare) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+body:has(#side-by-side:checked) .compare .after { position: static; clip-path: none; }
+body:has(#side-by-side:checked) .compare::after,
+body:has(#side-by-side:checked) input[type="range"] { display: none; }
 </style>
 </head>
 <body>
 <h1>Before and after</h1>
 <p>Before <code>${escapeHtml(commits.before)}</code><br>After <code>${escapeHtml(commits.after)}</code></p>
+<fieldset class="view-options">
+<legend>View</legend>
+<label><input type="radio" name="view" checked> Slider</label>
+<label><input type="radio" name="view" id="side-by-side"> Side by side</label>
+</fieldset>
 ${pairs.map(renderPair).join("\n")}
 <script>
 for (const slider of document.querySelectorAll("input[type=range]")) {

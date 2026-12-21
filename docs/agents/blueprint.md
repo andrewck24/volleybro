@@ -10,10 +10,11 @@ branch before the delivery PR. Use the narrowest Feature for capability behavior
 and `DESIGN.md` for shared UI and UX rules. Feature pages render the decision records whose
 capability IDs match exactly. Use English for Features, the Design System and decision records.
 
-When a change renames or removes a code identifier, search current decision records and Feature
-pages in the same PR and update affected mentions. Follow
-[domain.md](domain.md) for decision edits. Superseded decision records and
-`docs/changes/archive/` are history.
+When a change renames or removes a code identifier, update each mention in Feature pages and in
+the `title`, `decision` and `consequences` fields of current decision records in the same PR. The
+`context` and `alternatives` fields keep their original wording as the record of the time. Follow
+[domain.md](domain.md) for decision edits, including the approval and `Decision-Amend` trailer.
+Superseded decision records and `docs/changes/archive/` are history.
 
 `InteractiveFlowchart` renders the registered Mermaid `flowchart` and `graph` diagrams through
 Pele. Authored details use source node IDs. Optional authored paths provide ordered node IDs.

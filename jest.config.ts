@@ -83,6 +83,10 @@ export default async function jestConfig() {
   const integrationProject: Config = {
     ...sharedConfig,
     displayName: "integration",
+    transformIgnorePatterns: [
+      "/node_modules/.*\\.mjs$",
+      ...sharedConfig.transformIgnorePatterns!,
+    ],
     testEnvironment: "node",
     globalSetup: "<rootDir>/test/setup/integration.global.ts",
     globalTeardown: "<rootDir>/test/setup/integration.teardown.ts",
