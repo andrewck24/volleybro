@@ -77,17 +77,80 @@ test("publishing is refused when the PR is not open", () => {
   );
 });
 
-test("the page embeds each pair with alt text and a range input", () => {
+test(
+  "the page starts in slider mode and switches every pair to separate columns",
+  {
+    skip:
+      process.env.CAPTURE_TEST_BROWSER !== "1" &&
+      "Set CAPTURE_TEST_BROWSER=1 after installing Playwright Chromium",
+  },
+  async () => {
+    const { chromium } = await import("@playwright/test");
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9VcAAAAASUVORK5CYII=",
+      "base64",
+    );
+    const routes = ["/home", "/team/1"];
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({
+        offline: true,
+        viewport: { width: 390, height: 800 },
+      });
+      await page.setContent(
+        comparisonPage(
+          routes.map((route) => ({ route, before: png, after: png })),
+          { before: "base", after: "head" },
+        ),
+      );
+      const modes = page.locator('role=group[name="比較方式"]');
+      assert.equal(await modes.locator("role=radio").count(), 2);
+      assert.ok(await modes.locator('role=radio[name="滑桿"]').isChecked());
+      assert.equal(await page.locator("role=slider").count(), routes.length);
+
+      await modes.locator('role=radio[name="並排"]').check();
+      assert.equal(await page.locator("role=slider").count(), 0);
+      for (const route of routes) {
+        const before = page.locator(`role=img[name="Before: ${route}"]`);
+        const after = page.locator(`role=img[name="After: ${route}"]`);
+        assert.equal(
+          await before.evaluate(
+            (img) => (img as HTMLImageElement).naturalWidth,
+          ),
+          1,
+        );
+        assert.equal(
+          await after.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+          1,
+        );
+        const left = await before.boundingBox();
+        const right = await after.boundingBox();
+        assert.ok(left && right);
+        assert.equal(left.y, right.y);
+        assert.ok(left.x + left.width <= right.x);
+        assert.ok(right.x + right.width <= 390);
+        assert.equal(
+          await after.evaluate((img) => getComputedStyle(img).clipPath),
+          "none",
+        );
+      }
+    } finally {
+      await browser.close();
+    }
+  },
+);
+
+test("the page embeds both images per pair and escapes routes and commits", () => {
   const html = comparisonPage(
     [
       {
-        route: "/home?tab=<a>",
+        route: '/home?tab=<a>&x="y"',
         before: Buffer.from("b"),
         after: Buffer.from("a"),
       },
       { route: "/team/1", before: Buffer.from("c"), after: Buffer.from("d") },
     ],
-    { before: "base", after: "head" },
+    { before: "<base>", after: "<head-sha>" },
   );
 
   const embedded = (bytes: string) =>
@@ -97,8 +160,12 @@ test("the page embeds each pair with alt text and a range input", () => {
   }
   assert.ok(html.includes('alt="Before: /team/1"'));
   assert.ok(html.includes('alt="After: /team/1"'));
-  assert.ok(html.includes("/home?tab=&lt;a&gt;"));
+  assert.ok(
+    html.includes('alt="After: /home?tab=&lt;a&gt;&amp;x=&quot;y&quot;"'),
+  );
   assert.ok(!html.includes("<a>"));
+  assert.match(html, /<code>&lt;base&gt;<\/code>/);
+  assert.match(html, /<code>&lt;head-sha&gt;<\/code>/);
   assert.equal(html.match(/<input type="range"/g)?.length, 2);
   assert.ok(!/(src|href)="https?:/.test(html));
 });
