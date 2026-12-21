@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 
 import { http, HttpResponse } from "msw";
+import type { Cache } from "swr";
 
 import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
@@ -23,9 +24,9 @@ jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 
-const renderHome = () =>
+const renderHome = (cache?: Cache) =>
   render(
-    <SwrIsolation>
+    <SwrIsolation cache={cache}>
       <SWRProvider>
         <Home />
         <Toaster />
@@ -174,6 +175,21 @@ describe("Home team discovery", () => {
       ).not.toBeInTheDocument();
     },
   );
+
+  it("toasts a failed refresh of a preferred team that is already loaded", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    const team = createTeam({ id: "team-1" });
+    answerTeamRequests({ user: createUser({ id: "user-1" }), teams: [team] });
+    server.use(http.get("/api/teams/team-1", serverError));
+    renderHome(new Map([["/api/teams/team-1", { data: team }]]));
+    await settleToasts();
+    expect(serverErrorTitles()).toHaveLength(0);
+
+    fireEvent(window, new Event("online"));
+
+    expect(await screen.findByText("哎呀，發球掛網！")).toBeInTheDocument();
+    expect(serverErrorTitles()).toHaveLength(1);
+  });
 
   it("keeps the toast on routes other than /home", async () => {
     window.history.pushState({}, "", "/user");

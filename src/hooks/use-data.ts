@@ -104,9 +104,13 @@ const useTeamRequest = (
 };
 
 const usePreferredTeam = (teamId: string | undefined) => {
-  const onError = useToastExceptOnHome();
+  const swrConfig = useSWRConfig();
   const { data, error, mutate } = useTeamRequest(teamId ?? "", (err, key) => {
-    if (!isTeamRefusal(err)) onError(err, key);
+    const isLeftToHome =
+      isOnHome() && swrConfig.cache.get(key)?.data === undefined;
+    if (!isTeamRefusal(err) && !isLeftToHome) {
+      swrConfig.onError(err, key, swrConfig);
+    }
   });
   return { team: data, error, mutate };
 };
