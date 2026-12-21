@@ -100,10 +100,10 @@ body:has(#side-by-side:checked) input[type="range"] { display: none; }
 <body>
 <h1>Before and after</h1>
 <p>Before <code>${escapeHtml(commits.before)}</code><br>After <code>${escapeHtml(commits.after)}</code></p>
-<fieldset class="view-options" lang="zh-Hant">
-<legend>比較方式</legend>
-<label><input type="radio" name="view" checked> 滑桿</label>
-<label><input type="radio" name="view" id="side-by-side"> 並排</label>
+<fieldset class="view-options">
+<legend>View</legend>
+<label><input type="radio" name="view" checked> Slider</label>
+<label><input type="radio" name="view" id="side-by-side"> Side by side</label>
 </fieldset>
 ${pairs.map(renderPair).join("\n")}
 <script>

@@ -103,12 +103,12 @@ test(
           { before: "base", after: "head" },
         ),
       );
-      const modes = page.locator('role=group[name="比較方式"]');
+      const modes = page.locator('role=group[name="View"]');
       assert.equal(await modes.locator("role=radio").count(), 2);
-      assert.ok(await modes.locator('role=radio[name="滑桿"]').isChecked());
+      assert.ok(await modes.locator('role=radio[name="Slider"]').isChecked());
       assert.equal(await page.locator("role=slider").count(), routes.length);
 
-      await modes.locator('role=radio[name="並排"]').check();
+      await modes.locator('role=radio[name="Side by side"]').check();
       assert.equal(await page.locator("role=slider").count(), 0);
       for (const route of routes) {
         const before = page.locator(`role=img[name="Before: ${route}"]`);
