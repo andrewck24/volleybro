@@ -11,6 +11,7 @@ overrides:
   glob@>=9.0.0 <14.0.2: ^14.0.2
   semver@>=7.0.0 <7.8.6: ^7.8.6
   css-what@<8.1.0: ^8.1.0
+  parse5@<8.1.1: ^8.1.1
 
 allowBuilds:
   "@parcel/watcher": false
@@ -25,3 +26,6 @@ allowBuilds:
 patchedDependencies:
   # vaul 1.1.2 does not pass `modal` to the Radix dialog root; remove once a vaul release contains emilkowalski/vaul#580.
   vaul@1.1.2: patches/vaul@1.1.2.patch
+
+minimumReleaseAgeExclude:
+  - cf@1.3.0

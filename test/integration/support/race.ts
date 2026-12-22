@@ -1,14 +1,25 @@
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 
-export const beforeNextGuardedWrite = (write: () => Promise<unknown>) => {
-  const findOneAndUpdate = GameModel.findOneAndUpdate.bind(GameModel);
-  return jest.spyOn(GameModel, "findOneAndUpdate").mockImplementationOnce(
-    (...args) =>
-      ({
-        exec: async () => {
-          await write();
-          return findOneAndUpdate(...args).exec();
-        },
-      }) as unknown as ReturnType<typeof GameModel.findOneAndUpdate>,
-  );
+type Run = (...args: unknown[]) => { exec: () => Promise<unknown> };
+
+export const beforeNextGuardedWrite = (
+  write: () => Promise<unknown>,
+  method: "findOneAndUpdate" | "updateOne" = "findOneAndUpdate",
+) => {
+  const original = GameModel[method].bind(GameModel) as unknown as Run;
+  const spy = jest.spyOn(GameModel, method) as unknown as jest.SpyInstance<
+    unknown,
+    unknown[]
+  >;
+  return spy.mockImplementationOnce((...args) => {
+    const exec = async () => {
+      await write();
+      return original(...args).exec();
+    };
+    return {
+      exec,
+      then: (...handlers: Parameters<Promise<unknown>["then"]>) =>
+        exec().then(...handlers),
+    };
+  });
 };

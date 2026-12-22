@@ -1,11 +1,13 @@
 import type {
   EntryRef,
   IGameRepository,
+  ScoringChange,
+  SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
+  ConflictError,
   NotFoundError,
   ValidationError,
-  CommonReason,
   GameReason,
 } from "@/entities/errors";
 import {
@@ -17,6 +19,9 @@ import {
   type GameSummary,
   type MatchScoring,
   type Set,
+  assertSetCanBeAdded,
+  assertSetCountAllowed,
+  deriveGameResults,
   deriveUnsavedResults,
   planEntryUpserts,
   upsertEntries,
@@ -72,6 +77,14 @@ const resultWrites = ({ sets, win }: GameResults) => ({
   win,
   ...Object.fromEntries(sets.map((setWin, i) => [`sets.${i}.win`, setWin])),
 });
+
+const isSameScoring = (
+  a: ScoringChange["expected"],
+  b: ScoringChange["expected"],
+) =>
+  a.setCount === b.setCount &&
+  a.targetScore === b.targetScore &&
+  a.decidingSetPoints === b.decidingSetPoints;
 
 const lineupWrites = (path: string, lineups: Set["lineups"]) =>
   Object.fromEntries(
@@ -146,22 +159,16 @@ export class GameRepositoryImpl implements IGameRepository {
   ): Promise<Game> {
     try {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
-      const result = await this.model.updateOne(
-        { _id: gameId, sets: { $size: setIndex } },
-        {
+      await this.retryOnConflict(async () => {
+        const { game, unchanged } = await this.findSnapshot(gameId);
+        assertSetCanBeAdded(game, setIndex);
+
+        const { matchedCount } = await this.model.updateOne(unchanged, {
           $push: { sets: doc },
           ...(clearTeamLineup && { $unset: { "teams.home.lineup": "" } }),
-        },
-      );
-      if (result.matchedCount === 0) {
-        const game = await this.model.exists({ _id: gameId }).exec();
-        throw game
-          ? new ValidationError(
-              CommonReason.INVALID_INPUT,
-              "A set can only be added after the game's last set",
-            )
-          : new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
-      }
+        });
+        return matchedCount === 1;
+      });
       return (await this.findById(gameId))!;
     } catch (error) {
       throw translateRepositoryError(error);
@@ -328,6 +335,108 @@ export class GameRepositoryImpl implements IGameRepository {
           )
           .exec();
         return written !== null;
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  private async changeSettings(
+    gameId: string,
+    plan: (
+      game: Game,
+    ) => { game: Game; values: object; setIndexes: number[] } | null,
+  ): Promise<Game> {
+    await this.retryOnConflict(async () => {
+      const { game, unchanged } = await this.findSnapshot(gameId);
+      const change = plan(game);
+      if (!change) return true;
+
+      const written = await this.model
+        .findOneAndUpdate(
+          unchanged,
+          {
+            $set: {
+              ...change.values,
+              ...resultWrites(deriveGameResults(change.game)),
+            },
+            $inc: Object.fromEntries(
+              change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
+            ),
+          },
+          { projection: { _id: 1 } },
+        )
+        .exec();
+      return written !== null;
+    });
+    return (await this.findById(gameId))!;
+  }
+
+  async changeTargetScore(
+    { gameId, setIndex }: EntryRef,
+    { expected, requested }: SettingChange<number>,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const set = game.sets[setIndex];
+        if (!set)
+          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+
+        const current = set.targetScore ?? null;
+        if (current === requested) return null;
+        if (current !== expected)
+          throw new ConflictError(
+            GameReason.TARGET_SCORE_CHANGED,
+            "The target score is no longer the expected one",
+            undefined,
+            current,
+          );
+
+        return {
+          game: {
+            ...game,
+            sets: game.sets.with(setIndex, { ...set, targetScore: requested }),
+          },
+          values: { [`sets.${setIndex}.targetScore`]: requested },
+          setIndexes: [setIndex],
+        };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeScoring(
+    gameId: string,
+    { expected, requested }: ScoringChange,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+        const current = {
+          setCount,
+          targetScore: targetScore ?? null,
+          decidingSetPoints,
+        };
+        if (isSameScoring(current, requested)) return null;
+        if (!isSameScoring(current, expected))
+          throw new ConflictError(
+            GameReason.SCORING_CHANGED,
+            "The scoring settings are no longer the expected ones",
+            undefined,
+            current,
+          );
+        assertSetCountAllowed(requested.setCount, game.sets.length);
+
+        return {
+          game: { ...game, info: { ...game.info, scoring: requested } },
+          values: {
+            "info.scoring.setCount": requested.setCount,
+            "info.scoring.targetScore": requested.targetScore,
+            "info.scoring.decidingSetPoints": requested.decidingSetPoints,
+          },
+          setIndexes: [...game.sets.keys()],
+        };
       });
     } catch (error) {
       throw translateRepositoryError(error);

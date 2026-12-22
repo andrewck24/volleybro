@@ -375,6 +375,8 @@ export const NEW_MATCH_SCORING = {
   decidingSetPoints: 15,
 } as const satisfies MatchScoring;
 
+export type RequestedScoring = Required<MatchScoring>;
+
 export const newSetTargetScore = (
   scoring: MatchScoring,
   setIndex: number,
@@ -690,6 +692,36 @@ export function deriveGameResults(game: JudgedGame): GameResults {
   const isDecided = home > setCount / 2 || away > setCount / 2;
 
   return { sets, win: isDecided ? home > away : null };
+}
+
+const NEW_SET_REFUSALS = {
+  [GameReason.MATCH_DECIDED]: "A set cannot be added to a decided match",
+  [GameReason.SET_COUNT_REACHED]: "The match format has no further set",
+} as const;
+
+function newSetRefusal(game: JudgedGame): keyof typeof NEW_SET_REFUSALS | null {
+  if (deriveGameResults(game).win !== null) return GameReason.MATCH_DECIDED;
+  return game.sets.length >= game.info.scoring.setCount
+    ? GameReason.SET_COUNT_REACHED
+    : null;
+}
+
+export function assertSetCanBeAdded(game: JudgedGame, setIndex: number) {
+  if (game.sets.length !== setIndex)
+    throw new ValidationError(
+      CommonReason.INVALID_INPUT,
+      "A set can only be added after the game's last set",
+    );
+  const refusal = newSetRefusal(game);
+  if (refusal) throw new ValidationError(refusal, NEW_SET_REFUSALS[refusal]);
+}
+
+export function assertSetCountAllowed(setCount: number, startedSets: number) {
+  if (setCount < startedSets)
+    throw new ValidationError(
+      GameReason.SET_COUNT_BELOW_STARTED,
+      "More sets have started than the format allows",
+    );
 }
 
 export function deriveUnsavedResults(

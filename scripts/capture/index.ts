@@ -102,6 +102,7 @@ async function serve(uri: string): Promise<string> {
   if ((await new Promise((done) => build.once("exit", done))) !== 0) {
     throw new Error(`next build failed; last lines:\n${tail(log)}`);
   }
+  assertCleanTree();
   const server = runNext(["start", "-p", String(port)], env, log);
   cleanups.push(() => server.kill("SIGTERM"));
   const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -144,6 +145,19 @@ function readRun(outDir: string, label: string): CaptureRun | null {
 
 const localHead = () =>
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+
+function assertCleanTree() {
+  const changes = execFileSync(
+    "git",
+    ["status", "--porcelain", "-uall", "--ignore-submodules=none"],
+    { encoding: "utf8" },
+  );
+  if (changes) {
+    throw new Error(
+      "Capture requires a clean working tree: commit or stash changes (including untracked files), then retry.",
+    );
+  }
+}
 
 function publish(number: string, out: string) {
   if (!/^[1-9]\d*$/.test(number)) {
@@ -208,14 +222,15 @@ async function capture(opts: Options) {
   if (!Number.isInteger(setIndex) || setIndex < 0) {
     throw new Error("--set must be a non-negative integer");
   }
+  const outDir = resolve(opts.out);
+  rmSync(runFile(outDir, opts.label), { force: true });
+  const run: CaptureRun = { commit: localHead(), screens: [] };
+  assertCleanTree();
   const storageState = opts["storage-state"];
   if (!existsSync(storageState)) {
     throw new Error("storage state file not found; pass --storage-state");
   }
   const uri = readCaptureUri();
-  const outDir = resolve(opts.out);
-  rmSync(runFile(outDir, opts.label), { force: true });
-  const run: CaptureRun = { commit: localHead(), screens: [] };
 
   const base = await serve(uri);
   const browser = await chromium.launch();

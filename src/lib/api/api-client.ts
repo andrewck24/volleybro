@@ -24,6 +24,9 @@ export class ApiClientError extends Error {
   get details() {
     return this.info.details;
   }
+  get current() {
+    return this.info.current;
+  }
   get status() {
     return this.info.status;
   }
