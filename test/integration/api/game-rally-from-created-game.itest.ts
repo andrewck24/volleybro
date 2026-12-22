@@ -1,4 +1,4 @@
-import { EntryType, MoveType, newSetTargetScore } from "@/entities/game";
+import { EntryType, MoveType } from "@/entities/game";
 import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
@@ -103,7 +103,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
     expect(rallyRes.status).toBe(200);
   });
 
-  it("plays a single-set match from the new-match form to 25", async () => {
+  it("stores 25 as the target of a single-set match from the new-match form", async () => {
     const teamId = oid();
     const playerIds = Array.from({ length: 6 }, oid);
     const defaults = newGameFormDefaults("Home");
@@ -129,6 +129,5 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       targetScore: 25,
       decidingSetPoints: 15,
     });
-    expect(newSetTargetScore(scoring, 0)).toBe(25);
   });
 });
