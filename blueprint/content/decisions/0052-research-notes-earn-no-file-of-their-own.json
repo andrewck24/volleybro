@@ -27,5 +27,6 @@
   "revisitTriggers": [
     "A research result turns out to need a life longer than the Change that produced it and longer than its tracker issue.",
     "References sections start being written to satisfy the rule rather than to carry evidence."
-  ]
+  ],
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

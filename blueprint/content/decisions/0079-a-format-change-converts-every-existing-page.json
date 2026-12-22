@@ -27,5 +27,6 @@
   "revisitTriggers": [
     "The store holds enough pages that republishing all of them in one Change becomes slow or risky."
   ],
-  "originChange": "legacy-change-conversion"
+  "originChange": "legacy-change-conversion",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

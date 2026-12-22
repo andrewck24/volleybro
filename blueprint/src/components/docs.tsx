@@ -1,5 +1,3 @@
-import { useChangeSummaries } from "@/lib/change-summary-client";
-import { createChangesBreadcrumbTree } from "@/lib/changes-tree";
 import { navigate } from "astro:transitions/client";
 import type { AstroProviderProps } from "fumadocs-core/framework/astro";
 import type { Root } from "fumadocs-core/page-tree";
@@ -18,28 +16,13 @@ export function Docs({
   pathname,
   params,
   page,
-  hasChanges,
-  liveChanges = false,
 }: {
   children: ReactNode;
   tree: Root;
   pathname: string;
   params: AstroProviderProps["params"];
   page?: DocsPageProps;
-  hasChanges: boolean;
-  liveChanges?: boolean;
 }) {
-  const remote = useChangeSummaries(liveChanges);
-  const visibleTree = remote.changes
-    ? createChangesBreadcrumbTree({
-        name: "Changes",
-        children: remote.changes.map((change) => ({
-          type: "page" as const,
-          name: change.title,
-          url: change.href,
-        })),
-      })
-    : tree;
   return (
     <RootProvider
       pathname={pathname}
@@ -48,11 +31,10 @@ export function Docs({
       search={{ options: { type: "static" } }}
     >
       <DocsLayout
-        tree={visibleTree}
+        tree={tree}
         nav={{ title: "Blueprint" }}
         sidebar={{
           tabs: [
-            { title: "Changes", url: "/changes", unlisted: !hasChanges },
             { title: "Features", url: "/features" },
             { title: "Design System", url: "/design-system" },
           ],

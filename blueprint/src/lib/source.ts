@@ -7,13 +7,10 @@ import {
   type StaticSource,
 } from "fumadocs-core/source";
 import path from "node:path";
-import type { EmDashPage } from "./published-changes";
-import { readPublishedChanges } from "./published-changes";
-
 type FeaturePage = CollectionEntry<"featurePages">;
 type MetaEntry = CollectionEntry<"featureMeta">;
 type DesignPage = CollectionEntry<"designMeta">["data"]["pages"][number];
-type SourceRaw = FeaturePage | EmDashPage | DesignPage;
+type SourceRaw = FeaturePage | DesignPage;
 
 type SourceConfig = {
   pageData: PageData & { structuredData: StructuredData; _raw: SourceRaw };
@@ -54,22 +51,6 @@ function buildContentSource(
   return { files };
 }
 
-function buildChangeSource(entries: EmDashPage[]): StaticSource<SourceConfig> {
-  return {
-    files: entries.map((entry) => ({
-      type: "page" as const,
-      path: `${entry.id}/index.mdx`,
-      absolutePath: `emdash://${entry.id}`,
-      data: {
-        title: entry.data.title,
-        description: entry.data.description,
-        structuredData: { headings: [], contents: [] },
-        _raw: entry,
-      },
-    })),
-  };
-}
-
 function buildDesignSource(pages: DesignPage[]): StaticSource<SourceConfig> {
   const ordered = pages.map((page) => page.slug || "index");
   const files: StaticSource<SourceConfig>["files"] = [
@@ -94,14 +75,10 @@ function buildDesignSource(pages: DesignPage[]): StaticSource<SourceConfig> {
 
 export async function createBlueprintSources(
   options: {
-    includeChanges?: boolean;
     isFeatureStructureEnabled?: boolean;
   } = {},
 ) {
-  const [changes, features, featureMetas, designMetas] = await Promise.all([
-    options.includeChanges === false
-      ? Promise.resolve([])
-      : readPublishedChanges(),
+  const [features, featureMetas, designMetas] = await Promise.all([
     getCollection("featurePages"),
     getCollection("featureMeta"),
     getCollection("designMeta"),
@@ -111,10 +88,6 @@ export async function createBlueprintSources(
 
   const featuresRoot = path.resolve("content/features");
   return {
-    changes: loader({
-      baseUrl: "/changes",
-      source: buildChangeSource(changes),
-    }),
     features: loader({
       baseUrl: "/features",
       source: buildContentSource(
@@ -130,7 +103,6 @@ export async function createBlueprintSources(
         designMetas.flatMap((entry) => entry.data.pages),
       ),
     }),
-    changeEntries: changes,
     designPages: designMetas.flatMap((entry) => entry.data.pages),
     designDocument,
   };

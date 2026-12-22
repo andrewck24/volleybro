@@ -24,7 +24,7 @@ Dependency PRs target the default integration branch and run CI without deployin
 - [ ] **Agent-triggered** — Check open Dependabot alerts with `gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open'`. Route urgent production vulnerabilities and severe bugs through the [hotfix contract](./release-contract.md#hotfix).
 - [ ] **Developer-triggered** — After review, merge CI-green Dependabot minor and patch PRs or authorize the agent to merge them. Include the remaining updates in the steps below.
 - [ ] **Agent-triggered** — Check `pnpm outdated -r`, then batch minor and patch bumps with `pnpm update -r` in one Fast path. Run `pnpm verify:all` and ensure its [Blueprint lane](../scripts/verify.ts) runs.
-- [ ] **Agent-triggered** — Handle major upgrades individually under [Major version bumps](#major-version-bumps). Before any `cf` or Wrangler version change (`cf` deploys Blueprint; Wrangler backs the artifact upload proxy and the Storybook Worker), read its official migration notes and run the Blueprint test and production build gates after updating the pinned workspace dependency. Use that pin instead of an unpinned `dlx` CLI.
+- [ ] **Agent-triggered** — Handle major upgrades individually under [Major version bumps](#major-version-bumps). Before any `cf` or Wrangler version change (`cf` deploys Blueprint; Wrangler deploys the Storybook Worker), read its official migration notes and run the Blueprint test and production build gates after updating the pinned workspace dependency. Use that pin instead of an unpinned `dlx` CLI. Storybook Workers Builds invokes `blueprint/node_modules/.bin/wrangler`; keep its pin in the Blueprint workspace while the build uses that path.
 - [ ] **Agent-triggered** — In `pnpm-workspace.yaml`, remove overrides once upstream fixes the pinned problem. Remove `minimumReleaseAgeExclude` entries past the release-age window and delete the section when empty.
 
 ### External prerequisites
@@ -60,7 +60,7 @@ Keep pnpm's default environment and project lockfile documents and native versio
 
 `package.json`'s exact `packageManager` pin is the sole pnpm version authority. From the repo root, run `pnpm self-update <version>` with a trusted launcher that honors the pin. Let pnpm update the environment document at the start of `pnpm-lock.yaml`, leave project resolutions intact unless separately authorized, and leave other repositories alone. Run `pnpm install --frozen-lockfile` and `pnpm verify:all`. Keep version mismatches visible by avoiding `pmOnFail: ignore`.
 
-GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Workers Builds sets `SKIP_DEPENDENCY_INSTALL=1` and uses custom install and build commands that select pnpm from the same pin.
+GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Workers Builds sets `SKIP_DEPENDENCY_INSTALL=1` and uses custom install and build commands that select pnpm from the same pin. The Blueprint deploy command builds the static site and uploads its assets.
 
 ## Constraints an upgrade adds to existing data
 
