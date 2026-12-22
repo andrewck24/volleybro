@@ -35,13 +35,15 @@ describe("the lineup a read hands back", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
 
     const repo = container.get<IGameRepository>(TYPES.GameRepository);
     const read = await repo.findById(seeded.gameId);
     const lineup = asTheClientWouldSendItBack(read!.sets[0]!.lineups.home);
 
-    expect(() => CreateSetSchema.parse({ lineup, options })).not.toThrow();
+    expect(() =>
+      CreateSetSchema.parse({ lineup, options, targetScore: 25 }),
+    ).not.toThrow();
   });
 });

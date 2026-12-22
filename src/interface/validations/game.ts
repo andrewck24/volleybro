@@ -7,6 +7,8 @@ import {
   MatchDivision,
   EntryType,
   MatchPhase,
+  MAX_TARGET_SCORE,
+  MIN_TARGET_SCORE,
   MoveType,
   Side,
 } from "@/entities/game";
@@ -46,6 +48,20 @@ const AwayTeamSchema = HomeTeamSchema.extend({
   players: z.array(GamePlayerSchema).optional(),
 });
 
+const TargetScoreSchema = z
+  .number()
+  .int()
+  .min(MIN_TARGET_SCORE)
+  .max(MAX_TARGET_SCORE);
+
+const ScoringSchema = z
+  .object({
+    setCount: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+    targetScore: TargetScoreSchema,
+    decidingSetPoints: TargetScoreSchema,
+  })
+  .strict();
+
 const MatchInfoSchema = z
   .object({
     id: objectId.optional(),
@@ -54,12 +70,7 @@ const MatchInfoSchema = z
     phase: z.nativeEnum(MatchPhase).optional(),
     division: z.nativeEnum(MatchDivision).optional(),
     category: z.nativeEnum(MatchCategory).optional(),
-    scoring: z
-      .object({
-        setCount: z.number().int(),
-        decidingSetPoints: z.number().int(),
-      })
-      .strict(),
+    scoring: ScoringSchema,
     location: z
       .object({
         city: z.string().optional(),
@@ -110,6 +121,7 @@ export const CreateSetSchema = z
   .object({
     lineup: LineupSchema,
     options: SetOptionsSchema,
+    targetScore: TargetScoreSchema,
   })
   .strict() satisfies z.ZodType<ICreateSetInput["data"]>;
 

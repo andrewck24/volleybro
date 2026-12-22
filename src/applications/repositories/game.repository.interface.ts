@@ -1,10 +1,4 @@
-import type {
-  Entry,
-  EntryWrite,
-  Game,
-  GameSummary,
-  Set,
-} from "@/entities/game";
+import type { EntryWrite, Game, GameSummary, Set } from "@/entities/game";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
@@ -28,12 +22,8 @@ export interface IGameRepository {
     ref: EntryRef,
     writes: EntryWrite[],
     operator: string,
-  ): Promise<Entry[]>;
-  completeSet(
-    ref: EntryRef,
-    win: boolean | null,
-    gameWin?: boolean | null,
-  ): Promise<void>;
+  ): Promise<Game>;
+  completeSet(ref: EntryRef): Promise<void>;
   findGameSummaries(
     teamId: string,
     options?: { lastId?: string; limit?: number },

@@ -14,13 +14,11 @@ function isRetryable(error: unknown): boolean {
 export async function completeSetWithRetry(
   gameRepository: IGameRepository,
   ref: EntryRef,
-  win: boolean | null,
-  gameWin: boolean | null | undefined,
 ): Promise<boolean> {
   const result = await withRetry(
     COMPLETE_SET_RETRY_DELAYS_MS,
     isRetryable,
-    () => gameRepository.completeSet(ref, win, gameWin),
+    () => gameRepository.completeSet(ref),
   );
   return result.ok;
 }

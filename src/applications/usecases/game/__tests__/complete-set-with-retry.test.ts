@@ -38,12 +38,7 @@ describe("completeSetWithRetry", () => {
   it("succeeds without retrying when the first attempt succeeds", async () => {
     mockGameRepository.completeSet.mockResolvedValue(undefined);
 
-    const result = await completeSetWithRetry(
-      mockGameRepository,
-      ref,
-      true,
-      undefined,
-    );
+    const result = await completeSetWithRetry(mockGameRepository, ref);
 
     expect(result).toBe(true);
     expect(mockGameRepository.completeSet).toHaveBeenCalledTimes(1);
@@ -55,12 +50,7 @@ describe("completeSetWithRetry", () => {
       .mockRejectedValueOnce(transientError())
       .mockResolvedValueOnce(undefined);
 
-    const promise = completeSetWithRetry(
-      mockGameRepository,
-      ref,
-      true,
-      undefined,
-    );
+    const promise = completeSetWithRetry(mockGameRepository, ref);
 
     for (const delay of COMPLETE_SET_RETRY_DELAYS_MS) {
       await jest.advanceTimersByTimeAsync(delay);
@@ -74,12 +64,7 @@ describe("completeSetWithRetry", () => {
   it("reports unconfirmed once every attempt is exhausted", async () => {
     mockGameRepository.completeSet.mockRejectedValue(transientError());
 
-    const promise = completeSetWithRetry(
-      mockGameRepository,
-      ref,
-      true,
-      undefined,
-    );
+    const promise = completeSetWithRetry(mockGameRepository, ref);
 
     for (const delay of COMPLETE_SET_RETRY_DELAYS_MS) {
       await jest.advanceTimersByTimeAsync(delay);
@@ -97,12 +82,7 @@ describe("completeSetWithRetry", () => {
       new ValidationError(CommonReason.INVALID_INPUT, "bad input"),
     );
 
-    const result = await completeSetWithRetry(
-      mockGameRepository,
-      ref,
-      true,
-      undefined,
-    );
+    const result = await completeSetWithRetry(mockGameRepository, ref);
 
     expect(result).toBe(false);
     expect(mockGameRepository.completeSet).toHaveBeenCalledTimes(1);
@@ -115,12 +95,7 @@ describe("completeSetWithRetry", () => {
       }),
     );
 
-    const result = await completeSetWithRetry(
-      mockGameRepository,
-      ref,
-      true,
-      undefined,
-    );
+    const result = await completeSetWithRetry(mockGameRepository, ref);
 
     expect(result).toBe(false);
     expect(mockGameRepository.completeSet).toHaveBeenCalledTimes(1);

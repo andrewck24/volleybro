@@ -25,6 +25,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useToast } from "@/components/ui/use-toast";
+import { newSetTargetScore } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
@@ -71,6 +72,10 @@ export const Options = ({
           body: JSON.stringify({
             lineup: lineups[0],
             options: data,
+            ...(isNewSet &&
+              game && {
+                targetScore: newSetTargetScore(game.info.scoring, setIndex),
+              }),
           }),
         },
       );

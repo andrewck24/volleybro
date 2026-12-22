@@ -8,11 +8,12 @@ import {
   Side,
   TeamStatsClass,
   deriveServingStatus,
+  deriveGameResults,
   deriveSetPhase,
   deriveSetStats,
   deriveSetsWon,
+  newSetTargetScore,
   getPreviousRally,
-  setTargetPoints,
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
@@ -210,92 +211,176 @@ describe("set derivation", () => {
     });
   });
 
-  describe("setTargetPoints", () => {
-    const scoring = { setCount: 5, decidingSetPoints: 15 };
-
-    it("uses 25 for a non-deciding set", () => {
-      expect(setTargetPoints(scoring, 0)).toBe(25);
+  describe("newSetTargetScore", () => {
+    const bestOf = (setCount: number) => ({
+      setCount,
+      targetScore: 21,
+      decidingSetPoints: 15,
     });
 
-    it("uses the deciding set points for the last set", () => {
-      expect(setTargetPoints(scoring, 4)).toBe(15);
+    it.each([
+      ["the match default before the last set", 5, 3, 21],
+      ["the deciding-set target for the last set", 5, 4, 15],
+      ["the match default for a single set", 1, 0, 21],
+      ["the match default beyond the set count", 3, 3, 21],
+    ])("uses %s", (_label, setCount, setIndex, target) => {
+      expect(newSetTargetScore(bestOf(setCount), setIndex)).toBe(target);
+    });
+
+    it("uses 25 for a match that stores no default", () => {
+      expect(newSetTargetScore({ setCount: 3, decidingSetPoints: 15 }, 0)).toBe(
+        25,
+      );
     });
   });
 
   describe("deriveSetPhase", () => {
     it("treats an existing set with no entries as in progress", () => {
-      expect(deriveSetPhase({ entries: [] }, 0, 25).isSetInProgress).toBe(true);
+      expect(
+        deriveSetPhase({ targetScore: 25, entries: [] }, 0).isSetInProgress,
+      ).toBe(true);
     });
 
     it("treats a set that was never created as not in progress", () => {
-      expect(deriveSetPhase(undefined, 0, 25).isSetInProgress).toBe(false);
+      expect(deriveSetPhase(undefined, 0).isSetInProgress).toBe(false);
     });
 
     it("reports set point at 24 with a lead", () => {
-      expect(deriveSetPhase({ entries: [rally(true, 24, 20)] }, 1, 25)).toEqual(
-        {
-          isSetInProgress: true,
-          isSetPoint: true,
-        },
-      );
+      expect(
+        deriveSetPhase({ targetScore: 25, entries: [rally(true, 24, 20)] }, 1),
+      ).toEqual({
+        isSetInProgress: true,
+        isSetPoint: true,
+      });
     });
 
     it("ends the set at 25 with a two point lead", () => {
-      expect(deriveSetPhase({ entries: [rally(true, 25, 20)] }, 1, 25)).toEqual(
-        {
-          isSetInProgress: false,
-          isSetPoint: false,
-        },
-      );
+      expect(
+        deriveSetPhase({ targetScore: 25, entries: [rally(true, 25, 20)] }, 1),
+      ).toEqual({
+        isSetInProgress: false,
+        isSetPoint: false,
+      });
     });
 
     it("keeps a deuce going", () => {
-      expect(deriveSetPhase({ entries: [rally(true, 25, 24)] }, 1, 25)).toEqual(
-        {
-          isSetInProgress: true,
-          isSetPoint: true,
-        },
-      );
+      expect(
+        deriveSetPhase({ targetScore: 25, entries: [rally(true, 25, 24)] }, 1),
+      ).toEqual({
+        isSetInProgress: true,
+        isSetPoint: true,
+      });
     });
 
-    it("uses the deciding set points for the last set", () => {
+    it("ends the set at a lower target", () => {
       expect(
-        deriveSetPhase({ entries: [rally(true, 15, 10)] }, 1, 15)
+        deriveSetPhase({ targetScore: 15, entries: [rally(true, 15, 10)] }, 1)
           .isSetInProgress,
       ).toBe(false);
     });
+
+    it.each([
+      ["ended after its last rally", true, 1, false],
+      ["in progress before its last rally, so it can be edited", true, 0, true],
+      ["in progress without a stored result", null, 1, true],
+    ])(
+      "treats a set without a target as %s",
+      (_label, win, entryIndex, isSetInProgress) => {
+        const set = { win, entries: [rally(true, 25, 10)] };
+        expect(deriveSetPhase(set, entryIndex)).toEqual({
+          isSetInProgress,
+          isSetPoint: false,
+        });
+      },
+    );
   });
 
   describe("deriveSetsWon", () => {
-    const scoring = { setCount: 5, decidingSetPoints: 15 };
-
     it("counts a finished set for whoever reached target with a two point lead", () => {
       const sets = [
-        { entries: [rally(true, 25, 20)] },
-        { entries: [rally(false, 10, 25)] },
+        { targetScore: 25, entries: [rally(true, 25, 20)] },
+        { targetScore: 25, entries: [rally(false, 10, 25)] },
       ];
-      expect(deriveSetsWon(sets, scoring)).toEqual({ home: 1, away: 1 });
+      expect(deriveSetsWon(sets)).toEqual({ home: 1, away: 1 });
     });
 
     it("does not count a set still in progress", () => {
-      const sets = [{ entries: [rally(true, 24, 20)] }];
-      expect(deriveSetsWon(sets, scoring)).toEqual({ home: 0, away: 0 });
+      const sets = [{ targetScore: 25, entries: [rally(true, 24, 20)] }];
+      expect(deriveSetsWon(sets)).toEqual({ home: 0, away: 0 });
     });
 
     it("does not count a set with no entries yet", () => {
-      const sets = [{ entries: [] }];
-      expect(deriveSetsWon(sets, scoring)).toEqual({ home: 0, away: 0 });
+      const sets = [{ targetScore: 25, entries: [] }];
+      expect(deriveSetsWon(sets)).toEqual({ home: 0, away: 0 });
     });
 
-    it("uses the deciding set points for the last set", () => {
+    it("judges each set by its own target", () => {
       const sets = [
-        { entries: [] },
-        { entries: [] },
-        { entries: [] },
-        { entries: [] },
-        { entries: [rally(true, 15, 10)] },
+        { targetScore: 21, entries: [rally(true, 21, 19)] },
+        { targetScore: 25, entries: [rally(true, 21, 19)] },
+        { targetScore: 15, entries: [rally(true, 15, 10)] },
       ];
-      expect(deriveSetsWon(sets, scoring)).toEqual({ home: 1, away: 0 });
+      expect(deriveSetsWon(sets)).toEqual({ home: 2, away: 0 });
+    });
+  });
+
+  describe("deriveGameResults", () => {
+    const won = { targetScore: 25, entries: [rally(true, 25, 10)] };
+    const lost = { targetScore: 25, entries: [rally(false, 10, 25)] };
+    const open = { targetScore: 25, entries: [rally(true, 1, 0)] };
+    const gameOf = (
+      setCount: number,
+      sets: Parameters<typeof deriveGameResults>[0]["sets"],
+    ) => ({ info: { scoring: { setCount } }, sets });
+
+    it.each([
+      ["undecided without sets", 3, [], null],
+      ["undecided while one side has half or less", 3, [won, lost], null],
+      ["won once we have more than half", 3, [won, lost, won], true],
+      [
+        "lost once the opponent has more than half",
+        5,
+        [lost, lost, lost],
+        false,
+      ],
+      ["won by its only set", 1, [won], true],
+      [
+        "still won when a set started before the decision is lost",
+        3,
+        [won, won, lost],
+        true,
+      ],
+      ["undecided when a deciding set is open again", 3, [won, open], null],
+    ])("leaves a match %s", (_label, setCount, sets, win) => {
+      expect(deriveGameResults(gameOf(setCount, sets)).win).toBe(win);
+    });
+
+    it("needs a two-point lead at and beyond the target", () => {
+      const at = (home: number, away: number) => ({
+        targetScore: 15,
+        entries: [rally(home > away, home, away)],
+      });
+      expect(
+        deriveGameResults(
+          gameOf(5, [at(20, 19), at(15, 14), at(15, 13), at(23, 10)]),
+        ).sets,
+      ).toEqual([null, null, true, true]);
+    });
+
+    it("ignores the stored result of a set that has a target", () => {
+      expect(
+        deriveGameResults(gameOf(3, [{ ...open, win: true }])).sets,
+      ).toEqual([null]);
+    });
+
+    it("keeps the stored result of a set without a target", () => {
+      const stored = (win: boolean | null) => ({
+        win,
+        entries: [rally(true, 25, 10)],
+      });
+      expect(
+        deriveGameResults(gameOf(3, [stored(false), stored(null), lost])),
+      ).toEqual({ sets: [false, null, false], win: false });
     });
   });
 

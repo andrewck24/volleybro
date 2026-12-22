@@ -19,6 +19,7 @@ export interface ICreateSetInput {
   data: {
     lineup: Lineup;
     options: Set["options"];
+    targetScore: number;
   };
 }
 
@@ -61,6 +62,7 @@ export class CreateSetUseCase implements ICreateSetUseCase {
       params,
       {
         win: null,
+        targetScore: data.targetScore,
         startingLineups,
         lineups,
         options: data.options,

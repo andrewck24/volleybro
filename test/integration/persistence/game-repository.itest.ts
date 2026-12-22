@@ -11,12 +11,14 @@ import mongoose from "mongoose";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { Position, type Lineup } from "@/entities/team";
+import { beforeNextGuardedWrite } from "../support/race";
 import { lineupFor, oid, readRawGame, seedGame } from "../support/seed";
 
 const startedSet = (lineup: Lineup) => {
   const lineups = { home: lineup, away: { ...lineup, starting: [] } };
   return {
     win: null,
+    targetScore: 25,
     startingLineups: lineups,
     lineups,
     options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
@@ -26,7 +28,10 @@ const startedSet = (lineup: Lineup) => {
 
 const games = () => container.get<IGameRepository>(TYPES.GameRepository);
 
-afterEach(() => releaseGates());
+afterEach(() => {
+  releaseGates();
+  jest.restoreAllMocks();
+});
 
 describe("game reads and writes", () => {
   it("finds no game for an id nobody holds", async () => {
@@ -50,7 +55,7 @@ describe("game reads and writes", () => {
     const at = new Date("2026-03-01T10:00:00.000Z");
 
     const added = await games().addSet({ gameId, setIndex: 0 }, set);
-    const entries = await games().upsertEntries(
+    const written = await games().upsertEntries(
       { gameId, setIndex: 0 },
       [
         createRecordedRally({
@@ -78,8 +83,8 @@ describe("game reads and writes", () => {
     expect(added.sets[0]!.lineups.home.starting.map((s) => s.id)).toEqual(
       playerIds.slice(0, 6),
     );
-    for (const written of [entries, stored.sets[0]!.entries]) {
-      const [rally, substitution] = written as unknown as [
+    for (const entries of [written.sets[0]!.entries, stored.sets[0]!.entries]) {
+      const [rally, substitution] = entries as unknown as [
         { home: { player: { id: string; zone: number } } },
         { players: { in: string; out: string } },
       ];
@@ -98,7 +103,7 @@ describe("game reads and writes", () => {
     const before = await GameModel.collection.findOne({ _id: id });
 
     await expect(
-      games().completeSet({ gameId, setIndex: 1 }, true),
+      games().completeSet({ gameId, setIndex: 1 }),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
       reason: GameReason.SET_NOT_FOUND,
@@ -108,6 +113,97 @@ describe("game reads and writes", () => {
     expect(after?.sets).toEqual(before?.sets);
     expect(after?.sets).toHaveLength(1);
     expect(after?.sets).not.toContain(null);
+  });
+
+  describe("saving results", () => {
+    const at = new Date("2026-03-01T10:00:00.000Z");
+    const rallyAt = (home: number, away: number) =>
+      createRecordedRally({
+        id: "last",
+        seq: 0,
+        win: home > away,
+        home: { score: home, type: MoveType.ATTACK, num: 0 },
+        away: { score: away, type: MoveType.ATTACK, num: 0 },
+      });
+    const record = (gameId: string, setIndex: number, home = 25, away = 20) =>
+      games().upsertEntries(
+        { gameId, setIndex },
+        [{ entry: rallyAt(home, away), at }],
+        oid(),
+      );
+    const seedFinishedSet = async () => {
+      const { gameId, playerIds } = await seedGame();
+      const set = startedSet(lineupFor(playerIds));
+      await games().addSet({ gameId, setIndex: 0 }, set);
+      await record(gameId, 0);
+      return { gameId, set };
+    };
+    const change = (gameId: string, update: Record<string, unknown>) =>
+      GameModel.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(gameId) },
+        update,
+      );
+
+    it("judges the rallies stored when the result is written, not those it first read", async () => {
+      const { gameId } = await seedFinishedSet();
+      await change(gameId, { $set: { "sets.0.win": false } });
+      beforeNextGuardedWrite(() => record(gameId, 0, 24, 20));
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      expect((await games().findById(gameId))!.sets[0]!.win).toBeNull();
+    });
+
+    it("judges the match by the set count stored when the result is written", async () => {
+      const { gameId } = await seedFinishedSet();
+      beforeNextGuardedWrite(() =>
+        change(gameId, { $set: { "info.scoring.setCount": 1 } }),
+      );
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      expect((await games().findById(gameId))!.win).toBe(true);
+    });
+
+    it("keeps a match result that a set added in the meantime decided", async () => {
+      const { gameId, set } = await seedFinishedSet();
+      beforeNextGuardedWrite(async () => {
+        await games().addSet({ gameId, setIndex: 1 }, set);
+        await record(gameId, 1);
+        await games().completeSet({ gameId, setIndex: 1 });
+      });
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      expect((await games().findById(gameId))!.win).toBe(true);
+    });
+
+    it("saves the result of every set whose stored result is out of date", async () => {
+      const { gameId, set } = await seedFinishedSet();
+      await games().addSet({ gameId, setIndex: 1 }, set);
+      await record(gameId, 1);
+
+      await games().completeSet({ gameId, setIndex: 1 });
+
+      const game = (await games().findById(gameId))!;
+      expect(game.sets.map(({ win }) => win)).toEqual([true, true]);
+      expect(game.win).toBe(true);
+    });
+
+    it("keeps the stored results when the written set has no target score", async () => {
+      const { gameId } = await seedFinishedSet();
+      await change(gameId, {
+        $set: { "sets.0.win": true, win: true },
+        $unset: { "sets.0.targetScore": "" },
+      });
+      await record(gameId, 0, 10, 5);
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      const game = (await games().findById(gameId))!;
+      expect(game.sets[0]!.win).toBe(true);
+      expect(game.win).toBe(true);
+    });
   });
 
   it("leaves the fields a set write does not touch as they were", async () => {
@@ -125,7 +221,9 @@ describe("game reads and writes", () => {
     const game = await games().create({
       win: false,
       teamId: oid(),
-      info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+      info: {
+        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+      },
       teams: {
         home: {
           id: oid(),
