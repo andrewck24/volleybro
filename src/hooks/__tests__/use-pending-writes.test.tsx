@@ -1,4 +1,10 @@
-import { act, render, renderHook, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 import { useGame, useUser } from "@/hooks/use-data";
@@ -349,6 +355,43 @@ describe("usePendingWrites", () => {
     });
 
     expect(store.getState().setCompletion["game-1:0"]).toBe(expected);
+  });
+
+  it("reuses the store's send when the game remounts and the session arrives mid-send", async () => {
+    const session = deferred();
+    server.use(
+      http.get("/api/users", async () => {
+        await session.promise;
+        return HttpResponse.json({ id: "user-a" });
+      }),
+    );
+    const response = deferred();
+    const puts = serve(async () => {
+      await response.promise;
+      return HttpResponse.json(confirmed("e1"));
+    });
+    const Owner = () => {
+      usePendingWrites("game-1");
+      return <output>{useUser().user?.id}</output>;
+    };
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "game-1",
+        setIndex: 0,
+        entry: entry("e1"),
+      }),
+    );
+    const { rerender } = render(<Owner key="first" />, {
+      wrapper,
+      reactStrictMode: true,
+    });
+    await waitFor(() => expect(puts).toHaveLength(1));
+    rerender(<Owner key="second" />);
+    session.release();
+    await screen.findByText("user-a");
+    await act(async () => response.release());
+    await waitFor(() => expect(pendingIds()).toEqual([]));
+    expect(sent(puts)).toEqual([{ si: 0, ids: ["e1"] }]);
   });
 
   it("dedupes concurrent flush calls into a single in-flight request", async () => {
