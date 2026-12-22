@@ -88,6 +88,92 @@ describe("SummaryDrawerCard structure", () => {
     ).toHaveFocus();
   });
 
+  it("keeps Tab inside the expanded drawer and reaches an opened row's actions", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SummaryDrawerCard {...baseProps} state="expanded" />
+        <button type="button">Recording control</button>
+      </>,
+    );
+    const oldestRow = within(screen.getAllByTestId("entry-row").at(-1)!);
+
+    await user.click(oldestRow.getByRole("button", { expanded: false }));
+    await user.tab();
+    expect(oldestRow.getByRole("button", { name: "編輯" })).toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "收合逐球紀錄" })).toHaveFocus();
+  });
+
+  it.each(["summary-drawer-handle", "summary-drawer"])(
+    "wraps Shift+Tab from %s to the last usable control while expanded",
+    async (startId) => {
+      const user = userEvent.setup();
+      render(<SummaryDrawerCard {...baseProps} state="expanded" />);
+      const oldestRow = within(screen.getAllByTestId("entry-row").at(-1)!);
+
+      screen.getByTestId(startId).focus();
+      await user.tab({ shift: true });
+
+      expect(oldestRow.getByRole("button", { expanded: false })).toHaveFocus();
+    },
+  );
+
+  it("holds Tab and Shift+Tab only while expanded, switching both ways", async () => {
+    const user = userEvent.setup();
+    const drawerBetweenControls = (state: "idle" | "expanded") => (
+      <>
+        <button type="button">Control before</button>
+        <SummaryDrawerCard {...baseProps} entries={[]} state={state} />
+        <button type="button">Control after</button>
+      </>
+    );
+    const { rerender } = render(drawerBetweenControls("idle"));
+    const handle = screen.getByTestId("summary-drawer-handle");
+    const tabFromHandle = async (shift: boolean) => {
+      handle.focus();
+      await user.tab({ shift });
+    };
+
+    await tabFromHandle(true);
+    expect(
+      screen.getByRole("button", { name: "Control before" }),
+    ).toHaveFocus();
+
+    rerender(drawerBetweenControls("expanded"));
+    await tabFromHandle(true);
+    expect(handle).toHaveFocus();
+    await tabFromHandle(false);
+    expect(handle).toHaveFocus();
+
+    rerender(drawerBetweenControls("idle"));
+    await tabFromHandle(true);
+    expect(
+      screen.getByRole("button", { name: "Control before" }),
+    ).toHaveFocus();
+    await tabFromHandle(false);
+    expect(screen.getByRole("button", { name: "Control after" })).toHaveFocus();
+  });
+
+  it("moves focus to the handle when the focused row leaves the expanded drawer", async () => {
+    const { rerender } = render(
+      <SummaryDrawerCard {...baseProps} state="expanded" />,
+    );
+    const newestRow = within(screen.getAllByTestId("entry-row")[0]!);
+    newestRow.getByRole("button", { expanded: false }).focus();
+
+    rerender(
+      <SummaryDrawerCard
+        {...baseProps}
+        entries={baseProps.entries.slice(0, -1)}
+        state="expanded"
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "收合逐球紀錄" })).toHaveFocus();
+  });
+
   it("renders only the newest row in the collapsed peek", async () => {
     render(<SummaryDrawerCard {...baseProps} state="idle" />);
 
