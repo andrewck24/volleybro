@@ -10,11 +10,11 @@ import type { ReactNode } from "react";
 export const GameSettings = ({
   gameId,
   setIndex,
-  onSavedChange,
+  onSaved,
 }: {
   gameId: string;
   setIndex: number;
-  onSavedChange: (isSaved: boolean) => void;
+  onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
   const set = game?.sets[setIndex];
@@ -29,14 +29,10 @@ export const GameSettings = ({
         title="本局"
         summary={`第 ${setIndex + 1} 局 · ${status} ${home}：${away}`}
       >
-        <TargetScoreRow
-          gameId={gameId}
-          setIndex={setIndex}
-          onSavedChange={onSavedChange}
-        />
+        <TargetScoreRow gameId={gameId} setIndex={setIndex} onSaved={onSaved} />
       </Section>
       <Section title="整場比賽">
-        <ScoringRow game={game} onSavedChange={onSavedChange} />
+        <ScoringRow game={game} onSaved={onSaved} />
       </Section>
     </>
   );

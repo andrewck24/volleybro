@@ -47,11 +47,11 @@ export const PointsField = ({
   points: ReturnType<typeof usePointsDraft>;
 }) => {
   const id = useId();
-  const [shouldFocus, setShouldFocus] = useState(false);
+  const [isFocusRequested, setIsFocusRequested] = useState(false);
   const isRejected = error !== undefined && draft.custom !== "";
 
-  const chooseCustom = () => {
-    setShouldFocus(true);
+  const handleCustomChoose = () => {
+    setIsFocusRequested(true);
     setDraft({ ...draft, isCustom: true });
   };
 
@@ -69,7 +69,7 @@ export const PointsField = ({
         ))}
         <Choice
           isChosen={draft.isCustom}
-          onClick={chooseCustom}
+          onClick={handleCustomChoose}
           className="col-span-2"
         >
           自訂
@@ -83,7 +83,7 @@ export const PointsField = ({
           </Label>
           <Input
             id={id}
-            autoFocus={shouldFocus}
+            autoFocus={isFocusRequested}
             autoComplete="off"
             inputMode="numeric"
             placeholder={`${MIN_TARGET_SCORE}–${MAX_TARGET_SCORE}`}

@@ -8,15 +8,15 @@ import {
   SettingRow,
   type EditorControls,
 } from "@/components/game/settings/setting-row";
-import {
-  ConflictQuestion,
-  getTeamNames,
-  ResultQuestion,
-} from "@/components/game/settings/setting-question";
+import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { getSetScores, withTargetScore } from "@/lib/features/game/helpers";
-import { useSettingChange } from "@/lib/features/game/hooks/use-setting-change";
+import { useSettingChange } from "@/hooks/use-setting-change";
+import {
+  getSetScores,
+  getTeamNames,
+  withTargetScore,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useRef } from "react";
 
@@ -75,11 +75,11 @@ const DraftEditor = ({
 export const TargetScoreRow = ({
   gameId,
   setIndex,
-  onSavedChange,
+  onSaved,
 }: {
   gameId: string;
   setIndex: number;
-  onSavedChange: (isSaved: boolean) => void;
+  onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
   const stored = game?.sets[setIndex]?.targetScore ?? null;
@@ -88,7 +88,6 @@ export const TargetScoreRow = ({
     <SettingRow
       label={LABEL}
       value={stored === null ? "尚未設定" : `${stored} 分`}
-      onOpen={() => onSavedChange(false)}
     >
       {(controls) => (
         <SavedEditor
@@ -96,7 +95,7 @@ export const TargetScoreRow = ({
           setIndex={setIndex}
           stored={stored}
           controls={controls}
-          onSaved={() => onSavedChange(true)}
+          onSaved={onSaved}
         />
       )}
     </SettingRow>
@@ -119,7 +118,7 @@ const SavedEditor = ({
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const points = usePointsDraft(stored);
-  const { question, submit, send, dismiss } = useSettingChange<number>({
+  const change = useSettingChange<number>({
     gameId,
     url: `/api/games/${gameId}/sets/target?si=${setIndex}`,
     stored,
@@ -141,44 +140,24 @@ const SavedEditor = ({
       isValid={points.value !== null}
       isSaving={isSaving}
       submitRef={submitRef}
-      onSubmit={() => submit(points.value!)}
+      onSubmit={() => change.submit(points.value!)}
     >
       <PointsField label={LABEL} points={points} />
       <p
         role="status"
-        className="rounded-md border-l-4 border-destructive bg-secondary px-3 py-2.5 text-subheadline empty:hidden"
+        className="rounded-md border-l-4 border-warning bg-secondary px-3 py-2.5 text-subheadline empty:hidden"
       >
         {warning}
       </p>
       <Rule />
-      {question?.kind === "result" && (
-        <ResultQuestion
-          change={question.change}
-          teams={getTeamNames(game)}
-          returnFocusTo={submitRef}
-          onCancel={dismiss}
-          onConfirm={() => {
-            dismiss();
-            void send(question.requested);
-          }}
-        />
-      )}
-      {question?.kind === "conflict" && (
-        <ConflictQuestion
-          setting={LABEL}
-          current={`${question.current} 分`}
-          requested={`${question.requested} 分`}
-          returnFocusTo={submitRef}
-          onCancel={() => {
-            points.reset(question.current);
-            dismiss();
-          }}
-          onConfirm={() => {
-            dismiss();
-            submit(question.requested);
-          }}
-        />
-      )}
+      <SettingQuestion
+        setting={LABEL}
+        game={game}
+        change={change}
+        describe={(points) => `${points} 分`}
+        returnFocusTo={submitRef}
+        onCurrentKeep={points.reset}
+      />
     </SettingEditor>
   );
 };

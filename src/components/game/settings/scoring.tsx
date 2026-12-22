@@ -4,11 +4,7 @@ import {
   PointsField,
   usePointsDraft,
 } from "@/components/game/settings/points-field";
-import {
-  ConflictQuestion,
-  getTeamNames,
-  ResultQuestion,
-} from "@/components/game/settings/setting-question";
+import { SettingQuestion } from "@/components/game/settings/setting-question";
 import {
   SettingEditor,
   SettingRow,
@@ -16,12 +12,12 @@ import {
 } from "@/components/game/settings/setting-row";
 import { isSetCountBelowStarted, NEW_MATCH_SCORING } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useSettingChange } from "@/hooks/use-setting-change";
 import {
   scoringOf,
   withScoring,
   type Scoring,
 } from "@/lib/features/game/helpers";
-import { useSettingChange } from "@/lib/features/game/hooks/use-setting-change";
 import type { GameView, TMatchInfoForm } from "@/lib/features/game/types";
 import { useRef, useState } from "react";
 
@@ -103,11 +99,11 @@ const ScoringFields = ({
           </Choice>
         ))}
       </ChoiceGroup>
-      <Hint>{chosen?.rule}</Hint>
+      <Hint>{chosen?.rule ?? "請選擇賽制。"}</Hint>
       <FieldTitle>每局目標分數</FieldTitle>
       <PointsField label="每局目標分數" points={target} />
       <Hint>只影響之後新增的局。</Hint>
-      {setCount !== 1 && (
+      {chosen && chosen.setCount !== 1 && (
         <>
           <FieldTitle>決勝局目標分數</FieldTitle>
           <PointsField label="決勝局目標分數" points={deciding} />
@@ -168,22 +164,18 @@ const DraftEditor = ({
 
 export const ScoringRow = ({
   game,
-  onSavedChange,
+  onSaved,
 }: {
   game: GameView;
-  onSavedChange: (isSaved: boolean) => void;
+  onSaved: () => void;
 }) => (
-  <SettingRow
-    label={LABEL}
-    value={describe(scoringOf(game))}
-    onOpen={() => onSavedChange(false)}
-  >
+  <SettingRow label={LABEL} value={describe(scoringOf(game))}>
     {(controls) => (
       <SavedEditor
         gameId={game.id}
         stored={scoringOf(game)}
         controls={controls}
-        onSaved={() => onSavedChange(true)}
+        onSaved={onSaved}
       />
     )}
   </SettingRow>
@@ -203,7 +195,7 @@ const SavedEditor = ({
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const draft = useScoringDraft(stored);
-  const { question, submit, send, dismiss } = useSettingChange<Scoring>({
+  const change = useSettingChange<Scoring>({
     gameId,
     url: `/api/games/${gameId}/scoring`,
     stored,
@@ -223,37 +215,17 @@ const SavedEditor = ({
       isValid={draft.value !== null}
       isSaving={isSaving}
       submitRef={submitRef}
-      onSubmit={() => submit(draft.value!)}
+      onSubmit={() => change.submit(draft.value!)}
     >
       <ScoringFields startedSets={game?.sets.length ?? 0} draft={draft} />
-      {question?.kind === "result" && (
-        <ResultQuestion
-          change={question.change}
-          teams={getTeamNames(game)}
-          returnFocusTo={submitRef}
-          onCancel={dismiss}
-          onConfirm={() => {
-            dismiss();
-            void send(question.requested);
-          }}
-        />
-      )}
-      {question?.kind === "conflict" && (
-        <ConflictQuestion
-          setting={LABEL}
-          current={describe(question.current)}
-          requested={describe(question.requested)}
-          returnFocusTo={submitRef}
-          onCancel={() => {
-            draft.reset(question.current);
-            dismiss();
-          }}
-          onConfirm={() => {
-            dismiss();
-            submit(question.requested);
-          }}
-        />
-      )}
+      <SettingQuestion
+        setting={LABEL}
+        game={game}
+        change={change}
+        describe={describe}
+        returnFocusTo={submitRef}
+        onCurrentKeep={draft.reset}
+      />
     </SettingEditor>
   );
 };

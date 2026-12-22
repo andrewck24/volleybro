@@ -52,13 +52,13 @@ const SetOptionsSheet = ({
           設定第 {setIndex + 1} 局的陣容
         </DialogDescription>
       </DialogHeader>
-      <DialogBody>
+      <DialogBody onClickCapture={() => setIsSaved(false)}>
         <LineupCourt players={game?.teams.home.players ?? []} />
         <SetOptionsPanel
           gameId={gameId}
           setIndex={setIndex}
           isNewSet={isNewSet}
-          onSavedChange={setIsSaved}
+          onSaved={() => setIsSaved(true)}
         />
       </DialogBody>
     </>

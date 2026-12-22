@@ -1,11 +1,12 @@
-import Game from "@/components/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import { createRecordedRally } from "@test/support/fixtures/entries";
-import { createLineupGame } from "@test/support/fixtures/lineup-game";
-import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
-import { renderGame } from "@test/support/react/render-game";
+import {
+  base,
+  gameWith,
+  setAt,
+  type ScoredGame,
+} from "@test/support/fixtures/scored-game";
+import { openRecordingPage } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
@@ -14,42 +15,10 @@ jest.mock("next/navigation", () => ({
 const TIP = "點比分，查看這一局的數據總覽。";
 const SCORE = /^查看數據總覽/;
 
-const base = createLineupGame();
-const gameAt = (home: number, away: number) => ({
-  ...base,
-  sets: [
-    {
-      ...base.sets[0]!,
-      targetScore: 25,
-      entries: [
-        createRecordedRally({
-          win: home > away,
-          home: { ...createRecordedRally().home, score: home },
-          away: { ...createRecordedRally().away, score: away },
-        }),
-      ],
-    },
-  ],
-});
-
-const openPage = async (
-  game = gameAt(13, 9),
-  options: Parameters<typeof renderGame>[2] = {},
-) => {
-  const view = renderGame(
-    <PendingWritesOwner>
-      <Game gameId="game-1" setIndex={0} />
-    </PendingWritesOwner>,
-    game as never,
-    options,
-  );
-  await view.gameLoaded();
-  await screen.findByText("賽事資訊與設定");
-  await waitFor(() =>
-    expect(document.body).not.toHaveStyle({ pointerEvents: "none" }),
-  );
-  return { ...view, user: userEvent.setup() };
-};
+const openPage = (
+  game = gameWith(setAt(13, 9)),
+  options?: Parameters<typeof openRecordingPage>[2],
+) => openRecordingPage(game, 0, options);
 
 beforeEach(() => localStorage.clear());
 
@@ -77,7 +46,7 @@ describe("the recording page's score area and settings button", () => {
   });
 
   it("names the score area with both teams, the score and the sets won", async () => {
-    await openPage(gameAt(12, 9));
+    await openPage(gameWith(setAt(12, 9)));
 
     const score = await screen.findByLabelText(SCORE);
 
@@ -108,7 +77,7 @@ describe("the recording page's score area and settings button", () => {
 });
 
 describe("the tip about the score area", () => {
-  const visit = async (game?: ReturnType<typeof gameAt>) => {
+  const visit = async (game?: ScoredGame) => {
     const view = await openPage(game);
     await screen.findByLabelText(SCORE);
     return view;
@@ -161,7 +130,7 @@ describe("the tip about the score area", () => {
   });
 
   it("waits for a later visit when the page opens with a rally being entered", async () => {
-    const { unmount } = await openPage(gameAt(13, 9), {
+    const { unmount } = await openPage(gameWith(setAt(13, 9)), {
       selectedPlayerId: "p1",
     });
     await screen.findByLabelText(SCORE);
@@ -172,7 +141,7 @@ describe("the tip about the score area", () => {
   });
 
   it("does not count a visit to a finished set", async () => {
-    const { unmount } = await openPage(gameAt(25, 20));
+    const { unmount } = await openPage(gameWith(setAt(25, 20, { win: true })));
     await screen.findByText("新的一局");
     unmount();
 

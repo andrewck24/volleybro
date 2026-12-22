@@ -11,26 +11,74 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { ResultCard, ResultChange } from "@/lib/features/game/helpers";
+import type { useSettingChange } from "@/hooks/use-setting-change";
+import {
+  getTeamNames,
+  type ResultCard,
+  type ResultChange,
+  type TeamNames,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import type { ReactNode, RefObject } from "react";
 
-type Teams = { home: string; away: string };
+export const SettingQuestion = <T,>({
+  setting,
+  game,
+  change: { question, submit, send, dismiss },
+  describe,
+  returnFocusTo,
+  onCurrentKeep,
+}: {
+  setting: string;
+  game: GameView | undefined;
+  change: ReturnType<typeof useSettingChange<T>>;
+  describe: (value: T) => string;
+  returnFocusTo: RefObject<HTMLElement | null>;
+  onCurrentKeep: (current: T) => void;
+}) => {
+  if (!question) return null;
 
-export const getTeamNames = (game: GameView | undefined): Teams => ({
-  home: game?.teams.home.name || "我方",
-  away: game?.teams.away.name || "對手",
-});
+  if (question.kind === "result")
+    return (
+      <ResultQuestion
+        change={question.change}
+        teams={getTeamNames(game)}
+        returnFocusTo={returnFocusTo}
+        onCancel={dismiss}
+        onConfirm={() => {
+          dismiss();
+          void send(question.requested);
+        }}
+      />
+    );
 
-export const ResultQuestion = ({
+  return (
+    <ConflictQuestion
+      setting={setting}
+      current={describe(question.current)}
+      requested={describe(question.requested)}
+      returnFocusTo={returnFocusTo}
+      onCancel={() => {
+        onCurrentKeep(question.current);
+        dismiss();
+      }}
+      onConfirm={() => {
+        dismiss();
+        submit(question.requested);
+      }}
+    />
+  );
+};
+
+const ResultQuestion = ({
   change,
   teams,
   onConfirm,
   ...props
 }: Omit<QuestionProps, "title" | "action" | "children" | "cancel"> & {
   change: ResultChange;
-  teams: Teams;
+  teams: TeamNames;
 }) => (
   <Question
     {...props}
@@ -48,7 +96,7 @@ export const ResultQuestion = ({
   </Question>
 );
 
-export const ConflictQuestion = ({
+const ConflictQuestion = ({
   setting,
   current,
   requested,
@@ -121,9 +169,9 @@ const ScoreCard = ({
   teams,
 }: {
   card: ResultCard;
-  teams: Teams;
+  teams: TeamNames;
 }) => (
-  <div className="grid grid-cols-[minmax(0,1fr)_72px_minmax(0,1fr)] items-center gap-1.5 rounded-lg bg-secondary px-2 py-3 text-center">
+  <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] items-center gap-1.5 rounded-lg bg-secondary px-2 py-3 text-center">
     <Half
       score={home}
       team={teams.home}

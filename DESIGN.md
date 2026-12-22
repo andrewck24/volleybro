@@ -196,7 +196,7 @@ The Blueprint logo components mirror the frozen mark geometry from `src/componen
 | primary / primary-text         | Interface teal; text and icons use the text variant, brighter in dark mode                                                 |
 | court / court-foreground       | Brand coral court, V mark, opponent statistics bar, libero badge and selected opponent move; near-black teal text on coral |
 | court-back-zone                | Lighter coral back zone of the recording court                                                                             |
-| destructive / destructive-text | Vivid red for danger actions and their text only                                                                           |
+| destructive / destructive-text | Vivid red for danger actions and their text, and an opponent win in a result card (see Dialog kinds)                       |
 | away / away-text               | Muted red for opponent, loss and leaving; a substitution OUT means leaving the court, paired with the teal IN arrow        |
 | error / error-text             | Muted red for errors; Alert and Toast use a faint error background and error text                                          |
 | success / warning / info       | Confirmation / caution / neutral information                                                                               |
@@ -351,8 +351,9 @@ Glass belongs only to floating header, back and close controls; other icon actio
 
 ### Dialog kinds
 
-- **Confirmation** (`AlertDialog`): no header controls; a left-aligned title and description; it closes only through its footer actions or when its task completes, with Cancel on the leading side of a row (bottom of a stack) and the default action trailing (top of a stack). On phones two buttons share one row at equal width; the footer stacks them only when one label does not fit half the row on one line, or when there are three or more. A destructive action uses the `outline-destructive` button and never the filled primary: it takes the same base variant as Cancel with destructive text, named `<cancel variant>-destructive` (Cancel is `outline`, so the two match except for the text colour).
+- **Confirmation** (`AlertDialog`): no header controls; a left-aligned title and description; it closes only through its footer actions or when its task completes (a setting editor's question also on `Esc`), with Cancel on the leading side of a row (bottom of a stack) and the default action trailing (top of a stack). On phones two buttons share one row at equal width; the footer stacks them only when one label does not fit half the row on one line, or when there are three or more. A destructive action uses the `outline-destructive` button and never the filled primary: it takes the same base variant as Cancel with destructive text, named `<cancel variant>-destructive` (Cancel is `outline`, so the two match except for the text colour).
 - **Form** (`Dialog`): the page header's three areas, close leading and the title centred, with the primary action in `DialogFooter`.
+- **Setting editor** (`Dialog` above a settings sheet): one setting, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked. `Esc` cancels that question.
 
 The [Overlays Feature](blueprint/content/features/platform/design-system/overlays/index.mdx) documents how each kind opens and closes.
 
@@ -373,7 +374,7 @@ Prefer Item composition for scannable data rows and for tappable list rows such 
 | Ghost-destructive            | transparent         | hover:bg-muted/30  | a tint above muted/30                                           |
 | Selected navigation on body  | transparent         | bg-muted/60        | bg-accent/80                                                    |
 
-Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Keyboard focus is one rule everywhere: a solid 2px `ring-ring` on `focus-visible`, never on pointer focus; fields, menu items and rows (Item and entry rows) draw it inset, so no scroll container can clip it, and primary-filled controls (default and segmented Buttons, SegmentedPicker items) offset it by 2px so it never merges with their fill. A selected Item adds a 2px `primary-foreground` line inside its ring for the same reason. A failed entry row hides its red ring while it has keyboard focus; the error icon and its label stay. Over the coral court, where `ring` falls below 3:1, the stats carousel dots use `court-foreground` instead. Inputs keep error feedback; never remove keyboard focus to avoid a ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
+Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Keyboard focus is one rule everywhere: a solid 2px `ring-ring` on `focus-visible`, never on pointer focus; fields, menu items and rows (Item and entry rows) draw it inset, so no scroll container can clip it, and primary-filled controls (default and segmented Buttons, SegmentedPicker items) offset it by 2px so it never merges with their fill. A selected Item adds a 2px `primary-foreground` line inside its ring for the same reason. A failed entry row hides its red ring while it has keyboard focus; the error icon and its label stay. Over the coral court, where `ring` falls below 3:1, the stats carousel dots use `court-foreground` instead, and the button in the `foreground`-filled score tip uses `background`. Inputs keep error feedback; never remove keyboard focus to avoid a ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 
 ## Do's and Don'ts
 
@@ -391,7 +392,7 @@ Follow Apple HIG for hierarchy, feedback and accessibility when applying these r
 ### Don't
 
 - Don't animate layout properties; custom PWA motion uses transform and opacity only.
-- Don't reuse the `destructive` token family for opponent data or errors; this does not prohibit red error feedback.
+- Don't reuse the `destructive` token family for opponent data or errors, except an opponent win in a result card; this does not prohibit red error feedback.
 - Don't give in-content elements a shadow or a decorative ring; preserve functional accessibility edges and keyboard focus.
 - Don't use `accent` as a page or resting surface background.
 - Don't use a full-width Button as a list row; use Item.

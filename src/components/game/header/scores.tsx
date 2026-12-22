@@ -5,6 +5,7 @@ import { SyncIndicator } from "@/components/game/header/sync-indicator";
 import { TeamName } from "@/components/custom/team-name";
 import { deriveSetsWon, setsToWin } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { getTeamNames } from "@/lib/features/game/helpers";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
 import type { Ref } from "react";
@@ -30,8 +31,7 @@ export const Scores = ({
     : { home: 0, away: 0 };
   const setsNeeded = game ? setsToWin(game.info.scoring.setCount) : 0;
 
-  const homeName = game?.teams?.home?.name || "我方";
-  const awayName = game?.teams?.away?.name || "對手";
+  const { home: homeName, away: awayName } = getTeamNames(game);
 
   return (
     <div className="grid min-w-0 @max-2xs:col-span-3 @max-2xs:row-start-2">

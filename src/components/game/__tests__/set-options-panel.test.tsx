@@ -49,7 +49,7 @@ const setUp = async () => {
           gameId="rec-1"
           setIndex={0}
           isNewSet
-          onSavedChange={jest.fn()}
+          onSaved={jest.fn()}
         />
         <Toaster />
       </SwrIsolation>

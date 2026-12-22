@@ -1,9 +1,9 @@
 import {
   deriveGameResults,
   deriveSetsWon,
-  getPreviousRally,
   upsertEntries,
 } from "@/entities/game";
+import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import type { GameView } from "@/lib/features/game/types";
 
 const withResults = (game: GameView): GameView => {
@@ -55,11 +55,16 @@ export const withKnownEntries = (
   withResults({
     ...saved,
     sets: saved.sets.map((set, i) => {
-      const savedIds = new Set(set.entries.map(({ id }) => id));
-      const missing = (known?.sets[i]?.entries ?? []).filter(
-        ({ id }) => !savedIds.has(id),
+      const savedEdits = new Map(
+        set.entries.map(({ id, editedAt = "" }) => [id, editedAt]),
       );
-      return missing.length > 0 ? upsertEntries(set, missing).set : set;
+      const newer = (known?.sets[i]?.entries ?? []).filter(
+        ({ id, editedAt = "" }) => {
+          const savedEdit = savedEdits.get(id);
+          return savedEdit === undefined || editedAt > savedEdit;
+        },
+      );
+      return newer.length > 0 ? upsertEntries(set, newer).set : set;
     }),
   });
 
@@ -83,8 +88,7 @@ const winnerOf = (win: boolean | null): Winner =>
 
 export const getSetScores = (game: GameView, setIndex: number) => {
   const entries = game.sets[setIndex]?.entries;
-  const rally = getPreviousRally(entries, entries?.length ?? 0);
-  return { home: rally?.home.score ?? 0, away: rally?.away.score ?? 0 };
+  return getPreviousScores(entries, entries?.length ?? 0);
 };
 
 const actionOf = (

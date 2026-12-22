@@ -17,7 +17,14 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import { useState, type FormEvent, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { RiArrowRightSLine } from "react-icons/ri";
 
 export type EditorControls = {
@@ -29,21 +36,17 @@ export type EditorControls = {
 export const SettingRow = ({
   label,
   value,
-  onOpen,
   children,
 }: {
   label: string;
   value: string;
-  onOpen?: () => void;
   children: (controls: EditorControls) => ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const handleOpenChange = (open: boolean) => {
-    if (isSaving) return;
-    setIsOpen(open);
-    if (open) onOpen?.();
+    if (!isSaving) setIsOpen(open);
   };
 
   return (
@@ -81,10 +84,19 @@ export const SettingEditor = ({
   description: string;
   isValid: boolean;
   isSaving?: boolean;
-  submitRef?: Ref<HTMLButtonElement>;
+  submitRef?: RefObject<HTMLButtonElement | null>;
   onSubmit: () => void;
   children: ReactNode;
 }) => {
+  const wasSaving = useRef(isSaving);
+
+  useEffect(() => {
+    const button = submitRef?.current;
+    const hasLostFocus = button && document.activeElement?.contains(button);
+    if (wasSaving.current && !isSaving && hasLostFocus) button.focus();
+    wasSaving.current = isSaving;
+  }, [isSaving, submitRef]);
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     event.stopPropagation();

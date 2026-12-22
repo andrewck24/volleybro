@@ -73,11 +73,11 @@ const SettingsSheet = ({
         <DialogTitle>賽事資訊與設定</DialogTitle>
         <DialogDescription srOnly>這場比賽的設定</DialogDescription>
       </DialogHeader>
-      <DialogBody>
+      <DialogBody onClickCapture={() => setIsSaved(false)}>
         <GameSettings
           gameId={gameId}
           setIndex={setIndex}
-          onSavedChange={setIsSaved}
+          onSaved={() => setIsSaved(true)}
         />
       </DialogBody>
     </>
