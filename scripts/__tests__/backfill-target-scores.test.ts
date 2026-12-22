@@ -209,39 +209,53 @@ describe("backfilling target scores", () => {
     assert.deepEqual(await targetsOf(game), { match: 25, sets: [25, 25, 15] });
   });
 
-  it("leaves a match whose format changes while it runs and asks for another run", async () => {
-    const game = storedGame(3, null, [storedSet(5, 3, null)]);
-    await games.insertOne(game);
-    const admin = client.db("admin");
-    const { count } = await admin.command({
-      configureFailPoint: "failCommand",
-      mode: { times: 1 },
-      data: {
-        failCommands: ["update"],
-        blockConnection: true,
-        blockTimeMS: 500,
-      },
-    });
+  for (const { label, update, first, second } of [
+    {
+      label: "leaves a match whose format changes",
+      update: { $set: { "info.scoring.setCount": 1 } },
+      first: { match: undefined, sets: [undefined] },
+      second: { match: 15, sets: [15] },
+    },
+    {
+      label: "leaves a match whose set is written to",
+      update: { $set: { "sets.0.ver": 1 } },
+      first: { match: undefined, sets: [undefined] },
+      second: { match: 25, sets: [25] },
+    },
+    {
+      label: "misses a set that is added",
+      update: { $push: { sets: storedSet(1, 0, null) } },
+      first: { match: 25, sets: [25, undefined] },
+      second: { match: 25, sets: [25, 25] },
+    },
+  ])
+    it(`${label} while it runs and asks for another run`, async () => {
+      const game = storedGame(3, null, [storedSet(5, 3, null)]);
+      await games.insertOne(game);
+      const admin = client.db("admin");
+      const { count } = await admin.command({
+        configureFailPoint: "failCommand",
+        mode: { times: 1 },
+        data: {
+          failCommands: ["update"],
+          blockConnection: true,
+          blockTimeMS: 500,
+        },
+      });
 
-    const running = run("--apply");
-    await admin.command({
-      waitForFailPoint: "failCommand",
-      timesEntered: count + 1,
-      maxTimeMS: 20_000,
-    });
-    await games.findOneAndUpdate(
-      { _id: game._id },
-      { $set: { "info.scoring.setCount": 1 } },
-    );
-    const { code, output } = await running;
+      const running = run("--apply");
+      await admin.command({
+        waitForFailPoint: "failCommand",
+        timesEntered: count + 1,
+        maxTimeMS: 20_000,
+      });
+      await games.findOneAndUpdate({ _id: game._id }, update);
+      const { code, output } = await running;
 
-    assert.equal(code, 1);
-    assert.match(output, /1 match\(es\) changed during the run/);
-    assert.deepEqual(await targetsOf(game), {
-      match: undefined,
-      sets: [undefined],
+      assert.equal(code, 1);
+      assert.match(output, /1 match\(es\) still miss a target score/);
+      assert.deepEqual(await targetsOf(game), first);
+      assert.equal((await run("--apply")).code, 0);
+      assert.deepEqual(await targetsOf(game), second);
     });
-    assert.equal((await run("--apply")).code, 0);
-    assert.deepEqual(await targetsOf(game), { match: 15, sets: [15] });
-  });
 });

@@ -8,6 +8,7 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const REGULAR_TARGET = 25;
 const DEFAULT_SET_COUNT = 3;
 const DEFAULT_DECIDING_POINTS = 15;
+const UNSET = { $not: { $gt: 0 } };
 
 type Result = boolean | null;
 
@@ -59,19 +60,19 @@ function planGame(game: StoredGame, deriveGameResults: DeriveGameResults) {
     ({ targetScore }, i) =>
       targetScore ?? (i === setCount - 1 ? decidingPoints : REGULAR_TARGET),
   );
-  const filledSets = sets.flatMap(({ targetScore }, i) =>
+  const unfilledSets = sets.flatMap(({ targetScore }, i) =>
     targetScore == null ? [i] : [],
   );
-  const isMatchFilled = scoring?.targetScore == null;
+  const isMatchUnfilled = scoring?.targetScore == null;
 
   const results = deriveGameResults({
     info: { scoring: { setCount } },
     sets: sets.map((set, i) => ({ ...set, targetScore: targets[i]! })),
   });
-  const changedResults = filledSets
+  const changedResults = unfilledSets
     .filter((i) => results.sets[i] !== (sets[i]!.win ?? null))
     .map((i) => `match ${_id}, set ${i + 1}`);
-  if (filledSets.length > 0 && results.win !== (game.win ?? null))
+  if (unfilledSets.length > 0 && results.win !== (game.win ?? null))
     changedResults.push(`match ${_id}`);
 
   const filter: Document = {
@@ -80,18 +81,18 @@ function planGame(game: StoredGame, deriveGameResults: DeriveGameResults) {
     "info.scoring.decidingSetPoints": scoring?.decidingSetPoints ?? null,
   };
   const values: Document = {};
-  if (isMatchFilled) {
+  if (isMatchUnfilled) {
     filter["info.scoring.targetScore"] = null;
     values["info.scoring.targetScore"] =
       setCount === 1 ? decidingPoints : REGULAR_TARGET;
   }
-  for (const i of filledSets) {
-    filter[`sets.${i}.targetScore`] = null;
-    filter[`sets.${i}.ver`] = sets[i]!.ver ?? null;
+  for (const i of unfilledSets) {
+    filter[`sets.${i}.targetScore`] = UNSET;
+    filter[`sets.${i}.ver`] = sets[i]!.ver || UNSET;
     values[`sets.${i}.targetScore`] = targets[i];
   }
 
-  return { filter, values, filledSets, isMatchFilled, changedResults };
+  return { filter, values, unfilledSets, isMatchUnfilled, changedResults };
 }
 
 async function backfill(client: MongoClient): Promise<number> {
@@ -104,10 +105,12 @@ async function backfill(client: MongoClient): Promise<number> {
     .map((game) => planGame(game, deriveGameResults))
     .filter(({ values }) => Object.keys(values).length > 0);
   const setTotal = plans.reduce(
-    (n, { filledSets }) => n + filledSets.length,
+    (n, { unfilledSets }) => n + unfilledSets.length,
     0,
   );
-  const matchTotal = plans.filter(({ isMatchFilled }) => isMatchFilled).length;
+  const matchTotal = plans.filter(
+    ({ isMatchUnfilled }) => isMatchUnfilled,
+  ).length;
   const changedResults = plans.flatMap((plan) => plan.changedResults);
 
   console.log(`${stored.length} match(es) read`);
@@ -126,14 +129,17 @@ async function backfill(client: MongoClient): Promise<number> {
     return 0;
   }
 
-  let missed = 0;
-  for (const { filter, values } of plans) {
-    const { matchedCount } = await games.updateOne(filter, { $set: values });
-    if (matchedCount === 0) missed += 1;
-  }
-  if (missed > 0) {
+  for (const { filter, values } of plans)
+    await games.updateOne(filter, { $set: values });
+  const unfilled = await games.countDocuments({
+    $or: [
+      { "info.scoring.targetScore": null },
+      { sets: { $elemMatch: { targetScore: null } } },
+    ],
+  });
+  if (unfilled > 0) {
     console.error(
-      `\n${missed} match(es) changed during the run. Run it again.`,
+      `\n${unfilled} match(es) still miss a target score. Run it again.`,
     );
     return 1;
   }
