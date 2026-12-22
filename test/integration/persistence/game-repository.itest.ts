@@ -165,6 +165,19 @@ describe("game reads and writes", () => {
       expect((await games().findById(gameId))!.win).toBe(true);
     });
 
+    it("keeps a match result that a set added in the meantime decided", async () => {
+      const { gameId, set } = await seedFinishedSet();
+      beforeNextGuardedWrite(async () => {
+        await games().addSet({ gameId, setIndex: 1 }, set);
+        await record(gameId, 1);
+        await games().completeSet({ gameId, setIndex: 1 });
+      });
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      expect((await games().findById(gameId))!.win).toBe(true);
+    });
+
     it("saves the result of every set whose stored result is out of date", async () => {
       const { gameId, set } = await seedFinishedSet();
       await games().addSet({ gameId, setIndex: 1 }, set);

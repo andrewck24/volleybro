@@ -1,10 +1,14 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType, MoveType, newSetTargetScore } from "@/entities/game";
 import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { POST as createGame } from "@/app/api/games/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
+import {
+  newGameBody as formBody,
+  newGameFormDefaults,
+} from "@/lib/features/game/new-game-form";
 import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
@@ -38,6 +42,18 @@ const newGameBody = (teamId: string, playerIds: string[]) => ({
   },
 });
 
+const postGame = async (teamId: string, body: unknown) => {
+  const res = await createGame(
+    new NextRequest(`http://localhost/api/games?ti=${teamId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  expect(res.status).toBe(201);
+  return ((await res.json()) as { id: string }).id;
+};
+
 describe("real recording flow: create game -> create set 0 -> first rally", () => {
   beforeEach(() => useFakeAuth());
 
@@ -47,15 +63,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
     const teamId = oid();
     const playerIds = Array.from({ length: 8 }, oid);
 
-    const res = await createGame(
-      new NextRequest(`http://localhost/api/games?ti=${teamId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newGameBody(teamId, playerIds)),
-      }),
-    );
-    expect(res.status).toBe(201);
-    const { id: gameId } = (await res.json()) as { id: string };
+    const gameId = await postGame(teamId, newGameBody(teamId, playerIds));
 
     const persisted = await repo().findById(gameId);
     const setRes = await callRoute(createSet, {
@@ -93,5 +101,34 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       body: [draft],
     });
     expect(rallyRes.status).toBe(200);
+  });
+
+  it("plays a single-set match from the new-match form to 25", async () => {
+    const teamId = oid();
+    const playerIds = Array.from({ length: 6 }, oid);
+    const defaults = newGameFormDefaults("Home");
+    const gameId = await postGame(
+      teamId,
+      formBody({
+        info: { ...defaults, scoring: { ...defaults.scoring, setCount: "1" } },
+        teamId,
+        players: playerIds.map((id, i) => ({
+          id,
+          name: `Player ${i + 1}`,
+          number: i + 1,
+          list: "starting",
+        })),
+        lineup: lineupFor(playerIds),
+      }),
+    );
+
+    const { scoring } = (await repo().findById(gameId))!.info;
+
+    expect(scoring).toEqual({
+      setCount: 1,
+      targetScore: 25,
+      decidingSetPoints: 15,
+    });
+    expect(newSetTargetScore(scoring, 0)).toBe(25);
   });
 });

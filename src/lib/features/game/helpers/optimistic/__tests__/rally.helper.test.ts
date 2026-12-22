@@ -413,6 +413,26 @@ describe("rally.helper.ts", () => {
       });
     });
 
+    it("keeps the stored results when the set has no target score", () => {
+      const mockGame = createMockGame();
+      const { targetScore: _targetScore, ...older } = finishedSet(
+        mockGame,
+        true,
+      );
+      const stored = { ...mockGame, win: false, sets: [older] };
+      const edited = {
+        ...mockRally,
+        home: { ...mockRally.home, score: 25, num: 2 },
+        away: { ...mockRally.away, score: 20 },
+      };
+
+      const { game } = record({ setIndex: 0, entryIndex: 0 }, edited, stored);
+
+      expect(game.sets[0]!.entries[0]).toMatchObject({ home: { num: 2 } });
+      expect(game.sets[0]!.win).toBe(true);
+      expect(game.win).toBe(false);
+    });
+
     describe("when updating rally", () => {
       it("should recalculate set and game status when rally is updated", () => {
         const mockGame = createMockGame();

@@ -59,6 +59,22 @@ describe("what the new-game form submits", () => {
     expect(CreateGameSchema.safeParse(asSent(body)).success).toBe(true);
   });
 
+  it.each(["", "0", "100", "15.5"])(
+    "stops deciding-set points of %p before they are sent",
+    (decidingSetPoints) => {
+      const defaults = newGameFormDefaults("My Team");
+      const { error } = MatchInfoFormSchema.safeParse({
+        ...defaults,
+        scoring: { ...defaults.scoring, decidingSetPoints },
+      });
+
+      expect(error?.issues[0]).toMatchObject({
+        path: ["scoring", "decidingSetPoints"],
+        message: "請輸入 1 到 99 的整數。",
+      });
+    },
+  );
+
   it("omits the form-only list field from serialized home players", () => {
     const sentPlayers: Record<string, unknown>[] = asSent(
       newGameBody({

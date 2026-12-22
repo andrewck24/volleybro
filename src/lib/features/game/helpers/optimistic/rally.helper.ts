@@ -1,7 +1,7 @@
 import {
   EntryType,
-  deriveGameResults,
   deriveSetPhase,
+  deriveUnsavedResults,
   upsertEntries,
   type EntryIdentity,
   type SetPhase,
@@ -31,8 +31,10 @@ export const applyEntry = (
     asEntry(entryDraft),
   ]).set;
   const sets = game.sets.with(setIndex, written);
-  const results = deriveGameResults({ ...game, sets });
+  const unsaved = deriveUnsavedResults({ ...game, sets }, setIndex);
+  if (!unsaved) return { ...game, sets };
 
+  const { results } = unsaved;
   return {
     ...game,
     sets: sets.map((set, i) => ({ ...set, win: results.sets[i]! })),

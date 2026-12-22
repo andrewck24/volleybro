@@ -399,7 +399,11 @@ export function deriveSetPhase(
 
   const { targetScore } = set;
   if (targetScore === undefined)
-    return { isSetInProgress: (set.win ?? null) === null, isSetPoint: false };
+    return {
+      isSetInProgress:
+        (set.win ?? null) === null || entryIndex < (set.entries?.length ?? 0),
+      isSetPoint: false,
+    };
 
   const rally = getPreviousRally(set.entries, entryIndex);
   if (!rally) return { isSetInProgress: true, isSetPoint: false };
@@ -673,10 +677,13 @@ export const deriveSetsWon = (sets: readonly JudgedSet[]) =>
 
 export type GameResults = { sets: (boolean | null)[]; win: boolean | null };
 
-export function deriveGameResults(game: {
+type JudgedGame = {
+  win?: boolean | null;
   info: { scoring: { setCount: number } };
   sets: readonly JudgedSet[];
-}): GameResults {
+};
+
+export function deriveGameResults(game: JudgedGame): GameResults {
   const { setCount } = game.info.scoring;
   const sets = game.sets.map(deriveSetResult);
   const { home, away } = tallySets(sets);
@@ -686,7 +693,7 @@ export function deriveGameResults(game: {
 }
 
 export function deriveUnsavedResults(
-  game: Pick<Game, "win" | "info" | "sets">,
+  game: JudgedGame,
   writtenSetIndex: number,
 ): { results: GameResults; sets: number[] } | null {
   if (game.sets[writtenSetIndex]?.targetScore === undefined) return null;

@@ -278,6 +278,21 @@ describe("set derivation", () => {
           .isSetInProgress,
       ).toBe(false);
     });
+
+    it.each([
+      ["ended after its last rally", true, 1, false],
+      ["in progress before its last rally, so it can be edited", true, 0, true],
+      ["in progress without a stored result", null, 1, true],
+    ])(
+      "treats a set without a target as %s",
+      (_label, win, entryIndex, isSetInProgress) => {
+        const set = { win, entries: [rally(true, 25, 10)] };
+        expect(deriveSetPhase(set, entryIndex)).toEqual({
+          isSetInProgress,
+          isSetPoint: false,
+        });
+      },
+    );
   });
 
   describe("deriveSetsWon", () => {
