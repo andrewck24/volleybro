@@ -36,7 +36,7 @@ const dialogContentVariants = cva(
     variants: {
       size: {
         default: "top-[50%] max-h-[85svh] max-w-[90vw]",
-        lg: "top-[calc(50%+(var(--safe-area-inset-top)+var(--header-height))/2)] h-[calc(100%-var(--safe-area-inset-top)-var(--header-height))] w-full sm:max-w-page",
+        lg: "top-[calc(50%+(var(--safe-area-inset-top)+var(--header-height))/2)] h-[calc(100%-var(--safe-area-inset-top)-var(--header-height))] w-full pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--dialog-bottom-spacing)))] [--dialog-bottom-spacing:1rem] has-[[data-slot=DialogBody]_[data-slot=DialogFooter]]:[--dialog-bottom-spacing:2rem] sm:max-w-page",
       },
     },
     defaultVariants: { size: "default" },
@@ -170,7 +170,7 @@ const DialogFooter = ({
   <div
     data-slot="DialogFooter"
     className={cn(
-      "flex flex-col-reverse px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:space-x-2",
+      "flex flex-col-reverse px-4 pt-2 pb-4 sm:flex-row sm:justify-end sm:space-x-2",
       className,
     )}
     {...props}

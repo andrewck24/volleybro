@@ -277,7 +277,7 @@ Three distinct tonal layers express depth; no two share a value within a theme. 
 
 All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal shares that fill and takes no other background layer: spacing and headings group its content. A route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
 
-The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar.
+The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar. Centred dialogs keep 16px of footer padding. Full-height dialogs and bottom drawers reserve any additional space the bottom safe area requires beyond the existing spacing of the body or footer.
 
 ### Flat content
 
@@ -322,13 +322,9 @@ Incumbent Landing examples: header shell 16/6/10, theme switcher 10/4/6, entry c
 
 ## Components
 
-### Diagrams
+### Flowcharts
 
-Use the versioned `diagram` v1 block for static diagrams whose geometry, text, markers or layout must be preserved exactly. The block accepts typed numeric geometry and controlled paint values; its renderer escapes text and does not accept raw SVG, HTML, CSS, scripts, event attributes or URL paints. Add a new schema version when the stored contract changes.
-
-Use `interactive_flowchart` when readers need to select a node and inspect its authored details. It owns interaction state and its declared node/edge data. A static `diagram` does not infer graph topology or add interaction. Do not use `diagram` as a way to embed executable or arbitrary markup.
-
-Use `step_walkthrough` when a proposal compares paths through a flow: readers pick a scenario and step through it while a flow map highlights the current node and each actor's state is shown side by side. A static UI design can stay a screenshot; a path or flow comparison keeps this interaction, because a frame sequence alone loses which path the reader is on.
+Use `InteractiveFlowchart` in a Feature when readers need to select a node and inspect its authored details. It owns interaction state and its declared node and edge data.
 
 ### Buttons and controls
 

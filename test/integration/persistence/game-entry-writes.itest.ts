@@ -56,13 +56,13 @@ describe("identity-keyed entry writes", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
     expect(created.status).toBe(201);
   });
 
   it("keeps the edit when a create and an edit of one id share a batch", async () => {
-    const entries = await repo().upsertEntries(
+    const written = await repo().upsertEntries(
       { gameId: seeded.gameId, setIndex: 0 },
       [
         { entry: rally("entry-1", 0, 1), at: recordedAt },
@@ -71,6 +71,7 @@ describe("identity-keyed entry writes", () => {
       operator,
     );
 
+    const { entries } = written.sets[0]!;
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       home: { score: 9 },
@@ -98,12 +99,13 @@ describe("identity-keyed entry writes", () => {
       .spyOn(internals, "findSet")
       .mockResolvedValueOnce({ ...set, entries: [] });
 
-    const entries = await instance.upsertEntries(
+    const written = await instance.upsertEntries(
       ref,
       [{ entry: rally("entry-1", 0, 9), at: editedAt }],
       operator,
     );
 
+    const { entries } = written.sets[0]!;
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       home: { score: 9 },
@@ -118,11 +120,14 @@ describe("identity-keyed entry writes", () => {
       rally("entry-8", 8, 8),
     ]);
 
-    const entries = await write({ gameId: seeded.gameId, setIndex: 0 }, [
+    const written = await write({ gameId: seeded.gameId, setIndex: 0 }, [
       rally("entry-7", 7, 7),
     ]);
 
-    expect(entries.map((e) => e.id)).toEqual(["entry-7", "entry-8"]);
+    expect(written.sets[0]!.entries.map((e) => e.id)).toEqual([
+      "entry-7",
+      "entry-8",
+    ]);
   });
 
   it("keeps both entries when two different identities are written concurrently", async () => {

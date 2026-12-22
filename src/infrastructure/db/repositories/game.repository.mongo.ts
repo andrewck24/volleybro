@@ -1,11 +1,13 @@
 import type {
   EntryRef,
   IGameRepository,
+  ScoringChange,
+  SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
+  ConflictError,
   NotFoundError,
   ValidationError,
-  CommonReason,
   GameReason,
 } from "@/entities/errors";
 import {
@@ -13,8 +15,14 @@ import {
   type Entry,
   type EntryWrite,
   type Game,
+  type GameResults,
   type GameSummary,
+  type MatchScoring,
   type Set,
+  assertSetCanBeAdded,
+  assertSetCountAllowed,
+  deriveGameResults,
+  deriveUnsavedResults,
   planEntryUpserts,
   upsertEntries,
 } from "@/entities/game";
@@ -23,7 +31,6 @@ import {
   Game as GameModel,
 } from "@/infrastructure/db/mongoose/schemas/game";
 import {
-  mapEntryRead,
   mapEntryWrite,
   toGame,
   toGameDoc,
@@ -47,6 +54,37 @@ const MAX_ATTEMPTS = 5;
 const atVer = (path: string, ver: number) => ({
   [`${path}.ver`]: ver ? ver : { $not: { $gt: 0 } },
 });
+
+type RawSnapshot = {
+  _id: mongoose.Types.ObjectId;
+  info?: { scoring?: Partial<MatchScoring> };
+  sets?: RawSet[];
+};
+
+const unchangedSince = ({ _id, info, sets = [] }: RawSnapshot) => ({
+  _id,
+  sets: { $size: sets.length },
+  "info.scoring.setCount": info?.scoring?.setCount ?? null,
+  "info.scoring.targetScore": info?.scoring?.targetScore ?? null,
+  "info.scoring.decidingSetPoints": info?.scoring?.decidingSetPoints ?? null,
+  ...Object.assign(
+    {},
+    ...sets.map(({ ver }, i) => atVer(`sets.${i}`, ver ?? 0)),
+  ),
+});
+
+const resultWrites = ({ sets, win }: GameResults) => ({
+  win,
+  ...Object.fromEntries(sets.map((setWin, i) => [`sets.${i}.win`, setWin])),
+});
+
+const isSameScoring = (
+  a: ScoringChange["expected"],
+  b: ScoringChange["expected"],
+) =>
+  a.setCount === b.setCount &&
+  a.targetScore === b.targetScore &&
+  a.decidingSetPoints === b.decidingSetPoints;
 
 const lineupWrites = (path: string, lineups: Set["lineups"]) =>
   Object.fromEntries(
@@ -82,36 +120,14 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
-  private async writeToSet(
-    { gameId, setIndex }: EntryRef,
-    guardPath: string,
-    update: Record<string, unknown>,
-  ): Promise<Entry[]> {
-    try {
-      const doc = await this.model
-        .findOneAndUpdate(
-          { _id: gameId, [guardPath]: { $exists: true } },
-          update,
-          {
-            returnDocument: "after",
-            projection: { sets: { $slice: [setIndex, 1] } },
-          },
-        )
-        .exec();
-      if (doc) {
-        const [set] =
-          (doc.toObject() as unknown as { sets?: RawSet[] }).sets ?? [];
-        return (set?.entries ?? []).map((e) =>
-          mapEntryRead(e),
-        ) as unknown as Entry[];
-      }
-      const game = await this.model.exists({ _id: gameId }).exec();
-      throw game
-        ? new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found")
-        : new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
-    } catch (error) {
-      throw translateRepositoryError(error);
-    }
+  private async findSnapshot(gameId: string) {
+    const raw = await this.model.findById(gameId).lean<RawSnapshot>().exec();
+    if (!raw)
+      throw new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
+    return {
+      game: fromDocument(this.model.hydrate(raw)),
+      unchanged: unchangedSince(raw),
+    };
   }
 
   private async findSet({ gameId, setIndex }: EntryRef): Promise<RawSet> {
@@ -143,22 +159,16 @@ export class GameRepositoryImpl implements IGameRepository {
   ): Promise<Game> {
     try {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
-      const result = await this.model.updateOne(
-        { _id: gameId, sets: { $size: setIndex } },
-        {
+      await this.retryOnConflict(async () => {
+        const { game, unchanged } = await this.findSnapshot(gameId);
+        assertSetCanBeAdded(game, setIndex);
+
+        const { matchedCount } = await this.model.updateOne(unchanged, {
           $push: { sets: doc },
           ...(clearTeamLineup && { $unset: { "teams.home.lineup": "" } }),
-        },
-      );
-      if (result.matchedCount === 0) {
-        const game = await this.model.exists({ _id: gameId }).exec();
-        throw game
-          ? new ValidationError(
-              CommonReason.INVALID_INPUT,
-              "A set can only be added after the game's last set",
-            )
-          : new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
-      }
+        });
+        return matchedCount === 1;
+      });
       return (await this.findById(gameId))!;
     } catch (error) {
       throw translateRepositoryError(error);
@@ -214,7 +224,7 @@ export class GameRepositoryImpl implements IGameRepository {
     ref: EntryRef,
     writes: EntryWrite[],
     operator: string,
-  ): Promise<Entry[]> {
+  ): Promise<Game> {
     const { setIndex } = ref;
     const path = `sets.${setIndex}`;
     const guard = { _id: ref.gameId, [path]: { $exists: true } };
@@ -301,25 +311,136 @@ export class GameRepositoryImpl implements IGameRepository {
           await session.endSession();
         }
       });
-      const set = await this.findSet(ref);
-      return (set.entries ?? []).map((e) => mapEntryRead(e)) as Entry[];
+      return (await this.findById(ref.gameId))!;
     } catch (error) {
       throw translateRepositoryError(error);
     }
   }
 
-  async completeSet(
-    ref: EntryRef,
-    win: boolean | null,
-    gameWin?: boolean | null,
-  ): Promise<void> {
-    const path = `sets.${ref.setIndex}`;
-    await this.writeToSet(ref, path, {
-      $set: {
-        [`${path}.win`]: win,
-        ...(gameWin !== undefined && { win: gameWin }),
-      },
+  async completeSet({ gameId, setIndex }: EntryRef): Promise<void> {
+    try {
+      await this.retryOnConflict(async () => {
+        const { game, unchanged } = await this.findSnapshot(gameId);
+        if (!game.sets[setIndex])
+          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+
+        const unsaved = deriveUnsavedResults(game, setIndex);
+        if (!unsaved) return true;
+
+        const written = await this.model
+          .findOneAndUpdate(
+            unchanged,
+            { $set: resultWrites(unsaved.results) },
+            { projection: { _id: 1 } },
+          )
+          .exec();
+        return written !== null;
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  private async changeSettings(
+    gameId: string,
+    plan: (
+      game: Game,
+    ) => { game: Game; values: object; setIndexes: number[] } | null,
+  ): Promise<Game> {
+    await this.retryOnConflict(async () => {
+      const { game, unchanged } = await this.findSnapshot(gameId);
+      const change = plan(game);
+      if (!change) return true;
+
+      const written = await this.model
+        .findOneAndUpdate(
+          unchanged,
+          {
+            $set: {
+              ...change.values,
+              ...resultWrites(deriveGameResults(change.game)),
+            },
+            $inc: Object.fromEntries(
+              change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
+            ),
+          },
+          { projection: { _id: 1 } },
+        )
+        .exec();
+      return written !== null;
     });
+    return (await this.findById(gameId))!;
+  }
+
+  async changeTargetScore(
+    { gameId, setIndex }: EntryRef,
+    { expected, requested }: SettingChange<number>,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const set = game.sets[setIndex];
+        if (!set)
+          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+
+        const current = set.targetScore ?? null;
+        if (current === requested) return null;
+        if (current !== expected)
+          throw new ConflictError(
+            GameReason.TARGET_SCORE_CHANGED,
+            "The target score is no longer the expected one",
+            undefined,
+            current,
+          );
+
+        return {
+          game: {
+            ...game,
+            sets: game.sets.with(setIndex, { ...set, targetScore: requested }),
+          },
+          values: { [`sets.${setIndex}.targetScore`]: requested },
+          setIndexes: [setIndex],
+        };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeScoring(
+    gameId: string,
+    { expected, requested }: ScoringChange,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+        const current = {
+          setCount,
+          targetScore: targetScore ?? null,
+          decidingSetPoints,
+        };
+        if (isSameScoring(current, requested)) return null;
+        if (!isSameScoring(current, expected))
+          throw new ConflictError(
+            GameReason.SCORING_CHANGED,
+            "The scoring settings are no longer the expected ones",
+            undefined,
+            current,
+          );
+        assertSetCountAllowed(requested.setCount, game.sets.length);
+
+        return {
+          game: { ...game, info: { ...game.info, scoring: requested } },
+          values: {
+            "info.scoring.setCount": requested.setCount,
+            "info.scoring.targetScore": requested.targetScore,
+            "info.scoring.decidingSetPoints": requested.decidingSetPoints,
+          },
+          setIndexes: [...game.sets.keys()],
+        };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
   }
 
   async findGameSummaries(

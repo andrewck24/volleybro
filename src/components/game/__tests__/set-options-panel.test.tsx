@@ -1,4 +1,4 @@
-import { Options } from "@/components/game/set-options/panel/options";
+import { SetOptionsPanel } from "@/components/game/set-options/panel";
 import { Toaster } from "@/components/ui/toaster";
 import { Position } from "@/entities/team";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -29,6 +29,7 @@ const game = {
   id: "rec-1",
   win: null,
   teamId: "team-1",
+  info: { scoring: { setCount: 3, targetScore: 21, decidingSetPoints: 15 } },
   teams: {
     home: { id: "team-1", name: "Home", players: [] },
     away: { name: "Away", players: [] },
@@ -44,7 +45,7 @@ const setUp = async () => {
   render(
     <Provider store={store}>
       <SwrIsolation>
-        <Options gameId="rec-1" setIndex={0} isNewSet />
+        <SetOptionsPanel gameId="rec-1" setIndex={0} isNewSet />
         <Toaster />
       </SwrIsolation>
     </Provider>,
@@ -53,7 +54,7 @@ const setUp = async () => {
   return { button, user: userEvent.setup() };
 };
 
-describe("Options (set-options panel) submitting state", () => {
+describe("SetOptionsPanel submitting state", () => {
   beforeEach(() => {
     mockRouterPush.mockClear();
     server.use(http.get("/api/games/rec-1", () => HttpResponse.json(game)));
@@ -102,6 +103,7 @@ describe("Options (set-options panel) submitting state", () => {
     expect(body).toEqual({
       lineup,
       options: { serve: "away", time: expect.any(Object) },
+      targetScore: 21,
     });
     expect(await screen.findByText("新一局已開始")).toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");

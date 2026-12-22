@@ -29,5 +29,6 @@
     "The fixed snapshot cannot be fully represented by Portable Text and typed blocks without losing meaning.",
     "The archive tag or rollback evidence cannot recover the verified migration source."
   ],
-  "originChange": "emdash-blueprint-change-pages"
+  "originChange": "emdash-blueprint-change-pages",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

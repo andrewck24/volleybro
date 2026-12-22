@@ -105,6 +105,22 @@ describe("ActionButton / NewGameForm home team name", () => {
     await waitFor(() => expect(createBody?.teams.home.name).toBe("自訂隊名"));
   });
 
+  it("shows why the match rules are refused when their section is closed", async () => {
+    const { user, dialog } = await openDialog();
+
+    await user.click(await within(dialog).findByText("編輯資訊"));
+    await user.click(await within(dialog).findByText("比賽規則"));
+    const points = within(dialog).getByLabelText("決勝局積分");
+    await user.clear(points);
+    await user.type(points, "100");
+    await user.click(within(dialog).getByText("比賽規則"));
+    await user.click(within(dialog).getByRole("button", { name: "確認" }));
+
+    expect(
+      await within(dialog).findByText("請輸入 1 到 99 的整數。"),
+    ).toBeVisible();
+  });
+
   it("does not reset form defaults on an unrelated render", async () => {
     jest.useFakeTimers({ doNotFake: ["nextTick"] });
     jest.setSystemTime(new Date(2026, 0, 1, 12));

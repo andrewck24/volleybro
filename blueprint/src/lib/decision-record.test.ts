@@ -1,7 +1,7 @@
-import { parseDecisionRecord } from "./decision-record";
+import { decisionSearchIdentity, parseDecisionRecord } from "./decision-record";
 
 const decision = {
-  schemaVersion: 2,
+  schemaVersion: 2 as const,
   id: "0001",
   title: "Keep workflow repository-owned",
   capabilities: ["platform/delivery-workflow"],
@@ -69,3 +69,32 @@ describe("parseDecisionRecord", () => {
     ).toThrow(/capabilities\.0/);
   });
 });
+
+it("accepts App decision identifiers", () => {
+  const input = { ...decision, id: "APP-0001", supersededBy: "APP-0002" };
+  expect(parseDecisionRecord(input)).toEqual(input);
+});
+
+it.each([
+  "0045",
+  "ADR-0045",
+  "https://github.com/andrewck24/volleybro/pull/610",
+])("rejects an App replacement outside its namespace (%s)", (supersededBy) => {
+  expect(() =>
+    parseDecisionRecord({ ...decision, id: "APP-0001", supersededBy }),
+  ).toThrow(/supersededBy/);
+});
+
+it.each([
+  ["0001", "ADR-0001", "adr-0001"],
+  ["APP-0001", "APP-0001", "app-0001"],
+])(
+  "indexes %s by the label and anchor of its Feature card",
+  (id, label, anchor) => {
+    expect(decisionSearchIdentity({ ...decision, id })).toEqual({
+      id: anchor,
+      title: `${label} ${decision.title}`,
+      url: `/features/platform/delivery-workflow#${anchor}`,
+    });
+  },
+);

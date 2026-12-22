@@ -79,11 +79,7 @@ it("keeps a rally recorded while a flush was already in flight", async () => {
   const first = entry("q1", 1);
   await act(async () => {
     await result.current.game.mutate(
-      (raw) =>
-        applyEntry(raw!, 0, first as never, {
-          isSetInProgress: true,
-          isSetPoint: false,
-        }),
+      (raw) => applyEntry(raw!, 0, first as never),
       { revalidate: false },
     );
   });
@@ -97,11 +93,7 @@ it("keeps a rally recorded while a flush was already in flight", async () => {
   const second = entry("q2", 2);
   await act(async () => {
     await result.current.game.mutate(
-      (raw) =>
-        applyEntry(raw!, 0, second as never, {
-          isSetInProgress: true,
-          isSetPoint: false,
-        }),
+      (raw) => applyEntry(raw!, 0, second as never),
       { revalidate: false },
     );
   });

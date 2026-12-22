@@ -69,7 +69,7 @@ export const seedGame = async ({
   const game = await repo.create({
     win: false,
     teamId,
-    info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+    info: { scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 } },
     teams: {
       home: emptyTeam("Home", players),
       away: emptyTeam("Away", []),

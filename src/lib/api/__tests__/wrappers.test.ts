@@ -110,6 +110,20 @@ describe("withErrorHandler", () => {
       expect((body as { details: unknown }).details).toEqual([["email"]]);
     });
 
+    it.each([21, null])(
+      "tells the client the current value of a conflict (%p)",
+      async (current) => {
+        const handler = withErrorHandler(async () => {
+          throw new ConflictError("REASON", "detail", undefined, current);
+        });
+
+        const { status, body } = await call(handler as never);
+
+        expect(status).toBe(409);
+        expect(body).toEqual({ code: "CONFLICT", reason: "REASON", current });
+      },
+    );
+
     it("does not include details field for non-ValidationError AppError", async () => {
       const handler = withErrorHandler(async () => {
         throw new ConflictError("REASON", "detail");

@@ -4,6 +4,7 @@ export interface ApiError {
   code: AppErrorCode;
   reason: string;
   details?: (string | number)[][];
+  current?: unknown;
   status: number;
 }
 
@@ -21,6 +22,7 @@ export async function parseApiError(res: Response): Promise<ApiError> {
         code: body.code,
         reason: body.reason,
         details: body.details,
+        current: body.current,
         status,
       };
     }

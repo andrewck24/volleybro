@@ -32,5 +32,6 @@
     "The flat content/changes/ directory grows past what is comfortable to scan, which would argue for grouping by a value that never changes — not by status.",
     "An external system turns out to link to the old status-scoped URLs, which would require redirects that this decision deliberately omits."
   ],
-  "originChange": "lifecycle-owned-status"
+  "originChange": "lifecycle-owned-status",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

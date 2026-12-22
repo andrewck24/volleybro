@@ -28,6 +28,7 @@ interface MatchDocument extends Document {
   category?: MatchCategory;
   scoring: {
     setCount: number;
+    targetScore?: number;
     decidingSetPoints: number;
   };
   location?: {
@@ -62,6 +63,7 @@ const matchSchema = new Schema<MatchDocument>({
   },
   scoring: {
     setCount: { type: Number, default: 3 },
+    targetScore: { type: Number },
     decidingSetPoints: { type: Number, default: 15 },
   },
   location: {
@@ -336,6 +338,7 @@ const entrySchema = new Schema<EntryDocument>(
 
 interface SetDocument extends Document {
   win: boolean;
+  targetScore?: number;
   startingLineups: {
     home: LineupDocument;
     away: LineupDocument;
@@ -357,6 +360,7 @@ interface SetDocument extends Document {
 
 const setSchema = new Schema<SetDocument>({
   win: { type: Boolean },
+  targetScore: { type: Number, required: true },
   startingLineups: {
     home: { type: lineupSchema },
     away: { type: lineupSchema },

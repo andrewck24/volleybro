@@ -9,10 +9,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
-import { getSetLineup } from "@/lib/features/game/helpers";
-import { lineupActions } from "@/lib/features/team/lineup-slice";
-import { useAppDispatch } from "@/lib/redux/hooks";
-import { useEffect } from "react";
 
 export const SetOptions = ({
   gameId,
@@ -23,13 +19,7 @@ export const SetOptions = ({
   setIndex: number;
   isNewSet: boolean;
 }) => {
-  const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
-
-  useEffect(() => {
-    const lineup = getSetLineup(game, setIndex);
-    if (lineup) dispatch(lineupActions.initialize([lineup]));
-  }, [game, setIndex, dispatch]);
 
   return (
     <DialogContent size="lg">

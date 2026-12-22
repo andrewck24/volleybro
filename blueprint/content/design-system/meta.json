@@ -101,31 +101,7 @@
       "sections": ["Components"],
       "showcase": "components",
       "interactive": true,
-      "searchTerms": [
-        "TLDR",
-        "Scenario",
-        "RiskTable",
-        "AnnotatedDiff",
-        "InteractiveFlowchart",
-        "DecisionTimeline",
-        "ChangeMetricsBadges"
-      ]
-    },
-    {
-      "slug": "diagrams",
-      "title": "Diagrams",
-      "description": "Typed static diagrams and interactive Mermaid flowcharts rendered by Pele, with node details and explicitly authored paths.",
-      "sections": ["Diagrams"],
-      "showcase": "diagrams",
-      "searchTerms": [
-        "diagram",
-        "viewBox",
-        "marker",
-        "InteractiveFlowchart",
-        "Mermaid",
-        "flowchart source",
-        "typed geometry"
-      ]
+      "searchTerms": ["InteractiveFlowchart", "DecisionTimeline"]
     }
   ]
 }
