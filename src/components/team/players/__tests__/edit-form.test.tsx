@@ -147,6 +147,37 @@ describe("EditForm", () => {
     },
   );
 
+  it("does not show ownership transfer for the owner's own player", async () => {
+    const owner = {
+      ...player,
+      id: PLAYER_ID,
+      name: "Me",
+      role: PlayerRole.ADMIN,
+      userId: "me-user",
+    };
+    server.use(
+      http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(owner)),
+      http.get(`/api/teams/${TEAM_ID}`, () =>
+        HttpResponse.json({ id: TEAM_ID, ownerPlayerId: PLAYER_ID }),
+      ),
+      http.get(`/api/teams/${TEAM_ID}/players`, () =>
+        HttpResponse.json([owner]),
+      ),
+      http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
+    );
+
+    render(
+      <SwrIsolation>
+        <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
+      </SwrIsolation>,
+    );
+
+    expect(await screen.findByText("擁有者")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /移轉所有權給此球員/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps owner transfer available but removes management controls after the owner becomes a member", async () => {
     let role = PlayerRole.ADMIN;
     const ME_ID = "507f1f77bcf86cd799439013";

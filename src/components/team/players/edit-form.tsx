@@ -98,13 +98,13 @@ export function EditForm({
       !!currentUserPlayer && currentUserPlayer.id === team?.ownerPlayerId;
     const canManageMembership =
       !!currentUserEntityPlayer && canManageTeam(currentUserEntityPlayer);
-    const canTransferOwnership =
+    const showOwnershipTransfer =
       !!currentUserEntityPlayer &&
       isCurrentOwner &&
       isTeamMember(currentUserEntityPlayer) &&
       player.status === PlayerStatus.JOINED &&
       player.id !== team?.ownerPlayerId;
-    const showMembership = canManageMembership || canTransferOwnership;
+    const showMembership = canManageMembership || showOwnershipTransfer;
 
     content = (
       <Card className="py-8">
@@ -122,7 +122,7 @@ export function EditForm({
               teamId={teamId}
               ownerPlayerId={team?.ownerPlayerId}
               canManageMembership={canManageMembership}
-              canTransferOwnership={canTransferOwnership}
+              showOwnershipTransfer={showOwnershipTransfer}
               isSelf={currentUserPlayer?.id === player.id}
             />
           </>

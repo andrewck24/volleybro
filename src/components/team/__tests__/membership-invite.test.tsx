@@ -25,7 +25,7 @@ it("searches for an invitee in the current team", async () => {
       <MembershipSection
         teamId="team-1"
         canManageMembership={true}
-        canTransferOwnership={false}
+        showOwnershipTransfer={false}
         isSelf={false}
         player={{
           id: "player-1",

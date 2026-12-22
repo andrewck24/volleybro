@@ -22,7 +22,7 @@ function renderSection() {
         player={joinedPlayer}
         teamId="team-1"
         canManageMembership={true}
-        canTransferOwnership={true}
+        showOwnershipTransfer={true}
         isSelf={false}
       />
       <Toaster />

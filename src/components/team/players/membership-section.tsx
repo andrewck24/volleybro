@@ -33,7 +33,7 @@ interface MembershipSectionProps {
   teamId: string;
   ownerPlayerId?: string;
   canManageMembership: boolean;
-  canTransferOwnership: boolean;
+  showOwnershipTransfer: boolean;
   isSelf: boolean;
 }
 
@@ -42,7 +42,7 @@ export function MembershipSection({
   teamId,
   ownerPlayerId,
   canManageMembership,
-  canTransferOwnership,
+  showOwnershipTransfer,
   isSelf,
 }: MembershipSectionProps) {
   const { toast } = useToast();
@@ -181,7 +181,7 @@ export function MembershipSection({
         </>
       )}
 
-      {canTransferOwnership && (
+      {showOwnershipTransfer && (
         <>
           <Separator />
           <div className="space-y-2">
