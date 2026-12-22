@@ -30,12 +30,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import {
-  canManageTeam,
-  isTeamMember,
-  narrowPlayer,
-  PlayerStatus,
-} from "@/entities/player";
+import { canManageTeam, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
@@ -91,20 +86,8 @@ export function EditForm({
     );
   } else {
     const currentUserPlayer = teamPlayers?.find((p) => p.userId === user?.id);
-    const currentUserEntityPlayer = currentUserPlayer
-      ? narrowPlayer(currentUserPlayer)
-      : null;
-    const isCurrentOwner =
-      !!currentUserPlayer && currentUserPlayer.id === team?.ownerPlayerId;
-    const canManageMembership =
-      !!currentUserEntityPlayer && canManageTeam(currentUserEntityPlayer);
-    const showOwnershipTransfer =
-      !!currentUserEntityPlayer &&
-      isCurrentOwner &&
-      isTeamMember(currentUserEntityPlayer) &&
-      player.status === PlayerStatus.JOINED &&
-      player.id !== team?.ownerPlayerId;
-    const showMembership = canManageMembership || showOwnershipTransfer;
+    const showMembership =
+      currentUserPlayer && canManageTeam(narrowPlayer(currentUserPlayer));
 
     content = (
       <Card className="py-8">
@@ -121,9 +104,8 @@ export function EditForm({
               player={player}
               teamId={teamId}
               ownerPlayerId={team?.ownerPlayerId}
-              canManageMembership={canManageMembership}
-              showOwnershipTransfer={showOwnershipTransfer}
-              isSelf={currentUserPlayer?.id === player.id}
+              isCurrentOwner={currentUserPlayer.id === team?.ownerPlayerId}
+              isSelf={currentUserPlayer.id === player.id}
             />
           </>
         )}

@@ -238,7 +238,11 @@ describe("membership removal transactions", () => {
 
     await expectOwner(membership.teamId, membership.playerId);
     await expectPlayerInLineup(membership.teamId, membership.playerId);
-    expect(await playerSnapshot(membership.playerId)).toEqual(before);
+    expect(await playerSnapshot(membership.playerId)).toEqual({
+      ...before,
+      __v: expect.any(Number),
+      updatedAt: expect.any(Date),
+    });
   });
 
   it("refuses removal after a transfer made the target the owner", async () => {
@@ -266,7 +270,11 @@ describe("membership removal transactions", () => {
 
     await expectOwner(membership.teamId, membership.playerId);
     await expectPlayerInLineup(membership.teamId, membership.playerId);
-    expect(await playerSnapshot(membership.playerId)).toEqual(before);
+    expect(await playerSnapshot(membership.playerId)).toEqual({
+      ...before,
+      __v: expect.any(Number),
+      updatedAt: expect.any(Date),
+    });
   });
 
   it("rolls back transfer after the target left between check and transaction", async () => {

@@ -1,5 +1,6 @@
 import { MembershipSection } from "@/components/team/players/membership-section";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
+import type { PlayerView } from "@/lib/features/team/types";
 import { useTeam } from "@/hooks/use-data";
 import { deferred } from "@test/support/gates";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
@@ -23,9 +24,9 @@ const basePlayer = {
 };
 
 function renderSection(props: {
-  player?: typeof basePlayer;
+  player?: PlayerView;
   ownerPlayerId?: string;
-  showOwnershipTransfer: boolean;
+  isCurrentOwner: boolean;
   isSelf: boolean;
 }) {
   render(
@@ -34,8 +35,7 @@ function renderSection(props: {
         player={props.player ?? basePlayer}
         teamId="team-1"
         ownerPlayerId={props.ownerPlayerId}
-        canManageMembership={true}
-        showOwnershipTransfer={props.showOwnershipTransfer}
+        isCurrentOwner={props.isCurrentOwner}
         isSelf={props.isSelf}
       />
     </SwrIsolation>,
@@ -58,7 +58,7 @@ describe("MembershipSection — remove loading state", () => {
     const release = holdResponse("delete", "/api/players/player-1");
 
     const user = userEvent.setup();
-    renderSection({ showOwnershipTransfer: false, isSelf: false });
+    renderSection({ isCurrentOwner: false, isSelf: false });
 
     await user.click(screen.getByRole("button", { name: /刪除球員/ }));
     const confirmBtn = screen.getByRole("button", { name: /確認刪除/ });
@@ -85,7 +85,7 @@ describe("MembershipSection — transfer loading state", () => {
     const user = userEvent.setup();
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
-      showOwnershipTransfer: true,
+      isCurrentOwner: true,
       isSelf: false,
     });
 
@@ -131,8 +131,7 @@ describe("MembershipSection — after a transfer", () => {
           player={{ ...basePlayer, role: PlayerRole.ADMIN }}
           teamId="team-1"
           ownerPlayerId="me"
-          canManageMembership={true}
-          showOwnershipTransfer
+          isCurrentOwner
           isSelf={false}
         />
       </SwrIsolation>,
@@ -157,7 +156,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
   const deleteEntry = () => screen.queryByRole("button", { name: /刪除球員/ });
 
   it("appears for a player the caller may manage", () => {
-    renderSection({ showOwnershipTransfer: false, isSelf: false });
+    renderSection({ isCurrentOwner: true, isSelf: false });
 
     expect(deleteEntry()).toBeInTheDocument();
   });
@@ -166,7 +165,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: basePlayer.id,
-      showOwnershipTransfer: false,
+      isCurrentOwner: false,
       isSelf: false,
     });
 
@@ -174,7 +173,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
   });
 
   it("does not appear for the caller's own player", () => {
-    renderSection({ showOwnershipTransfer: false, isSelf: true });
+    renderSection({ isCurrentOwner: false, isSelf: true });
 
     expect(deleteEntry()).not.toBeInTheDocument();
   });
@@ -184,23 +183,71 @@ describe("MembershipSection — transfer target", () => {
   const transferEntry = () =>
     screen.getByRole("button", { name: /移轉所有權給此球員/ });
 
-  it("disables transfer to a member and says to promote them first", () => {
-    renderSection({ showOwnershipTransfer: true, isSelf: false });
+  it.each([PlayerRole.MEMBER, PlayerRole.ADMIN])(
+    "enables transfer to a joined player with role %s",
+    (role) => {
+      renderSection({
+        player: { ...basePlayer, role },
+        isCurrentOwner: true,
+        isSelf: false,
+      });
 
-    expect(transferEntry()).toBeDisabled();
-    expect(transferEntry()).toHaveAccessibleDescription(
-      "請先將其設為管理員，才能移轉擁有權",
+      expect(transferEntry()).toBeEnabled();
+    },
+  );
+
+  it.each([
+    [
+      "an invited member",
+      { ...basePlayer, status: PlayerStatus.INVITED, email: "a@example.com" },
+    ],
+    [
+      "an invited admin",
+      {
+        ...basePlayer,
+        status: PlayerStatus.INVITED,
+        email: "a@example.com",
+        role: PlayerRole.ADMIN,
+      },
+    ],
+    [
+      "an unlinked player",
+      { ...basePlayer, status: PlayerStatus.NONE, role: undefined },
+    ],
+  ])("does not offer transfer to %s", (_case, player) => {
+    renderSection({ player, isCurrentOwner: true, isSelf: false });
+
+    expect(
+      screen.queryByRole("button", { name: /移轉所有權給此球員/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says before the transfer who becomes the owner and what each side keeps", async () => {
+    renderSection({ isCurrentOwner: true, isSelf: false });
+
+    await userEvent.click(transferEntry());
+
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+      "移轉後，Alice 將成為擁有者並取得管理員權限；你仍保有管理員身分。",
     );
   });
 
-  it("enables transfer to an admin", () => {
+  it.each([
+    ["a caller who is not the owner", { isCurrentOwner: false }],
+    [
+      "the owner's own player",
+      { isCurrentOwner: true, ownerPlayerId: basePlayer.id },
+    ],
+  ])("does not appear for %s", (_case, props) => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
-      showOwnershipTransfer: true,
       isSelf: false,
+      ...props,
     });
 
-    expect(transferEntry()).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: /移轉所有權給此球員/ }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -209,7 +256,7 @@ describe("MembershipSection — owner badge", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: basePlayer.id,
-      showOwnershipTransfer: false,
+      isCurrentOwner: false,
       isSelf: false,
     });
 
@@ -220,7 +267,7 @@ describe("MembershipSection — owner badge", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: "someone-else",
-      showOwnershipTransfer: false,
+      isCurrentOwner: false,
       isSelf: false,
     });
 

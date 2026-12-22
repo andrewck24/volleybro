@@ -2,6 +2,7 @@ import {
   createPlayer,
   createInvitedPlayer,
   createTeam,
+  createUnlinkedPlayer,
 } from "@test/support/fixtures/entities";
 import {
   createMockPlayerRepository,
@@ -14,7 +15,6 @@ import {
   PlayerReason,
   NotFoundError,
   ConflictError,
-  ValidationError,
 } from "@/entities/errors";
 import { PlayerRole } from "@/entities/player";
 
@@ -50,12 +50,20 @@ describe("TransferOwnershipUseCase", () => {
       ...team,
       ownerPlayerId: target.id,
     });
+    players.updateRoleIf.mockImplementation(async (id, _from, role) =>
+      createPlayer({ id, teamId: "team", role }),
+    );
   });
-  it("returns the updated team", async () => {
-    expect(await useCase.execute(input)).toMatchObject({
-      ownerPlayerId: target.id,
-    });
-  });
+  it.each([PlayerRole.ADMIN, PlayerRole.MEMBER])(
+    "hands the team to a joined %s",
+    async (role) => {
+      players.findById.mockResolvedValue({ ...target, role });
+
+      expect(await useCase.execute(input)).toMatchObject({
+        ownerPlayerId: target.id,
+      });
+    },
+  );
   it("refuses a missing team", async () => {
     teams.findById.mockResolvedValue(null);
     await expect(useCase.execute(input)).rejects.toMatchObject({
@@ -66,6 +74,7 @@ describe("TransferOwnershipUseCase", () => {
     null,
     createInvitedPlayer({ id: "owner", teamId: "team" }),
     createPlayer({ id: "other", teamId: "team" }),
+    createPlayer({ id: "other", teamId: "team", role: PlayerRole.ADMIN }),
   ])("refuses a caller who is not the joined owner", async (caller) => {
     players.findByTeamIdAndUserId.mockResolvedValue(caller);
     await expect(useCase.execute(input)).rejects.toMatchObject({
@@ -86,9 +95,18 @@ describe("TransferOwnershipUseCase", () => {
       ConflictError,
     ],
     [
-      { ...target, role: PlayerRole.MEMBER },
-      PlayerReason.TRANSFER_TARGET_NOT_ADMIN,
-      ValidationError,
+      createInvitedPlayer({
+        id: "target",
+        teamId: "team",
+        role: PlayerRole.ADMIN,
+      }),
+      PlayerReason.TARGET_NOT_MEMBER,
+      ConflictError,
+    ],
+    [
+      createUnlinkedPlayer({ id: "target", teamId: "team" }),
+      PlayerReason.TARGET_NOT_MEMBER,
+      ConflictError,
     ],
   ])("refuses an invalid target: %s", async (candidate, reason, errorType) => {
     players.findById.mockResolvedValue(candidate);

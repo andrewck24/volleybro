@@ -1,95 +1,54 @@
 import TeamInfo from "@/components/team/info";
 import { PlayerRole } from "@/entities/player";
-import { SwrIsolation } from "@test/support/react/swr-isolation";
 import {
   createInvitedPlayer,
   createPlayer,
 } from "@test/support/fixtures/entities";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { SwrIsolation } from "@test/support/react/swr-isolation";
+import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
-import { RevalidateTeamPlayers } from "@test/support/react/revalidate-team-players";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
 
 describe("TeamInfo", () => {
-  it("does not show team controls to an invited admin before they join", async () => {
-    server.use(
-      http.get("/api/users", () => HttpResponse.json({ id: "user-invited" })),
-      http.get("/api/teams/team-1", () =>
-        HttpResponse.json({
-          id: "team-1",
-          name: "Team",
-          ownerPlayerId: "owner",
-        }),
-      ),
-      http.get("/api/teams/team-1/players", () =>
-        HttpResponse.json([
-          createInvitedPlayer({
-            id: "invitee",
-            name: "Invitee",
-            teamId: "team-1",
-            userId: "user-invited",
-            role: PlayerRole.ADMIN,
+  it.each([
+    ["a joined admin", createPlayer({ role: PlayerRole.ADMIN }), true],
+    ["a joined member", createPlayer({ role: PlayerRole.MEMBER }), false],
+    [
+      "an invited admin",
+      createInvitedPlayer({ userId: "user-1", role: PlayerRole.ADMIN }),
+      false,
+    ],
+  ])(
+    "decides whether to offer team editing to %s",
+    async (_actor, me, canEdit) => {
+      server.use(
+        http.get("/api/users", () => HttpResponse.json({ id: "user-1" })),
+        http.get("/api/teams/team-1", () =>
+          HttpResponse.json({
+            id: "team-1",
+            name: "Team",
+            ownerPlayerId: "owner",
           }),
-        ]),
-      ),
-    );
+        ),
+        http.get("/api/teams/team-1/players", () => HttpResponse.json([me])),
+      );
 
-    render(
-      <SwrIsolation>
-        <TeamInfo teamId="team-1" />
-      </SwrIsolation>,
-    );
+      render(
+        <SwrIsolation>
+          <TeamInfo teamId="team-1" />
+        </SwrIsolation>,
+      );
 
-    expect(await screen.findByText("Team")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: /編輯隊伍資訊/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("removes team controls when an owner admin's role changes to member", async () => {
-    let role = PlayerRole.ADMIN;
-    const admin = createPlayer({
-      id: "admin",
-      name: "Admin",
-      teamId: "team-1",
-      userId: "user-1",
-      role,
-    });
-    server.use(
-      http.get("/api/users", () => HttpResponse.json({ id: "user-1" })),
-      http.get("/api/teams/team-1", () =>
-        HttpResponse.json({
-          id: "team-1",
-          name: "Team",
-          ownerPlayerId: "admin",
-        }),
-      ),
-      http.get("/api/teams/team-1/players", () =>
-        HttpResponse.json([{ ...admin, role }]),
-      ),
-    );
-
-    const user = userEvent.setup();
-    render(
-      <SwrIsolation>
-        <TeamInfo teamId="team-1" />
-        <RevalidateTeamPlayers teamId="team-1" />
-      </SwrIsolation>,
-    );
-
-    const editLink = await screen.findByRole("link", {
-      name: /編輯隊伍資訊/,
-    });
-    role = PlayerRole.MEMBER;
-    await user.click(screen.getByRole("button", { name: "Refresh roster" }));
-
-    await waitFor(() => expect(editLink).not.toBeInTheDocument());
-  });
+      await screen.findByText("Team");
+      expect(
+        screen.queryAllByRole("link", { name: /編輯隊伍資訊/ }),
+      ).toHaveLength(canEdit ? 1 : 0);
+    },
+  );
 
   it("shows the error state instead of throwing when the team fails to load with 403", async () => {
     server.use(

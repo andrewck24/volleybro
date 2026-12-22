@@ -2,12 +2,16 @@ import { EditForm } from "@/components/team/players/edit-form";
 import { Toaster } from "@/components/ui/toaster";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
+import {
+  createInvitedPlayer,
+  createPlayer,
+  createUnlinkedPlayer,
+} from "@test/support/fixtures/entities";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
-import { RevalidateTeamPlayers } from "@test/support/react/revalidate-team-players";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -23,6 +27,7 @@ const player = {
   id: PLAYER_ID,
   name: "Alice",
   teamId: TEAM_ID,
+  userId: "alice-user",
   role: PlayerRole.MEMBER,
   status: PlayerStatus.JOINED,
   createdAt: new Date("2025-01-01"),
@@ -98,130 +103,71 @@ describe("EditForm", () => {
   });
 
   it.each([
-    [PlayerRole.ADMIN, true],
-    [PlayerRole.MEMBER, false],
-  ] as const)(
-    "shows management controls to an owner with role %s only when that role can manage the team",
-    async (role, canManageMembership) => {
-      const ME_ID = "507f1f77bcf86cd799439013";
-      const target = { ...player, role: PlayerRole.ADMIN };
-      const me = {
-        ...player,
-        id: ME_ID,
-        name: "Me",
-        role,
-        userId: "me-user",
-      };
+    [
+      "the owner",
+      createPlayer({ id: "me", role: PlayerRole.ADMIN }),
+      "me",
+      ["變更角色", "刪除球員", "移轉所有權給此球員"],
+    ],
+    [
+      "an admin who is not the owner",
+      createPlayer({ id: "me", role: PlayerRole.ADMIN }),
+      "someone-else",
+      ["變更角色", "刪除球員"],
+    ],
+    [
+      "a regular member",
+      createPlayer({ id: "me", role: PlayerRole.MEMBER }),
+      "someone-else",
+      [],
+    ],
+    [
+      "an invited admin",
+      createInvitedPlayer({
+        id: "me",
+        userId: "user-1",
+        role: PlayerRole.ADMIN,
+      }),
+      "someone-else",
+      [],
+    ],
+    [
+      "a user with no player on the team",
+      createUnlinkedPlayer({ id: "me" }),
+      "someone-else",
+      [],
+    ],
+  ])(
+    "shows %s only the controls they may use on a joined member",
+    async (_actor, me, ownerPlayerId, controls) => {
+      const user = { id: "user-1" };
+      const team = { id: TEAM_ID, ownerPlayerId };
+      const players = [me, player];
       server.use(
-        http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(target)),
-        http.get(`/api/teams/${TEAM_ID}`, () =>
-          HttpResponse.json({ id: TEAM_ID, ownerPlayerId: ME_ID }),
-        ),
+        http.get("/api/users", () => HttpResponse.json(user)),
+        http.get(`/api/teams/${TEAM_ID}`, () => HttpResponse.json(team)),
         http.get(`/api/teams/${TEAM_ID}/players`, () =>
-          HttpResponse.json([me, target]),
+          HttpResponse.json(players),
         ),
-        http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
       );
+      const cache = new Map<string, { data: unknown }>([
+        ["/api/users", { data: user }],
+        [`/api/teams/${TEAM_ID}`, { data: team }],
+        [`/api/teams/${TEAM_ID}/players`, { data: players }],
+      ]);
 
       render(
-        <SwrIsolation>
+        <SwrIsolation cache={cache}>
           <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
         </SwrIsolation>,
       );
+      await screen.findByDisplayValue("Alice");
 
-      const transferButton = await screen.findByRole("button", {
-        name: /移轉所有權給此球員/,
-      });
-      expect(transferButton).toBeEnabled();
-      const deleteButton = screen.queryByRole("button", { name: /刪除球員/ });
-      const changeRoleButton = screen.queryByRole("button", {
-        name: "變更角色",
-      });
-      if (canManageMembership) {
-        expect(deleteButton).toBeInTheDocument();
-        expect(changeRoleButton).toBeInTheDocument();
-      } else {
-        expect(deleteButton).not.toBeInTheDocument();
-        expect(changeRoleButton).not.toBeInTheDocument();
-      }
+      expect(
+        ["變更角色", "刪除球員", "移轉所有權給此球員"].filter((name) =>
+          screen.queryByRole("button", { name }),
+        ),
+      ).toEqual(controls);
     },
   );
-
-  it("does not show ownership transfer for the owner's own player", async () => {
-    const owner = {
-      ...player,
-      id: PLAYER_ID,
-      name: "Me",
-      role: PlayerRole.ADMIN,
-      userId: "me-user",
-    };
-    server.use(
-      http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(owner)),
-      http.get(`/api/teams/${TEAM_ID}`, () =>
-        HttpResponse.json({ id: TEAM_ID, ownerPlayerId: PLAYER_ID }),
-      ),
-      http.get(`/api/teams/${TEAM_ID}/players`, () =>
-        HttpResponse.json([owner]),
-      ),
-      http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
-    );
-
-    render(
-      <SwrIsolation>
-        <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
-      </SwrIsolation>,
-    );
-
-    expect(await screen.findByText("擁有者")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /移轉所有權給此球員/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("keeps owner transfer available but removes management controls after the owner becomes a member", async () => {
-    let role = PlayerRole.ADMIN;
-    const ME_ID = "507f1f77bcf86cd799439013";
-    const target = { ...player, role: PlayerRole.ADMIN };
-    const me = {
-      ...player,
-      id: ME_ID,
-      name: "Me",
-      role,
-      userId: "me-user",
-    };
-    server.use(
-      http.get(`/api/teams/${TEAM_ID}`, () =>
-        HttpResponse.json({ id: TEAM_ID, ownerPlayerId: ME_ID }),
-      ),
-      http.get(`/api/teams/${TEAM_ID}/players`, () =>
-        HttpResponse.json([{ ...me, role }, target]),
-      ),
-      http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
-      http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(target)),
-    );
-
-    const user = userEvent.setup();
-    render(
-      <SwrIsolation>
-        <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
-        <RevalidateTeamPlayers teamId={TEAM_ID} />
-      </SwrIsolation>,
-    );
-
-    await screen.findByRole("button", { name: /刪除球員/ });
-    role = PlayerRole.MEMBER;
-    await user.click(screen.getByRole("button", { name: "Refresh roster" }));
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole("button", { name: /刪除球員/ }),
-      ).not.toBeInTheDocument(),
-    );
-    expect(
-      screen.getByRole("button", { name: /移轉所有權給此球員/ }),
-    ).toBeEnabled();
-    expect(
-      screen.queryByRole("button", { name: "變更角色" }),
-    ).not.toBeInTheDocument();
-  });
 });

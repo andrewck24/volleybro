@@ -32,8 +32,7 @@ interface MembershipSectionProps {
   player: PlayerView;
   teamId: string;
   ownerPlayerId?: string;
-  canManageMembership: boolean;
-  showOwnershipTransfer: boolean;
+  isCurrentOwner: boolean;
   isSelf: boolean;
 }
 
@@ -41,8 +40,7 @@ export function MembershipSection({
   player,
   teamId,
   ownerPlayerId,
-  canManageMembership,
-  showOwnershipTransfer,
+  isCurrentOwner,
   isSelf,
 }: MembershipSectionProps) {
   const { toast } = useToast();
@@ -51,7 +49,7 @@ export function MembershipSection({
   const status = player.status;
   const isJoined = status === PlayerStatus.JOINED;
   const isOwnerPlayer = player.id === ownerPlayerId;
-  const canManage = canManageMembership && !isOwnerPlayer && !isSelf;
+  const canManage = !isOwnerPlayer && !isSelf;
 
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removeError, setRemoveError] = useState<ErrorMessage | null>(null);
@@ -113,7 +111,7 @@ export function MembershipSection({
 
   return (
     <>
-      {canManageMembership && status === PlayerStatus.NONE && (
+      {status === PlayerStatus.NONE && (
         <InviteSection
           player={player}
           teamId={teamId}
@@ -122,11 +120,11 @@ export function MembershipSection({
         />
       )}
 
-      {canManageMembership && status === PlayerStatus.INVITED && (
+      {status === PlayerStatus.INVITED && (
         <InvitedSection player={player} onSuccess={revalidate} toast={toast} />
       )}
 
-      {canManageMembership && isJoined && (
+      {isJoined && (
         <JoinedSection
           player={player}
           isOwnerPlayer={isOwnerPlayer}
@@ -181,70 +179,50 @@ export function MembershipSection({
         </>
       )}
 
-      {showOwnershipTransfer && (
+      {isJoined && !isOwnerPlayer && isCurrentOwner && (
         <>
           <Separator />
-          <div className="space-y-2">
-            {player.role === PlayerRole.ADMIN ? (
-              <AlertDialog
-                open={transferOpen}
-                onOpenChange={(open) => {
-                  setTransferOpen(open);
-                  if (!open) setTransferError(null);
-                }}
+          <AlertDialog
+            open={transferOpen}
+            onOpenChange={(open) => {
+              setTransferOpen(open);
+              if (!open) setTransferError(null);
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isTransferring}
               >
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="ghost-destructive"
-                    className="w-full"
-                    disabled={isTransferring}
-                  >
-                    移轉所有權給此球員
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      確定要將隊伍所有權移轉給 {player.name} 嗎？
-                    </AlertDialogTitle>
-                  </AlertDialogHeader>
-                  <AlertDialogBody>
-                    <AlertDialogDescription>
-                      移轉後 {player.name} 將成為新擁有者，你仍保有原本的角色。
-                    </AlertDialogDescription>
-                  </AlertDialogBody>
-                  {transferError && <ErrorNotice message={transferError} />}
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>取消</AlertDialogCancel>
-                    <Button
-                      variant="outline-destructive"
-                      onClick={handleTransferOwnership}
-                      loading={isTransferring}
-                    >
-                      確認移轉
-                    </Button>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            ) : (
-              <>
+                移轉所有權給此球員
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  確定要將隊伍所有權移轉給 {player.name} 嗎？
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  移轉後，{player.name}{" "}
+                  將成為擁有者並取得管理員權限；你仍保有管理員身分。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              {transferError && <ErrorNotice message={transferError} />}
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
                 <Button
-                  variant="ghost"
-                  className="w-full"
-                  disabled
-                  aria-describedby="transfer-requires-admin"
+                  variant="outline-destructive"
+                  onClick={handleTransferOwnership}
+                  loading={isTransferring}
                 >
-                  移轉所有權給此球員
+                  確認移轉
                 </Button>
-                <p
-                  id="transfer-requires-admin"
-                  className="text-sm text-muted-foreground"
-                >
-                  請先將其設為管理員，才能移轉擁有權
-                </p>
-              </>
-            )}
-          </div>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </>

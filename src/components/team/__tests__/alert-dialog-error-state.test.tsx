@@ -21,8 +21,7 @@ function renderSection() {
       <MembershipSection
         player={joinedPlayer}
         teamId="team-1"
-        canManageMembership={true}
-        showOwnershipTransfer={true}
+        isCurrentOwner={true}
         isSelf={false}
       />
       <Toaster />

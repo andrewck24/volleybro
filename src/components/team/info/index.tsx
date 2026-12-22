@@ -16,7 +16,7 @@ import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { canManageTeam, isTeamMember, narrowPlayer } from "@/entities/player";
+import { canManageTeam, narrowPlayer, PlayerStatus } from "@/entities/player";
 import { useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
@@ -65,15 +65,11 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
     { key: "人數", value: players.length, icon: <RiGroupLine /> },
   ];
   const currentUserPlayer = players?.find((p) => p.userId === user?.id);
-  const currentUserEntityPlayer = currentUserPlayer
-    ? narrowPlayer(currentUserPlayer)
-    : null;
   const isOwner =
     !!currentUserPlayer && currentUserPlayer.id === team.ownerPlayerId;
   const isAdmin =
-    !!currentUserEntityPlayer && canManageTeam(currentUserEntityPlayer);
-  const isJoined =
-    !!currentUserEntityPlayer && isTeamMember(currentUserEntityPlayer);
+    !!currentUserPlayer && canManageTeam(narrowPlayer(currentUserPlayer));
+  const isJoined = currentUserPlayer?.status === PlayerStatus.JOINED;
 
   const handleLeaveTeam = async () => {
     setIsLeaving(true);
