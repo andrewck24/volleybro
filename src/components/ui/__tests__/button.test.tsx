@@ -3,7 +3,11 @@ import { cn } from "@/lib/utils";
 import { render, screen } from "@testing-library/react";
 
 jest.mock("react-icons/ri", () => ({
-  RiLoader4Line: () => <span data-testid="spinner-icon">spinner</span>,
+  RiLoader4Line: ({ className }: { className?: string }) => (
+    <span data-testid="spinner-icon" className={className}>
+      spinner
+    </span>
+  ),
 }));
 
 describe("Button loading props", () => {
@@ -27,9 +31,12 @@ describe("Button loading props", () => {
       expect(screen.getByTestId("spinner-icon")).toBeInTheDocument();
     });
 
-    it("keeps children visible when loading without loadingText", () => {
+    it("covers a label without an icon so the width holds and the name stays", () => {
       render(<Button loading>Submit</Button>);
-      expect(screen.getByRole("button")).toHaveTextContent("Submit");
+      expect(screen.getByRole("button")).toHaveAccessibleName(/Submit/);
+      expect(screen.getByRole("button")).toHaveClass("relative");
+      expect(screen.getByText("Submit")).toHaveClass("opacity-0");
+      expect(screen.getByTestId("spinner-icon")).toHaveClass("absolute");
     });
 
     it("swaps the icon for the spinner so the width holds", () => {

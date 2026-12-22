@@ -64,7 +64,7 @@ export const SettingRow = ({
           </button>
         </Item>
       </DialogTrigger>
-      <DialogContent size="lg">
+      <DialogContent size="lg" className="outline-hidden">
         {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
       </DialogContent>
     </Dialog>
@@ -88,13 +88,22 @@ export const SettingEditor = ({
   onSubmit: () => void;
   children: ReactNode;
 }) => {
-  const wasSavingRef = useRef(isSaving);
+  const fieldsRef = useRef<HTMLFieldSetElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const button = submitRef?.current;
-    const hasLostFocus = button && document.activeElement?.contains(button);
-    if (wasSavingRef.current && !isSaving && hasLostFocus) button.focus();
-    wasSavingRef.current = isSaving;
+    const focused = document.activeElement;
+    if (!button) return;
+    if (isSaving) {
+      const isInField =
+        focused instanceof HTMLElement && fieldsRef.current?.contains(focused);
+      returnFocusRef.current = isInField ? focused : button;
+      button.closest<HTMLElement>("[role=dialog]")?.focus();
+      return;
+    }
+    if (focused?.contains(button)) returnFocusRef.current?.focus();
+    returnFocusRef.current = null;
   }, [isSaving, submitRef]);
 
   const handleSubmit = (event: FormEvent) => {
@@ -138,7 +147,11 @@ export const SettingEditor = ({
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription srOnly>{description}</DialogDescription>
       </DialogHeader>
-      <DialogBody>{children}</DialogBody>
+      <DialogBody>
+        <fieldset ref={fieldsRef} disabled={isSaving} className="contents">
+          {children}
+        </fieldset>
+      </DialogBody>
     </form>
   );
 };

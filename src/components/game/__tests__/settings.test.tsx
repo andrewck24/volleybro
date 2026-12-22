@@ -96,6 +96,8 @@ describe("editing a set's target score", () => {
     await user.click(done());
 
     expect(await screen.findByRole("button", { name: "完成" })).toBeDisabled();
+    expect(screen.getByLabelText("目標分數自訂分數")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "15 分" })).toBeDisabled();
     answered.release();
 
     await waitFor(() => expect(editor(1)).not.toBeInTheDocument());
@@ -406,16 +408,24 @@ describe("editing a set's target score", () => {
     await waitFor(() => expect(done()).toBeEnabled());
   });
 
-  it("leaves the focus in the field when a save sent from it fails", async () => {
-    answerTarget(() => HttpResponse.error());
+  it("returns the focus to the field when a save sent from it fails", async () => {
+    const answered = deferred();
+    answerTarget(async () => {
+      await answered.promise;
+      return HttpResponse.error();
+    });
     const { user } = await openRecordingPage(
       createScoredGame(createScoredSet(13, 9)),
     );
     await openEditor(user);
     await typeCustom(user, "21{Enter}");
+    expect(done()).toBeDisabled();
+    await user.tab();
+    expect(editor()).toHaveFocus();
+    answered.release();
 
-    expect(await screen.findByText("連線異常")).toBeInTheDocument();
     await waitFor(() => expect(done()).toBeEnabled());
+    expect(screen.getByText("連線異常")).toBeInTheDocument();
     expect(screen.getByLabelText("目標分數自訂分數")).toHaveFocus();
   });
 
