@@ -332,7 +332,7 @@ describe("editing a set's target score", () => {
     },
   );
 
-  it("shows the server's version of a rally it saved in a newer edit", async () => {
+  it("shows the server's rally when its edit is newer than the one on screen", async () => {
     const editedAt = (minute: number) => `2026-12-23T00:0${minute}:00.000Z`;
     const withEdit = (home: number, minute: number) => ({
       ...createScoredSet(home, 9),
