@@ -1,10 +1,26 @@
-import type { EntryWrite, Game, GameSummary, Set } from "@/entities/game";
+import type {
+  EntryWrite,
+  Game,
+  GameSummary,
+  RequestedScoring,
+  Set,
+} from "@/entities/game";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
   gameId: string;
   setIndex: number;
 }
+
+export interface SettingChange<Value, Expected = Value | null> {
+  expected: Expected;
+  requested: Value;
+}
+
+export type ScoringChange = SettingChange<
+  RequestedScoring,
+  Omit<RequestedScoring, "targetScore"> & { targetScore: number | null }
+>;
 
 export interface IGameRepository {
   findById(id: string): Promise<Game | null>;
@@ -24,6 +40,11 @@ export interface IGameRepository {
     operator: string,
   ): Promise<Game>;
   completeSet(ref: EntryRef): Promise<void>;
+  changeTargetScore(
+    ref: EntryRef,
+    change: SettingChange<number>,
+  ): Promise<Game>;
+  changeScoring(gameId: string, change: ScoringChange): Promise<Game>;
   findGameSummaries(
     teamId: string,
     options?: { lastId?: string; limit?: number },

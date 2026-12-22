@@ -1,4 +1,4 @@
-import { GameReason, ValidationError } from "@/entities/errors";
+import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
   MoveType,
@@ -7,6 +7,8 @@ import {
   SET_ALLOWANCES,
   Side,
   TeamStatsClass,
+  assertSetCanBeAdded,
+  assertSetCountAllowed,
   deriveServingStatus,
   deriveGameResults,
   deriveSetPhase,
@@ -381,6 +383,84 @@ describe("set derivation", () => {
       expect(
         deriveGameResults(gameOf(3, [stored(false), stored(null), lost])),
       ).toEqual({ sets: [false, null, false], win: false });
+    });
+  });
+
+  describe("assertSetCanBeAdded", () => {
+    const won = { targetScore: 25, entries: [rally(true, 25, 10)] };
+    const lost = { targetScore: 25, entries: [rally(false, 10, 25)] };
+    const open = { targetScore: 25, entries: [rally(true, 1, 0)] };
+    const add = (setCount: number, sets: (typeof won)[], setIndex: number) =>
+      assertSetCanBeAdded({ info: { scoring: { setCount } }, sets }, setIndex);
+
+    it.each([
+      ["the first set of a match", 3, [], 0],
+      ["the deciding set", 3, [won, lost], 2],
+      ["a set while the one before it is open again", 3, [open], 1],
+    ])("allows %s", (_label, setCount, sets, setIndex) => {
+      expect(() => add(setCount, sets, setIndex)).not.toThrow();
+    });
+
+    it.each([
+      [
+        "a set after a gap",
+        3,
+        [won],
+        2,
+        CommonReason.INVALID_INPUT,
+        "A set can only be added after the game's last set",
+      ],
+      [
+        "a set where one exists, before it looks at the result",
+        1,
+        [won],
+        0,
+        CommonReason.INVALID_INPUT,
+        "A set can only be added after the game's last set",
+      ],
+      [
+        "a set in a decided match that has sets left",
+        3,
+        [won, won],
+        2,
+        GameReason.MATCH_DECIDED,
+        "A set cannot be added to a decided match",
+      ],
+      [
+        "a set in a decided match that has none left, because it is decided",
+        1,
+        [won],
+        1,
+        GameReason.MATCH_DECIDED,
+        "A set cannot be added to a decided match",
+      ],
+      [
+        "a set beyond the set count of an undecided match",
+        1,
+        [open],
+        1,
+        GameReason.SET_COUNT_REACHED,
+        "The match format has no further set",
+      ],
+    ])("refuses %s", (_label, setCount, sets, setIndex, reason, message) => {
+      expect(() => add(setCount, sets, setIndex)).toThrow(
+        expect.objectContaining({ reason, message }),
+      );
+    });
+  });
+
+  describe("assertSetCountAllowed", () => {
+    it("allows as many sets as have started", () => {
+      expect(() => assertSetCountAllowed(3, 3)).not.toThrow();
+    });
+
+    it("refuses fewer sets than have started", () => {
+      expect(() => assertSetCountAllowed(1, 2)).toThrow(
+        expect.objectContaining({
+          reason: GameReason.SET_COUNT_BELOW_STARTED,
+          message: "More sets have started than the format allows",
+        }),
+      );
     });
   });
 

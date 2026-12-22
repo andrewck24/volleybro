@@ -62,6 +62,17 @@ export class ConflictError extends AppError {
   readonly code = "CONFLICT" as const;
   readonly httpStatus = 409;
   readonly isTransient = false;
+  readonly current?: unknown;
+
+  constructor(
+    reason: string,
+    detail: string,
+    internalMessage?: string,
+    current?: unknown,
+  ) {
+    super(reason, detail, internalMessage);
+    this.current = current;
+  }
 }
 
 export class TransientError extends AppError {

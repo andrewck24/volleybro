@@ -21,6 +21,20 @@ describe("apiClient", () => {
     jest.restoreAllMocks();
   });
 
+  it("carries the current value a conflict answers with", async () => {
+    respond(409, {
+      code: "CONFLICT",
+      reason: "TARGET_SCORE_CHANGED",
+      current: 21,
+    });
+
+    await expect(apiClient("/api/test")).rejects.toMatchObject({
+      status: 409,
+      reason: "TARGET_SCORE_CHANGED",
+      current: 21,
+    });
+  });
+
   describe("on 401 response", () => {
     beforeEach(() => {
       respond(401, {
