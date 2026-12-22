@@ -31,9 +31,13 @@ function run(command: string, args: string[], ciEnv: Record<string, string>) {
   return { status, output: stdout + stderr };
 }
 
+function runBin(name: string, args: string[], ciEnv: Record<string, string>) {
+  return run(path.join(blueprintRoot, "node_modules/.bin", name), args, ciEnv);
+}
+
 function deployProduction(ciEnv: Record<string, string>) {
-  return run(
-    path.join(blueprintRoot, "node_modules/.bin/cf"),
+  return runBin(
+    "cf",
     ["deploy", site, "--mode", "production", "--dry-run"],
     ciEnv,
   );
@@ -59,6 +63,26 @@ describe("production deployment", () => {
   ])("is accepted %s", (_name, ciEnv) => {
     expect(deployProduction(ciEnv)).toMatchObject({ status: 0 });
   });
+});
+
+it("refuses wrangler, which does not read cloudflare.config.ts", () => {
+  const { status, output } = runBin(
+    "wrangler",
+    [
+      "deploy",
+      "--assets",
+      site,
+      "--name",
+      "volleybro-blueprint",
+      "--compatibility-date",
+      "2026-10-13",
+      "--dry-run",
+    ],
+    { WORKERS_CI: "1", WORKERS_CI_BRANCH: "fast/x" },
+  );
+
+  expect(output).toContain("The Blueprint deploys with cf, not wrangler");
+  expect(status).not.toBe(0);
 });
 
 it("lets a Workers build of another branch deploy a preview", () => {
