@@ -1,3 +1,7 @@
+import Home from "@/components/home";
+import { TabContainer } from "@/components/layout/tab-container";
+import Menu from "@/components/user/menu";
+import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import Game from "@/components/game";
 import GameOverview from "@/components/game/overview";
 import SetsOverview from "@/components/game/sets";
@@ -19,21 +23,59 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 
+let mockPathname = "/team";
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/team",
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
-}));
-jest.mock("@/hooks/use-pending-writes", () => ({
-  ...jest.requireActual("@/hooks/use-pending-writes"),
-  usePendingWritesContext: () => ({ retry: jest.fn(), discard: jest.fn() }),
 }));
 
 const gameId = "game-1";
 const teamId = "team-1";
 const playerId = "player-1";
 
+const retryableError = () =>
+  HttpResponse.json(
+    { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+    { status: 500 },
+  );
+
+const renderPage = (page: React.ReactNode) =>
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <SWRProvider>
+          {page}
+          <Toaster />
+        </SWRProvider>
+      </SwrIsolation>
+    </Provider>,
+  );
+
 describe("page read failures", () => {
+  beforeEach(() => {
+    mockPathname = "/team";
+    localStorage.clear();
+  });
   afterEach(() => act(() => toast({}).dismiss()));
+
+  it("keeps the toast when the only retry state is in a hidden tab", async () => {
+    mockPathname = "/user";
+    server.use(http.get("/api/users", retryableError));
+    renderPage(
+      <TabContainer
+        home={<Home />}
+        user={<Menu />}
+        team={null}
+        notifications={null}
+      />,
+    );
+
+    expect(
+      await screen.findByText("哎呀，發球掛網！", {
+        selector: '[data-slot="ToastTitle"]',
+      }),
+    ).toBeVisible();
+  });
 
   it.each([
     [
@@ -45,7 +87,11 @@ describe("page read failures", () => {
     ],
     [
       "game recording",
-      () => <Game gameId={gameId} setIndex={0} />,
+      () => (
+        <PendingWritesOwner>
+          <Game gameId={gameId} setIndex={0} />
+        </PendingWritesOwner>
+      ),
       "/api/games/game-1",
     ],
     [
@@ -76,32 +122,15 @@ describe("page read failures", () => {
       () => <EditForm teamId={teamId} playerId={playerId} />,
       "/api/players/player-1",
     ],
-  ])("shows the failure once in %s", async (_page, renderPage, path) => {
-    localStorage.clear();
+  ])("shows the failure once in %s", async (_page, page, path) => {
     server.use(
       http.get("/api/users", () => HttpResponse.json(createUser())),
       http.get("/api/teams/team-1", () => HttpResponse.json(createTeam())),
       http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
     );
-    server.use(
-      http.get(path, () =>
-        HttpResponse.json(
-          { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
-          { status: 500 },
-        ),
-      ),
-    );
+    server.use(http.get(path, retryableError));
 
-    render(
-      <Provider store={makeStore()}>
-        <SwrIsolation>
-          <SWRProvider>
-            {renderPage()}
-            <Toaster />
-          </SWRProvider>
-        </SwrIsolation>
-      </Provider>,
-    );
+    renderPage(page());
 
     expect(
       await screen.findByRole("button", { name: "再試一次" }),

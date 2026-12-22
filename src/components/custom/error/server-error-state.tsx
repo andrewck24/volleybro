@@ -1,7 +1,10 @@
 "use client";
 
 import { useContext, useLayoutEffect } from "react";
-import { ReadErrorContext } from "./read-error-context";
+import {
+  InlineReadErrorVisibility,
+  ReadErrorContext,
+} from "./read-error-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -21,8 +24,9 @@ export function ServerErrorState({
   className,
 }: ServerErrorStateProps) {
   const readErrors = useContext(ReadErrorContext);
+  const isVisible = useContext(InlineReadErrorVisibility);
   useLayoutEffect(() => {
-    if (!readErrors) return;
+    if (!readErrors || !isVisible) return;
     const unregister = error ? readErrors.registerInline(error) : undefined;
     const unregisterAdditional = additionalError
       ? readErrors.registerInline(additionalError)
@@ -31,7 +35,7 @@ export function ServerErrorState({
       unregister?.();
       unregisterAdditional?.();
     };
-  }, [readErrors, error, additionalError]);
+  }, [readErrors, isVisible, error, additionalError]);
 
   return (
     <Alert variant="error" className={className}>
