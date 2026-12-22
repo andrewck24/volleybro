@@ -1,6 +1,18 @@
 import { navigate } from "astro:transitions/client";
 import type { AstroProviderProps } from "fumadocs-core/framework/astro";
 import type { Root } from "fumadocs-core/page-tree";
+import { useStaticSearch } from "fumadocs-core/search/client";
+import {
+  SearchDialog,
+  SearchDialogClose,
+  SearchDialogContent,
+  SearchDialogHeader,
+  SearchDialogIcon,
+  SearchDialogInput,
+  SearchDialogList,
+  SearchDialogOverlay,
+} from "fumadocs-ui/components/dialog/search";
+import type { SharedProps } from "fumadocs-ui/contexts/search";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import {
   DocsBody,
@@ -9,6 +21,24 @@ import {
 } from "fumadocs-ui/layouts/docs/page";
 import { RootProvider } from "fumadocs-ui/provider/astro";
 import type { ReactNode } from "react";
+
+function StaticSearchDialog(props: SharedProps) {
+  const search = useStaticSearch();
+
+  return (
+    <SearchDialog {...search} {...props}>
+      <SearchDialogOverlay />
+      <SearchDialogContent>
+        <SearchDialogHeader>
+          <SearchDialogIcon />
+          <SearchDialogInput />
+          <SearchDialogClose />
+        </SearchDialogHeader>
+        <SearchDialogList />
+      </SearchDialogContent>
+    </SearchDialog>
+  );
+}
 
 export function Docs({
   children,
@@ -28,17 +58,15 @@ export function Docs({
       pathname={pathname}
       params={params}
       navigate={navigate}
-      search={{ options: { type: "static" } }}
+      search={{ SearchDialog: StaticSearchDialog }}
     >
       <DocsLayout
         tree={tree}
         nav={{ title: "Blueprint" }}
-        sidebar={{
-          tabs: [
-            { title: "Features", url: "/features" },
-            { title: "Design System", url: "/design-system" },
-          ],
-        }}
+        tabs={[
+          { title: "Features", url: "/features" },
+          { title: "Design System", url: "/design-system" },
+        ]}
       >
         <DocsPage {...page}>
           <DocsBody>{children}</DocsBody>
