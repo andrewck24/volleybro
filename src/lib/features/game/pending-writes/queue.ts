@@ -67,11 +67,17 @@ export function createPendingWriteQueue({
     { gameId, cache }: GameScope,
     setIndex: number,
     entries: EntryView[],
-    confirmed?: boolean,
+    isConfirmed?: boolean,
   ) {
     cache.apply(gameId, setIndex, entries);
-    if (confirmed !== undefined) {
-      dispatch(setCompletionActions.recorded({ gameId, setIndex, confirmed }));
+    if (isConfirmed !== undefined) {
+      dispatch(
+        setCompletionActions.recorded({
+          gameId,
+          setIndex,
+          confirmed: isConfirmed,
+        }),
+      );
     }
   }
 
@@ -188,14 +194,17 @@ export function createPendingWriteQueue({
       return previous.result;
     }
 
-    const userId =
+    const recorderAtClick =
       previous && kind === "completion"
         ? recorder(scopes.get(gameId) ?? game)
         : undefined;
     function resume(): Promise<FlushResult> | FlushResult {
       flight.isWaiting = false;
       const current = scopes.get(gameId);
-      if (kind === "completion" && (!current || recorder(current) !== userId)) {
+      if (
+        kind === "completion" &&
+        (!current || recorder(current) !== recorderAtClick)
+      ) {
         return {
           ok: false,
           error: new Error("The game or recorder changed before retry"),
