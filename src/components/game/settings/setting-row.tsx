@@ -102,7 +102,9 @@ export const SettingEditor = ({
       button.closest<HTMLElement>("[role=dialog]")?.focus();
       return;
     }
-    if (focused?.contains(button)) returnFocusRef.current?.focus();
+    const isClosing = button.closest("[data-state=closed]") !== null;
+    if (!isClosing && focused?.contains(button))
+      returnFocusRef.current?.focus();
     returnFocusRef.current = null;
   }, [isSaving, submitRef]);
 
