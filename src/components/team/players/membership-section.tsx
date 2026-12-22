@@ -33,7 +33,7 @@ interface MembershipSectionProps {
   teamId: string;
   ownerPlayerId?: string;
   canManageMembership: boolean;
-  isCurrentOwner: boolean;
+  canTransferOwnership: boolean;
   isSelf: boolean;
 }
 
@@ -42,7 +42,7 @@ export function MembershipSection({
   teamId,
   ownerPlayerId,
   canManageMembership,
-  isCurrentOwner,
+  canTransferOwnership,
   isSelf,
 }: MembershipSectionProps) {
   const { toast } = useToast();
@@ -181,7 +181,7 @@ export function MembershipSection({
         </>
       )}
 
-      {isJoined && !isOwnerPlayer && isCurrentOwner && (
+      {canTransferOwnership && (
         <>
           <Separator />
           <div className="space-y-2">
@@ -210,7 +210,7 @@ export function MembershipSection({
                   </AlertDialogHeader>
                   <AlertDialogBody>
                     <AlertDialogDescription>
-                      移轉後 {player.name} 將成為新擁有者，你仍保有管理員身分。
+                      移轉後 {player.name} 將成為新擁有者，你仍保有原本的角色。
                     </AlertDialogDescription>
                   </AlertDialogBody>
                   {transferError && <ErrorNotice message={transferError} />}

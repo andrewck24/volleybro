@@ -25,7 +25,7 @@ const basePlayer = {
 function renderSection(props: {
   player?: typeof basePlayer;
   ownerPlayerId?: string;
-  isCurrentOwner: boolean;
+  canTransferOwnership: boolean;
   isSelf: boolean;
 }) {
   render(
@@ -35,7 +35,7 @@ function renderSection(props: {
         teamId="team-1"
         ownerPlayerId={props.ownerPlayerId}
         canManageMembership={true}
-        isCurrentOwner={props.isCurrentOwner}
+        canTransferOwnership={props.canTransferOwnership}
         isSelf={props.isSelf}
       />
     </SwrIsolation>,
@@ -58,7 +58,7 @@ describe("MembershipSection — remove loading state", () => {
     const release = holdResponse("delete", "/api/players/player-1");
 
     const user = userEvent.setup();
-    renderSection({ isCurrentOwner: false, isSelf: false });
+    renderSection({ canTransferOwnership: false, isSelf: false });
 
     await user.click(screen.getByRole("button", { name: /刪除球員/ }));
     const confirmBtn = screen.getByRole("button", { name: /確認刪除/ });
@@ -85,7 +85,7 @@ describe("MembershipSection — transfer loading state", () => {
     const user = userEvent.setup();
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
-      isCurrentOwner: true,
+      canTransferOwnership: true,
       isSelf: false,
     });
 
@@ -132,7 +132,7 @@ describe("MembershipSection — after a transfer", () => {
           teamId="team-1"
           ownerPlayerId="me"
           canManageMembership={true}
-          isCurrentOwner
+          canTransferOwnership
           isSelf={false}
         />
       </SwrIsolation>,
@@ -157,7 +157,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
   const deleteEntry = () => screen.queryByRole("button", { name: /刪除球員/ });
 
   it("appears for a player the caller may manage", () => {
-    renderSection({ isCurrentOwner: true, isSelf: false });
+    renderSection({ canTransferOwnership: false, isSelf: false });
 
     expect(deleteEntry()).toBeInTheDocument();
   });
@@ -166,7 +166,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: basePlayer.id,
-      isCurrentOwner: false,
+      canTransferOwnership: false,
       isSelf: false,
     });
 
@@ -174,7 +174,7 @@ describe("MembershipSection — who the delete entry appears for", () => {
   });
 
   it("does not appear for the caller's own player", () => {
-    renderSection({ isCurrentOwner: false, isSelf: true });
+    renderSection({ canTransferOwnership: false, isSelf: true });
 
     expect(deleteEntry()).not.toBeInTheDocument();
   });
@@ -185,7 +185,7 @@ describe("MembershipSection — transfer target", () => {
     screen.getByRole("button", { name: /移轉所有權給此球員/ });
 
   it("disables transfer to a member and says to promote them first", () => {
-    renderSection({ isCurrentOwner: true, isSelf: false });
+    renderSection({ canTransferOwnership: true, isSelf: false });
 
     expect(transferEntry()).toBeDisabled();
     expect(transferEntry()).toHaveAccessibleDescription(
@@ -196,7 +196,7 @@ describe("MembershipSection — transfer target", () => {
   it("enables transfer to an admin", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
-      isCurrentOwner: true,
+      canTransferOwnership: true,
       isSelf: false,
     });
 
@@ -204,10 +204,10 @@ describe("MembershipSection — transfer target", () => {
   });
 
   it.each([
-    ["a caller who is not the owner", { isCurrentOwner: false }],
+    ["a caller who is not the owner", { canTransferOwnership: false }],
     [
       "the owner's own player",
-      { isCurrentOwner: true, ownerPlayerId: basePlayer.id },
+      { canTransferOwnership: false, ownerPlayerId: basePlayer.id },
     ],
   ])("does not appear for %s", (_case, props) => {
     renderSection({
@@ -227,7 +227,7 @@ describe("MembershipSection — owner badge", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: basePlayer.id,
-      isCurrentOwner: false,
+      canTransferOwnership: false,
       isSelf: false,
     });
 
@@ -238,7 +238,7 @@ describe("MembershipSection — owner badge", () => {
     renderSection({
       player: { ...basePlayer, role: PlayerRole.ADMIN },
       ownerPlayerId: "someone-else",
-      isCurrentOwner: false,
+      canTransferOwnership: false,
       isSelf: false,
     });
 

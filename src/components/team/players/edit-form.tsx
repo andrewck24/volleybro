@@ -122,7 +122,7 @@ export function EditForm({
               teamId={teamId}
               ownerPlayerId={team?.ownerPlayerId}
               canManageMembership={canManageMembership}
-              isCurrentOwner={canTransferOwnership}
+              canTransferOwnership={canTransferOwnership}
               isSelf={currentUserPlayer?.id === player.id}
             />
           </>

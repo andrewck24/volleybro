@@ -7,7 +7,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
-import { useSWRConfig } from "swr";
+import { RevalidateTeamPlayers } from "@test/support/react/revalidate-team-players";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -18,15 +18,6 @@ jest.mock("next/navigation", () => ({
 
 const TEAM_ID = "507f1f77bcf86cd799439011";
 const PLAYER_ID = "507f1f77bcf86cd799439012";
-
-function RefreshTeamPlayers() {
-  const { mutate } = useSWRConfig();
-  return (
-    <button onClick={() => void mutate(`/api/teams/${TEAM_ID}/players`)}>
-      Refresh roster
-    </button>
-  );
-}
 
 const player = {
   id: PLAYER_ID,
@@ -182,7 +173,7 @@ describe("EditForm", () => {
     render(
       <SwrIsolation>
         <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
-        <RefreshTeamPlayers />
+        <RevalidateTeamPlayers teamId={TEAM_ID} />
       </SwrIsolation>,
     );
 

@@ -9,20 +9,11 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
-import { useSWRConfig } from "swr";
+import { RevalidateTeamPlayers } from "@test/support/react/revalidate-team-players";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
 }));
-
-function RefreshTeamPlayers() {
-  const { mutate } = useSWRConfig();
-  return (
-    <button onClick={() => void mutate("/api/teams/team-1/players")}>
-      Refresh roster
-    </button>
-  );
-}
 
 describe("TeamInfo", () => {
   it("does not show team controls to an invited admin before they join", async () => {
@@ -60,7 +51,7 @@ describe("TeamInfo", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("removes team controls when an admin's role changes to member", async () => {
+  it("removes team controls when an owner admin's role changes to member", async () => {
     let role = PlayerRole.ADMIN;
     const admin = createPlayer({
       id: "admin",
@@ -75,7 +66,7 @@ describe("TeamInfo", () => {
         HttpResponse.json({
           id: "team-1",
           name: "Team",
-          ownerPlayerId: "owner",
+          ownerPlayerId: "admin",
         }),
       ),
       http.get("/api/teams/team-1/players", () =>
@@ -87,7 +78,7 @@ describe("TeamInfo", () => {
     render(
       <SwrIsolation>
         <TeamInfo teamId="team-1" />
-        <RefreshTeamPlayers />
+        <RevalidateTeamPlayers teamId="team-1" />
       </SwrIsolation>,
     );
 
