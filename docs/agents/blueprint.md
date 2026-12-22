@@ -14,6 +14,13 @@ The decision record validator initializes Zod's locale explicitly so rule-specif
 
 ## Deployment
 
-Workers Builds uses `blueprint/` as its root directory and `pnpm --filter blueprint deploy:content` as its deploy command. This builds the site and deploys the assets with the pinned `cf` CLI and `blueprint/cloudflare.config.ts`. The Worker version is tagged with the source commit SHA.
+Workers Builds uses `blueprint/` as its root directory. Each deploy command builds the site and uploads its assets with the pinned `cf` CLI and `blueprint/cloudflare.config.ts`:
 
-Read the install, build and deploy commands back from Workers Builds before a deployment change merges. Validate locally with `pnpm --filter blueprint build` and, from `blueprint/`, `pnpm exec cf deploy dist --mode production --dry-run`.
+- A push to `main` runs `pnpm --filter blueprint deploy:content`, which deploys production. The Worker version is tagged with the source commit SHA.
+- A push to any other branch runs `pnpm --filter blueprint deploy:preview`, which creates or updates the preview named after the branch and leaves production alone. Cloudflare comments the preview's URL on the pull request and serves it with `X-Robots-Tag: noindex`.
+
+Two files stop a wrong command in the build settings from publishing a branch, as long as the root directory is `blueprint/`. `blueprint/cloudflare.config.ts` refuses `cf deploy` in a Workers build of any branch but `main`. `blueprint/wrangler.jsonc` exists only to refuse `wrangler` uploads, which do not read the first file. Neither file stops a command that points elsewhere with `--config` or `--cwd`, or a `wrangler` command that uploads nothing, such as `wrangler versions deploy`.
+
+Workers Builds stores the build settings, watch paths included, once for production and once for previews. Both watch-path lists hold `blueprint/*` and the files outside it that can change or fail the build: `DESIGN.md`, `postcss.config.ts`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, `.gitignore`, which Tailwind reads to choose the files it scans, and `test/support/gates.ts` and `test/support/msw/server.ts`, which `astro check` type-checks. When the build starts to read another file outside `blueprint/`, add it to both lists before the merge, or a change to that file alone deploys nothing.
+
+Read the install, build and deploy commands back from Workers Builds before a deployment change merges. Validate locally with `pnpm --filter blueprint build` and, from `blueprint/`, `pnpm exec cf deploy dist --mode production --dry-run`. `cf previews deploy --dry-run` checks only its arguments.
