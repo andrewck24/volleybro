@@ -1,8 +1,10 @@
 import type {
   EntryRef,
   IGameRepository,
+  SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
+  ConflictError,
   NotFoundError,
   ValidationError,
   CommonReason,
@@ -17,6 +19,7 @@ import {
   type GameSummary,
   type MatchScoring,
   type Set,
+  deriveGameResults,
   deriveUnsavedResults,
   planEntryUpserts,
   upsertEntries,
@@ -328,6 +331,71 @@ export class GameRepositoryImpl implements IGameRepository {
           )
           .exec();
         return written !== null;
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  private async changeSettings(
+    gameId: string,
+    plan: (
+      game: Game,
+    ) => { game: Game; values: object; setIndexes: number[] } | null,
+  ): Promise<Game> {
+    await this.retryOnConflict(async () => {
+      const { game, unchanged } = await this.findSnapshot(gameId);
+      const change = plan(game);
+      if (!change) return true;
+
+      const written = await this.model
+        .findOneAndUpdate(
+          unchanged,
+          {
+            $set: {
+              ...change.values,
+              ...resultWrites(deriveGameResults(change.game)),
+            },
+            $inc: Object.fromEntries(
+              change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
+            ),
+          },
+          { projection: { _id: 1 } },
+        )
+        .exec();
+      return written !== null;
+    });
+    return (await this.findById(gameId))!;
+  }
+
+  async changeTargetScore(
+    { gameId, setIndex }: EntryRef,
+    { expected, requested }: SettingChange<number>,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const set = game.sets[setIndex];
+        if (!set)
+          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+
+        const current = set.targetScore ?? null;
+        if (current === requested) return null;
+        if (current !== expected)
+          throw new ConflictError(
+            GameReason.TARGET_SCORE_CHANGED,
+            "The target score is no longer the expected one",
+            undefined,
+            current,
+          );
+
+        return {
+          game: {
+            ...game,
+            sets: game.sets.with(setIndex, { ...set, targetScore: requested }),
+          },
+          values: { [`sets.${setIndex}.targetScore`]: requested },
+          setIndexes: [setIndex],
+        };
       });
     } catch (error) {
       throw translateRepositoryError(error);

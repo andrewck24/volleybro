@@ -159,6 +159,10 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "目前無法變更這一球的得分方",
     description: "動作與球員仍可修改，但這一球得分的一方不能更動",
   },
+  TARGET_SCORE_CHANGED: {
+    title: "目標分數剛被變更",
+    description: "請確認目前的目標分數後再儲存",
+  },
   SET_NOT_FOUND: {
     title: "找不到這一局",
     description: "比賽資料可能已變動，請重新整理後再試",

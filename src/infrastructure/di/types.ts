@@ -22,6 +22,7 @@ export const TYPES = {
   FindGameSummariesUseCase: Symbol.for("FindGameSummariesUseCase"),
   CreateSetUseCase: Symbol.for("CreateSetUseCase"),
   UpdateSetUseCase: Symbol.for("UpdateSetUseCase"),
+  ChangeTargetScoreUseCase: Symbol.for("ChangeTargetScoreUseCase"),
   RecordEntriesUseCase: Symbol.for("RecordEntriesUseCase"),
 
   CreateInvitationUseCase: Symbol.for("CreateInvitationUseCase"),

@@ -6,6 +6,11 @@ export interface EntryRef {
   setIndex: number;
 }
 
+export interface SettingChange<Value> {
+  expected: Value | null;
+  requested: Value;
+}
+
 export interface IGameRepository {
   findById(id: string): Promise<Game | null>;
   create(data: Omit<Game, "id">): Promise<Game>;
@@ -24,6 +29,10 @@ export interface IGameRepository {
     operator: string,
   ): Promise<Game>;
   completeSet(ref: EntryRef): Promise<void>;
+  changeTargetScore(
+    ref: EntryRef,
+    change: SettingChange<number>,
+  ): Promise<Game>;
   findGameSummaries(
     teamId: string,
     options?: { lastId?: string; limit?: number },

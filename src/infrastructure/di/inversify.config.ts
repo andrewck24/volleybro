@@ -20,6 +20,7 @@ import { AuthorizationService } from "@/infrastructure/services/auth/authorizati
 import { MongooseTransactionRunner } from "@/infrastructure/db/transaction-runner.mongo";
 import { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 
+import { ChangeTargetScoreUseCase } from "@/applications/usecases/game/change-target-score.usecase";
 import { CreateGameUseCase } from "@/applications/usecases/game/create-game.usecase";
 import { CreateSetUseCase } from "@/applications/usecases/game/create-set.usecase";
 import { FindGameSummariesUseCase } from "@/applications/usecases/game/find-game-summaries.usecase";
@@ -96,6 +97,9 @@ container
   .to(FindGameSummariesUseCase);
 container.bind<CreateSetUseCase>(TYPES.CreateSetUseCase).to(CreateSetUseCase);
 container.bind<UpdateSetUseCase>(TYPES.UpdateSetUseCase).to(UpdateSetUseCase);
+container
+  .bind<ChangeTargetScoreUseCase>(TYPES.ChangeTargetScoreUseCase)
+  .to(ChangeTargetScoreUseCase);
 container
   .bind<RecordEntriesUseCase>(TYPES.RecordEntriesUseCase)
   .to(RecordEntriesUseCase);
