@@ -44,6 +44,10 @@ const openPage = async (
     options,
   );
   await view.gameLoaded();
+  await screen.findByText(/^(賽事資訊與設定|新的一局)$/);
+  await waitFor(() =>
+    expect(document.body).not.toHaveStyle({ pointerEvents: "none" }),
+  );
   return { ...view, user: userEvent.setup() };
 };
 
