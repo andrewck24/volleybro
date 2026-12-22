@@ -17,12 +17,12 @@ Run these in order and report each finding once. Diff security review belongs to
 
 ### Dependency and security updates
 
-Dependabot checks npm (including pnpm) and GitHub Actions every Tuesday at 09:00 Asia/Taipei. Security alerts and updates are event-driven. Version-update limits start at zero pending acceptance and rehearsal of the release-train Shard 4 activation checklist. See the [release runbook](./release-runbook.md#dependency-maintenance).
+Dependabot opens GitHub Actions version PRs every Tuesday at 09:00 Asia/Taipei. The Iteration maintenance step batches npm version updates into one PR for the root and Blueprint workspaces. Dependabot security alerts and security updates remain event-driven. See the [release runbook](./release-runbook.md#dependency-maintenance).
 
 Dependency PRs target the default integration branch and run CI without deploying production or dispatching an agent. The developer decides when to start an agent for compatibility analysis, migration, failed CI or sensitive updates. The agent delivers a reviewed PR when safe or a decision issue when it cannot proceed safely.
 
 - [ ] **Agent-triggered** — Check open Dependabot alerts with `gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open'`. Route urgent production vulnerabilities and severe bugs through the [hotfix contract](./release-contract.md#hotfix).
-- [ ] **Developer-triggered** — After review, merge CI-green Dependabot minor and patch PRs or authorize the agent to merge them. Include the remaining updates in the steps below.
+- [ ] **Developer-triggered** — After review, merge CI-green Dependabot GitHub Actions minor and patch PRs and security PRs, or authorize the agent to merge them. If the Iteration batch already includes an update, review the batch as the delivery PR.
 - [ ] **Agent-triggered** — Check `pnpm outdated -r`, then batch minor and patch bumps with `pnpm update -r` in one Fast path. Run `pnpm verify:all` and ensure its [Blueprint lane](../scripts/verify.ts) runs.
 - [ ] **Agent-triggered** — Handle major upgrades individually under [Major version bumps](#major-version-bumps). Before any `cf` or Wrangler version change (`cf` deploys Blueprint; Wrangler deploys the Storybook Worker), read its official migration notes and run the Blueprint test and production build gates after updating the pinned workspace dependency. Use that pin instead of an unpinned `dlx` CLI. Storybook Workers Builds invokes `blueprint/node_modules/.bin/wrangler`; keep its pin in the Blueprint workspace while the build uses that path.
 - [ ] **Agent-triggered** — In `pnpm-workspace.yaml`, remove overrides and dependency patches once upstream fixes the problem they work around. Remove `minimumReleaseAgeExclude` entries past the release-age window and delete the section when empty.
@@ -32,8 +32,7 @@ Dependency PRs target the default integration branch and run CI without deployin
 Return eligible work to [Intake](../WORKFLOW.md#intake). While blocked, leave a one-line update on its issue if one exists, or in the maintenance issue's comments.
 
 - [ ] **Agent-triggered** — Check the three [TypeScript 7 convergence start conditions](https://github.com/andrewck24/volleybro/issues/817#start-conditions).
-- [ ] **Agent-triggered** — Open an ESLint 10 upgrade issue once `eslint-config-next`, `typescript-eslint` and all ESLint plugins include v10 in their peer ranges.
-- [ ] **Developer-triggered** — Decide whether to proceed with ESLint 10 through Intake. Keep v9 until that decision.
+- [ ] **Agent-triggered** — When updating ESLint 10 or its plugins, check that `eslint-config-next`, `typescript-eslint` and the ESLint plugins support the selected versions.
 
 ### Release
 
