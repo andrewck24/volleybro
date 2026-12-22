@@ -50,17 +50,27 @@ describe("TransferOwnershipUseCase", () => {
       ...team,
       ownerPlayerId: target.id,
     });
-    players.updateRoleIf.mockImplementation(async (id, _from, role) =>
-      createPlayer({ id, teamId: "team", role }),
-    );
+    players.updateRoleIf.mockResolvedValue(target);
   });
   it.each([PlayerRole.ADMIN, PlayerRole.MEMBER])(
-    "hands the team to a joined %s",
+    "makes a joined %s the owner and an admin",
     async (role) => {
+      const stored = { ownerPlayerId: owner.id, targetRole: role };
       players.findById.mockResolvedValue({ ...target, role });
+      teams.transferOwnership.mockImplementation(async (_id, _from, to) => {
+        stored.ownerPlayerId = to;
+        return { ...team, ownerPlayerId: to };
+      });
+      players.updateRoleIf.mockImplementation(async (_id, _from, to) => {
+        stored.targetRole = to;
+        return { ...target, role: to };
+      });
 
-      expect(await useCase.execute(input)).toMatchObject({
+      await useCase.execute(input);
+
+      expect(stored).toEqual({
         ownerPlayerId: target.id,
+        targetRole: PlayerRole.ADMIN,
       });
     },
   );
@@ -113,6 +123,12 @@ describe("TransferOwnershipUseCase", () => {
     const attempt = useCase.execute(input);
     await expect(attempt).rejects.toBeInstanceOf(errorType);
     await expect(attempt).rejects.toMatchObject({ reason });
+  });
+  it("refuses instead of leaving an owner who was not made an admin", async () => {
+    players.updateRoleIf.mockResolvedValue(null);
+    await expect(useCase.execute(input)).rejects.toMatchObject({
+      reason: PlayerReason.TARGET_ROLE_CHANGED,
+    });
   });
   it("refuses when ownership changed before the write", async () => {
     teams.transferOwnership.mockResolvedValue(null);

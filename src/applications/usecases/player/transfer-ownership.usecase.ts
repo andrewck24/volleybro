@@ -104,18 +104,22 @@ export class TransferOwnershipUseCase implements ITransferOwnershipUseCase {
 
       const persistedNewOwner =
         await this.playerRepository.findById(newOwnerId);
-      const promotedOwner =
-        persistedNewOwner &&
-        isTeamMember(persistedNewOwner) &&
-        (await this.playerRepository.updateRoleIf(
-          newOwnerId,
-          persistedNewOwner.role,
-          PlayerRole.ADMIN,
-        ));
-      if (!promotedOwner) {
+      if (!persistedNewOwner || !isTeamMember(persistedNewOwner)) {
         throw new ConflictError(
           PlayerReason.TARGET_NOT_MEMBER,
           "Target player must be an active member of the team",
+        );
+      }
+
+      const promotedOwner = await this.playerRepository.updateRoleIf(
+        newOwnerId,
+        persistedNewOwner.role,
+        PlayerRole.ADMIN,
+      );
+      if (!promotedOwner) {
+        throw new ConflictError(
+          PlayerReason.TARGET_ROLE_CHANGED,
+          "Player role changed; please try again",
         );
       }
 

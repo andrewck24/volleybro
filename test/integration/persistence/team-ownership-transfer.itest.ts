@@ -1,7 +1,7 @@
 import type { ITransferOwnershipUseCase } from "@/applications/usecases/player/transfer-ownership.usecase";
 import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { AuthorizationError, PlayerReason } from "@/entities/errors";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
+import { PlayerRole } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
 import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories/player.repository.mongo";
@@ -10,51 +10,18 @@ import { TYPES } from "@/infrastructure/di/types";
 import { deferred, releaseGates } from "@test/support/gates";
 import mongoose from "mongoose";
 import { withFailPoint } from "../support/failpoint";
-import { oid } from "../support/seed";
-
-const createMembership = async (targetRole: PlayerRole) => {
-  const teamId = oid();
-  const ownerPlayerId = oid();
-  const ownerUserId = oid();
-  const targetPlayerId = oid();
-
-  await TeamModel.create({ _id: teamId, name: "Transfer", ownerPlayerId });
-  await PlayerModel.create([
-    {
-      _id: ownerPlayerId,
-      name: "Owner",
-      status: PlayerStatus.JOINED,
-      teamId,
-      userId: ownerUserId,
-      role: PlayerRole.ADMIN,
-    },
-    {
-      _id: targetPlayerId,
-      name: "Target",
-      status: PlayerStatus.JOINED,
-      teamId,
-      userId: oid(),
-      role: targetRole,
-    },
-  ]);
-
-  return { teamId, ownerPlayerId, ownerUserId, targetPlayerId };
-};
+import { createMembership } from "../support/membership";
 
 type Membership = Awaited<ReturnType<typeof createMembership>>;
 
-const transferToTarget = ({
-  teamId,
-  targetPlayerId,
-  ownerUserId,
-}: Membership) =>
+const transferToTarget = ({ teamId, playerId, ownerUserId }: Membership) =>
   container
     .get<ITransferOwnershipUseCase>(TYPES.TransferOwnershipUseCase)
-    .execute({ teamId, newOwnerId: targetPlayerId, userId: ownerUserId });
+    .execute({ teamId, newOwnerId: playerId, userId: ownerUserId });
 
-const demoteTarget = ({ targetPlayerId, ownerUserId }: Membership) =>
+const demoteTarget = ({ playerId, ownerUserId }: Membership) =>
   container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
-    playerId: targetPlayerId,
+    playerId,
     newRole: PlayerRole.MEMBER,
     userId: ownerUserId,
   });
@@ -78,17 +45,17 @@ const pauseNextRoleWrite = () => {
 
 const readOwnership = async (membership: Membership) => {
   const team = await TeamModel.findById(membership.teamId).lean();
-  const roleOf = async (playerId: string) =>
-    (await PlayerModel.findById(playerId).lean())?.role;
+  const roleOf = async (id: string) =>
+    (await PlayerModel.findById(id).lean())?.role;
   return {
     ownerPlayerId: team?.ownerPlayerId?.toString(),
-    targetRole: await roleOf(membership.targetPlayerId),
+    targetRole: await roleOf(membership.playerId),
     previousOwnerRole: await roleOf(membership.ownerPlayerId),
   };
 };
 
-const ownedByAdminTarget = ({ targetPlayerId }: Membership) => ({
-  ownerPlayerId: targetPlayerId,
+const ownedByAdminTarget = ({ playerId }: Membership) => ({
+  ownerPlayerId: playerId,
   targetRole: PlayerRole.ADMIN,
   previousOwnerRole: PlayerRole.ADMIN,
 });
@@ -100,16 +67,16 @@ const expectOwnerRefusal = async (demotion: Promise<unknown>) => {
   });
 };
 
-beforeEach(() => {
-  jest.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
-});
-
 afterEach(() => {
   releaseGates();
   jest.restoreAllMocks();
 });
 
-describe("ownership transfer and demotion of the same player", () => {
+describe("ownership transfer and demotion of the same player while updatedAt stays the same", () => {
+  beforeEach(() => {
+    jest.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
+  });
+
   it("promotes the new owner again when the demotion commits before the transfer", async () => {
     const membership = await createMembership(PlayerRole.ADMIN);
 
@@ -140,12 +107,11 @@ describe("ownership transfer and demotion of the same player", () => {
     await roleWrite.reached;
     await transferToTarget(membership);
     roleWrite.resume();
-    const [outcome] = await Promise.allSettled([demotion]);
+    await Promise.allSettled([demotion]);
 
     expect(await readOwnership(membership)).toEqual(
       ownedByAdminTarget(membership),
     );
-    expect(outcome.status).toBe("rejected");
     await expectOwnerRefusal(demotion);
   });
 

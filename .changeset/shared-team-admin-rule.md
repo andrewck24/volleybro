@@ -13,4 +13,3 @@
 #### Team
 
 - Keep the new owner an administrator when a role change overlaps the ownership transfer.
-- Hide team management controls from a player who has not accepted an administrator invitation.

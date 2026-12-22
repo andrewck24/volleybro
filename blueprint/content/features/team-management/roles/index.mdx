@@ -7,7 +7,7 @@ A member's role ranks ADMIN above MEMBER. The owner is not a role: the team name
 
 ## Current behavior
 
-- `hasTeamRole` in `src/entities/player.ts` compares a member's role against a required rank; `canManageTeam` is true only for a joined player who ranks ADMIN or above. `refuseToManagePlayer` and the management controls on the team pages both use it.
+- `hasTeamRole` in `src/entities/player.ts` compares a member's role against a required rank; `canManageTeam` is true only for a joined player who ranks ADMIN or above. `refuseToManagePlayer`, the link to edit the team and the membership section of a player's edit page all use it.
 - Only the owner and admins may rename a team or change its nickname; the request may carry no other field.
 - The owner and other admins may change or delete an admin, a regular member, an invitee or an unlinked player. A regular member may manage no one.
 - The owner is nobody's target for a role change or deletion. Ownership moves only through transfer: one transaction sets the team's owner, only while the caller is still the owner, and makes the new owner an ADMIN. If either write fails, neither remains, and a concurrent transfer loses with `NOT_TEAM_OWNER`. Any other joined member of the team may receive ownership, whatever their role, and the previous owner stays an ADMIN. An invitee, an unlinked player, a player of another team and the current owner are refused.
@@ -20,10 +20,11 @@ A member's role ranks ADMIN above MEMBER. The owner is not a role: the team name
 
 - A write path that changes or removes a player must check the target through `refuseToManagePlayer`, not only the caller's own role.
 - The owner is read from the team, never inferred from a player role; a role change or deletion must never be able to demote or remove the owner.
-- A role write must change the player document even when the role stays the same. MongoDB does not count setting a field to its current value as a write, so an overlapping transaction would see no conflict.
+- A role change and a transfer must each modify the target's player document even when the role stays the same, so that the two conflict; APP-0092 gives the reason.
 
 ## Known gaps
 
+- Cancelling, rejecting and creating an invitation read the player's status and then write without checking it again. One that overlaps an accept and a transfer to the same player can leave the new owner unlinked or invited.
 - `update-role`, `remove-player` and a few other use cases (find-game, cancel-invitation, update-player-info) read their target before authorizing against it.
 - `PATCH /api/teams/{teamId}` and its lineups route authorize inside the route handler rather than the use case, unlike the pattern the rest of team management follows.
 - Ownership-transfer acceptance — requiring the recipient to accept before the role actually moves, the way several reference products do — is not built yet.
