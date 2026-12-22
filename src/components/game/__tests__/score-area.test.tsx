@@ -1,0 +1,177 @@
+import Game from "@/components/game";
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
+import { createRecordedRally } from "@test/support/fixtures/entries";
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
+import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
+import { renderGame } from "@test/support/react/render-game";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
+
+const TIP = "點比分，查看這一局的數據總覽。";
+const SCORE = /^查看數據總覽/;
+
+const base = createLineupGame();
+const gameAt = (home: number, away: number) => ({
+  ...base,
+  sets: [
+    {
+      ...base.sets[0]!,
+      targetScore: 25,
+      entries: [
+        createRecordedRally({
+          win: home > away,
+          home: { ...createRecordedRally().home, score: home },
+          away: { ...createRecordedRally().away, score: away },
+        }),
+      ],
+    },
+  ],
+});
+
+const openPage = async (
+  game = gameAt(13, 9),
+  options: Parameters<typeof renderGame>[2] = {},
+) => {
+  const view = renderGame(
+    <PendingWritesOwner>
+      <Game gameId="game-1" setIndex={0} />
+    </PendingWritesOwner>,
+    game as never,
+    options,
+  );
+  await view.gameLoaded();
+  return { ...view, user: userEvent.setup() };
+};
+
+beforeEach(() => localStorage.clear());
+
+describe("the recording page's score area and settings button", () => {
+  it("opens the statistics from the score and the settings from their button, without tabs", async () => {
+    const { user } = await openPage();
+
+    await user.click(await screen.findByLabelText(SCORE));
+    expect(
+      screen.getByRole("dialog", { name: "數據總覽" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "數據總覽" }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByText("賽事資訊與設定"));
+    expect(
+      screen.getByRole("dialog", { name: "賽事資訊與設定" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+  });
+
+  it("names the score area with both teams, the score and the sets won", async () => {
+    await openPage(gameAt(12, 9));
+
+    const score = await screen.findByLabelText(SCORE);
+
+    expect(score.tagName).toBe("BUTTON");
+    expect(score).toHaveAccessibleName(
+      `查看數據總覽，${base.teams.home.name} 12 比 ${base.teams.away.name || "對手"} 9，局數 0 比 0`,
+    );
+  });
+
+  it("keeps the sync indicator a control of its own", async () => {
+    const { user, store } = await openPage();
+    act(() => {
+      store.dispatch(pendingWritesActions.storageUnavailable());
+    });
+    const score = await screen.findByLabelText(SCORE);
+    const indicator = await screen.findByLabelText(/^本機空間已滿/);
+    expect(
+      within(score).queryByLabelText(/^本機空間已滿/),
+    ).not.toBeInTheDocument();
+
+    await user.click(indicator);
+
+    expect(await screen.findByText("本機空間已滿")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "數據總覽" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("the tip about the score area", () => {
+  const visit = async (game?: ReturnType<typeof gameAt>) => {
+    const view = await openPage(game);
+    await screen.findByLabelText(SCORE);
+    return view;
+  };
+
+  const countLaterShows = async () => {
+    let shows = 0;
+    for (let i = 0; i < 4; i += 1) {
+      const { unmount } = await visit();
+      if (screen.queryByText(TIP)) shows += 1;
+      unmount();
+    }
+    return shows;
+  };
+
+  it("returns when ignored, but is shown at most three times", async () => {
+    expect(await countLaterShows()).toBe(3);
+  });
+
+  it.each([
+    ["知道了", () => screen.getByText("知道了")],
+    ["the score", () => screen.getByLabelText(SCORE)],
+  ])("never returns after pressing %s", async (_label, control) => {
+    const { user, unmount } = await visit();
+    await screen.findByText(TIP);
+
+    await user.click(control());
+    expect(screen.queryByText(TIP)).not.toBeInTheDocument();
+    unmount();
+
+    await visit();
+    expect(screen.queryByText(TIP)).not.toBeInTheDocument();
+  });
+
+  it("goes away when a player is tapped, and the tap still selects the player", async () => {
+    const { user, store, unmount } = await visit();
+    await screen.findByText(TIP);
+    const [number] = screen.getAllByText("1");
+
+    await user.click(number!);
+
+    expect(screen.queryByText(TIP)).not.toBeInTheDocument();
+    expect(store.getState().game.general.entryDraft.home.player?.id).toBe(
+      base.sets[0]!.lineups.home.starting[0]!.id,
+    );
+    unmount();
+
+    await visit();
+    expect(await screen.findByText(TIP)).toBeInTheDocument();
+  });
+
+  it("waits for a later visit when the page opens with a rally being entered", async () => {
+    const { unmount } = await openPage(gameAt(13, 9), {
+      selectedPlayerId: "p1",
+    });
+    await screen.findByLabelText(SCORE);
+    expect(screen.queryByText(TIP)).not.toBeInTheDocument();
+    unmount();
+
+    expect(await countLaterShows()).toBe(3);
+  });
+
+  it("does not count a visit to a finished set", async () => {
+    const { unmount } = await openPage(gameAt(25, 20));
+    await screen.findByText("新的一局");
+    unmount();
+
+    expect(await countLaterShows()).toBe(3);
+  });
+});

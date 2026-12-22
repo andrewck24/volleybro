@@ -3,7 +3,7 @@ import { LoadingCourt } from "@/components/custom/court";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GameCourt } from "@/components/game/court";
 import { GameHeader } from "@/components/game/header";
-import { GameOptions } from "@/components/game/options";
+import { GameSheets, type GameSheet } from "@/components/game/options";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { GameOptionsSummary } from "@/components/game/options/summary";
 import { GamePanel } from "@/components/game/panel";
@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import { useScoreTip } from "@/hooks/use-score-tip";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -41,22 +42,9 @@ const SubmittingSummaryDrawer = (
 const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
   const { game, isLoading, error, mutate } = useGame(gameId);
   const dispatch = useAppDispatch();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [tabValue, setTabValue] = useState("overview");
-  const [drawerState, setDrawerState] = useState<SummaryDrawerState>("idle");
-  const id = useAppSelector((state) => state.game.id);
-  const isSetInProgress = useAppSelector(
-    (state) => state.game.general.status.isSetInProgress,
+  const isInitialized = useAppSelector(
+    (state) => state.game.id === gameId && state.game.setIndex === setIndex,
   );
-  const { retry, discard } = usePendingWritesContext();
-
-  const handleOptionOpen = (tabValue: string) => {
-    setTabValue(tabValue);
-    setDialogOpen(true);
-  };
-
-  const toggleDrawer = () =>
-    setDrawerState((s) => (s === "idle" ? "expanded" : "idle"));
 
   useEffect(() => {
     dispatch(gameActions.closeEntryEdit());
@@ -67,9 +55,32 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
   }, [setIndex, game, dispatch]);
 
   if (error) return <ServerErrorState onRetry={() => mutate()} />;
-  if (isLoading || id !== gameId) {
-    return <GameSkeleton />;
-  }
+  if (isLoading || !isInitialized) return <GameSkeleton />;
+
+  return <RecordingPage gameId={gameId} setIndex={setIndex} />;
+};
+
+const RecordingPage = ({
+  gameId,
+  setIndex,
+}: {
+  gameId: string;
+  setIndex: number;
+}) => {
+  const [sheet, setSheet] = useState<GameSheet | null>(null);
+  const [drawerState, setDrawerState] = useState<SummaryDrawerState>("idle");
+  const isSetInProgress = useAppSelector(
+    (state) => state.game.general.status.isSetInProgress,
+  );
+  const isEnteringRally = useAppSelector(({ game: { general } }) => {
+    const { player, type } = general.entryDraft.home;
+    return !!player?.id || type !== null;
+  });
+  const { retry, discard } = usePendingWritesContext();
+  const tip = useScoreTip(isSetInProgress && !isEnteringRally);
+
+  const toggleDrawer = () =>
+    setDrawerState((s) => (s === "idle" ? "expanded" : "idle"));
 
   return isSetInProgress ? (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
@@ -78,9 +89,14 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
         inert={drawerState === "expanded"}
         className="contents"
       >
-        <GameHeader gameId={gameId} handleOptionOpen={handleOptionOpen} />
+        <GameHeader
+          gameId={gameId}
+          tip={tip}
+          onStatsOpen={() => setSheet("stats")}
+          onSettingsOpen={() => setSheet("settings")}
+        />
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
           <div className="w-full shrink-0 overflow-hidden rounded-lg">
             <GameCourt gameId={gameId} mode="general" />
           </div>
@@ -98,13 +114,11 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
         onEntryRetry={() => void retry()}
         onEntryDiscard={discard}
       />
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <GameOptions
-          gameId={gameId}
-          tabValue={tabValue}
-          setTabValue={setTabValue}
-        />
-      </Dialog>
+      <GameSheets
+        gameId={gameId}
+        sheet={sheet}
+        onClose={() => setSheet(null)}
+      />
       <EntriesEditDialog gameId={gameId} />
     </div>
   ) : (
@@ -116,7 +130,7 @@ export function GameSkeleton() {
   return (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
       <GameHeader />
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
         <div className="w-full shrink-0 overflow-hidden rounded-lg">
           <LoadingCourt />
         </div>

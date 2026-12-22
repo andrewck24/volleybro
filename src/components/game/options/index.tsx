@@ -1,46 +1,45 @@
 "use client";
 import { GameOptionsOverview } from "@/components/game/options/overview";
 import {
+  Dialog,
   DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export const GameOptions = ({
+export type GameSheet = "stats" | "settings";
+
+export const GameSheets = ({
   gameId,
-  tabValue,
-  setTabValue,
+  sheet,
+  onClose,
 }: {
   gameId: string;
-  tabValue: string;
-  setTabValue: (value: string) => void;
-}) => {
-  return (
-    <DialogContent size="lg">
-      <DialogHeader>
-        <DialogTitle>
-          {tabValue === "overview" && "數據總覽"}
-          {tabValue === "settings" && "賽事資訊與設定"}
-        </DialogTitle>
-        <DialogDescription srOnly>Options</DialogDescription>
-      </DialogHeader>
-      <DialogBody>
-        <Tabs value={tabValue} onValueChange={setTabValue}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="overview">總覽</TabsTrigger>
-            <TabsTrigger value="settings">設定</TabsTrigger>
-          </TabsList>
-          <TabsContent value="overview" className="flex-1">
-            <GameOptionsOverview gameId={gameId} />
-          </TabsContent>
-          <TabsContent value="settings" className="flex-1">
-            <div>設定</div>
-          </TabsContent>
-        </Tabs>
-      </DialogBody>
-    </DialogContent>
-  );
-};
+  sheet: GameSheet | null;
+  onClose: () => void;
+}) => (
+  <>
+    <Dialog open={sheet === "stats"} onOpenChange={onClose}>
+      <DialogContent size="lg">
+        <DialogHeader>
+          <DialogTitle>數據總覽</DialogTitle>
+          <DialogDescription srOnly>這一局的得分與失誤</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <GameOptionsOverview gameId={gameId} />
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={sheet === "settings"} onOpenChange={onClose}>
+      <DialogContent size="lg">
+        <DialogHeader>
+          <DialogTitle>賽事資訊與設定</DialogTitle>
+          <DialogDescription srOnly>這場比賽的設定</DialogDescription>
+        </DialogHeader>
+        <DialogBody>設定</DialogBody>
+      </DialogContent>
+    </Dialog>
+  </>
+);
