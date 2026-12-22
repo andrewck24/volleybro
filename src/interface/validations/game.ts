@@ -1,4 +1,5 @@
 import type { ICreateGameInput } from "@/applications/usecases/game/create-game.usecase";
+import type { IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
 import type { IChangeTargetScoreInput } from "@/applications/usecases/game/change-target-score.usecase";
 import type { ICreateSetInput } from "@/applications/usecases/game/create-set.usecase";
 import type { IRecordEntriesInput } from "@/applications/usecases/game/record-entries.usecase";
@@ -139,6 +140,19 @@ export const ChangeTargetScoreSchema = z
     requested: TargetScoreSchema,
   })
   .strict() satisfies z.ZodType<IChangeTargetScoreInput["data"]>;
+
+export const ChangeScoringSchema = z
+  .object({
+    expected: z
+      .object({
+        setCount: z.number(),
+        targetScore: z.number().nullable(),
+        decidingSetPoints: z.number(),
+      })
+      .strict(),
+    requested: ScoringSchema,
+  })
+  .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
 
 const RallyDetailSchema = z
   .object({

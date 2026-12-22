@@ -39,6 +39,7 @@ export function createMockGameRepository(): jest.Mocked<IGameRepository> {
     upsertEntries: jest.fn(),
     completeSet: jest.fn(),
     changeTargetScore: jest.fn(),
+    changeScoring: jest.fn(),
     findGameSummaries: jest.fn(),
   };
 }

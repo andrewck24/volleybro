@@ -1,6 +1,7 @@
 import type {
   EntryRef,
   IGameRepository,
+  ScoringChange,
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
@@ -76,6 +77,14 @@ const resultWrites = ({ sets, win }: GameResults) => ({
   ...Object.fromEntries(sets.map((setWin, i) => [`sets.${i}.win`, setWin])),
 });
 
+const isSameScoring = (
+  a: ScoringChange["expected"],
+  b: ScoringChange["expected"],
+) =>
+  a.setCount === b.setCount &&
+  a.targetScore === b.targetScore &&
+  a.decidingSetPoints === b.decidingSetPoints;
+
 const lineupWrites = (path: string, lineups: Set["lineups"]) =>
   Object.fromEntries(
     Object.entries(lineups)
@@ -149,22 +158,30 @@ export class GameRepositoryImpl implements IGameRepository {
   ): Promise<Game> {
     try {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
-      const result = await this.model.updateOne(
-        { _id: gameId, sets: { $size: setIndex } },
-        {
+      await this.retryOnConflict(async () => {
+        const { game, unchanged } = await this.findSnapshot(gameId);
+        if (game.sets.length !== setIndex)
+          throw new ValidationError(
+            CommonReason.INVALID_INPUT,
+            "A set can only be added after the game's last set",
+          );
+        if (deriveGameResults(game).win !== null)
+          throw new ValidationError(
+            GameReason.MATCH_DECIDED,
+            "A set cannot be added to a decided match",
+          );
+        if (setIndex >= game.info.scoring.setCount)
+          throw new ValidationError(
+            GameReason.SET_COUNT_REACHED,
+            "The match format has no further set",
+          );
+
+        const { matchedCount } = await this.model.updateOne(unchanged, {
           $push: { sets: doc },
           ...(clearTeamLineup && { $unset: { "teams.home.lineup": "" } }),
-        },
-      );
-      if (result.matchedCount === 0) {
-        const game = await this.model.exists({ _id: gameId }).exec();
-        throw game
-          ? new ValidationError(
-              CommonReason.INVALID_INPUT,
-              "A set can only be added after the game's last set",
-            )
-          : new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
-      }
+        });
+        return matchedCount === 1;
+      });
       return (await this.findById(gameId))!;
     } catch (error) {
       throw translateRepositoryError(error);
@@ -395,6 +412,47 @@ export class GameRepositoryImpl implements IGameRepository {
           },
           values: { [`sets.${setIndex}.targetScore`]: requested },
           setIndexes: [setIndex],
+        };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeScoring(
+    gameId: string,
+    { expected, requested }: ScoringChange,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+        const current = {
+          setCount,
+          targetScore: targetScore ?? null,
+          decidingSetPoints,
+        };
+        if (isSameScoring(current, requested)) return null;
+        if (!isSameScoring(current, expected))
+          throw new ConflictError(
+            GameReason.SCORING_CHANGED,
+            "The scoring settings are no longer the expected ones",
+            undefined,
+            current,
+          );
+        if (requested.setCount < game.sets.length)
+          throw new ValidationError(
+            GameReason.SET_COUNT_BELOW_STARTED,
+            "More sets have started than the format allows",
+          );
+
+        return {
+          game: { ...game, info: { ...game.info, scoring: requested } },
+          values: {
+            "info.scoring.setCount": requested.setCount,
+            "info.scoring.targetScore": requested.targetScore,
+            "info.scoring.decidingSetPoints": requested.decidingSetPoints,
+          },
+          setIndexes: [...game.sets.keys()],
         };
       });
     } catch (error) {

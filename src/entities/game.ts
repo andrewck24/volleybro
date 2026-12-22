@@ -375,6 +375,8 @@ export const NEW_MATCH_SCORING = {
   decidingSetPoints: 15,
 } as const satisfies MatchScoring;
 
+export type RequestedScoring = Required<MatchScoring>;
+
 export const newSetTargetScore = (
   scoring: MatchScoring,
   setIndex: number,
