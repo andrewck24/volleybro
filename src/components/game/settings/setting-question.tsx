@@ -171,31 +171,33 @@ const ScoreCard = ({
   card: ResultCard;
   teams: TeamNames;
 }) => (
-  <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_minmax(0,1fr)] items-center gap-1.5 rounded-lg bg-secondary px-2 py-3 text-center">
-    <Half
-      score={home}
-      team={teams.home}
-      className={
-        winner === "home"
-          ? "border-primary bg-primary/15 text-primary-text"
-          : ""
-      }
-      isWinner={winner === "home"}
-    />
-    <span className="text-sm text-muted-foreground">
-      {label}
-      {winner === null && <span className="block">進行中</span>}
-    </span>
-    <Half
-      score={away}
-      team={teams.away}
-      className={
-        winner === "away"
-          ? "border-destructive bg-destructive/15 text-destructive-text"
-          : ""
-      }
-      isWinner={winner === "away"}
-    />
+  <div className="@container rounded-lg bg-secondary px-2 py-3">
+    <div className="grid grid-cols-[minmax(0,4fr)_minmax(0,3fr)_minmax(0,4fr)] items-center gap-1.5 text-center @max-[12rem]:grid-cols-2">
+      <Half
+        score={home}
+        team={teams.home}
+        className={
+          winner === "home"
+            ? "border-primary bg-primary/15 text-primary-text"
+            : ""
+        }
+        isWinner={winner === "home"}
+      />
+      <span className="text-sm text-muted-foreground @max-[12rem]:order-first @max-[12rem]:col-span-2">
+        {label}
+        {winner === null && <span className="block">進行中</span>}
+      </span>
+      <Half
+        score={away}
+        team={teams.away}
+        className={
+          winner === "away"
+            ? "border-destructive bg-destructive/15 text-destructive-text"
+            : ""
+        }
+        isWinner={winner === "away"}
+      />
+    </div>
   </div>
 );
 
