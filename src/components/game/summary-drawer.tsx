@@ -51,8 +51,8 @@ const selectFailedWrites = createSelector(
 );
 
 const PEEK_SNAP = "80px";
-const LARGE_SNAP = 1;
-const SNAP_POINTS = [PEEK_SNAP, LARGE_SNAP];
+const EXPANDED_SNAP = 1;
+const SNAP_POINTS = [PEEK_SNAP, EXPANDED_SNAP];
 const EXPANDED_HEIGHT = "h-[calc((100dvh-var(--safe-area-inset-top))*0.85)]";
 
 const isInert = (element: Element) => element.closest("[inert]") !== null;
@@ -134,10 +134,10 @@ export const SummaryDrawerCard = ({
       ? []
       : orderedCommitted.slice(0, 1);
 
-  const activeSnapPoint = expanded ? LARGE_SNAP : PEEK_SNAP;
+  const activeSnapPoint = expanded ? EXPANDED_SNAP : PEEK_SNAP;
 
   const handleSnapChange = (snap: number | string | null) => {
-    const nowExpanded = snap === LARGE_SNAP;
+    const nowExpanded = snap === EXPANDED_SNAP;
     if (nowExpanded !== expanded) onToggle?.();
   };
 
