@@ -47,7 +47,7 @@ describe("POST /api/games/[gameId]/sets", () => {
     const req = routeRequest(
       `http://localhost/api/games/${VALID_OBJECT_ID}/sets`,
       "POST",
-      { lineup: {}, options: {}, extra: true },
+      { lineup: {}, options: {}, targetScore: 25, extra: true },
     );
     const props = { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) };
 
@@ -72,7 +72,7 @@ describe("POST /api/games/[gameId]/sets", () => {
     const req = routeRequest(
       `http://localhost/api/games/${VALID_OBJECT_ID}/sets`,
       "POST",
-      { lineup, options: { serve: "home" } },
+      { lineup, options: { serve: "home" }, targetScore: 25 },
     );
     const props = { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) };
 
@@ -84,6 +84,25 @@ describe("POST /api/games/[gameId]/sets", () => {
     expect(mockCreateSetController).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
+
+  it.each([undefined, null, 0, 100, 21.5, "21"])(
+    "returns 400 for a target score of %p",
+    async (targetScore) => {
+      const consoleSpy = silenceConsoleError();
+      const req = routeRequest(
+        `http://localhost/api/games/${VALID_OBJECT_ID}/sets`,
+        "POST",
+        { lineup: VALID_LINEUP, options: { serve: "home" }, targetScore },
+      );
+      const props = { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) };
+
+      const res = await POST(req as never, props);
+
+      expect(res.status).toBe(400);
+      expect(mockCreateSetController).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    },
+  );
 });
 
 describe("PUT /api/games/[gameId]/sets", () => {
@@ -113,7 +132,10 @@ describe("PUT /api/games/[gameId]/sets", () => {
 });
 
 describe.each([
-  ["POST", { lineup: VALID_LINEUP, options: { serve: "home" } }],
+  [
+    "POST",
+    { lineup: VALID_LINEUP, options: { serve: "home" }, targetScore: 25 },
+  ],
   ["PUT", { options: { serve: "home" } }],
 ] as const)("%s /api/games/[gameId]/sets set index", (method, data) => {
   let handler: typeof POST;

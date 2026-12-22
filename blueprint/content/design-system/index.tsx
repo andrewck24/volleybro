@@ -39,12 +39,7 @@ const sections = [
   {
     href: "/design-system/components",
     title: "Components",
-    body: "The blueprint component library showcase — cards, tables, badges, flowcharts, and more.",
-  },
-  {
-    href: "/design-system/diagrams",
-    title: "Diagrams",
-    body: "Typed geometry for static diagrams, plus direct Mermaid flowchart source with selectable nodes, details and explicitly authored paths.",
+    body: "The blueprint component library showcase — interactive flowcharts.",
   },
 ];
 

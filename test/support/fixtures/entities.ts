@@ -93,7 +93,7 @@ function createDefaultMatch(): Match {
     phase: MatchPhase.NONE,
     division: MatchDivision.NONE,
     category: MatchCategory.NONE,
-    scoring: { setCount: 3, decidingSetPoints: 15 },
+    scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
   };
 }
 
@@ -121,6 +121,7 @@ function createDefaultSet(): Set {
   });
   return {
     win: true,
+    targetScore: 25,
     startingLineups: lineups(),
     lineups: lineups(),
     options: { serve: "home" },

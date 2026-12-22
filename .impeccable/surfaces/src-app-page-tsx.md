@@ -11,9 +11,9 @@ Scope: the public landing page `/`. Visitor mode: Persuade.
 
 Audience and job: sideline recorders of school and amateur club teams (see PRODUCT.md). Action: start recording (`開始記錄` → `/home`, platform-aware install path kept). Proof: real app components rendered with demo data only (no visible demo labels, see Developer decisions); no testimonials, team names, counts or ratings exist and none may be invented. Planned features appear only with an `開發中` badge, styled exactly like shipped ones.
 
-Constraints: zh-TW only; app fonts only (Saira, Noto Sans TC; Saira Stencil One as already used by the V mark); no JS animation library (ADR-0104); mobile-first on old iPhones; WCAG AA (text on the coral court uses `--court-foreground`; near-white on coral fails at ~2.4:1); no gradients, glow or wood-grain texture; glass only on floating chrome.
+Constraints: zh-TW only; app fonts only (Saira, Noto Sans TC; Saira Stencil One as already used by the V mark); no JS animation library (APP-0051); mobile-first on old iPhones; WCAG AA (text on the coral court uses `--court-foreground`; near-white on coral fails at ~2.4:1); no gradients, glow or wood-grain texture; glass only on floating chrome.
 
-Design authority: shared layer, radius and type rules live in `DESIGN.md`; ADR-0106 records Landing-specific layering; this brief records only the surface's direction and the developer's decisions.
+Design authority: shared layer, radius and type rules live in `DESIGN.md`; APP-0053 records Landing-specific layering; this brief records only the surface's direction and the developer's decisions.
 
 ## Direction contract
 
@@ -21,7 +21,7 @@ THESIS: The landing is the court the visitor will tap. One flat regulation court
 
 OWN-WORLD: The free zone (`--free-zone`, teal) is the page ground; the court (`--court`, the brand coral) is where content and action live; white court lines at one line width are the only dividers — side lines, end lines, centre line (the net), attack lines. No wood, no surface texture, no gradients, no glow. Recognisable with every word removed: a coral rectangle with white lines on teal.
 
-LAYERS: L0 court, L1 objects, L2 floating chrome, as ADR-0106 defines them. The court gives an object its position (it sits in a zone, lands on a line, crosses the net); the object keeps the app's own form.
+LAYERS: L0 court, L1 objects, L2 floating chrome, as APP-0053 defines them. The court gives an object its position (it sits in a zone, lands on a line, crosses the net); the object keeps the app's own form.
 
 STORY: The visitor sees rallies landing on a court, understands each rally is three taps on that same court, believes the statistics come out by themselves, and taps 開始記錄.
 

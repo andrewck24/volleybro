@@ -4,7 +4,6 @@ import {
   deriveServingStatus,
   deriveSetPhase,
   deriveSetStats,
-  setTargetPoints,
 } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers";
 import type {
@@ -64,11 +63,7 @@ const initialize: CaseReducer<
   const { game, setIndex } = action.payload;
   const set = game.sets[setIndex];
   const entryIndex = set?.entries?.length || 0;
-  const { isSetInProgress, isSetPoint } = deriveSetPhase(
-    set,
-    entryIndex,
-    setTargetPoints(game.info.scoring, setIndex),
-  );
+  const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
   const isServing = deriveServingStatus(set, entryIndex);
   const stats = deriveSetStats(set?.entries, {
     options: set?.options ?? { serve: "home" },
@@ -276,11 +271,7 @@ const setEditingEntryStatus: CaseReducer<
   const set = game.sets[setIndex];
   const entry = set?.entries[entryIndex];
   if (!entry) return;
-  const { isSetInProgress, isSetPoint } = deriveSetPhase(
-    set,
-    entryIndex,
-    setTargetPoints(game.info.scoring, setIndex),
-  );
+  const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
 
   state.editing.editWriteKey = null;
   state.editing.entryDraft = {

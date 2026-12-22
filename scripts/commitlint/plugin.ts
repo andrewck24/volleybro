@@ -76,13 +76,6 @@ export function evaluateChangeBranchTrailer(
       message: `branch "${branchName}" is a Change branch (slug "${slug}") and needs a "Refs: #<N>" trailer, but the commit carries ${issue === undefined ? "none" : `"Refs: ${issue}"`}. ${fastPathSuffix(prefix, slug)}`,
     };
   }
-  const value = trailers.get("blueprint-change")?.[0];
-  if (value !== undefined && value !== slug) {
-    return {
-      ok: false,
-      message: `branch "${branchName}" needs "Blueprint-Change: ${slug}" or none, but the commit carries "Blueprint-Change: ${value}". ${fastPathSuffix(prefix, slug)}`,
-    };
-  }
   const shardValue = trailers.get("shard")?.[0];
   if (shard === undefined) {
     return shardValue === undefined

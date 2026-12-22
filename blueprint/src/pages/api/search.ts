@@ -13,23 +13,20 @@ import ColorPage from "../../../content/design-system/color/index";
 import ComponentLibraryShowcase, {
   flowchartDetails,
 } from "../../../content/design-system/components/index";
-import DiagramShowcase from "../../../content/design-system/diagrams/index";
 import ElevationDepthPage from "../../../content/design-system/elevation-depth/index";
 import RadiusPage from "../../../content/design-system/radius/index";
 import SpacingPage from "../../../content/design-system/spacing/index";
 import TypographyPage from "../../../content/design-system/typography/index";
+import { decisionSearchIdentity } from "../../lib/decision-record";
 import { allDecisions } from "../../lib/decisions-index";
 import { visibleShowcaseText } from "../../lib/design-system-search";
 import { createBlueprintSources } from "../../lib/source";
-
-export const prerender = false;
 
 const designShowcases = {
   index: DesignSystemOverview,
   brand: BrandPage,
   color: ColorPage,
   components: ComponentLibraryShowcase,
-  diagrams: DiagramShowcase,
   "elevation-depth": ElevationDepthPage,
   radius: RadiusPage,
   spacing: SpacingPage,
@@ -38,16 +35,6 @@ const designShowcases = {
 
 export async function GET() {
   const sources = await createBlueprintSources();
-  const changes: AdvancedIndex[] = sources.changeEntries.map((entry) => ({
-    id: `/changes/${entry.id}`,
-    title: entry.data.title,
-    description: entry.data.description,
-    url: `/changes/${entry.id}`,
-    structuredData: {
-      headings: [],
-      contents: [],
-    },
-  }));
   const features: AdvancedIndex[] = sources.features.getPages().map((page) => ({
     id: page.url,
     title: page.data.title ?? "",
@@ -122,9 +109,7 @@ export async function GET() {
   });
 
   const decisions: AdvancedIndex[] = allDecisions().map((record) => ({
-    id: `adr-${record.id}`,
-    title: `ADR-${record.id} ${record.title}`,
-    url: `/features/${record.capabilities[0]}#adr-${record.id}`,
+    ...decisionSearchIdentity(record),
     structuredData: {
       headings: [],
       contents: [record.decision, record.context ?? ""]
@@ -134,6 +119,6 @@ export async function GET() {
   }));
 
   return createSearchAPI("advanced", {
-    indexes: [...changes, ...features, ...designIndexes, ...decisions],
+    indexes: [...features, ...designIndexes, ...decisions],
   }).staticGET();
 }

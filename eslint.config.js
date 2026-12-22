@@ -22,10 +22,6 @@ const noComments = {
   },
 };
 
-const testsAssertingSerializedSvgMarkup = [
-  "blueprint/src/components/diagram.test.tsx",
-];
-
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -40,10 +36,6 @@ const eslintConfig = defineConfig([
       ...testingLibrary.configs.react.rules,
       ...jestDom.configs.recommended.rules,
     },
-  },
-  {
-    files: testsAssertingSerializedSvgMarkup,
-    rules: { "testing-library/no-node-access": "off" },
   },
   {
     linterOptions: {
@@ -90,6 +82,7 @@ const eslintConfig = defineConfig([
     ".claude/**",
     "**/.next/**",
     "**/.astro/**",
+    "blueprint/.cloudflare/**",
     "blueprint/dist/**",
     "**/out/**",
     "**/build/**",

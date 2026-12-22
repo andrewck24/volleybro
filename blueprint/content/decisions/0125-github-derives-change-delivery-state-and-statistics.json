@@ -23,5 +23,6 @@
   "revisitTriggers": [
     "GitHub API availability or rate limits make the accepted cache policy inadequate."
   ],
-  "originChange": "emdash-blueprint-change-pages"
+  "originChange": "emdash-blueprint-change-pages",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

@@ -81,7 +81,10 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
       <Button
         {...props}
         variant="outline"
-        className={cn("border-0 bg-primary-foreground text-primary", className)}
+        className={cn(
+          "border-0 bg-primary-foreground text-primary inset-ring-0",
+          className,
+        )}
         disabled
       >
         {label}
@@ -100,7 +103,10 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
         asChild
         {...props}
         variant="outline"
-        className={cn("border-0 bg-primary-foreground text-primary", className)}
+        className={cn(
+          "border-0 bg-primary-foreground text-primary inset-ring-0",
+          className,
+        )}
       >
         <NextLink href="/home">
           {label}
@@ -118,7 +124,7 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
             {...props}
             variant="outline"
             className={cn(
-              "border-0 bg-primary-foreground text-primary",
+              "border-0 bg-primary-foreground text-primary inset-ring-0",
               className,
             )}
           >
@@ -136,7 +142,10 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
       {...props}
       variant="outline"
       onClick={handleInstallClick}
-      className={cn("border-0 bg-primary-foreground text-primary", className)}
+      className={cn(
+        "border-0 bg-primary-foreground text-primary inset-ring-0",
+        className,
+      )}
     >
       安裝應用程式
     </Button>

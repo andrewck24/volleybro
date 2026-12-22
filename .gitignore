@@ -64,9 +64,8 @@ storybook-static
 # npm lockfile (using pnpm)
 package-lock.json
 
-/blueprint/dist/
+/blueprint/.cloudflare/
 /blueprint/.astro/
-/blueprint/.wrangler/
 /blueprint/out/
 .scratch/
 

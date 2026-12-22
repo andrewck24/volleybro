@@ -3,6 +3,7 @@ import { GamePanel } from "@/components/game/panel";
 import { EntryType, MoveType } from "@/entities/game";
 import { hasFailedWrite } from "@/lib/features/game/pending-writes";
 import { gameActions } from "@/lib/features/game/game-slice";
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { scoringMoves } from "@/lib/scoring-moves";
 import { createGame } from "@test/support/fixtures/entities";
@@ -225,6 +226,31 @@ describe("Game gesture split, wired through the real composition", () => {
       "data-state",
       "expanded",
     );
+  });
+
+  it("covers the recording controls only while the drawer is expanded, and focus follows", async () => {
+    const user = userEvent.setup();
+    setUpGame();
+    const handle = await screen.findByTestId("summary-drawer-handle");
+    const recordingControls = screen.getByTestId("recording-controls");
+    const options = screen.getByRole("button", { name: "Options" });
+    const opponentMove = screen.getByRole("button", { name: "對方發球失誤" });
+    expect(recordingControls).toContainElement(options);
+    expect(recordingControls).toContainElement(opponentMove);
+    expect(recordingControls).not.toContainElement(handle);
+    expect(recordingControls).not.toHaveAttribute("inert");
+
+    opponentMove.focus();
+    fireEvent.click(handle);
+    expect(recordingControls).toHaveAttribute("inert");
+    expect(handle).toHaveFocus();
+
+    const oldestRow = screen.getAllByTestId("entry-row").at(-1)!;
+    await user.click(oldestRow);
+    within(oldestRow).getByRole("button", { name: "編輯" }).focus();
+    await user.keyboard("{Escape}");
+    expect(recordingControls).not.toHaveAttribute("inert");
+    expect(handle).toHaveFocus();
   });
 
   it("in-progress Preview tap with complete steps submits via the real dispatch path and does not expand", async () => {
@@ -505,6 +531,67 @@ describe("Game rally edit started from the summary drawer", () => {
     expect(screen.getByTestId("summary-drawer")).toHaveAttribute(
       "data-state",
       "expanded",
+    );
+  });
+
+  it("returns focus to the entry's edit action when the edit dialog closes", async () => {
+    const user = userEvent.setup();
+    setUpGame();
+    await startEditing(user);
+
+    await user.click(screen.getByRole("button", { name: "關閉" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("entry-action-edit")).toHaveFocus(),
+    );
+  });
+
+  it("returns focus to the drawer when the edit removed the control that opened it", async () => {
+    const user = userEvent.setup();
+    const { store } = setUpGame();
+    await user.click(await screen.findByTestId("summary-drawer-handle"));
+    act(() => {
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          entry: makeMockGame().sets[0]!.entries[0] as never,
+          gameId: "game-1",
+          setIndex: 0,
+        }),
+      );
+      store.dispatch(
+        pendingWritesActions.flushFailed({
+          keys: ["e1"],
+          retryable: false,
+          lastError: { code: "VALIDATION", reason: "BAD_REQUEST", status: 400 },
+        }),
+      );
+    });
+    await user.click(await screen.findByRole("button", { name: "修正" }));
+    act(() => {
+      store.dispatch(
+        gameActions.setEntryDraftHomeMove({
+          mode: "editing",
+          move: scoringMoves[4]!,
+        }),
+      );
+    });
+
+    await user.click(
+      within(await screen.findByRole("dialog", { name: /編輯/ })).getByTestId(
+        "preview-trigger",
+      ),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "關閉" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "修正" }),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("summary-drawer")).toHaveFocus(),
     );
   });
 

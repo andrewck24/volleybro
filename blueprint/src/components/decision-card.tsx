@@ -1,106 +1,40 @@
 "use client";
 
-import { CardItem } from "@/components/card-list";
 import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { pullRequestNumber, type DecisionRecord } from "@/lib/decision-record";
+import {
+  decisionAnchor,
+  decisionLabel,
+  pullRequestNumber,
+  type DecisionRecord,
+} from "@/lib/decision-record";
 import { renderInline } from "@/lib/render-inline";
-import { cn } from "@/lib/utils";
 
-function supersessionLabel(supersededBy: string, withAdrPrefix: boolean) {
+function supersessionLabel(supersededBy: string) {
   const pr = pullRequestNumber(supersededBy);
   if (pr) return `PR #${pr}`;
-  return withAdrPrefix ? `ADR-${supersededBy}` : supersededBy;
+  return decisionLabel(supersededBy);
 }
 
-function VerdictBadge({ isAdopted }: { isAdopted: boolean }) {
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "mt-0.5",
-        isAdopted
-          ? "bg-primary/10 text-primary-text dark:bg-primary/20"
-          : "bg-error/10 text-error-text dark:bg-error/20",
-      )}
-    >
-      {isAdopted ? "採用" : "棄用"}
-    </Badge>
-  );
-}
-
-export function DecisionCard({
-  record,
-  mode,
-  supersededHref,
-}: {
-  record: DecisionRecord;
-  mode: "compact" | "full";
-  supersededHref?: string;
-}) {
-  if (mode === "compact") {
-    return (
-      <CardItem
-        value={record.id}
-        id={`adr-${record.id}`}
-        summary={
-          <>
-            <Badge variant="outline">ADR-{record.id}</Badge>
-            <span className="text-sm font-medium">
-              {renderInline(record.title)}
-            </span>
-            {record.supersededBy && (
-              <Badge variant="secondary">
-                被 {supersessionLabel(record.supersededBy, true)} 取代
-              </Badge>
-            )}
-          </>
-        }
-      >
-        {record.supersededBy && supersededHref && (
-          <a href={supersededHref} className="text-sm">
-            查看取代它的 {supersessionLabel(record.supersededBy, true)}
-          </a>
-        )}
-        <div className="flex items-start gap-2">
-          <VerdictBadge isAdopted />
-          <p className="m-0 text-sm text-foreground">
-            {renderInline(record.decision)}
-          </p>
-        </div>
-        {record.alternatives?.map((alternative) => (
-          <div key={alternative.option} className="flex items-start gap-2">
-            <VerdictBadge isAdopted={false} />
-            <p className="m-0 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {renderInline(alternative.option)}
-              </span>
-              ：{renderInline(alternative.reason)}
-            </p>
-          </div>
-        ))}
-      </CardItem>
-    );
-  }
-
+export function DecisionCard({ record }: { record: DecisionRecord }) {
   return (
     <AccordionItem
       value={record.id}
-      id={`adr-${record.id}`}
+      id={decisionAnchor(record.id)}
       className="relative scroll-mt-20 border-0"
     >
       <span className="absolute top-5 -left-5 size-2.5 rounded-full border-2 border-background bg-primary" />
       <AccordionTrigger className="hover:no-underline">
         <span className="flex min-w-0 flex-wrap items-center gap-2 pr-2">
-          <Badge variant="outline">{record.id}</Badge>
+          <Badge variant="outline">{decisionLabel(record.id)}</Badge>
           <span>{renderInline(record.title)}</span>
           {record.supersededBy && (
             <Badge variant="secondary">
-              Superseded by {supersessionLabel(record.supersededBy, false)}
+              Superseded by {supersessionLabel(record.supersededBy)}
             </Badge>
           )}
         </span>

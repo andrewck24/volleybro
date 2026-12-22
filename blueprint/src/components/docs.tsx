@@ -1,8 +1,18 @@
-import { useChangeSummaries } from "@/lib/change-summary-client";
-import { createChangesBreadcrumbTree } from "@/lib/changes-tree";
 import { navigate } from "astro:transitions/client";
 import type { AstroProviderProps } from "fumadocs-core/framework/astro";
 import type { Root } from "fumadocs-core/page-tree";
+import { useStaticSearch } from "fumadocs-core/search/client";
+import {
+  SearchDialog,
+  SearchDialogClose,
+  SearchDialogContent,
+  SearchDialogHeader,
+  SearchDialogIcon,
+  SearchDialogInput,
+  SearchDialogList,
+  SearchDialogOverlay,
+} from "fumadocs-ui/components/dialog/search";
+import type { SharedProps } from "fumadocs-ui/contexts/search";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import {
   DocsBody,
@@ -12,51 +22,51 @@ import {
 import { RootProvider } from "fumadocs-ui/provider/astro";
 import type { ReactNode } from "react";
 
+function StaticSearchDialog(props: SharedProps) {
+  const search = useStaticSearch();
+
+  return (
+    <SearchDialog {...search} {...props}>
+      <SearchDialogOverlay />
+      <SearchDialogContent>
+        <SearchDialogHeader>
+          <SearchDialogIcon />
+          <SearchDialogInput />
+          <SearchDialogClose />
+        </SearchDialogHeader>
+        <SearchDialogList />
+      </SearchDialogContent>
+    </SearchDialog>
+  );
+}
+
 export function Docs({
   children,
   tree,
   pathname,
   params,
   page,
-  hasChanges,
-  liveChanges = false,
 }: {
   children: ReactNode;
   tree: Root;
   pathname: string;
   params: AstroProviderProps["params"];
   page?: DocsPageProps;
-  hasChanges: boolean;
-  liveChanges?: boolean;
 }) {
-  const remote = useChangeSummaries(liveChanges);
-  const visibleTree = remote.changes
-    ? createChangesBreadcrumbTree({
-        name: "Changes",
-        children: remote.changes.map((change) => ({
-          type: "page" as const,
-          name: change.title,
-          url: change.href,
-        })),
-      })
-    : tree;
   return (
     <RootProvider
       pathname={pathname}
       params={params}
       navigate={navigate}
-      search={{ options: { type: "static" } }}
+      search={{ SearchDialog: StaticSearchDialog }}
     >
       <DocsLayout
-        tree={visibleTree}
+        tree={tree}
         nav={{ title: "Blueprint" }}
-        sidebar={{
-          tabs: [
-            { title: "Changes", url: "/changes", unlisted: !hasChanges },
-            { title: "Features", url: "/features" },
-            { title: "Design System", url: "/design-system" },
-          ],
-        }}
+        tabs={[
+          { title: "Features", url: "/features" },
+          { title: "Design System", url: "/design-system" },
+        ]}
       >
         <DocsPage {...page}>
           <DocsBody>{children}</DocsBody>

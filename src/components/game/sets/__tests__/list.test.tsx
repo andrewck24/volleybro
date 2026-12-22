@@ -13,10 +13,10 @@ jest.mock("next/navigation", () => ({
 const [firstSet] = game.sets;
 const finishedGame = {
   ...game,
-  info: { ...game.info, scoring: { setCount: 1, decidingSetPoints: 2 } },
   sets: [
     {
       ...firstSet!,
+      targetScore: 2,
       entries: [{ ...rally, home: { ...rally.home, score: 2 } }],
     },
   ],

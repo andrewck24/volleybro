@@ -29,7 +29,7 @@ describe("PUT /api/games/:id/sets", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
 
     const editedLineup = structuredClone(seeded.lineup);
@@ -67,7 +67,7 @@ describe("PUT /api/games/:id/sets", () => {
         gameId: seeded.gameId,
         method: "POST",
         query: { si: 0 },
-        body: { lineup: withBench, options },
+        body: { lineup: withBench, options, targetScore: 25 },
       });
       const sub = await callRoute(recordEntries, {
         gameId: seeded.gameId,

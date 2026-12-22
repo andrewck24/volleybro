@@ -10,14 +10,9 @@ pnpm-lock.yaml
 CHANGELOG.md
 .source/
 .astro/
-blueprint/dist/
+blueprint/.cloudflare/
 blueprint/.astro/
-blueprint/.wrangler/
-blueprint/.emdash/page-artifacts/
-blueprint/.emdash/page-artifacts.previous/
-blueprint/.emdash/.page-artifacts-*/
-blueprint/.emdash/migrations.json
-blueprint/emdash-env.d.ts
+blueprint/dist/
 
 # Agent config, skills, and worktrees
 .agents/

@@ -13,17 +13,15 @@ import TypographyPage, { toc as typographyToc } from "../../../content/design-sy
 import SpacingPage, { toc as spacingToc } from "../../../content/design-system/spacing/index";
 import RadiusPage, { toc as radiusToc } from "../../../content/design-system/radius/index";
 import ElevationDepthPage, { toc as elevationDepthToc } from "../../../content/design-system/elevation-depth/index";
-import ComponentLibraryShowcase, { annotatedDiffCode, toc as componentsToc } from "../../../content/design-system/components/index";
-import DiagramShowcase, { toc as diagramsToc } from "../../../content/design-system/diagrams/index";
-import { renderAnnotatedDiffHtml } from "../../lib/highlight-html";
+import ComponentLibraryShowcase, { toc as componentsToc } from "../../../content/design-system/components/index";
 
-const sources = await createBlueprintSources({ includeChanges: false });
+const sources = await createBlueprintSources();
 const slug = (Astro.props as { slug: string }).slug;
 const designPage = sources.designPages.find((page) => page.slug === slug);
 if (!designPage) throw new Error(`Design System page not found: ${slug}`);
 
 export async function getStaticPaths() {
-  const { designPages } = await createBlueprintSources({ includeChanges: false });
+  const { designPages } = await createBlueprintSources();
   return designPages.map((page) => ({
     params: { slug: page.slug || undefined },
     props: { slug: page.slug },
@@ -40,7 +38,6 @@ const showcaseToc = {
   radius: radiusToc,
   "elevation-depth": elevationDepthToc,
   components: componentsToc,
-  diagrams: diagramsToc,
 }[designPage.showcase];
 if (!showcaseToc) throw new Error(`Design System showcase not found: ${designPage.showcase}`);
 let isInSelectedSection = false;
@@ -52,9 +49,6 @@ const documentToc = headings.flatMap((heading) => {
     ? [{ title: heading.text, url: `#${heading.slug}`, depth: heading.depth }]
     : [];
 });
-const annotatedDiffHtml = designPage.showcase === "components"
-  ? await renderAnnotatedDiffHtml(annotatedDiffCode, "tsx")
-  : undefined;
 const escapeAttribute = (value: string) => value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
 const visibleSectionFilters = designPage.sections
   .map((section) => `:not([data-blueprint-design-section="${escapeAttribute(section)}"])`)
@@ -74,7 +68,6 @@ const pageToc = [...documentToc, ...showcaseToc];
     tree={flattenIndexOnlyFolders(sources.designSystem.pageTree)}
     pathname={Astro.url.pathname.replace(/\.html$/u, "")}
     params={Astro.params}
-    hasChanges={true}
     page={{ toc: pageToc }}
   >
     <main data-blueprint-design-page={slug}>
@@ -87,8 +80,7 @@ const pageToc = [...documentToc, ...showcaseToc];
       {designPage.showcase === "spacing" && <SpacingPage />}
       {designPage.showcase === "radius" && <RadiusPage />}
       {designPage.showcase === "elevation-depth" && <ElevationDepthPage />}
-      {designPage.showcase === "components" && <ComponentLibraryShowcase client:load annotatedDiffHtml={annotatedDiffHtml} />}
-      {designPage.showcase === "diagrams" && <DiagramShowcase />}
+      {designPage.showcase === "components" && <ComponentLibraryShowcase client:load />}
     </main>
   </Docs>
 </Layout>

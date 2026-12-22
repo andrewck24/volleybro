@@ -28,5 +28,6 @@
     "EmDash cannot provide a signed private preview bound to the exact saved revision.",
     "Portable Text and typed blocks cannot preserve the accepted content semantics without an unsafe fallback."
   ],
-  "originChange": "emdash-blueprint-change-pages"
+  "originChange": "emdash-blueprint-change-pages",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

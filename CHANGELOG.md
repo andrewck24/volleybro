@@ -1,5 +1,37 @@
 # VolleyBro CHANGELOG
 
+## [0.19.8](https://github.com/andrewck24/volleybro/compare/v0.19.7...v0.19.8) 2026-12-22
+
+### Fixed
+
+#### UI
+
+- Keep keyboard focus on the next control inside dialogs and popovers when the focused element is removed, instead of jumping to the overlay container.
+- Keep form validation errors from reappearing after a form is reset while validation is still running.
+- Keep centred dialog buttons evenly spaced and clear the home indicator in full-height dialogs and drawers.
+
+#### Accessibility
+
+- Keep toast notifications announced to screen readers while a modal popover is open.
+- Keep the whole keyboard focus outline visible on list rows and recording entries, including selected rows and rows at the edge of a scrolling list.
+
+#### Record
+
+- Let keyboard and screen reader users move between the rally summary, move buttons, and substitutes during recording, and keep them inside the summary while it is expanded.
+- Keep the lineup and the serving team you are editing in the set settings dialog when the game data updates or you open a player's details, and load them again each time the dialog is opened.
+
+#### Auth
+
+- Recover session checks after the database becomes reachable. Keep pages open during a connection failure and let users retry loading Home instead of showing the invitation to join a team.
+
+### Changed
+
+#### UI
+
+- Show buttons, rows and cards flat against the page, keeping shadows for dialogs, menus, toasts and navigation that sit above it. A thin inner line marks an edge where a control would blend into its surface.
+- Use the same page background on the game overview and set list as on other screens, so that cards stand out.
+- Download less CSS when opening the app.
+
 ## [0.19.7](https://github.com/andrewck24/volleybro/compare/v0.19.6...v0.19.7) 2026-12-09
 
 ### Fixed

@@ -25,5 +25,6 @@
   "revisitTriggers": [
     "blueprint:changes:pull warns that the store's history exceeds 50 MB."
   ],
-  "originChange": "blueprint-contract-guardrails"
+  "originChange": "blueprint-contract-guardrails",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }
