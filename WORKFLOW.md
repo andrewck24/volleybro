@@ -274,5 +274,3 @@ Blueprint builds Features, the Design System, decision records and search to sta
 Provider-native subagents remain within one root session and Change workspace. They never reprioritize intake or create a parallel lifecycle authority.
 
 Except for the bounded Pre-PR fixer dispatch or a slice handed off under the Implementation-slice contract, implementation stays in the root session, which holds the discussion and the developer's feedback. In any stage, work whose result is a verdict or a list rather than code goes to a subagent by default, so its screenshots, search output and command logs stay out of the root session's context: a browser or device check, a repository-wide sweep such as a redefinition sweep, and a batch of mechanical operations. Its brief names what to check or find and asks for the verdict with `file:line` evidence, not the raw output.
-
-### Presentation
