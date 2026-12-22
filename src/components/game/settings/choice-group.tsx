@@ -1,5 +1,5 @@
 "use client";
-import { Button } from "@/components/ui/button";
+import { ReasonedButton } from "@/components/game/reasoned-button";
 import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 import { RiCheckLine } from "react-icons/ri";
@@ -15,17 +15,13 @@ export const ChoiceGroup = ({ className, ...props }: ComponentProps<"div">) => (
 export const Choice = ({
   isChosen,
   className,
-  children,
   ...props
-}: ComponentProps<typeof Button> & { isChosen: boolean }) => (
-  <Button
-    type="button"
+}: ComponentProps<typeof ReasonedButton> & { isChosen: boolean }) => (
+  <ReasonedButton
     variant="segmented"
     aria-pressed={isChosen}
-    className={cn("h-auto min-h-12 text-base whitespace-normal", className)}
+    icon={isChosen && <RiCheckLine aria-hidden />}
+    className={cn("text-base", className)}
     {...props}
-  >
-    {isChosen && <RiCheckLine aria-hidden />}
-    {children}
-  </Button>
+  />
 );

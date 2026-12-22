@@ -9,6 +9,7 @@ import {
   type SheetOpeners,
 } from "@/components/game/options";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
+import { NewSetButton } from "@/components/game/new-set-button";
 import { GameOptionsSummary } from "@/components/game/options/summary";
 import { GamePanel } from "@/components/game/panel";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
@@ -25,7 +26,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
@@ -244,9 +244,13 @@ const Interval = ({
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" className="w-full" onClick={handleNewSetOpen}>
+            <NewSetButton
+              game={game}
+              className="w-full"
+              onClick={handleNewSetOpen}
+            >
               新的一局
-            </Button>
+            </NewSetButton>
           </DialogTrigger>
           <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>

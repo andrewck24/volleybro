@@ -25,6 +25,29 @@ export const withTargetScore = (
     sets: game.sets.with(setIndex, { ...game.sets[setIndex]!, targetScore }),
   });
 
+export type Scoring = {
+  setCount: number;
+  targetScore: number | null;
+  decidingSetPoints: number;
+};
+
+export const scoringOf = (game: GameView): Scoring => {
+  const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+  return { setCount, targetScore: targetScore ?? null, decidingSetPoints };
+};
+
+export const withScoring = (
+  game: GameView,
+  { targetScore, ...scoring }: Scoring,
+): GameView =>
+  withResults({
+    ...game,
+    info: {
+      ...game.info,
+      scoring: { ...scoring, targetScore: targetScore ?? undefined },
+    },
+  });
+
 export const withKnownEntries = (
   saved: GameView,
   known: GameView | undefined,

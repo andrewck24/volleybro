@@ -60,12 +60,12 @@ export const ConflictQuestion = ({
 }) => (
   <Question
     {...props}
-    title={`${setting}剛被改成 ${current}`}
-    action={`改成 ${requested}`}
-    cancel={`保留 ${current}`}
+    title={`${setting}剛被其他人變更`}
+    action="改成我選的"
+    cancel="保留目前的"
   >
     <AlertDialogDescription className="text-subheadline">
-      {`其他人先儲存了 ${current}。要改成你選的 ${requested}嗎？`}
+      {`目前是「${current}」。要改成你選的「${requested}」嗎？`}
     </AlertDialogDescription>
   </Question>
 );

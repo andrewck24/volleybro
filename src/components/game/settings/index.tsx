@@ -1,9 +1,11 @@
 "use client";
+import { ScoringRow } from "@/components/game/settings/scoring";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
 import { ItemGroup } from "@/components/ui/item";
 import { isSetFinished } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { getSetScores } from "@/lib/features/game/helpers";
+import type { ReactNode } from "react";
 
 export const GameSettings = ({
   gameId,
@@ -22,20 +24,38 @@ export const GameSettings = ({
   const status = !isSetFinished(set) ? "進行中" : home > away ? "獲勝" : "落敗";
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-lg font-semibold">本局</h3>
-        <span className="text-subheadline text-muted-foreground">
-          {`第 ${setIndex + 1} 局 · ${status} ${home}：${away}`}
-        </span>
-      </div>
-      <ItemGroup>
+    <>
+      <Section
+        title="本局"
+        summary={`第 ${setIndex + 1} 局 · ${status} ${home}：${away}`}
+      >
         <TargetScoreRow
           gameId={gameId}
           setIndex={setIndex}
           onSavedChange={onSavedChange}
         />
-      </ItemGroup>
-    </section>
+      </Section>
+      <Section title="整場比賽">
+        <ScoringRow game={game} onSavedChange={onSavedChange} />
+      </Section>
+    </>
   );
 };
+
+const Section = ({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  children: ReactNode;
+}) => (
+  <section className="flex flex-col gap-2">
+    <div className="flex items-baseline justify-between gap-2">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <span className="text-subheadline text-muted-foreground">{summary}</span>
+    </div>
+    <ItemGroup>{children}</ItemGroup>
+  </section>
+);

@@ -77,7 +77,8 @@ export const PointsField = ({
       </ChoiceGroup>
       {draft.isCustom && (
         <div className="flex flex-col gap-1.5 pt-2">
-          <Label htmlFor={id} className="text-subheadline">
+          <Label htmlFor={id} className="gap-0 text-subheadline">
+            <span className="sr-only">{label}</span>
             自訂分數
           </Label>
           <Input

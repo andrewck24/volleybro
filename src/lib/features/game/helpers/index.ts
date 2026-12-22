@@ -7,10 +7,13 @@ import { getTeamsStats } from "@/lib/features/game/helpers/queries/team-stats.he
 import {
   describeResultChange,
   getSetScores,
+  scoringOf,
   withKnownEntries,
+  withScoring,
   withTargetScore,
   type ResultCard,
   type ResultChange,
+  type Scoring,
 } from "@/lib/features/game/helpers/game-settings.helper";
 import {
   applyEntry,
@@ -29,8 +32,11 @@ export {
   getSetLineup,
   getSetOptions,
   getTeamsStats,
+  scoringOf,
   withKnownEntries,
+  withScoring,
   withTargetScore,
   type ResultCard,
   type ResultChange,
+  type Scoring,
 };

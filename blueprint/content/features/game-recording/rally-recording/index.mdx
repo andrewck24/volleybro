@@ -41,7 +41,8 @@ Recording a rally appends one entry. Everything else about the set — the score
 - The recording page keeps the view under an open sheet until the sheet closes, so a save that ends or reopens the set never puts the summary drawer above it. Reopening a set clears the completion signal held for it, so its next ending is confirmed like the first.
 - The match is decided when one side has won more than half of the set count, which is 1, 3 or 5 for a new match or a changed format. It returns to in progress when that stops being true.
 - The set count and the two default targets can be changed at any time through `PUT /api/games/[gameId]/scoring`, and the match result follows. Existing sets keep their own targets. A set count below the number of started sets is refused with a 400 `SET_COUNT_BELOW_STARTED`.
-- A set cannot be added to a decided match (`MATCH_DECIDED`) or beyond the set count (`SET_COUNT_REACHED`). The write that adds the set carries the condition, so a format change or a deciding rally that lands first still stops it.
+- 賽制 under 整場比賽 in the settings sheet edits the format and both default targets of the match on screen, asking and reporting like the target does. The deciding-set target shows only for best of three and best of five, and a format with fewer sets than have started is disabled and says how many have. The new-match form has the same row; there the values stay a draft until the match is created.
+- A set cannot be added to a decided match (`MATCH_DECIDED`) or beyond the set count (`SET_COUNT_REACHED`). The write that adds the set carries the condition, so a format change or a deciding rally that lands first still stops it. While either applies, 新的一局 and 新增一局 are disabled and say which; they judge by the same entity rule, `newSetRefusal`, as the server.
 - A game starts undecided. `win` is `null` until a result exists, because by this codebase's convention a boolean means the match is over.
 - A rally is refused before it is stored unless every field it is read by carries a value in range: both sides' move type and move number, the score, and which side won. The refusal is a 400 naming the field, from the domain layer, before the write is attempted.
 
@@ -62,7 +63,6 @@ Recording a rally appends one entry. Everything else about the set — the score
 - Only the last edit is kept; there is no edit history. An edit that arrives after its entry was deleted is stored as a new entry, because deletion is not built yet.
 - Timeout and challenge exist as entry types but have no recording flow — no use case, API route, or panel trigger.
 - Ordering conflicts between devices are out of reach: sequence numbers prevent reordering and duplication, not two recorders disagreeing about what happened.
-- No screen changes a recorded match's format or its default targets; only the API can.
 - Unsent work is visible only inside the game it belongs to. A recorder who finishes a match and walks away is never told that something never left, and the match list meanwhile shows a score missing those rallies.
 - A rejected creation can leave the queue only by being corrected; it cannot be discarded, because the rallies recorded after it would then reach the server with scores and sequence numbers that counted it. Reaching a failed row from the indicator is not built either.
 - The manual retry stands in for a mechanism. The backoff table terminates, and a device that never left the network sees no reconnect event, so nothing notices the server coming back. Durable replay is what removes the button.

@@ -105,7 +105,7 @@ const openPage = (game: ReturnType<typeof gameWith>, setIndex = 0) =>
 
 const openList = (game: ReturnType<typeof gameWith>) =>
   setUp(<SetsList gameId="game-1" />, game, () =>
-    screen.findByRole("button", { name: "新增一局" }),
+    screen.findByRole("button", { name: /^新增一局/ }),
   );
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -125,8 +125,8 @@ const openEditor = async (user: User) => {
 
 const typeCustom = async (user: User, value: string) => {
   await user.click(screen.getByRole("button", { name: "自訂" }));
-  await user.clear(screen.getByLabelText("自訂分數"));
-  await user.type(screen.getByLabelText("自訂分數"), value);
+  await user.clear(screen.getByLabelText("目標分數自訂分數"));
+  await user.type(screen.getByLabelText("目標分數自訂分數"), value);
 };
 
 beforeEach(() => localStorage.clear());
@@ -167,23 +167,23 @@ describe("editing a set's target score", () => {
     await openEditor(user);
 
     await typeCustom(user, "0");
-    expect(screen.getByLabelText("自訂分數")).toHaveAccessibleDescription(
-      "請輸入 1 到 99 的整數。",
-    );
-    expect(screen.getByLabelText("自訂分數")).toBeInvalid();
+    expect(
+      screen.getByLabelText("目標分數自訂分數"),
+    ).toHaveAccessibleDescription("請輸入 1 到 99 的整數。");
+    expect(screen.getByLabelText("目標分數自訂分數")).toBeInvalid();
     expect(done()).toBeDisabled();
 
-    await user.clear(screen.getByLabelText("自訂分數"));
-    expect(screen.getByLabelText("自訂分數")).toHaveAccessibleDescription(
-      "請輸入 1 到 99 的整數。",
-    );
+    await user.clear(screen.getByLabelText("目標分數自訂分數"));
+    expect(
+      screen.getByLabelText("目標分數自訂分數"),
+    ).toHaveAccessibleDescription("請輸入 1 到 99 的整數。");
     expect(done()).toBeDisabled();
 
-    await user.type(screen.getByLabelText("自訂分數"), "21");
+    await user.type(screen.getByLabelText("目標分數自訂分數"), "21");
     expect(done()).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "15 分" }));
     await user.click(screen.getByRole("button", { name: "自訂" }));
-    expect(screen.getByLabelText("自訂分數")).toHaveValue("21");
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
     expect(puts).toHaveLength(0);
   });
 
@@ -223,7 +223,7 @@ describe("editing a set's target score", () => {
     expect(question).toHaveTextContent("已記錄的球都會保留。");
     await user.click(within(question).getByRole("button", { name: "取消" }));
     expect(puts).toHaveLength(0);
-    expect(screen.getByLabelText("自訂分數")).toHaveValue("21");
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
 
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "結束第 1 局" }));
@@ -375,7 +375,7 @@ describe("editing a set's target score", () => {
     await user.click(done());
 
     expect(await screen.findByText("連線異常")).toBeInTheDocument();
-    expect(screen.getByLabelText("自訂分數")).toHaveValue("21");
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
     await waitFor(() => expect(done()).toBeEnabled());
   });
 
@@ -395,11 +395,14 @@ describe("editing a set's target score", () => {
     await user.click(done());
 
     const question = await screen.findByRole("alertdialog", {
-      name: "目標分數剛被改成 15 分",
+      name: "目標分數剛被其他人變更",
     });
+    expect(question).toHaveTextContent(
+      "目前是「15 分」。要改成你選的「21 分」嗎？",
+    );
     expect(puts).toHaveLength(1);
     await user.click(
-      within(question).getByRole("button", { name: "改成 21 分" }),
+      within(question).getByRole("button", { name: "改成我選的" }),
     );
 
     await waitFor(() => expect(editor()).not.toBeInTheDocument());
@@ -418,7 +421,7 @@ describe("editing a set's target score", () => {
     await openEditor(user);
     await typeCustom(user, "21");
     await user.click(done());
-    await user.click(await screen.findByRole("button", { name: "保留 15 分" }));
+    await user.click(await screen.findByRole("button", { name: "保留目前的" }));
 
     expect(screen.getByRole("button", { name: "15 分" })).toHaveAttribute(
       "aria-pressed",
@@ -498,5 +501,237 @@ describe("the target score of other sets", () => {
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ targetScore: 21 });
     expect(targetPuts).toHaveLength(0);
+  });
+});
+
+type Scoring = {
+  setCount: number;
+  targetScore: number | null;
+  decidingSetPoints: number;
+};
+
+const bestOf = (
+  setCount: number,
+  targetScore = 25,
+  decidingSetPoints = 15,
+) => ({
+  setCount,
+  targetScore,
+  decidingSetPoints,
+});
+
+const withFormat = (
+  game: ReturnType<typeof gameWith>,
+  scoring: Scoring,
+  win: boolean | null = null,
+) =>
+  ({ ...game, win, info: { ...game.info, scoring } }) as unknown as ReturnType<
+    typeof gameWith
+  >;
+
+const answerScoring = (...responders: (() => Response)[]) => {
+  const puts: { expected: Scoring; requested: Scoring }[] = [];
+  server.use(
+    http.put("/api/games/game-1/scoring", async ({ request }) => {
+      puts.push((await request.json()) as (typeof puts)[number]);
+      return responders[puts.length - 1]!();
+    }),
+  );
+  return puts;
+};
+
+const formatRow = () => screen.findByRole("button", { name: /^賽制/ });
+const format = (name: string | RegExp) => screen.getByRole("button", { name });
+const points = (label: string) =>
+  within(screen.getByRole("group", { name: label }));
+
+const openFormat = async (user: User) => {
+  await user.click(screen.getByRole("button", { name: "賽事資訊與設定" }));
+  await user.click(await formatRow());
+};
+
+describe("editing the match format", () => {
+  it("saves the format with the values the editor was opened with", async () => {
+    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const puts = answerScoring(() =>
+      HttpResponse.json(withFormat(game, bestOf(5, 21, 11))),
+    );
+    const { user } = await openPage(game);
+    await openFormat(user);
+    expect(format("BO3")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("三戰兩勝，第 3 局是決勝局。")).toBeInTheDocument();
+
+    await user.click(format("BO5"));
+    expect(screen.getByText("五戰三勝，第 5 局是決勝局。")).toBeInTheDocument();
+    await user.click(points("每局目標分數").getByText("自訂"));
+    await user.type(screen.getByLabelText("每局目標分數自訂分數"), "21");
+    await user.click(points("決勝局目標分數").getByText("自訂"));
+    await user.type(screen.getByLabelText("決勝局目標分數自訂分數"), "11");
+    await user.click(done());
+
+    await waitFor(() => expect(format(/^賽制/)).toHaveFocus());
+    expect(puts).toEqual([
+      { expected: bestOf(3), requested: bestOf(5, 21, 11) },
+    ]);
+    expect(format(/^賽制/)).toHaveAccessibleName(
+      "賽制 BO5 · 每局 21 分 · 決勝局 11 分",
+    );
+    expect(within(settings()).getByText("已儲存")).toBeInTheDocument();
+    expect(await targetRow()).toHaveAccessibleName("目標分數 25 分");
+  });
+
+  it("asks for a deciding-set target only when the format has a deciding set", async () => {
+    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const puts = answerScoring(() =>
+      HttpResponse.json(withFormat(game, bestOf(1))),
+    );
+    const { user } = await openPage(game);
+    await openFormat(user);
+
+    await user.click(points("決勝局目標分數").getByText("自訂"));
+    await user.type(screen.getByLabelText("決勝局目標分數自訂分數"), "0");
+    expect(done()).toBeDisabled();
+    await user.click(format("單局"));
+
+    expect(
+      screen.queryByRole("group", { name: "決勝局目標分數" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("只打一局，沒有決勝局。")).toBeInTheDocument();
+    await user.click(done());
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]!.requested).toEqual(bestOf(1));
+    await waitFor(() =>
+      expect(format(/^賽制/)).toHaveAccessibleName("賽制 單局 · 每局 25 分"),
+    );
+  });
+
+  it("disables a format with fewer sets than have started and says why", async () => {
+    const { user } = await openPage(
+      withFormat(
+        gameWith(setAt(25, 10, { win: true }), setAt(13, 9)),
+        bestOf(3),
+      ),
+      1,
+    );
+    await openFormat(user);
+
+    expect(format(/^單局/)).toBeDisabled();
+    expect(format(/^單局/)).toHaveAccessibleName("單局 已開始第 2 局");
+    expect(format("BO3")).toBeEnabled();
+    expect(format("BO5")).toBeEnabled();
+  });
+
+  it("asks before a shorter format decides the match", async () => {
+    const game = withFormat(
+      gameWith(
+        setAt(25, 10, { win: true }),
+        setAt(10, 25, { win: false }),
+        setAt(25, 20, { win: true }),
+      ),
+      bestOf(5),
+    );
+    const puts = answerScoring(() =>
+      HttpResponse.json(withFormat(game, bestOf(3), true)),
+    );
+    const { user } = await openPage(game, 2);
+    expect(format("新的一局")).toBeEnabled();
+    await openFormat(user);
+    await user.click(format("BO3"));
+    await user.click(done());
+
+    const question = screen.getByRole("alertdialog", {
+      name: "儲存並結束比賽？",
+    });
+    expect(question).toHaveTextContent(/2.*勝方.*局數.*1/);
+    expect(puts).toHaveLength(0);
+    await user.click(
+      within(question).getByRole("button", { name: "結束比賽" }),
+    );
+
+    await waitFor(() => expect(format(/^賽制/)).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(format(/^新的一局/)).toHaveAccessibleName(
+        "新的一局 比賽已分出勝負",
+      ),
+    );
+    expect(format(/^新的一局/)).toBeDisabled();
+  });
+
+  it("shows the format another person saved before replacing it", async () => {
+    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const puts = answerScoring(() =>
+      HttpResponse.json(
+        { code: "CONFLICT", reason: "SCORING_CHANGED", current: bestOf(5, 21) },
+        { status: 409 },
+      ),
+    );
+    const { user } = await openPage(game);
+    await openFormat(user);
+    await user.click(format("單局"));
+    await user.click(done());
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "賽制剛被其他人變更",
+    });
+    expect(question).toHaveTextContent(
+      "目前是「BO5 · 每局 21 分 · 決勝局 15 分」。要改成你選的「單局 · 每局 25 分」嗎？",
+    );
+    await user.click(
+      within(question).getByRole("button", { name: "保留目前的" }),
+    );
+
+    expect(format("BO5")).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("每局目標分數自訂分數")).toHaveValue("21");
+    expect(puts).toHaveLength(1);
+  });
+
+  it("sends an older match's missing default target as null", async () => {
+    const game = withFormat(gameWith(setAt(13, 9)), {
+      setCount: 3,
+      decidingSetPoints: 15,
+    } as Scoring);
+    const puts = answerScoring(() =>
+      HttpResponse.json(withFormat(game, bestOf(5))),
+    );
+    const { user } = await openPage(game);
+    await openFormat(user);
+    await user.click(format("BO5"));
+    await user.click(done());
+
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]).toEqual({
+      expected: { ...bestOf(3), targetScore: null },
+      requested: bestOf(5),
+    });
+  });
+});
+
+describe("the buttons that add a set", () => {
+  it("say that an undecided match has all the sets of its format", async () => {
+    await openList(withFormat(gameWith(setAt(13, 9)), bestOf(1)));
+
+    expect(format(/^新增一局/)).toBeDisabled();
+    expect(format(/^新增一局/)).toHaveAccessibleName("新增一局 已達賽制的局數");
+  });
+
+  it("are enabled again once a change reopens the match", async () => {
+    const game = withFormat(
+      gameWith(setAt(25, 10, { win: true })),
+      bestOf(1),
+      true,
+    );
+    answerScoring(() => HttpResponse.json(withFormat(game, bestOf(3))));
+    const { user } = await openPage(game);
+    expect(format(/^新的一局/)).toBeDisabled();
+
+    await openFormat(user);
+    await user.click(format("BO3"));
+    await user.click(done());
+    await user.click(screen.getByRole("button", { name: "恢復比賽" }));
+    await waitFor(() => expect(format(/^賽制/)).toHaveFocus());
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(format("新的一局")).toBeEnabled());
   });
 });

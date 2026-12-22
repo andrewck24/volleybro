@@ -3,7 +3,7 @@ import { Figure } from "@/components/custom/stats/figures";
 import { SetTally } from "@/components/game/header/set-tally";
 import { SyncIndicator } from "@/components/game/header/sync-indicator";
 import { TeamName } from "@/components/custom/team-name";
-import { deriveSetsWon } from "@/entities/game";
+import { deriveSetsWon, setsToWin } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export const Scores = ({
   const { home: setsWonHome, away: setsWonAway } = game
     ? deriveSetsWon(game.sets)
     : { home: 0, away: 0 };
-  const setsNeeded = game ? Math.ceil(game.info.scoring.setCount / 2) : 0;
+  const setsNeeded = game ? setsToWin(game.info.scoring.setCount) : 0;
 
   const homeName = game?.teams?.home?.name || "我方";
   const awayName = game?.teams?.away?.name || "對手";
