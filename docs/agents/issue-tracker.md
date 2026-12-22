@@ -20,13 +20,7 @@ GitHub issues in `andrewck24/volleybro` own intake, execution status, dependenci
 
 ## Specification and G1
 
-The GitHub execution issue description is the working spec; do not create a parallel specification document. A Fast path issue's description is its spec, confirmed once at intake. G1 is the developer switching the issue's label from `ready-for-human` to `ready-for-agent`; the issue's timeline is the record, and nothing is written to EmDash or the issue description for it. G1 acceptance authorizes implementation through G2; it does not authorize production resource setup or platform activation.
-
-## Blueprint Change page
-
-A Blueprint Change page is written only for (a) a major UI change, such as a design-system change, or (b) a flow change that needs a Pele interactive flowchart. It is an EmDash entry at the Change's stable kebab-case slug, written as Portable Text and versioned typed blocks directly through EmDash MCP, and reviewed through a signed private EmDash preview at the same Blueprint route before it is published. The entry's `linear_issue` field is optional. Publishing needs no tracker call. If page content changes after the developer accepted G1, create a new draft, preview it and renew G1; do not overwrite the accepted page.
-
-GitHub is the source for status, merge dates and PR statistics; EmDash stores no manual copies. A page may publish with an empty `pull_requests` list; it appears as **進行中** without PR-derived metrics until its PR URLs are added. G2 evidence belongs to the GitHub PR. G2 reviews code only; it does not require a new EmDash publication. See `docs/agents/blueprint.md` for private preview and publication behavior.
+The GitHub execution issue description is the working spec; do not create a parallel specification document. A Fast path issue's description is its spec, confirmed once at intake. G1 is the developer switching the issue's label from `ready-for-human` to `ready-for-agent`; the issue's timeline is the record. Cite sources consulted on the execution issue, with what each supports, its strength and the strongest dissenting source when one exists. Attach a Claude artifact there when the plan needs diagrams, variants or images. G1 acceptance authorizes implementation through G2; it does not authorize production resource setup or platform activation.
 
 ## Tickets and execution
 

@@ -12,7 +12,7 @@ import { createBlueprintSources } from "../../lib/source";
 export const prerender = true;
 
 export async function getStaticPaths() {
-  const { features } = await createBlueprintSources({ includeChanges: false });
+  const { features } = await createBlueprintSources();
   return features.getPages().map((page) => {
     if (!("id" in page.data._raw)) {
       throw new Error(`Feature page source is missing its collection id: ${page.url}`);
@@ -30,7 +30,7 @@ const entry = entries.find((page) => page.id === entryId) as CollectionEntry<"fe
 if (!entry) throw new Error(`Feature page not found: ${entryId}`);
 
 const { Content, headings } = await render(entry);
-const sources = await createBlueprintSources({ includeChanges: false });
+const sources = await createBlueprintSources();
 const { features } = sources;
 const toc = headings.map((heading) => ({
   title: heading.text,
@@ -52,7 +52,6 @@ const components = {
     tree={flattenIndexOnlyFolders(features.pageTree)}
     pathname={Astro.url.pathname.replace(/\.html$/u, "")}
     params={Astro.params}
-    hasChanges={true}
     page={{ toc }}
   >
     <main>

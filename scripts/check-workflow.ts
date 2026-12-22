@@ -20,7 +20,7 @@ type ScopeOptions = { changeShardsSlug?: string };
 
 const REQUIRED_BINDINGS = {
   sdd: { adapter: "repository-workflow" },
-  change_comprehension: { adapter: "blueprint" },
+  change_comprehension: { adapter: "github" },
   release_planning: { adapter: "github", mode: "milestone" },
   versioning: { adapter: "changesets" },
   workpad: { adapter: "github-comment" },

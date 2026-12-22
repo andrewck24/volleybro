@@ -29,7 +29,7 @@ export function DecisionTimeline({
     <div className="not-prose relative my-6 pl-8 before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-border">
       <Accordion type="multiple" defaultValue={defaultOpen}>
         {decisions.map((record) => (
-          <DecisionCard key={record.id} record={record} mode="full" />
+          <DecisionCard key={record.id} record={record} />
         ))}
       </Accordion>
     </div>
