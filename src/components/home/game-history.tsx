@@ -75,7 +75,12 @@ export function GameHistory({
 
   if (isLoading && !hasData) return <GameHistorySkeleton />;
   if (!hasData && (error || refreshError))
-    return <ServerErrorState onRetry={() => mutate()} />;
+    return (
+      <ServerErrorState
+        error={error ?? refreshError}
+        onRetry={() => mutate()}
+      />
+    );
   if (!teamId && !isLoading) return <GuidesForNewUser />;
   if (!hasData) return <NoMatches />;
   return (
