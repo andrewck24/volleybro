@@ -389,6 +389,10 @@ describe("usePendingWrites", () => {
     rerender(<Owner key="second" />);
     session.release();
     await screen.findByText("user-a");
+    await act(async () => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(puts).toHaveLength(1);
     await act(async () => response.release());
     await waitFor(() => expect(pendingIds()).toEqual([]));
     expect(sent(puts)).toEqual([{ si: 0, ids: ["e1"] }]);

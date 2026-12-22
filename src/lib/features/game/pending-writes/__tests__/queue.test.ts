@@ -5,7 +5,7 @@ import {
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
 } from "@/lib/features/game/pending-writes";
 import { createPendingWriteQueue } from "@/lib/features/game/pending-writes/queue";
-import type { EntryWriteResponse } from "@/lib/features/game/types";
+import type { EntryView, EntryWriteResponse } from "@/lib/features/game/types";
 import type { RetryOutcome } from "@/lib/retry";
 import { makeStore } from "@/lib/redux/store";
 import { lastRally } from "@test/support/fixtures/finished-set";
@@ -116,42 +116,47 @@ it.each(["flush", "retry"] as const)(
   "waits for the active send, retries only the original rally, then runs a waiting %s",
   async (command) => {
     const { store, queue, sent, answers } = setup();
-    const first = deferred();
-    const completion = deferred();
-    answers.push(
-      first.promise.then(() => success),
-      completion.promise.then(() => success),
-      Promise.resolve(failure("later")),
-    );
-    queue.enqueue(game, 0, rally("first"), false);
-    const active = queue.flush(game);
-    const recordedAt = "2026-10-27T00:00:00.000Z";
-    const retry = queue.retrySetCompletion(game, 1, {
-      ...rally("last"),
-      recordedAt,
-    });
-    queue.enqueue(game, 2, rally("later"), false);
-    const early = command === "retry" ? queue.retry(game) : undefined;
-    await jest.advanceTimersByTimeAsync(0);
-    expect(sent.map((r) => r.ids)).toEqual([["first"]]);
-    first.release();
-    await active;
-    await jest.advanceTimersByTimeAsync(0);
-    const waiting = early ?? queue.flush(game);
-    await jest.advanceTimersByTimeAsync(0);
-    expect(sent).toHaveLength(2);
-    expect(sent[1]).toEqual({
-      gameId: "g",
-      setIndex: 1,
-      ids: ["last"],
-      times: [recordedAt],
-    });
-    expect(store.getState().setCompletion).toEqual({});
-    completion.release();
-    expect(await retry).toEqual({ ok: true });
-    expect(await waiting).toEqual({ ok: false, error: "later" });
-    expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"], ["later"]]);
-    expect(store.getState().setCompletion).toEqual({ "g:1": true });
+    const stop = queue.startGame(game);
+    try {
+      const first = deferred();
+      const completion = deferred();
+      answers.push(
+        first.promise.then(() => success),
+        completion.promise.then(() => success),
+        Promise.resolve(failure("later")),
+      );
+      queue.enqueue(game, 0, rally("first"), false);
+      const active = queue.flush(game);
+      const recordedAt = "2026-10-27T00:00:00.000Z";
+      const retry = queue.retrySetCompletion(game, 1, {
+        ...rally("last"),
+        recordedAt,
+      });
+      queue.enqueue(game, 2, rally("later"), false);
+      const early = command === "retry" ? queue.retry(game) : undefined;
+      await jest.advanceTimersByTimeAsync(0);
+      expect(sent.map((r) => r.ids)).toEqual([["first"]]);
+      first.release();
+      await active;
+      await jest.advanceTimersByTimeAsync(0);
+      const waiting = early ?? queue.flush(game);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toEqual({
+        gameId: "g",
+        setIndex: 1,
+        ids: ["last"],
+        times: [recordedAt],
+      });
+      expect(store.getState().setCompletion).toEqual({});
+      completion.release();
+      expect(await retry).toEqual({ ok: true });
+      expect(await waiting).toEqual({ ok: false, error: "later" });
+      expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"], ["later"]]);
+      expect(store.getState().setCompletion).toEqual({ "g:1": true });
+    } finally {
+      stop();
+    }
   },
 );
 
@@ -244,4 +249,124 @@ it("flushes on reconnect only while the game is started", async () => {
   window.dispatchEvent(new Event("online"));
   await jest.advanceTimersByTimeAsync(0);
   expect(sent).toHaveLength(2);
+});
+
+it("runs a waiting flush for the replacement recorder and shares its actual result", async () => {
+  const { queue, store, sent, answers } = setup();
+  const old = { ...game, userId: "old" };
+  const current = { ...game, userId: "new" };
+  const stop = queue.startGame(old);
+  const gate = deferred();
+  answers.push(
+    gate.promise.then(() => success),
+    Promise.resolve(failure("busy")),
+  );
+  const completion = queue.retrySetCompletion(old, 1, rally("last"));
+  queue.enqueue(old, 0, rally("old"), false);
+  queue.enqueue(current, 0, rally("new"), false);
+  await jest.advanceTimersByTimeAsync(0);
+  const waiting = queue.flush(old);
+  stop();
+  const leave = queue.startGame(current);
+  try {
+    await jest.advanceTimersByTimeAsync(0);
+    const joined = queue.retry(current);
+    gate.release();
+    await completion;
+    expect(await waiting).toEqual({ ok: false, error: "busy" });
+    expect(await joined).toEqual({ ok: false, error: "busy" });
+    expect(sent.map((r) => r.ids)).toEqual([["last"], ["new"]]);
+    expect(store.getState().pendingWrites.pending).toMatchObject([
+      { userId: "old", attempts: 0 },
+      { userId: "new", attempts: 1 },
+    ]);
+  } finally {
+    leave();
+  }
+});
+
+it("leaves a waiting retry untouched when the game closes", async () => {
+  const { queue, store, sent, answers } = setup();
+  const stop = queue.startGame(game);
+  const gate = deferred();
+  answers.push(gate.promise.then(() => failure("offline")));
+  const completion = queue.retrySetCompletion(game, 1, rally("last"));
+  queue.enqueue(game, 0, rally("pending"), false);
+  store.dispatch(
+    pendingWritesActions.flushFailed({
+      keys: [writeKey(rally("pending"))],
+      retryable: false,
+    }),
+  );
+  const before = store.getState();
+  const waiting = queue.retry(game);
+  stop();
+  gate.release();
+  await completion;
+  expect(await waiting).toEqual({ ok: true });
+  expect(sent.map((r) => r.ids)).toEqual([["last"]]);
+  expect(store.getState()).toEqual(before);
+});
+
+it.each(["the game closes", "the recorder changes"])(
+  "leaves a waiting completion unconfirmed when %s",
+  async (change) => {
+    const { queue, store, sent, answers } = setup();
+    const old = { ...game, userId: "old" };
+    const stop = queue.startGame(old);
+    const gate = deferred();
+    answers.push(gate.promise.then(() => success));
+    queue.enqueue(old, 0, rally("first"), false);
+    const first = queue.flush(old);
+    const waiting = queue.retrySetCompletion(game, 1, rally("last"));
+    stop();
+    const leave =
+      change === "the recorder changes"
+        ? queue.startGame({ ...game, userId: "new" })
+        : undefined;
+    try {
+      gate.release();
+      await first;
+      expect(await waiting).toEqual({ ok: false, error: expect.any(Error) });
+      expect(sent.map((r) => r.ids)).toEqual([["first"]]);
+      expect(store.getState().setCompletion).toEqual({});
+    } finally {
+      leave?.();
+    }
+  },
+);
+
+it("uses the current cache for the same recorder even after the previous send throws", async () => {
+  const { queue, store, sent, answers } = setup();
+  const old = { ...game, userId: "same" };
+  const stop = queue.startGame(old);
+  const gate = deferred();
+  answers.push(
+    gate.promise.then(() => {
+      throw new Error("disconnected");
+    }),
+    Promise.resolve({ ok: true, value: { entries: [rally("last")] } }),
+  );
+  queue.enqueue(old, 0, rally("first"), false);
+  const first = queue.flush(old);
+  const waiting = queue.retrySetCompletion(game, 1, rally("last"));
+  const cached = new Map<number, EntryView[]>();
+  const leave = queue.startGame({
+    ...game,
+    cache: {
+      ...cache,
+      apply: (_, index, entries) => cached.set(index, entries),
+    },
+  });
+  stop();
+  try {
+    gate.release();
+    await expect(first).rejects.toThrow("disconnected");
+    expect(await waiting).toEqual({ ok: true });
+    expect(cached.get(1)).toMatchObject([{ id: "last" }]);
+    expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"]]);
+    expect(store.getState().setCompletion).toEqual({ "g:1": true });
+  } finally {
+    leave();
+  }
 });

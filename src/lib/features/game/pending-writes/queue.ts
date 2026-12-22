@@ -34,7 +34,7 @@ export type CacheWriter = {
   revalidate(gameId: string): void;
 };
 
-type Game = { gameId: string; userId?: string; cache: CacheWriter };
+type GameScope = { gameId: string; userId?: string; cache: CacheWriter };
 type FlushFailedPayload = Parameters<
   typeof pendingWritesActions.flushFailed
 >[0];
@@ -48,9 +48,23 @@ export function createPendingWriteQueue({
   transport: Transport;
 }) {
   const { dispatch } = store;
+  const scopes = new Map<string, GameScope>();
 
-  function apply(
-    { gameId, cache }: Game,
+  function recorder({ userId }: GameScope) {
+    return userId ?? recalledRecorder();
+  }
+
+  function writesFor(scope: GameScope) {
+    const userId = recorder(scope);
+    return store
+      .getState()
+      .pendingWrites.pending.filter(
+        (item) => item.gameId === scope.gameId && isQueuedBy(item, userId),
+      );
+  }
+
+  function applySuccess(
+    { gameId, cache }: GameScope,
     setIndex: number,
     entries: EntryView[],
     confirmed?: boolean,
@@ -62,15 +76,15 @@ export function createPendingWriteQueue({
   }
 
   function enqueue(
-    { gameId, userId }: Game,
+    game: GameScope,
     setIndex: number,
     entry: PendingEntryContent,
     isEdit: boolean,
   ) {
     dispatch(
       pendingWritesActions.enqueued({
-        gameId,
-        userId: userId ?? recalledRecorder(),
+        gameId: game.gameId,
+        userId: recorder(game),
         setIndex,
         entry,
         isEdit,
@@ -78,12 +92,10 @@ export function createPendingWriteQueue({
     );
   }
 
-  async function runFlush(game: Game): Promise<FlushResult> {
+  async function runFlush(game: GameScope): Promise<FlushResult> {
     const { gameId } = game;
-    const userId = game.userId ?? recalledRecorder();
     const bySetIndex = new Map<number, PendingEntry[]>();
-    for (const p of store.getState().pendingWrites.pending) {
-      if (p.gameId !== gameId || !isQueuedBy(p, userId)) continue;
+    for (const p of writesFor(game)) {
       const items = bySetIndex.get(p.setIndex) ?? [];
       items.push(p);
       bySetIndex.set(p.setIndex, items);
@@ -111,7 +123,7 @@ export function createPendingWriteQueue({
       );
       if (result.ok) {
         succeededKeys.push(...keys);
-        apply(
+        applySuccess(
           game,
           si,
           result.value.entries,
@@ -145,30 +157,78 @@ export function createPendingWriteQueue({
       : { ok: false, error: firstFailure.error };
   }
 
-  type Flight = { kind: "flush" | "completion"; result: Promise<FlushResult> };
+  type Flight = {
+    kind: "flush" | "retry" | "completion";
+    isWaiting: boolean;
+    result: Promise<FlushResult>;
+  };
   const inFlight = new Map<string, Flight>();
 
-  function sendInOrder(
-    gameId: string,
-    kind: Flight["kind"],
-    send: () => Promise<FlushResult>,
-  ) {
-    const previous = inFlight.get(gameId);
-    if (kind === "flush" && previous?.kind === "flush") return previous.result;
-    const next = previous ? previous.result.then(send) : send();
-    const result = next.finally(() => {
-      if (inFlight.get(gameId)?.result === result) inFlight.delete(gameId);
-    });
-    inFlight.set(gameId, { kind, result });
-    return result;
+  function requestRetry(game: GameScope) {
+    dispatch(
+      pendingWritesActions.retryRequested({
+        gameId: game.gameId,
+        userId: recorder(game),
+      }),
+    );
   }
 
-  function flush(game: Game) {
-    return sendInOrder(game.gameId, "flush", () => runFlush(game));
+  function sendInOrder(
+    game: GameScope,
+    kind: Flight["kind"],
+    send: (scope: GameScope) => Promise<FlushResult>,
+  ) {
+    const { gameId } = game;
+    const previous = inFlight.get(gameId);
+    if (previous && previous.kind !== "completion" && kind !== "completion") {
+      if (kind === "retry") {
+        if (previous.isWaiting) previous.kind = "retry";
+        else requestRetry(game);
+      }
+      return previous.result;
+    }
+
+    const userId =
+      previous && kind === "completion"
+        ? recorder(scopes.get(gameId) ?? game)
+        : undefined;
+    function resume(): Promise<FlushResult> | FlushResult {
+      flight.isWaiting = false;
+      const current = scopes.get(gameId);
+      if (kind === "completion" && (!current || recorder(current) !== userId)) {
+        return {
+          ok: false,
+          error: new Error("The game or recorder changed before retry"),
+        };
+      }
+      if (!current) return { ok: true };
+      if (flight.kind === "retry") requestRetry(current);
+      return send(current);
+    }
+
+    if (!previous && kind === "retry") requestRetry(game);
+    const next = previous ? previous.result.then(resume, resume) : send(game);
+    const flight: Flight = {
+      kind,
+      isWaiting: !!previous,
+      result: next.finally(() => {
+        if (inFlight.get(gameId) === flight) inFlight.delete(gameId);
+      }),
+    };
+    inFlight.set(gameId, flight);
+    return flight.result;
+  }
+
+  function flush(game: GameScope) {
+    return sendInOrder(game, "flush", runFlush);
+  }
+
+  function retry(game: GameScope) {
+    return sendInOrder(game, "retry", runFlush);
   }
 
   function retrySetCompletion(
-    game: Game,
+    game: GameScope,
     setIndex: number,
     rally: Extract<EntryView, { type: EntryType.RALLY }> & { at?: string },
   ) {
@@ -191,11 +251,11 @@ export function createPendingWriteQueue({
       ...entry,
       at: recordedAt ?? at ?? new Date().toISOString(),
     };
-    return sendInOrder(gameId, "completion", async () => {
+    return sendInOrder(game, "completion", async (current) => {
       const result = await transport.send(gameId, setIndex, [original]);
       if (!result.ok) return { ok: false, error: result.error };
-      apply(
-        game,
+      applySuccess(
+        current,
         setIndex,
         result.value.entries,
         result.value.setCompletionConfirmed ?? true,
@@ -205,24 +265,18 @@ export function createPendingWriteQueue({
     });
   }
 
-  function retry(game: Game) {
-    dispatch(
-      pendingWritesActions.retryRequested({
-        gameId: game.gameId,
-        userId: game.userId ?? recalledRecorder(),
-      }),
-    );
-    return flush(game);
-  }
-
-  function discard({ gameId, cache }: Game, entryId: string) {
+  function discard({ gameId, cache }: GameScope, entryId: string) {
     dispatch(pendingWritesActions.discarded({ gameId, entryId }));
     cache.revalidate(gameId);
   }
 
-  function startGame(game: Game) {
+  function startGame(scope: GameScope) {
+    const game = { ...scope };
+    scopes.set(game.gameId, game);
     if (game.userId) rememberRecorder(game.userId);
-    const triggerFlush = () => void flush(game);
+    const handleFlush = () => {
+      if (scopes.get(game.gameId) === game) void flush(game);
+    };
     let timer: ReturnType<typeof setTimeout> | undefined;
     let previous: PendingEntry[] | undefined;
     function schedule() {
@@ -230,27 +284,22 @@ export function createPendingWriteQueue({
       if (pending === previous) return;
       previous = pending;
       clearTimeout(timer);
-      const userId = game.userId ?? recalledRecorder();
       let earliest = Infinity;
-      for (const item of pending) {
-        if (
-          item.gameId === game.gameId &&
-          isQueuedBy(item, userId) &&
-          item.nextAttemptAt !== null
-        ) {
+      for (const item of writesFor(game)) {
+        if (item.nextAttemptAt !== null)
           earliest = Math.min(earliest, item.nextAttemptAt);
-        }
       }
       if (earliest !== Infinity)
-        timer = setTimeout(triggerFlush, Math.max(0, earliest - Date.now()));
+        timer = setTimeout(handleFlush, Math.max(0, earliest - Date.now()));
     }
     const unsubscribe = store.subscribe(schedule);
     schedule();
-    window.addEventListener("online", triggerFlush);
+    window.addEventListener("online", handleFlush);
     return () => {
+      if (scopes.get(game.gameId) === game) scopes.delete(game.gameId);
       unsubscribe();
       clearTimeout(timer);
-      window.removeEventListener("online", triggerFlush);
+      window.removeEventListener("online", handleFlush);
     };
   }
 

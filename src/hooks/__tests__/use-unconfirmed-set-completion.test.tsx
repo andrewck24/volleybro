@@ -138,12 +138,16 @@ describe("useUnconfirmedSetCompletion", () => {
   it("keeps the dialog attempting until another set finishes sending and the last rally is resent", async () => {
     answerSignedInUser();
     const response = deferred();
+    const resend = deferred();
     const requests = answerEntries(
       async () => {
         await response.promise;
         return HttpResponse.json({ entries: [] });
       },
-      () => HttpResponse.json({ entries: [lastRally] }),
+      async () => {
+        await resend.promise;
+        return HttpResponse.json({ entries: [lastRally] });
+      },
     );
     cachedGame = gameWithSet(true);
     recordCompletion(false);
@@ -165,6 +169,11 @@ describe("useUnconfirmedSetCompletion", () => {
     expect(requests.map((r) => r.si)).toEqual(["1"]);
     await act(async () => {
       response.release();
+    });
+    await waitFor(() => expect(requests).toHaveLength(2));
+    expect(result.current.attempting).toBe(true);
+    await act(async () => {
+      resend.release();
       await retried;
     });
     expect(requests.map((r) => r.si)).toEqual(["1", "0"]);
