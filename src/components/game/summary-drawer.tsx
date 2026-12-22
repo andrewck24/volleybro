@@ -2,15 +2,11 @@
 import { EntryRow } from "@/components/game/entry";
 import { isLatestEntry } from "@/components/game/entry/last-entry-rule";
 import {
-  LARGE_DRAWER_HEIGHT,
-  LargeDrawerContent,
-} from "@/components/game/large-drawer";
-import {
   PreviewCard,
   useEntryDraftPreview,
   type PreviewCardProps,
 } from "@/components/game/preview";
-import { Drawer, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -57,6 +53,7 @@ const selectFailedWrites = createSelector(
 const PEEK_SNAP = "80px";
 const LARGE_SNAP = 1;
 const SNAP_POINTS = [PEEK_SNAP, LARGE_SNAP];
+const EXPANDED_HEIGHT = "h-[calc((100dvh-var(--safe-area-inset-top))*0.85)]";
 
 const isInert = (element: Element) => element.closest("[inert]") !== null;
 
@@ -159,7 +156,7 @@ export const SummaryDrawerCard = ({
         ref={setSnapContainer}
         className={cn(
           "pointer-events-none absolute inset-x-0 top-0",
-          LARGE_DRAWER_HEIGHT,
+          EXPANDED_HEIGHT,
         )}
       />
       <Drawer
@@ -174,7 +171,7 @@ export const SummaryDrawerCard = ({
         setActiveSnapPoint={handleSnapChange}
         shouldScaleBackground={false}
       >
-        <LargeDrawerContent
+        <DrawerContent
           ref={drawerRef}
           bottomSpacing={24}
           data-testid="summary-drawer"
@@ -190,7 +187,11 @@ export const SummaryDrawerCard = ({
               onToggle?.();
             }
           }}
-          className={cn("pointer-events-auto", className)}
+          className={cn(
+            "pointer-events-auto mx-auto max-w-160",
+            EXPANDED_HEIGHT,
+            className,
+          )}
         >
           <DrawerTitle className="sr-only">逐球紀錄</DrawerTitle>
           <button
@@ -246,7 +247,7 @@ export const SummaryDrawerCard = ({
 
             {expanded && <Separator content="比賽開始" />}
           </div>
-        </LargeDrawerContent>
+        </DrawerContent>
       </Drawer>
     </>
   );
