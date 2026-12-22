@@ -120,17 +120,16 @@ export const SummaryDrawerCard = ({
   const wasExpandedRef = useRef(expanded);
 
   useLayoutEffect(() => {
-    const ownsFocus = expanded || wasExpandedRef.current;
+    const hasToggled = expanded !== wasExpandedRef.current;
     wasExpandedRef.current = expanded;
+    if (!expanded && !hasToggled) return;
     const focused = document.activeElement;
     const isFocusLost =
       !focused ||
       focused === document.body ||
-      focused === drawerRef.current ||
-      isInert(focused);
-    if (ownsFocus && isFocusLost) {
-      handleRef.current?.focus({ preventScroll: true });
-    }
+      isInert(focused) ||
+      (hasToggled && focused === drawerRef.current);
+    if (isFocusLost) handleRef.current?.focus({ preventScroll: true });
   });
 
   const orderedCommitted = entries.slice().reverse();

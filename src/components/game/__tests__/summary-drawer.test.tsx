@@ -174,6 +174,22 @@ describe("SummaryDrawerCard structure", () => {
     expect(screen.getByRole("button", { name: "收合逐球紀錄" })).toHaveFocus();
   });
 
+  it("leaves focus on the drawer itself, where WebKit puts it on a tap, until the drawer collapses", () => {
+    const { rerender } = render(
+      <SummaryDrawerCard {...baseProps} state="expanded" />,
+    );
+    const drawer = screen.getByRole("dialog", { name: "逐球紀錄" });
+    const newestRow = within(screen.getAllByTestId("entry-row")[0]!);
+    drawer.focus();
+
+    fireEvent.click(newestRow.getByRole("button", { expanded: false }));
+    expect(newestRow.getByRole("button", { expanded: true })).toBeVisible();
+    expect(drawer).toHaveFocus();
+
+    rerender(<SummaryDrawerCard {...baseProps} state="idle" />);
+    expect(screen.getByRole("button", { name: "展開逐球紀錄" })).toHaveFocus();
+  });
+
   it("renders only the newest row in the collapsed peek", async () => {
     render(<SummaryDrawerCard {...baseProps} state="idle" />);
 
