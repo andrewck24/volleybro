@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
@@ -15,7 +17,6 @@ import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import { publishRefusal, comparisonPage, type CaptureRun } from "./publish.ts";
-import { recordCaptureRun, runFile } from "./run.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
@@ -85,7 +86,7 @@ function withoutCookieLines(message: string) {
     .join("\n");
 }
 
-async function serve(uri: string, commit: string): Promise<string> {
+async function serve(uri: string): Promise<string> {
   const port = await freePort();
   const base = `http://localhost:${port}`;
   const env = {
@@ -101,7 +102,7 @@ async function serve(uri: string, commit: string): Promise<string> {
   if ((await new Promise((done) => build.once("exit", done))) !== 0) {
     throw new Error(`next build failed; last lines:\n${tail(log)}`);
   }
-  assertCaptureSource(commit);
+  assertCleanTree();
   const server = runNext(["start", "-p", String(port)], env, log);
   cleanups.push(() => server.kill("SIGTERM"));
   const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -134,6 +135,9 @@ function readCaptureUri() {
   return uri;
 }
 
+const runFile = (outDir: string, label: string) =>
+  join(outDir, `${label}.json`);
+
 function readRun(outDir: string, label: string): CaptureRun | null {
   const file = runFile(outDir, label);
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
@@ -142,15 +146,10 @@ function readRun(outDir: string, label: string): CaptureRun | null {
 const localHead = () =>
   execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
-function assertCaptureSource(commit: string) {
+function assertCleanTree() {
   const changes = execFileSync(
     "git",
-    [
-      "status",
-      "--porcelain",
-      "--untracked-files=all",
-      "--ignore-submodules=none",
-    ],
+    ["status", "--porcelain", "-uall", "--ignore-submodules=none"],
     { encoding: "utf8" },
   );
   if (changes) {
@@ -158,23 +157,6 @@ function assertCaptureSource(commit: string) {
       "Capture requires a clean working tree: commit or stash changes (including untracked files), then retry.",
     );
   }
-  if (localHead() !== commit) {
-    throw new Error(
-      "HEAD changed during capture: check out the intended commit and capture again.",
-    );
-  }
-}
-
-function isAncestor(ancestor: string, descendant: string) {
-  return (
-    spawnSync(
-      "git",
-      ["merge-base", "--is-ancestor", "--", ancestor, descendant],
-      {
-        stdio: "ignore",
-      },
-    ).status === 0
-  );
 }
 
 function publish(number: string, out: string) {
@@ -185,7 +167,7 @@ function publish(number: string, out: string) {
   const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
   const pull = JSON.parse(
     execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; head: { sha: string }; base: { sha: string } };
+  ) as { state: string; head: { sha: string } };
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -193,8 +175,7 @@ function publish(number: string, out: string) {
     before,
     after,
     localHead: head,
-    pull: { state: pull.state, headSha: pull.head.sha, baseSha: pull.base.sha },
-    isAncestor,
+    pull: { state: pull.state, headSha: pull.head.sha },
   });
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
@@ -241,17 +222,17 @@ async function capture(opts: Options) {
   if (!Number.isInteger(setIndex) || setIndex < 0) {
     throw new Error("--set must be a non-negative integer");
   }
-  const commit = localHead();
-  assertCaptureSource(commit);
+  const outDir = resolve(opts.out);
+  rmSync(runFile(outDir, opts.label), { force: true });
+  const run: CaptureRun = { commit: localHead(), screens: [] };
+  assertCleanTree();
   const storageState = opts["storage-state"];
   if (!existsSync(storageState)) {
     throw new Error("storage state file not found; pass --storage-state");
   }
   const uri = readCaptureUri();
-  const outDir = resolve(opts.out);
-  const run: CaptureRun = { commit, screens: [] };
 
-  const base = await serve(uri, commit);
+  const base = await serve(uri);
   const browser = await chromium.launch();
   cleanups.push(() => browser.close());
   const context = await browser
@@ -294,8 +275,7 @@ async function capture(opts: Options) {
   }
   assertSixPlayerLineup((await game.json()) as GameForCheck, setIndex);
 
-  const imageDir = mkdtempSync(join(tmpdir(), "volleybro-capture-images-"));
-  cleanups.push(() => rmSync(imageDir, { recursive: true, force: true }));
+  mkdirSync(outDir, { recursive: true });
   const page = await context.newPage();
   for (const [index, route] of opts.screen.entries()) {
     const screen = route
@@ -313,14 +293,11 @@ async function capture(opts: Options) {
       .toLowerCase();
     const number = String(index + 1).padStart(2, "0");
     const name = `${number}-${slug}-${opts.label}.png`;
-    await page.screenshot({
-      path: join(imageDir, name),
-      animations: "disabled",
-    });
+    await page.screenshot({ path: join(outDir, name), animations: "disabled" });
     run.screens.push({ route: screen, image: name });
+    console.log(join(outDir, name));
   }
-  assertCaptureSource(commit);
-  recordCaptureRun(outDir, opts.label, imageDir, run);
+  writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
 try {

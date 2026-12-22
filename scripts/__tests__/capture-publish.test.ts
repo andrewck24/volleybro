@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtempDisposableSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import {
@@ -6,6 +9,8 @@ import {
   comparisonPage,
   type CaptureRun,
 } from "../capture/publish.ts";
+
+import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const run = (commit: string, ...screens: string[]): CaptureRun => ({
   commit,
@@ -16,19 +21,37 @@ const publishable = {
   before: run("base", "/home", "/team/1"),
   after: run("head", "/home", "/team/1"),
   localHead: "head",
-  pull: { state: "open", headSha: "head", baseSha: "base" },
-  isAncestor: () => true,
+  pull: { state: "open", headSha: "head" },
 };
 
-test("publishing is allowed for matching runs of the open PR head", () => {
-  assert.equal(publishRefusal(publishable), null);
-});
-
-test("publishing is refused when both runs captured the PR head", () => {
-  assert.match(
-    publishRefusal({ ...publishable, before: publishable.after }) ?? "",
-    /same commit.*capture before again/i,
-  );
+test("publishing accepts a newer origin/main commit and refuses the PR head as before", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
+  initRepository(repo.path);
+  const base = await commitFiles(repo.path, { page: "base" }, "base");
+  const head = await commitFiles(repo.path, { page: "PR" }, "PR");
+  git(repo.path, "switch", "--detach", base);
+  const main = await commitFiles(repo.path, { page: "main" }, "new main");
+  git(repo.path, "update-ref", "refs/remotes/origin/main", main);
+  const after = { ...publishable.after, commit: head };
+  const inputs = {
+    after,
+    localHead: head,
+    pull: { state: "open", headSha: head },
+  };
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    assert.equal(
+      publishRefusal({ ...inputs, before: { ...after, commit: main } }),
+      null,
+    );
+    assert.match(
+      publishRefusal({ ...inputs, before: after }) ?? "",
+      /not in origin\/main history.*git fetch origin main/,
+    );
+  } finally {
+    process.chdir(original);
+  }
 });
 
 test("publishing is refused when a run was not recorded", () => {
@@ -69,7 +92,7 @@ test("publishing is refused when the PR head is not the local HEAD", () => {
   assert.match(
     publishRefusal({
       ...publishable,
-      pull: { ...publishable.pull, headSha: "pushed" },
+      pull: { state: "open", headSha: "pushed" },
     }) ?? "",
     /PR head is pushed/,
   );
@@ -79,7 +102,7 @@ test("publishing is refused when the PR is not open", () => {
   assert.match(
     publishRefusal({
       ...publishable,
-      pull: { ...publishable.pull, state: "closed" },
+      pull: { state: "closed", headSha: "head" },
     }) ?? "",
     /PR is closed/,
   );
