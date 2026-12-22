@@ -36,7 +36,7 @@ delivery:
     sdd:
       adapter: repository-workflow
     change_comprehension:
-      adapter: blueprint
+      adapter: github
     release_planning:
       adapter: github
       mode: milestone
@@ -548,7 +548,7 @@ test("the CLI accepts --change-shards for a large delivery batch", async () => {
 
   const result = await execFileAsync(
     "node",
-    [CHECK_WORKFLOW_SCRIPT, "--change-shards", "emdash-blueprint-change-pages"],
+    [CHECK_WORKFLOW_SCRIPT, "--change-shards", "large-delivery-batch"],
     { cwd: root },
   );
   assert.doesNotMatch(result.stderr, /Warning:.*files changed/is);

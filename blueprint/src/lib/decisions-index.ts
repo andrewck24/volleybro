@@ -2,11 +2,7 @@ import {
   parseDecisionRecord,
   type DecisionRecord,
 } from "@/lib/decision-record";
-import {
-  allDecisionsFrom,
-  decisionsByIdFrom,
-  decisionsForFrom,
-} from "@/lib/decision-lookup";
+import { allDecisionsFrom, decisionsForFrom } from "@/lib/decision-lookup";
 
 const decisions = Object.values(
   import.meta.glob("../../content/decisions/*.json", {
@@ -21,8 +17,4 @@ export function allDecisions(): DecisionRecord[] {
 
 export function decisionsFor(capability: string): DecisionRecord[] {
   return decisionsForFrom(decisions, capability);
-}
-
-export function decisionsById(ids: string[]): DecisionRecord[] {
-  return decisionsByIdFrom(decisions, ids);
 }

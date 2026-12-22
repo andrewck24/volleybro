@@ -18,16 +18,3 @@ export function decisionsForFrom(
     .filter((record) => record.capabilities.includes(capability))
     .sort(compareDecisions);
 }
-
-export function decisionsByIdFrom(
-  records: DecisionRecord[],
-  ids: string[],
-): DecisionRecord[] {
-  const byId = new Map(
-    records.map((record) => [decisionLabel(record.id), record]),
-  );
-  return ids.flatMap((id) => {
-    const record = byId.get(decisionLabel(id));
-    return record ? [record] : [];
-  });
-}

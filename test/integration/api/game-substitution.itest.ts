@@ -66,6 +66,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
           substitutes: bench.map((id) => ({ id, position: Position.OH })),
         },
         options,
+        targetScore: 25,
       },
     });
     expect(created.status).toBe(201);

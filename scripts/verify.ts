@@ -21,11 +21,7 @@ export const LANE_COMMANDS = {
   integration: ["pnpm test:integration"],
   "app-build": ["pnpm build", "node scripts/assert-sw.ts"],
   "app-test": ["pnpm test"],
-  blueprint: [
-    "pnpm --filter blueprint test",
-    "pnpm --filter blueprint test:persistence",
-    "pnpm --filter blueprint build",
-  ],
+  blueprint: ["pnpm --filter blueprint test", "pnpm --filter blueprint build"],
 } satisfies Record<string, string[]>;
 
 type LaneName = keyof typeof LANE_COMMANDS;

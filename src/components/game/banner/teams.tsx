@@ -4,7 +4,7 @@ import { TeamName } from "@/components/custom/team-name";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { MatchView, SetView } from "@/lib/features/game/types";
+import type { SetView } from "@/lib/features/game/types";
 import type { ReactNode } from "react";
 import { RiGroupLine } from "react-icons/ri";
 
@@ -19,7 +19,7 @@ export const Teams = ({ gameId }: { gameId: string }) => {
           {game!.teams.home?.name || "我方"}
         </TeamName>
       }
-      score={<SetScore sets={game!.sets} scoring={game!.info.scoring} />}
+      score={<SetScore sets={game!.sets} />}
       away={
         <TeamName className="w-fit">
           {game!.teams.away?.name || "對手"}
@@ -83,14 +83,8 @@ function TeamSlot({
   );
 }
 
-const SetScore = ({
-  sets,
-  scoring,
-}: {
-  sets: SetView[];
-  scoring: MatchView["scoring"];
-}) => {
-  const { home: homeSetsWon, away: awaySetsWon } = deriveSetsWon(sets, scoring);
+const SetScore = ({ sets }: { sets: SetView[] }) => {
+  const { home: homeSetsWon, away: awaySetsWon } = deriveSetsWon(sets);
   const isHomeWin = homeSetsWon > awaySetsWon;
   const isAwayWin = awaySetsWon > homeSetsWon;
 

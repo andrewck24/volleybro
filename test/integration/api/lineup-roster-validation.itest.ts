@@ -32,7 +32,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: withGhostStarter(seeded), options },
+      body: { lineup: withGhostStarter(seeded), options, targetScore: 25 },
     });
 
     expect(res.status).toBe(400);
@@ -45,7 +45,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
 
     expect(res.status).toBe(201);
@@ -60,7 +60,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
 
     const res = await callRoute(updateSet, {
@@ -82,7 +82,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
 
     const res = await callRoute(updateSet, {

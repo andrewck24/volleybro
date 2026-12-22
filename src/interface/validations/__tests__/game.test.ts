@@ -12,7 +12,7 @@ const OID = "507f1f77bcf86cd799439011";
 const gameBody = () => ({
   info: {
     category: MatchCategory.SENIOR,
-    scoring: { setCount: 5, decidingSetPoints: 15 },
+    scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
   },
   teams: {
     home: { id: OID, name: "Home", players: [] },

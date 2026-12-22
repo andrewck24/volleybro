@@ -1,9 +1,7 @@
 import type { EntryIdentity, InvalidEntryWrite } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import {
-  usePendingWritesContext,
-  type FlushResult,
-} from "@/hooks/use-pending-writes";
+import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import type { FlushResult } from "@/lib/features/game/pending-writes/queue";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import type { GameView, PendingEntryContent } from "@/lib/features/game/types";

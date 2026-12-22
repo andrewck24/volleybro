@@ -32,7 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, type Resolver, type UseFormReturn } from "react-hook-form";
 import { RiCalendarLine, RiCheckLine } from "react-icons/ri";
 
@@ -52,6 +52,8 @@ export const MatchInfoForm = ({
     defaultValues: info,
   });
 
+  const [openSection, setOpenSection] = useState("");
+
   const onSubmit = (data: TMatchInfoForm) => {
     setInfo({ ...info, ...data });
     handleViewChange("");
@@ -64,7 +66,9 @@ export const MatchInfoForm = ({
   return (
     <Form
       form={form}
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={form.handleSubmit(onSubmit, ({ scoring }) => {
+        if (scoring) setOpenSection("rules");
+      })}
       className={cn(
         "flex h-full w-full flex-1 flex-col gap-2 overflow-y-hidden",
         className,
@@ -72,7 +76,12 @@ export const MatchInfoForm = ({
     >
       <Card className="flex-1 overflow-y-auto px-0 py-0">
         <BasicInfoFields form={form} />
-        <Accordion type="single" collapsible>
+        <Accordion
+          type="single"
+          collapsible
+          value={openSection}
+          onValueChange={setOpenSection}
+        >
           <MatchInfoFields form={form} />
           <TimeLocationFields form={form} />
           <MatchRulesFields form={form} />

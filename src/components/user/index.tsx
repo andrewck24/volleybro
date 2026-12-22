@@ -1,7 +1,7 @@
 "use client";
 
 import { authClient } from "@/lib/auth-client";
-import { forgetRecorder } from "@/lib/features/game/pending-writes-storage";
+import { usePendingWriteQueue } from "@/hooks/use-pending-writes";
 import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
@@ -22,6 +22,7 @@ import Menu from "@/components/user/menu";
 
 const User = () => {
   const router = useRouter();
+  const { forgetRecorder } = usePendingWriteQueue();
   const { clear } = useActiveTeamPreference();
   const { mutate } = useSWRConfig();
 

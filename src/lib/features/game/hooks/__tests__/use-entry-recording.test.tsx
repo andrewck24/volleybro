@@ -2,16 +2,11 @@ import { EntryType, MoveType, Side, upsertEntries } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
-import {
-  applyEntry,
-  applySubstitution,
-  deriveEntryPhase,
-} from "@/lib/features/game/helpers";
+import { applyEntry, applySubstitution } from "@/lib/features/game/helpers";
 import {
   useEntryRecording,
   type ApplyEntry,
 } from "@/lib/features/game/hooks/use-entry-recording";
-import type { GameView } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
@@ -89,11 +84,9 @@ const swap = (
   players,
 });
 
-const rallyApply =
-  (snapshot: GameView): ApplyEntry<typeof rallyContent> =>
-  (target, entry) => ({
-    game: applyEntry(target, 0, entry, deriveEntryPhase(snapshot, 0, 0, entry)),
-  });
+const rallyApply: ApplyEntry<typeof rallyContent> = (target, entry) => ({
+  game: applyEntry(target, 0, entry),
+});
 
 const substitutionApply: ApplyEntry<{
   type: EntryType.SUBSTITUTION;
@@ -171,10 +164,7 @@ describe("useEntryRecording.record", () => {
     let recorded!: ReturnType<typeof result.current.recording.record>;
     const before = Date.now();
     act(() => {
-      recorded = result.current.recording.record(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      recorded = result.current.recording.record(rallyContent, rallyApply);
     });
 
     const after = Date.now();
@@ -205,14 +195,8 @@ describe("useEntryRecording.record", () => {
     const { result } = await renderRecording(gameWith([recordedRally]));
     const { entryIndex } = store.getState().game.general.status;
 
-    const first = result.current.recording.record(
-      rallyContent,
-      rallyApply(result.current.game!),
-    );
-    const second = result.current.recording.record(
-      rallyContent,
-      rallyApply(result.current.game!),
-    );
+    const first = result.current.recording.record(rallyContent, rallyApply);
+    const second = result.current.recording.record(rallyContent, rallyApply);
 
     if (first.status !== "recorded" || second.status !== "recorded")
       throw new Error("expected both entries to be recorded");
@@ -229,10 +213,7 @@ describe("useEntryRecording before the game has loaded", () => {
     const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
     const { result } = await renderRecording(gameWith([]), { loading: true });
 
-    const outcome = result.current.recording.record(
-      rallyContent,
-      rallyApply(gameWith([]) as never),
-    );
+    const outcome = result.current.recording.record(rallyContent, rallyApply);
 
     expect(outcome.status).toBe("failed");
     expect(result.current.game).toBeUndefined();
@@ -255,10 +236,7 @@ describe("useEntryRecording.edit", () => {
 
     let outcome!: Awaited<ReturnType<typeof result.current.recording.edit>>;
     await act(async () => {
-      outcome = await result.current.recording.edit(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      outcome = await result.current.recording.edit(rallyContent, rallyApply);
     });
 
     expect(outcome).toEqual({
@@ -291,10 +269,7 @@ describe("useEntryRecording.edit", () => {
       editing: true,
     });
     const submit = () =>
-      result.current.recording.edit(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      result.current.recording.edit(rallyContent, rallyApply);
 
     await act(async () => {
       expect((await submit()).status).toBe("failed");
@@ -324,10 +299,7 @@ describe("useEntryRecording.edit", () => {
     const { result } = await renderRecording(gameWith([]));
     let created!: ReturnType<typeof result.current.recording.record>;
     act(() => {
-      created = result.current.recording.record(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      created = result.current.recording.record(rallyContent, rallyApply);
     });
     await waitFor(() => expect(puts).toHaveLength(1));
     act(() => {
@@ -344,7 +316,7 @@ describe("useEntryRecording.edit", () => {
     let finished!: Promise<void>;
     act(() => {
       finished = result.current.recording
-        .edit(edited, rallyApply(result.current.game!))
+        .edit(edited, rallyApply)
         .then((value) => {
           outcome = value;
         });
@@ -371,10 +343,7 @@ describe("useEntryRecording.edit", () => {
     });
 
     await act(async () => {
-      await result.current.recording.edit(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      await result.current.recording.edit(rallyContent, rallyApply);
     });
 
     const [queued] = pending();
@@ -397,7 +366,7 @@ describe("useEntryRecording.edit", () => {
     let finished!: Promise<void>;
     act(() => {
       finished = result.current.recording
-        .edit(rallyContent, rallyApply(result.current.game!))
+        .edit(rallyContent, rallyApply)
         .then((value) => {
           outcome = value;
         });
@@ -429,10 +398,7 @@ describe("useEntryRecording.edit", () => {
     let outcome!: Awaited<ReturnType<typeof result.current.recording.edit>>;
     const before = Date.now();
     await act(async () => {
-      outcome = await result.current.recording.edit(
-        rallyContent,
-        rallyApply(result.current.game!),
-      );
+      outcome = await result.current.recording.edit(rallyContent, rallyApply);
     });
     const after = Date.now();
 
@@ -464,10 +430,7 @@ describe("useEntryRecording.edit", () => {
     });
 
     await act(async () => {
-      await result.current.recording.edit(
-        rallyContent,
-        rallyApply(gameWith([recordedRally]) as never),
-      );
+      await result.current.recording.edit(rallyContent, rallyApply);
     });
 
     expect(cached().sets[0]!.entries.map((entry) => entry?.id)).toEqual(["e1"]);
