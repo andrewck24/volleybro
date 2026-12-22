@@ -8,7 +8,6 @@ import {
   ConflictError,
   NotFoundError,
   ValidationError,
-  CommonReason,
   GameReason,
 } from "@/entities/errors";
 import {
@@ -20,6 +19,8 @@ import {
   type GameSummary,
   type MatchScoring,
   type Set,
+  assertSetCanBeAdded,
+  assertSetCountAllowed,
   deriveGameResults,
   deriveUnsavedResults,
   planEntryUpserts,
@@ -160,21 +161,7 @@ export class GameRepositoryImpl implements IGameRepository {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
       await this.retryOnConflict(async () => {
         const { game, unchanged } = await this.findSnapshot(gameId);
-        if (game.sets.length !== setIndex)
-          throw new ValidationError(
-            CommonReason.INVALID_INPUT,
-            "A set can only be added after the game's last set",
-          );
-        if (deriveGameResults(game).win !== null)
-          throw new ValidationError(
-            GameReason.MATCH_DECIDED,
-            "A set cannot be added to a decided match",
-          );
-        if (setIndex >= game.info.scoring.setCount)
-          throw new ValidationError(
-            GameReason.SET_COUNT_REACHED,
-            "The match format has no further set",
-          );
+        assertSetCanBeAdded(game, setIndex);
 
         const { matchedCount } = await this.model.updateOne(unchanged, {
           $push: { sets: doc },
@@ -439,11 +426,7 @@ export class GameRepositoryImpl implements IGameRepository {
             undefined,
             current,
           );
-        if (requested.setCount < game.sets.length)
-          throw new ValidationError(
-            GameReason.SET_COUNT_BELOW_STARTED,
-            "More sets have started than the format allows",
-          );
+        assertSetCountAllowed(requested.setCount, game.sets.length);
 
         return {
           game: { ...game, info: { ...game.info, scoring: requested } },
