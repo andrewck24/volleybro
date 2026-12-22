@@ -2,9 +2,9 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { readSetCompletion } from "@/lib/features/game/set-completion-slice";
 import {
   base,
-  gameWith,
+  createScoredGame,
   rally,
-  setAt,
+  createScoredSet,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
 import { deferred } from "@test/support/gates";
@@ -80,7 +80,10 @@ beforeEach(() => localStorage.clear());
 
 describe("editing a set's target score", () => {
   it("saves a custom target with the value the editor was opened with and returns to the list", async () => {
-    const game = gameWith(setAt(25, 10, { win: true }), setAt(13, 9));
+    const game = createScoredGame(
+      createScoredSet(25, 10, { win: true }),
+      createScoredSet(13, 9),
+    );
     const answered = deferred();
     const puts = answerTarget(async () => {
       await answered.promise;
@@ -110,7 +113,9 @@ describe("editing a set's target score", () => {
 
   it("refuses values outside 1 to 99 while typing and keeps the typed number when a preset was tried", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
-    const { user } = await openRecordingPage(gameWith(setAt(13, 9)));
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(13, 9)),
+    );
     await openEditor(user);
 
     await typeCustom(user, "0");
@@ -136,7 +141,9 @@ describe("editing a set's target score", () => {
 
   it("discards the input on 取消", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
-    const { user } = await openRecordingPage(gameWith(setAt(13, 9)));
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(13, 9)),
+    );
     await openEditor(user);
 
     await typeCustom(user, "21");
@@ -148,7 +155,7 @@ describe("editing a set's target score", () => {
   });
 
   it("asks before a target ends the set, and stays on the list when the page moves to the interval", async () => {
-    const game = gameWith(setAt(23, 10));
+    const game = createScoredGame(createScoredSet(23, 10));
     const puts = answerTarget(() =>
       HttpResponse.json(withTarget(game, 0, 21, true)),
     );
@@ -189,7 +196,9 @@ describe("editing a set's target score", () => {
   });
 
   it("reopens a finished set from the interval and confirms its second ending again", async () => {
-    const finished = gameWith(setAt(24, 22, { targetScore: 24, win: true }));
+    const finished = createScoredGame(
+      createScoredSet(24, 22, { targetScore: 24, win: true }),
+    );
     const reopened = withTarget(finished, 0, 25, null);
     answerTarget(() => HttpResponse.json(reopened));
     const { user, store } = await openRecordingPage(finished);
@@ -246,7 +255,9 @@ describe("editing a set's target score", () => {
   });
 
   it("counts a rally that has not been sent yet when it asks", async () => {
-    const { user, store } = await openRecordingPage(gameWith(setAt(20, 10)));
+    const { user, store } = await openRecordingPage(
+      createScoredGame(createScoredSet(20, 10)),
+    );
     const answered = deferred();
     answerEntries(async () => {
       await answered.promise;
@@ -287,7 +298,7 @@ describe("editing a set's target score", () => {
   ])(
     "keeps %s written while the change was on its way",
     async (_label, written, isEdit) => {
-      const game = gameWith(setAt(13, 9));
+      const game = createScoredGame(createScoredSet(13, 9));
       const answered = deferred();
       answerTarget(async () => {
         await answered.promise;
@@ -321,10 +332,37 @@ describe("editing a set's target score", () => {
     },
   );
 
+  it("shows the server's version of a rally it saved in a newer edit", async () => {
+    const editedAt = (minute: number) => `2026-12-23T00:0${minute}:00.000Z`;
+    const withEdit = (home: number, minute: number) => ({
+      ...createScoredSet(home, 9),
+      entries: [{ ...rally(home, 9), editedAt: editedAt(minute) }],
+    });
+    answerTarget(() =>
+      HttpResponse.json(
+        withTarget(createScoredGame(withEdit(14, 2) as never), 0, 21, null),
+      ),
+    );
+    const { user } = await openRecordingPage(
+      createScoredGame(withEdit(13, 1) as never),
+    );
+    await openEditor(user);
+    await typeCustom(user, "21");
+    await user.click(done());
+
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(
+      within(settings()).getByText("第 1 局 · 進行中 14：9"),
+    ).toBeInTheDocument();
+  });
+
   it("names a change of the winner of an older set without a target", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
-    const older = { ...setAt(25, 10, { win: false }), targetScore: undefined };
-    const { user } = await openRecordingPage(gameWith(older as never));
+    const older = {
+      ...createScoredSet(25, 10, { win: false }),
+      targetScore: undefined,
+    };
+    const { user } = await openRecordingPage(createScoredGame(older as never));
     await openEditor(user);
     await user.click(screen.getByRole("button", { name: "25 分" }));
     await user.click(done());
@@ -341,7 +379,9 @@ describe("editing a set's target score", () => {
 
   it("returns to 完成 when a save confirmed in the question fails", async () => {
     answerTarget(() => HttpResponse.error());
-    const { user } = await openRecordingPage(gameWith(setAt(23, 10)));
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(23, 10)),
+    );
     await openEditor(user);
     await typeCustom(user, "21");
     await user.click(done());
@@ -353,7 +393,9 @@ describe("editing a set's target score", () => {
 
   it("keeps the input when saving fails and says so", async () => {
     answerTarget(() => HttpResponse.error());
-    const { user } = await openRecordingPage(gameWith(setAt(13, 9)));
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(13, 9)),
+    );
     await openEditor(user);
     await typeCustom(user, "21");
 
@@ -364,8 +406,21 @@ describe("editing a set's target score", () => {
     await waitFor(() => expect(done()).toBeEnabled());
   });
 
+  it("leaves the focus in the field when a save sent from it fails", async () => {
+    answerTarget(() => HttpResponse.error());
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(13, 9)),
+    );
+    await openEditor(user);
+    await typeCustom(user, "21{Enter}");
+
+    expect(await screen.findByText("連線異常")).toBeInTheDocument();
+    await waitFor(() => expect(done()).toBeEnabled());
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveFocus();
+  });
+
   it("shows the target another person saved before replacing it", async () => {
-    const game = gameWith(setAt(13, 9));
+    const game = createScoredGame(createScoredSet(13, 9));
     const puts = answerTarget(
       () =>
         HttpResponse.json(
@@ -402,7 +457,9 @@ describe("editing a set's target score", () => {
         { status: 409 },
       ),
     );
-    const { user } = await openRecordingPage(gameWith(setAt(13, 9)));
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(13, 9)),
+    );
     await openEditor(user);
     await typeCustom(user, "21");
     await user.click(done());
@@ -421,9 +478,9 @@ describe("editing a set's target score", () => {
 describe("the target score of other sets", () => {
   it("changes the first set after the second has started and says that the match resumes", async () => {
     const decided = {
-      ...gameWith(
-        setAt(21, 10, { targetScore: 21, win: true }),
-        setAt(25, 10, { win: true }),
+      ...createScoredGame(
+        createScoredSet(21, 10, { targetScore: 21, win: true }),
+        createScoredSet(25, 10, { win: true }),
       ),
       win: true,
     } as ScoredGame;
@@ -466,11 +523,15 @@ describe("the target score of other sets", () => {
     server.use(
       http.post("/api/games/game-1/sets", async ({ request }) => {
         posts.push(await request.json());
-        return HttpResponse.json(gameWith(setAt(25, 10, { win: true })));
+        return HttpResponse.json(
+          createScoredGame(createScoredSet(25, 10, { win: true })),
+        );
       }),
     );
     const targetPuts = answerTarget(() => HttpResponse.json(base));
-    const { user } = await openSetsList(gameWith(setAt(25, 10, { win: true })));
+    const { user } = await openSetsList(
+      createScoredGame(createScoredSet(25, 10, { win: true })),
+    );
 
     await user.click(screen.getByRole("button", { name: "新增一局" }));
     expect(await targetRow()).toHaveAccessibleName("目標分數 25 分");
@@ -514,7 +575,7 @@ const withFormat = (
   win: boolean | null = null,
 ) =>
   ({ ...game, win, info: { ...game.info, scoring } }) as unknown as ReturnType<
-    typeof gameWith
+    typeof createScoredGame
   >;
 
 const answerScoring = (...responders: (() => Response)[]) => {
@@ -540,7 +601,10 @@ const openFormat = async (user: User) => {
 
 describe("editing the match format", () => {
   it("saves the format with the values the editor was opened with", async () => {
-    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
     const puts = answerScoring(() =>
       HttpResponse.json(withFormat(game, bestOf(5, 21, 11))),
     );
@@ -569,7 +633,10 @@ describe("editing the match format", () => {
   });
 
   it("asks for a deciding-set target only when the format has a deciding set", async () => {
-    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
     const puts = answerScoring(() =>
       HttpResponse.json(withFormat(game, bestOf(1))),
     );
@@ -595,7 +662,7 @@ describe("editing the match format", () => {
 
   it("asks for a format first when an older match has another set count", async () => {
     const { user } = await openRecordingPage(
-      withFormat(gameWith(setAt(13, 9)), bestOf(4)),
+      withFormat(createScoredGame(createScoredSet(13, 9)), bestOf(4)),
     );
     await openFormat(user);
 
@@ -613,7 +680,10 @@ describe("editing the match format", () => {
   it("disables a format with fewer sets than have started and says why", async () => {
     const { user } = await openRecordingPage(
       withFormat(
-        gameWith(setAt(25, 10, { win: true }), setAt(13, 9)),
+        createScoredGame(
+          createScoredSet(25, 10, { win: true }),
+          createScoredSet(13, 9),
+        ),
         bestOf(3),
       ),
       1,
@@ -628,10 +698,10 @@ describe("editing the match format", () => {
 
   it("asks before a shorter format decides the match", async () => {
     const game = withFormat(
-      gameWith(
-        setAt(25, 10, { win: true }),
-        setAt(10, 25, { win: false }),
-        setAt(25, 20, { win: true }),
+      createScoredGame(
+        createScoredSet(25, 10, { win: true }),
+        createScoredSet(10, 25, { win: false }),
+        createScoredSet(25, 20, { win: true }),
       ),
       bestOf(5),
     );
@@ -664,7 +734,10 @@ describe("editing the match format", () => {
   });
 
   it("shows the format another person saved before replacing it", async () => {
-    const game = withFormat(gameWith(setAt(13, 9)), bestOf(3));
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
     const puts = answerScoring(() =>
       HttpResponse.json(
         { code: "CONFLICT", reason: "SCORING_CHANGED", current: bestOf(5, 21) },
@@ -692,7 +765,7 @@ describe("editing the match format", () => {
   });
 
   it("sends an older match's missing default target as null", async () => {
-    const game = withFormat(gameWith(setAt(13, 9)), {
+    const game = withFormat(createScoredGame(createScoredSet(13, 9)), {
       setCount: 3,
       decidingSetPoints: 15,
     } as Scoring);
@@ -714,7 +787,9 @@ describe("editing the match format", () => {
 
 describe("the buttons that add a set", () => {
   it("say that an undecided match has all the sets of its format", async () => {
-    await openSetsList(withFormat(gameWith(setAt(13, 9)), bestOf(1)));
+    await openSetsList(
+      withFormat(createScoredGame(createScoredSet(13, 9)), bestOf(1)),
+    );
 
     expect(format(/^新增一局/)).toBeDisabled();
     expect(format(/^新增一局/)).toHaveAccessibleName("新增一局 已達賽制的局數");
@@ -722,7 +797,7 @@ describe("the buttons that add a set", () => {
 
   it("are enabled again once a change reopens the match", async () => {
     const game = withFormat(
-      gameWith(setAt(25, 10, { win: true })),
+      createScoredGame(createScoredSet(25, 10, { win: true })),
       bestOf(1),
       true,
     );

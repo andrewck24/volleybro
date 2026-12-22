@@ -1,9 +1,6 @@
 "use client";
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
-import {
-  PointsField,
-  usePointsDraft,
-} from "@/components/game/settings/points-field";
+import { PointsField } from "@/components/game/settings/points-field";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import {
   SettingEditor,
@@ -12,29 +9,23 @@ import {
 } from "@/components/game/settings/setting-row";
 import { isSetCountBelowStarted, NEW_MATCH_SCORING } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import {
+  formatOf,
+  MATCH_FORMATS,
+  useScoringDraft,
+  type ChosenScoring,
+} from "@/hooks/use-scoring-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
   scoringOf,
   withScoring,
   type Scoring,
 } from "@/lib/features/game/helpers";
-import type { GameView, TMatchInfoForm } from "@/lib/features/game/types";
-import { useRef, useState } from "react";
+import type { GameView } from "@/lib/features/game/types";
+import { useRef } from "react";
 
 const LABEL = "賽制";
 const DESCRIPTION = "這場比賽的局數與新一局的目標分數";
-
-type ChosenScoring = TMatchInfoForm["scoring"];
-type SetCount = ChosenScoring["setCount"];
-
-const FORMATS: { setCount: SetCount; name: string; rule: string }[] = [
-  { setCount: 3, name: "BO3", rule: "三戰兩勝，第 3 局是決勝局。" },
-  { setCount: 5, name: "BO5", rule: "五戰三勝，第 5 局是決勝局。" },
-  { setCount: 1, name: "單局", rule: "只打一局，沒有決勝局。" },
-];
-
-const formatOf = ({ setCount }: { setCount: number | undefined }) =>
-  FORMATS.find((format) => format.setCount === setCount);
 
 const describe = (scoring: Scoring) => {
   const { setCount, targetScore, decidingSetPoints } = scoring;
@@ -43,32 +34,6 @@ const describe = (scoring: Scoring) => {
     `每局 ${targetScore ?? NEW_MATCH_SCORING.targetScore} 分`,
     ...(setCount > 1 ? [`決勝局 ${decidingSetPoints} 分`] : []),
   ].join(" · ");
-};
-
-const useScoringDraft = (initial: Scoring) => {
-  const [setCount, setSetCount] = useState(formatOf(initial)?.setCount);
-  const target = usePointsDraft(
-    initial.targetScore ?? NEW_MATCH_SCORING.targetScore,
-  );
-  const deciding = usePointsDraft(initial.decidingSetPoints);
-  const decidingSetPoints =
-    setCount === 1
-      ? (deciding.value ?? NEW_MATCH_SCORING.decidingSetPoints)
-      : deciding.value;
-  const value: ChosenScoring | null =
-    setCount !== undefined &&
-    target.value !== null &&
-    decidingSetPoints !== null
-      ? { setCount, targetScore: target.value, decidingSetPoints }
-      : null;
-
-  const reset = (scoring: Scoring) => {
-    setSetCount(formatOf(scoring)?.setCount);
-    target.reset(scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
-    deciding.reset(scoring.decidingSetPoints);
-  };
-
-  return { setCount, setSetCount, target, deciding, value, reset };
 };
 
 const ScoringFields = ({
@@ -83,7 +48,7 @@ const ScoringFields = ({
   return (
     <>
       <ChoiceGroup aria-label={LABEL}>
-        {FORMATS.map((format) => (
+        {MATCH_FORMATS.map((format) => (
           <Choice
             key={format.setCount}
             isChosen={format === chosen}

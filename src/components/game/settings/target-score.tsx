@@ -1,8 +1,5 @@
 "use client";
-import {
-  PointsField,
-  usePointsDraft,
-} from "@/components/game/settings/points-field";
+import { PointsField } from "@/components/game/settings/points-field";
 import {
   SettingEditor,
   SettingRow,
@@ -11,6 +8,7 @@ import {
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
   getSetScores,

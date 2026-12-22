@@ -1,8 +1,8 @@
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
   base,
-  gameWith,
-  setAt,
+  createScoredGame,
+  createScoredSet,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
 import { openRecordingPage } from "@test/support/react/open-game-page";
@@ -16,7 +16,7 @@ const TIP = "點比分，查看這一局的數據總覽。";
 const SCORE = /^查看數據總覽/;
 
 const openPage = (
-  game = gameWith(setAt(13, 9)),
+  game = createScoredGame(createScoredSet(13, 9)),
   options?: Parameters<typeof openRecordingPage>[2],
 ) => openRecordingPage(game, 0, options);
 
@@ -46,7 +46,7 @@ describe("the recording page's score area and settings button", () => {
   });
 
   it("names the score area with both teams, the score and the sets won", async () => {
-    await openPage(gameWith(setAt(12, 9)));
+    await openPage(createScoredGame(createScoredSet(12, 9)));
 
     const score = await screen.findByLabelText(SCORE);
 
@@ -130,9 +130,12 @@ describe("the tip about the score area", () => {
   });
 
   it("waits for a later visit when the page opens with a rally being entered", async () => {
-    const { unmount } = await openPage(gameWith(setAt(13, 9)), {
-      selectedPlayerId: "p1",
-    });
+    const { unmount } = await openPage(
+      createScoredGame(createScoredSet(13, 9)),
+      {
+        selectedPlayerId: "p1",
+      },
+    );
     await screen.findByLabelText(SCORE);
     expect(screen.queryByText(TIP)).not.toBeInTheDocument();
     unmount();
@@ -141,7 +144,9 @@ describe("the tip about the score area", () => {
   });
 
   it("does not count a visit to a finished set", async () => {
-    const { unmount } = await openPage(gameWith(setAt(25, 20, { win: true })));
+    const { unmount } = await openPage(
+      createScoredGame(createScoredSet(25, 20, { win: true })),
+    );
     await screen.findByText("新的一局");
     unmount();
 

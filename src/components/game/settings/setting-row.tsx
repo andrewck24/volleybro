@@ -88,13 +88,13 @@ export const SettingEditor = ({
   onSubmit: () => void;
   children: ReactNode;
 }) => {
-  const wasSaving = useRef(isSaving);
+  const wasSavingRef = useRef(isSaving);
 
   useEffect(() => {
     const button = submitRef?.current;
     const hasLostFocus = button && document.activeElement?.contains(button);
-    if (wasSaving.current && !isSaving && hasLostFocus) button.focus();
-    wasSaving.current = isSaving;
+    if (wasSavingRef.current && !isSaving && hasLostFocus) button.focus();
+    wasSavingRef.current = isSaving;
   }, [isSaving, submitRef]);
 
   const handleSubmit = (event: FormEvent) => {

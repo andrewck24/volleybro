@@ -2,42 +2,13 @@
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { MAX_TARGET_SCORE, MIN_TARGET_SCORE } from "@/entities/game";
 import {
-  MAX_TARGET_SCORE,
-  MIN_TARGET_SCORE,
-  type MatchScoring,
-} from "@/entities/game";
-import { TargetScoreFieldSchema } from "@/lib/features/game/types";
+  TARGET_SCORE_PRESETS,
+  type usePointsDraft,
+} from "@/hooks/use-points-draft";
 import { cn } from "@/lib/utils";
 import { useId, useState } from "react";
-
-const PRESETS = [15, 25];
-
-type Points = NonNullable<MatchScoring["targetScore"]>;
-type PointsDraft = { preset: Points | null; isCustom: boolean; custom: string };
-
-export const usePointsDraft = (initial: Points | null) => {
-  const [draft, setDraft] = useState<PointsDraft>(() => draftOf(initial));
-  const custom = TargetScoreFieldSchema.safeParse(draft.custom);
-  const value = draft.isCustom ? (custom.data ?? null) : draft.preset;
-
-  return {
-    draft,
-    setDraft,
-    value,
-    error: custom.error?.issues[0]?.message,
-    reset: (points: Points) => setDraft(draftOf(points)),
-  };
-};
-
-const draftOf = (points: Points | null): PointsDraft => {
-  const isCustom = points !== null && !PRESETS.includes(points);
-  return {
-    preset: isCustom ? null : points,
-    isCustom,
-    custom: isCustom ? `${points}` : "",
-  };
-};
 
 export const PointsField = ({
   label,
@@ -58,7 +29,7 @@ export const PointsField = ({
   return (
     <>
       <ChoiceGroup aria-label={label}>
-        {PRESETS.map((preset) => (
+        {TARGET_SCORE_PRESETS.map((preset) => (
           <Choice
             key={preset}
             isChosen={!draft.isCustom && draft.preset === preset}

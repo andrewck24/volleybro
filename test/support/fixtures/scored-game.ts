@@ -12,7 +12,7 @@ export const rally = (home: number, away: number, id = "e1", seq = 0) =>
     away: { ...createRecordedRally().away, score: away },
   });
 
-export const setAt = (
+export const createScoredSet = (
   home: number,
   away: number,
   { targetScore = 25, win = null as boolean | null } = {},
@@ -23,9 +23,11 @@ export const setAt = (
   entries: [rally(home, away)],
 });
 
-export const gameWith = (...sets: ReturnType<typeof setAt>[]) => ({
+export const createScoredGame = (
+  ...sets: ReturnType<typeof createScoredSet>[]
+) => ({
   ...base,
   sets,
 });
 
-export type ScoredGame = ReturnType<typeof gameWith>;
+export type ScoredGame = ReturnType<typeof createScoredGame>;
