@@ -190,6 +190,16 @@ describe("SummaryDrawerCard structure", () => {
     expect(screen.getByRole("button", { name: "展開逐球紀錄" })).toHaveFocus();
   });
 
+  it("moves Tab from the drawer itself to the handle, where WebKit would continue from the last tap", () => {
+    render(<SummaryDrawerCard {...baseProps} state="expanded" />);
+    const drawer = screen.getByRole("dialog", { name: "逐球紀錄" });
+    drawer.focus();
+
+    fireEvent.keyDown(drawer, { key: "Tab" });
+
+    expect(screen.getByRole("button", { name: "收合逐球紀錄" })).toHaveFocus();
+  });
+
   it("renders only the newest row in the collapsed peek", async () => {
     render(<SummaryDrawerCard {...baseProps} state="idle" />);
 
