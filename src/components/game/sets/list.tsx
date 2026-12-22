@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { getPreviousRally, isSetFinished } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { gameActions } from "@/lib/features/game/game-slice";
 import type { MatchView, SetView } from "@/lib/features/game/types";
 import { useAppDispatch } from "@/lib/redux/hooks";
@@ -28,12 +29,16 @@ import {
 export const SetsList = ({ gameId }: { gameId: string }) => {
   const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
+  const loadSetLineup = useLoadSetLineup(gameId);
   const [setIndex, setSetIndex] = useState<number>(0);
+  const [isNewSet, setIsNewSet] = useState<boolean>(false);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
 
   const handleOptionsOpen = (setIndex: number) => {
+    loadSetLineup(setIndex);
     setSetIndex(setIndex);
+    setIsNewSet(setIndex === game!.sets.length);
     setOptionsOpen(true);
   };
 
@@ -64,11 +69,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
         新增一局
       </Button>
       <Dialog open={optionsOpen} onOpenChange={setOptionsOpen}>
-        <SetOptions
-          gameId={gameId}
-          setIndex={setIndex}
-          isNewSet={setIndex === game?.sets.length}
-        />
+        <SetOptions gameId={gameId} setIndex={setIndex} isNewSet={isNewSet} />
       </Dialog>
       <SetSummaryDrawer
         gameId={gameId}

@@ -26,28 +26,27 @@ import {
 } from "@/components/ui/item";
 import { useToast } from "@/components/ui/use-toast";
 import { useGame } from "@/hooks/use-data";
-import { getSetOptions } from "@/lib/features/game/helpers";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
   type GamePlayerView,
   type GameView,
-  SetOptionsFormSchema,
   type SetOptionsFormValues,
 } from "@/lib/features/game/types";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { useAppSelector } from "@/lib/redux/hooks";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useState } from "react";
+import type { UseFormReturn } from "react-hook-form";
 import { RiArrowRightLine, RiSaveLine, RiUserLine } from "react-icons/ri";
 
 export const Options = ({
+  form,
   gameId,
   setIndex,
   isNewSet,
 }: {
+  form: UseFormReturn<SetOptionsFormValues>;
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
@@ -60,25 +59,6 @@ export const Options = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [liberoDialogOpen, setLiberoDialogOpen] = useState(false);
   const members = game?.teams.home.players ?? [];
-
-  const defaultValues = useMemo<SetOptionsFormValues>(
-    () =>
-      getSetOptions(
-        game,
-        setIndex,
-        new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        }),
-      ),
-    [game, setIndex],
-  );
-
-  const form = useForm<SetOptionsFormValues>({
-    resolver: zodResolver(SetOptionsFormSchema),
-    defaultValues,
-  });
 
   const onSubmit = async (data: SetOptionsFormValues) => {
     setIsSubmitting(true);
@@ -106,10 +86,6 @@ export const Options = ({
       setIsSubmitting(false);
     }
   };
-
-  useEffect(() => {
-    form.reset({ ...defaultValues });
-  }, [game, setIndex, defaultValues, form]);
 
   return (
     <PanelContent className="overflow-y-hidden">
