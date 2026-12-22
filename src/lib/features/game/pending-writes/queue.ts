@@ -9,7 +9,7 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
   recalledRecorder,
   rememberRecorder,
-  forgetRecorder,
+  forgetRecorder as clearStoredRecorder,
 } from "@/lib/features/game/pending-writes-storage";
 import { setCompletionActions } from "@/lib/features/game/set-completion-slice";
 import type {
@@ -50,8 +50,16 @@ export function createPendingWriteQueue({
   const { dispatch } = store;
   const scopes = new Map<string, GameScope>();
 
+  let currentRecorder: string | null | undefined;
+
   function recorder({ userId }: GameScope) {
-    return userId ?? recalledRecorder();
+    if (currentRecorder === null) return undefined;
+    return userId ?? currentRecorder ?? recalledRecorder();
+  }
+
+  function forgetRecorder() {
+    currentRecorder = null;
+    clearStoredRecorder();
   }
 
   function writesFor(scope: GameScope) {
@@ -194,23 +202,27 @@ export function createPendingWriteQueue({
       return previous.result;
     }
 
-    const recorderAtClick =
-      previous && kind === "completion"
-        ? recorder(scopes.get(gameId) ?? game)
-        : undefined;
+    const recorderAtClick = previous
+      ? recorder(scopes.get(gameId) ?? game)
+      : undefined;
     function resume(): Promise<FlushResult> | FlushResult {
       flight.isWaiting = false;
-      const current = scopes.get(gameId);
-      if (
-        kind === "completion" &&
-        (!current || recorder(current) !== recorderAtClick)
-      ) {
+      const active = scopes.get(gameId);
+      const hasChangedRecorder =
+        currentRecorder !== undefined && currentRecorder !== recorderAtClick;
+      if (kind === "completion" && hasChangedRecorder) {
         return {
           ok: false,
-          error: new Error("The game or recorder changed before retry"),
+          error: new Error("The recorder changed before retry"),
         };
       }
-      if (!current) return { ok: true };
+      if (
+        currentRecorder === null ||
+        (hasChangedRecorder &&
+          (!active || recorder(active) !== currentRecorder))
+      )
+        return { ok: true };
+      const current = active ?? { ...game, userId: recorderAtClick };
       if (flight.kind === "retry") requestRetry(current);
       return send(current);
     }
@@ -282,7 +294,12 @@ export function createPendingWriteQueue({
   function startGame(scope: GameScope) {
     const game = { ...scope };
     scopes.set(game.gameId, game);
-    if (game.userId) rememberRecorder(game.userId);
+    if (game.userId) {
+      currentRecorder = game.userId;
+      rememberRecorder(game.userId);
+    } else if (currentRecorder === undefined) {
+      currentRecorder = recalledRecorder();
+    }
     const handleFlush = () => {
       if (scopes.get(game.gameId) === game) void flush(game);
     };

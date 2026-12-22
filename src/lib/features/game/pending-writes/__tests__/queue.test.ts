@@ -285,21 +285,29 @@ it("runs a waiting flush for the replacement recorder and shares its actual resu
   }
 });
 
-it("leaves a waiting retry untouched when the game closes", async () => {
+it("leaves a waiting retry untouched on sign-out even when storage still names the recorder", async () => {
   const { queue, store, sent, answers } = setup();
-  const stop = queue.startGame(game);
+  const scope = { ...game, userId: "first" };
+  const stop = queue.startGame(scope);
   const gate = deferred();
   answers.push(gate.promise.then(() => failure("offline")));
-  const completion = queue.retrySetCompletion(game, 1, rally("last"));
-  queue.enqueue(game, 0, rally("pending"), false);
+  const completion = queue.retrySetCompletion(scope, 1, rally("last"));
+  queue.enqueue(scope, 0, rally("pending"), false);
   store.dispatch(
-    pendingWritesActions.flushFailed({
-      keys: [writeKey(rally("pending"))],
-      retryable: false,
-    }),
+    pendingWritesActions.held({ keys: [writeKey(rally("pending"))] }),
   );
   const before = store.getState();
-  const waiting = queue.retry(game);
+  const waiting = queue.retry(scope);
+  const remove = jest
+    .spyOn(Storage.prototype, "removeItem")
+    .mockImplementation(() => {
+      throw new Error("unavailable");
+    });
+  try {
+    queue.forgetRecorder();
+  } finally {
+    remove.mockRestore();
+  }
   stop();
   gate.release();
   await completion;
@@ -308,7 +316,7 @@ it("leaves a waiting retry untouched when the game closes", async () => {
   expect(store.getState()).toEqual(before);
 });
 
-it.each(["the game closes", "the recorder changes"])(
+it.each(["the recorder signs out", "the recorder changes"])(
   "leaves a waiting completion unconfirmed when %s",
   async (change) => {
     const { queue, store, sent, answers } = setup();
@@ -320,6 +328,7 @@ it.each(["the game closes", "the recorder changes"])(
     const first = queue.flush(old);
     const waiting = queue.retrySetCompletion(game, 1, rally("last"));
     stop();
+    if (change === "the recorder signs out") queue.forgetRecorder();
     const leave =
       change === "the recorder changes"
         ? queue.startGame({ ...game, userId: "new" })
@@ -366,6 +375,71 @@ it("uses the current cache for the same recorder even after the previous send th
     expect(cached.get(1)).toMatchObject([{ id: "last" }]);
     expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"]]);
     expect(store.getState().setCompletion).toEqual({ "g:1": true });
+  } finally {
+    leave();
+  }
+});
+
+it("finishes an already scheduled flush after exit without scheduling another retry", async () => {
+  const { queue, store, sent, answers } = setup();
+  const scope = { ...game, userId: "recorder" };
+  const stop = queue.startGame(scope);
+  const gate = deferred();
+  answers.push(
+    gate.promise.then(() => success),
+    Promise.resolve(failure("offline")),
+  );
+  const active = queue.retrySetCompletion(scope, 1, rally("last"));
+  queue.enqueue(scope, 0, rally("waiting"), false);
+  await jest.advanceTimersByTimeAsync(0);
+  const waiting = queue.flush(scope);
+  stop();
+  gate.release();
+  await active;
+  expect(await waiting).toEqual({ ok: false, error: "offline" });
+  await jest.runAllTimersAsync();
+  expect(sent.map((r) => r.ids)).toEqual([["last"], ["waiting"]]);
+  expect(store.getState().pendingWrites.pending).toMatchObject([
+    { userId: "recorder", attempts: 1 },
+  ]);
+});
+
+it("resends the waiting completion after exit under the original recorder", async () => {
+  const { queue, store, sent, answers } = setup();
+  const scope = { ...game, userId: "recorder" };
+  const stop = queue.startGame(scope);
+  const gate = deferred();
+  answers.push(gate.promise.then(() => success));
+  queue.enqueue(scope, 0, rally("first"), false);
+  const first = queue.flush(scope);
+  const waiting = queue.retrySetCompletion(game, 1, rally("last"));
+  stop();
+  gate.release();
+  await first;
+  expect(await waiting).toEqual({ ok: true });
+  expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"]]);
+  expect(store.getState().setCompletion).toEqual({ "g:1": true });
+});
+
+it("keeps the recorder in memory until the same session arrives during a send", async () => {
+  const { queue, store, sent, answers } = setup();
+  const signedIn = { ...game, userId: "recorder" };
+  queue.startGame(signedIn)();
+  localStorage.clear();
+  const stop = queue.startGame(game);
+  const gate = deferred();
+  answers.push(gate.promise.then(() => success));
+  queue.enqueue(game, 0, rally("first"), false);
+  expect(store.getState().pendingWrites.pending[0]?.userId).toBe("recorder");
+  const first = queue.flush(game);
+  const waiting = queue.retrySetCompletion(game, 1, rally("last"));
+  stop();
+  const leave = queue.startGame(signedIn);
+  try {
+    gate.release();
+    await first;
+    expect(await waiting).toEqual({ ok: true });
+    expect(sent.map((r) => r.ids)).toEqual([["first"], ["last"]]);
   } finally {
     leave();
   }
