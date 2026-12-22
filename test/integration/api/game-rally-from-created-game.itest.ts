@@ -19,7 +19,7 @@ const newGameBody = (teamId: string, playerIds: string[]) => ({
     phase: 0,
     division: 0,
     category: 0,
-    scoring: { setCount: 3, decidingSetPoints: 15 },
+    scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
     location: { city: "", hall: "" },
     time: { date: new Date().toISOString(), start: "", end: "" },
   },
@@ -62,7 +62,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: persisted!.teams.home.lineup, options },
+      body: { lineup: persisted!.teams.home.lineup, options, targetScore: 25 },
     });
     expect(setRes.status).toBe(201);
 

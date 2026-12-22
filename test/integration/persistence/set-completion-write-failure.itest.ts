@@ -20,6 +20,7 @@ describe("a set-result write that fails after the deciding rally is stored", () 
       query: { si: 0 },
       body: {
         lineup: seeded.lineup,
+        targetScore: 25,
         options: { serve: "home", time: { start: "10:00", end: "" } },
       },
     });

@@ -38,12 +38,13 @@ describe("set and match completion", () => {
     setIndex: number,
     homeScore: number,
     awayScore: number,
+    targetScore = 25,
   ) => {
     const created = await callRoute(createSet, {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: setIndex },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore },
     });
     expect(created.status).toBe(201);
 
@@ -59,7 +60,7 @@ describe("set and match completion", () => {
   it("writes each set's win and decides the match once a side has a majority", async () => {
     await playSet(0, 25, 20);
     await playSet(1, 20, 25);
-    await playSet(2, 15, 10);
+    await playSet(2, 15, 10, 15);
 
     const game = await repo().findById(seeded.gameId);
     expect(game!.sets[0]!.win).toBe(true);
@@ -83,7 +84,7 @@ describe("set and match completion", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
     expect(created.status).toBe(201);
 
@@ -102,6 +103,16 @@ describe("set and match completion", () => {
       body: [decidingRally(25, 20, true, 1)],
     });
     expect((await repo().findById(seeded.gameId))!.sets[0]!.win).toBe(true);
+  });
+
+  it("finishes a set at its own target with a two-point lead", async () => {
+    await playSet(0, 21, 19, 21);
+    await playSet(1, 21, 20, 21);
+    await playSet(2, 21, 19, 25);
+
+    const game = await repo().findById(seeded.gameId);
+    expect(game!.sets.map((set) => set.win)).toEqual([true, null, null]);
+    expect(game!.sets.map((set) => set.targetScore)).toEqual([21, 21, 25]);
   });
 
   it("leaves the match undecided while sets are split without a majority", async () => {

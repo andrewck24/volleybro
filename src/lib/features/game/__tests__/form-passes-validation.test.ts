@@ -83,9 +83,10 @@ describe("what the set-options form submits", () => {
     const options = { serve: "home", time } as SetOptionsFormValues;
     expect(SetOptionsFormSchema.safeParse(options).success).toBe(true);
 
-    expect(CreateSetSchema.safeParse(asSent({ lineup, options })).success).toBe(
-      true,
-    );
+    expect(
+      CreateSetSchema.safeParse(asSent({ lineup, options, targetScore: 25 }))
+        .success,
+    ).toBe(true);
   });
 
   it("is blocked by its own resolver when a time is half-filled", () => {

@@ -62,6 +62,7 @@ describe("the lineup a set stores with its entries", () => {
           substitutes: benchIds.map((id) => ({ id, position: Position.OH })),
         },
         options,
+        targetScore: 25,
       },
     });
     expect(created.status).toBe(201);
@@ -188,7 +189,7 @@ describe("the lineup a set stores with its entries", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 1 },
-      body: { lineup: lineupFor(seeded.playerIds), options },
+      body: { lineup: lineupFor(seeded.playerIds), options, targetScore: 25 },
     });
 
     expect(created.status).toBe(201);

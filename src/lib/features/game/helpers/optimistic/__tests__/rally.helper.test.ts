@@ -9,7 +9,7 @@ const record = (
   game: GameView,
 ) => {
   const phase = deriveEntryPhase(game, setIndex, entryIndex, draft);
-  return { phase, game: applyEntry(game, setIndex, draft, phase) };
+  return { phase, game: applyEntry(game, setIndex, draft) };
 };
 
 describe("rally.helper.ts", () => {
@@ -38,12 +38,14 @@ describe("rally.helper.ts", () => {
     info: {
       scoring: {
         setCount: 5,
+        targetScore: 25,
         decidingSetPoints: 15,
       },
     },
     sets: [
       {
-        win: false,
+        win: null,
+        targetScore: 25,
         startingLineups: {
           home: {
             options: {
@@ -127,6 +129,25 @@ describe("rally.helper.ts", () => {
         staffs: [],
       },
     },
+  });
+
+  const finishedSet = (game: GameView, win: boolean) => ({
+    ...game.sets[0]!,
+    win,
+    entries: [
+      {
+        type: EntryType.RALLY as const,
+        ...mockRally,
+        win,
+        home: { ...mockRally.home, score: win ? 25 : 20 },
+        away: { ...mockRally.away, score: win ? 20 : 25 },
+      },
+    ],
+  });
+  const newSet = (game: GameView, targetScore: number) => ({
+    ...game.sets[0]!,
+    targetScore,
+    entries: [],
   });
 
   describe("createRallyOptimistic", () => {
@@ -284,14 +305,13 @@ describe("rally.helper.ts", () => {
 
       it("should use different winning score for deciding set", () => {
         const mockGame = createMockGame();
-        mockGame.sets[0]!.win = true;
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: false });
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: true });
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: false });
-        mockGame.sets.push({
-          ...mockGame.sets[0]!,
-          entries: [],
-        });
+        mockGame.sets = [
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, false),
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, false),
+          newSet(mockGame, 15),
+        ];
 
         const fifthSet = {
           ...mockRally,
@@ -314,12 +334,11 @@ describe("rally.helper.ts", () => {
     describe("game completion", () => {
       it("should mark the game as completed when a team wins majority of sets (3-0)", () => {
         const mockGame = createMockGame();
-        mockGame.sets[0]!.win = true;
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: true });
-        mockGame.sets.push({
-          ...mockGame.sets[0]!,
-          entries: [],
-        });
+        mockGame.sets = [
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, true),
+          newSet(mockGame, 25),
+        ];
 
         const thirdSetWin = {
           ...mockRally,
@@ -341,14 +360,13 @@ describe("rally.helper.ts", () => {
 
       it("should mark the game as completed when a team wins majority of sets (2-3)", () => {
         const mockGame = createMockGame();
-        mockGame.sets[0]!.win = true;
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: false });
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: true });
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: false });
-        mockGame.sets.push({
-          ...mockGame.sets[0]!,
-          entries: [],
-        });
+        mockGame.sets = [
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, false),
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, false),
+          newSet(mockGame, 15),
+        ];
 
         const fifthSetLoss = {
           ...mockRally,
@@ -370,13 +388,12 @@ describe("rally.helper.ts", () => {
 
       it("should not mark the game as completed when no team has won majority of sets yet (2-1)", () => {
         const mockGame = createMockGame();
-        mockGame.sets[0]!.win = true;
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: false });
-        mockGame.sets.push({ ...mockGame.sets[0]!, win: true });
-        mockGame.sets.push({
-          ...mockGame.sets[0]!,
-          entries: [],
-        });
+        mockGame.sets = [
+          finishedSet(mockGame, true),
+          finishedSet(mockGame, false),
+          finishedSet(mockGame, true),
+          newSet(mockGame, 25),
+        ];
 
         const fourthSet = {
           ...mockRally,

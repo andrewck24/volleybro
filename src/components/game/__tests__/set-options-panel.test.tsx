@@ -29,6 +29,7 @@ const game = {
   id: "rec-1",
   win: null,
   teamId: "team-1",
+  info: { scoring: { setCount: 3, targetScore: 21, decidingSetPoints: 15 } },
   teams: {
     home: { id: "team-1", name: "Home", players: [] },
     away: { name: "Away", players: [] },
@@ -102,6 +103,7 @@ describe("SetOptionsPanel submitting state", () => {
     expect(body).toEqual({
       lineup,
       options: { serve: "away", time: expect.any(Object) },
+      targetScore: 21,
     });
     expect(await screen.findByText("新一局已開始")).toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");

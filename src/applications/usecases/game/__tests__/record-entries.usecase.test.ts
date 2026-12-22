@@ -11,7 +11,13 @@ import {
 import { createMockGameRepository } from "@test/support/doubles/repositories";
 import { RecordEntriesUseCase } from "@/applications/usecases/game/record-entries.usecase";
 import { GameReason, NotFoundError } from "@/entities/errors";
-import { EntryType, MoveType, type RallyEntry } from "@/entities/game";
+import {
+  EntryType,
+  MoveType,
+  type Entry,
+  type Game,
+  type RallyEntry,
+} from "@/entities/game";
 import { beforeEach, describe, expect, it } from "@jest/globals";
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
@@ -42,6 +48,11 @@ const decidingRally: RallyEntry & { at: Date } = {
 
 const contentOf = <T extends { at: Date }>({ at: _at, ...content }: T) =>
   content;
+
+const writtenTo = (game: Game, entries: Entry[]): Game => ({
+  ...game,
+  sets: [{ ...game.sets[0]!, entries }],
+});
 
 const useCase = () =>
   new RecordEntriesUseCase(
@@ -76,7 +87,9 @@ describe("RecordEntriesUseCase", () => {
     const game = createGame();
     game.sets[0]!.win = null;
     mockGameRepository.findById.mockResolvedValue(game);
-    mockGameRepository.upsertEntries.mockResolvedValue(entries);
+    mockGameRepository.upsertEntries.mockResolvedValue(
+      writtenTo(game, entries),
+    );
 
     const result = await useCase().execute({
       params: { gameId: "game-1", setIndex: 0 },
@@ -131,7 +144,9 @@ describe("RecordEntriesUseCase", () => {
     const game = createGame();
     game.sets[0]!.win = null;
     mockGameRepository.findById.mockResolvedValue(game);
-    mockGameRepository.upsertEntries.mockResolvedValue(entries);
+    mockGameRepository.upsertEntries.mockResolvedValue(
+      writtenTo(game, entries),
+    );
     mockGameRepository.completeSet.mockResolvedValue(undefined);
 
     const result = await useCase().execute({
@@ -148,7 +163,9 @@ describe("RecordEntriesUseCase", () => {
     const game = createGame();
     game.sets[0]!.win = null;
     mockGameRepository.findById.mockResolvedValue(game);
-    mockGameRepository.upsertEntries.mockResolvedValue(entries);
+    mockGameRepository.upsertEntries.mockResolvedValue(
+      writtenTo(game, entries),
+    );
     mockGameRepository.completeSet.mockRejectedValue(new Error("db down"));
 
     const result = await useCase().execute({
@@ -157,5 +174,50 @@ describe("RecordEntriesUseCase", () => {
     });
 
     expect(result).toEqual({ entries, setCompletionConfirmed: false });
+  });
+
+  it("judges the set by the target stored when the entry was written", async () => {
+    const readBefore = createGame();
+    readBefore.sets[0]!.win = null;
+    const rally = {
+      ...decidingRally,
+      home: { ...decidingRally.home, score: 21 },
+      away: { ...decidingRally.away, score: 19 },
+    };
+    const entries = [createRecordedRally(rally)];
+    const readAfter = writtenTo(readBefore, entries);
+    readAfter.sets[0]!.targetScore = 21;
+    mockGameRepository.findById.mockResolvedValue(readBefore);
+    mockGameRepository.upsertEntries.mockResolvedValue(readAfter);
+
+    const result = await useCase().execute({
+      params: { gameId: "game-1", setIndex: 0 },
+      data: [rally],
+    });
+
+    expect(result).toEqual({ entries, setCompletionConfirmed: true });
+  });
+
+  it("says nothing about this set when only another set's result was unsaved", async () => {
+    const game = createGame();
+    const unsaved = {
+      ...game.sets[0]!,
+      win: null,
+      entries: [createRecordedRally(decidingRally)],
+    };
+    const entries = [createRecordedRally(newRally)];
+    const current = { ...game.sets[0]!, win: null, entries };
+    mockGameRepository.findById.mockResolvedValue(game);
+    mockGameRepository.upsertEntries.mockResolvedValue({
+      ...game,
+      sets: [unsaved, current],
+    });
+
+    const result = await useCase().execute({
+      params: { gameId: "game-1", setIndex: 1 },
+      data: [newRally],
+    });
+
+    expect(result).toEqual({ entries });
   });
 });

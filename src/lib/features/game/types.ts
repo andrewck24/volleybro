@@ -95,6 +95,7 @@ export const MatchResponseSchema = z.object({
   category: z.nativeEnum(MatchCategory).optional(),
   scoring: z.object({
     setCount: z.number(),
+    targetScore: z.number().optional(),
     decidingSetPoints: z.number(),
   }),
   location: z
@@ -193,6 +194,7 @@ export const EntryResponseSchema = z.discriminatedUnion("type", [
 
 export const SetResponseSchema = z.object({
   win: z.boolean().nullable(),
+  targetScore: z.number().optional(),
   startingLineups: z.object({
     home: LineupResponseSchema,
     away: LineupResponseSchema.optional(),
@@ -275,6 +277,7 @@ export const MatchInfoFormSchema = z.object({
   category: z.enum(["0", "1", "2", "3"]).optional(),
   scoring: z.object({
     setCount: z.enum(["1", "3", "5"]),
+    targetScore: z.coerce.number().int(),
     decidingSetPoints: z.coerce.number().int(),
   }),
   location: z

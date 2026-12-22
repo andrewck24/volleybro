@@ -36,6 +36,7 @@ describe("CreateSetUseCase", () => {
         data: {
           lineup: {} as unknown as Lineup,
           options: {} as unknown as Set["options"],
+          targetScore: 25,
         },
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
