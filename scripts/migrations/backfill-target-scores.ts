@@ -87,7 +87,6 @@ function planGame(game: StoredGame, deriveGameResults: DeriveGameResults) {
       setCount === 1 ? decidingPoints : REGULAR_TARGET;
   }
   for (const i of unfilledSets) {
-    filter[`sets.${i}.targetScore`] = UNSET;
     filter[`sets.${i}.ver`] = sets[i]!.ver || UNSET;
     values[`sets.${i}.targetScore`] = targets[i];
   }
