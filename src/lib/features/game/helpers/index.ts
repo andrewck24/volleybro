@@ -5,6 +5,14 @@ import { getSetOptions } from "@/lib/features/game/helpers/queries/set-options.h
 import { getTeamsStats } from "@/lib/features/game/helpers/queries/team-stats.helper";
 
 import {
+  describeResultChange,
+  getSetScores,
+  withKnownEntries,
+  withTargetScore,
+  type ResultCard,
+  type ResultChange,
+} from "@/lib/features/game/helpers/game-settings.helper";
+import {
   applyEntry,
   deriveEntryPhase,
 } from "@/lib/features/game/helpers/optimistic/rally.helper";
@@ -14,9 +22,15 @@ export {
   applyEntry,
   applySubstitution,
   deriveEntryPhase,
+  describeResultChange,
   getPreviousScores,
+  getSetScores,
   seqAt,
   getSetLineup,
   getSetOptions,
   getTeamsStats,
+  withKnownEntries,
+  withTargetScore,
+  type ResultCard,
+  type ResultChange,
 };

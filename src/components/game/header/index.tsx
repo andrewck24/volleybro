@@ -1,6 +1,7 @@
 "use client";
 import { ScoreTip } from "@/components/game/header/score-tip";
 import { Scores } from "@/components/game/header/scores";
+import type { SheetOpeners } from "@/components/game/options";
 import { Button } from "@/components/ui/button";
 import type { useScoreTip } from "@/hooks/use-score-tip";
 import { useRouter } from "next/navigation";
@@ -9,11 +10,13 @@ import { RiArrowLeftSLine, RiSettings4Line } from "react-icons/ri";
 export const GameHeader = ({
   gameId,
   tip,
+  openers,
   onStatsOpen,
   onSettingsOpen,
 }: {
   gameId?: string;
   tip?: ReturnType<typeof useScoreTip>;
+  openers?: SheetOpeners;
   onStatsOpen?: () => void;
   onSettingsOpen?: () => void;
 }) => {
@@ -33,12 +36,17 @@ export const GameHeader = ({
             <span className="sr-only">Back</span>
           </Button>
           {gameId && onStatsOpen ? (
-            <Scores gameId={gameId} onStatsOpen={handleStatsOpen} />
+            <Scores
+              gameId={gameId}
+              openerRef={openers?.stats}
+              onStatsOpen={handleStatsOpen}
+            />
           ) : (
             <div />
           )}
           {onSettingsOpen ? (
             <Button
+              ref={openers?.settings}
               variant="glass"
               size="icon"
               className="col-start-3 row-start-1"

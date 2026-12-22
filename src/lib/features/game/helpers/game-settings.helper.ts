@@ -1,0 +1,134 @@
+import {
+  deriveGameResults,
+  deriveSetsWon,
+  getPreviousRally,
+  upsertEntries,
+} from "@/entities/game";
+import type { GameView } from "@/lib/features/game/types";
+
+const withResults = (game: GameView): GameView => {
+  const results = deriveGameResults(game);
+  return {
+    ...game,
+    win: results.win,
+    sets: game.sets.map((set, i) => ({ ...set, win: results.sets[i]! })),
+  };
+};
+
+export const withTargetScore = (
+  game: GameView,
+  setIndex: number,
+  targetScore: number,
+): GameView =>
+  withResults({
+    ...game,
+    sets: game.sets.with(setIndex, { ...game.sets[setIndex]!, targetScore }),
+  });
+
+export const withKnownEntries = (
+  saved: GameView,
+  known: GameView | undefined,
+): GameView =>
+  withResults({
+    ...saved,
+    sets: saved.sets.map((set, i) => {
+      const savedIds = new Set(set.entries.map(({ id }) => id));
+      const missing = (known?.sets[i]?.entries ?? []).filter(
+        ({ id }) => !savedIds.has(id),
+      );
+      return missing.length > 0 ? upsertEntries(set, missing).set : set;
+    }),
+  });
+
+export type Winner = "home" | "away" | null;
+
+export type ResultCard = {
+  label: string;
+  home: number;
+  away: number;
+  winner: Winner;
+};
+
+export type ResultChange = {
+  action: string;
+  cards: ResultCard[];
+  note: string;
+};
+
+const winnerOf = (win: boolean | null): Winner =>
+  win === null ? null : win ? "home" : "away";
+
+export const getSetScores = (game: GameView, setIndex: number) => {
+  const entries = game.sets[setIndex]?.entries;
+  const rally = getPreviousRally(entries, entries?.length ?? 0);
+  return { home: rally?.home.score ?? 0, away: rally?.away.score ?? 0 };
+};
+
+const actionOf = (
+  before: boolean | null,
+  after: boolean | null,
+  subject: string,
+  changed: string,
+) =>
+  after === null
+    ? `恢復${subject}`
+    : before === null
+      ? `結束${subject}`
+      : `更改${changed}結果`;
+
+export const describeResultChange = (
+  before: GameView,
+  after: GameView,
+): ResultChange | null => {
+  const from = deriveGameResults(before);
+  const to = deriveGameResults(after);
+  const changedSets = to.sets.flatMap((win, i) =>
+    win === from.sets[i] ? [] : [i],
+  );
+  const isMatchChanged = from.win !== to.win;
+  const [firstChanged] = changedSets;
+  if (firstChanged === undefined && !isMatchChanged) return null;
+
+  const setsBefore = deriveSetsWon(before.sets);
+  const setsAfter = deriveSetsWon(after.sets);
+  const isTallyChanged =
+    setsBefore.home !== setsAfter.home || setsBefore.away !== setsAfter.away;
+
+  const notes = new Set<string>(
+    changedSets.map((i) =>
+      to.sets[i] === null
+        ? "這一局的勝負會取消，可以繼續記錄。"
+        : "已記錄的球都會保留。",
+    ),
+  );
+  if (isMatchChanged)
+    notes.add(
+      to.win === null ? "整場比賽會恢復進行中。" : "已記錄的球都會保留。",
+    );
+  else if (isTallyChanged)
+    notes.add(
+      `局數從 ${setsBefore.home}：${setsBefore.away} 變成 ${setsAfter.home}：${setsAfter.away}。`,
+    );
+
+  return {
+    action: isMatchChanged
+      ? actionOf(from.win, to.win, "比賽", "比賽")
+      : actionOf(
+          from.sets[firstChanged!]!,
+          to.sets[firstChanged!]!,
+          `第 ${firstChanged! + 1} 局`,
+          "本局",
+        ),
+    cards: [
+      ...changedSets.map((i) => ({
+        label: `第 ${i + 1} 局`,
+        ...getSetScores(after, i),
+        winner: winnerOf(to.sets[i]!),
+      })),
+      ...(isMatchChanged
+        ? [{ label: "局數", ...setsAfter, winner: winnerOf(to.win) }]
+        : []),
+    ],
+    note: [...notes].join(""),
+  };
+};

@@ -7,13 +7,16 @@ import { deriveSetsWon } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
+import type { Ref } from "react";
 import { RiBarChartFill } from "react-icons/ri";
 
 export const Scores = ({
   gameId,
+  openerRef,
   onStatsOpen,
 }: {
   gameId: string;
+  openerRef?: Ref<HTMLButtonElement>;
   onStatsOpen: () => void;
 }) => {
   const { game } = useGame(gameId);
@@ -33,6 +36,7 @@ export const Scores = ({
   return (
     <div className="grid min-w-0 @max-2xs:col-span-3 @max-2xs:row-start-2">
       <button
+        ref={openerRef}
         type="button"
         aria-label={`查看數據總覽，${homeName} ${scores.home} 比 ${awayName} ${scores.away}，局數 ${setsWonHome} 比 ${setsWonAway}`}
         onClick={onStatsOpen}

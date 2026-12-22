@@ -267,7 +267,7 @@ export type SetView = z.infer<typeof SetResponseSchema>;
 export type GameSummaryView = z.infer<typeof GameSummaryResponseSchema>;
 
 const targetScoreMessage = `請輸入 ${MIN_TARGET_SCORE} 到 ${MAX_TARGET_SCORE} 的整數。`;
-const TargetScoreFieldSchema = z.coerce
+export const TargetScoreFieldSchema = z.coerce
   .number(targetScoreMessage)
   .int(targetScoreMessage)
   .min(MIN_TARGET_SCORE, targetScoreMessage)
