@@ -25,7 +25,7 @@ Dependency PRs target the default integration branch and run CI without deployin
 - [ ] **Developer-triggered** — After review, merge CI-green Dependabot minor and patch PRs or authorize the agent to merge them. Include the remaining updates in the steps below.
 - [ ] **Agent-triggered** — Check `pnpm outdated -r`, then batch minor and patch bumps with `pnpm update -r` in one Fast path. Run `pnpm verify:all` and ensure its [Blueprint lane](../scripts/verify.ts) runs.
 - [ ] **Agent-triggered** — Handle major upgrades individually under [Major version bumps](#major-version-bumps). Before any `cf` or Wrangler version change (`cf` deploys Blueprint; Wrangler deploys the Storybook Worker), read its official migration notes and run the Blueprint test and production build gates after updating the pinned workspace dependency. Use that pin instead of an unpinned `dlx` CLI. Storybook Workers Builds invokes `blueprint/node_modules/.bin/wrangler`; keep its pin in the Blueprint workspace while the build uses that path.
-- [ ] **Agent-triggered** — In `pnpm-workspace.yaml`, remove overrides once upstream fixes the pinned problem. Remove `minimumReleaseAgeExclude` entries past the release-age window and delete the section when empty.
+- [ ] **Agent-triggered** — In `pnpm-workspace.yaml`, remove overrides and dependency patches once upstream fixes the problem they work around. Remove `minimumReleaseAgeExclude` entries past the release-age window and delete the section when empty.
 
 ### External prerequisites
 
