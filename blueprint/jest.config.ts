@@ -9,7 +9,10 @@ const createJestConfig = nextJest({ dir: blueprintRoot });
 export default async function jestConfig(): Promise<Config> {
   const nextResolved = await createJestConfig({})();
   const allTests = ["**/?(*.)+(spec|test).[jt]s?(x)"];
-  const nodeTests = ["<rootDir>/build/cf-deploy-args.test.ts"];
+  const nodeTests = [
+    "<rootDir>/build/cf-deploy-args.test.ts",
+    "<rootDir>/build/production-guard.test.ts",
+  ];
   const sharedConfig = {
     ...nextResolved,
     rootDir: blueprintRoot,
