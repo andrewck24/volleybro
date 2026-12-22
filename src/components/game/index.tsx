@@ -8,7 +8,7 @@ import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { GameOptionsSummary } from "@/components/game/options/summary";
 import { GamePanel } from "@/components/game/panel";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
-import { SetOptions } from "@/components/game/set-options";
+import { SetOptions, useLoadSetLineup } from "@/components/game/set-options";
 import { StatsForOneSet } from "@/components/game/stats";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import {
@@ -141,6 +141,7 @@ const Interval = ({
   setIndex: number;
 }) => {
   const { game } = useGame(gameId);
+  const loadSetLineup = useLoadSetLineup(gameId);
   const nextSetIndex = game?.sets.length ?? setIndex + 1;
 
   return (
@@ -169,7 +170,11 @@ const Interval = ({
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" className="w-full">
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={() => loadSetLineup(nextSetIndex)}
+            >
               新的一局
             </Button>
           </DialogTrigger>

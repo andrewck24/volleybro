@@ -1,7 +1,7 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
-import { SetOptions } from "@/components/game/set-options";
+import { SetOptions, useLoadSetLineup } from "@/components/game/set-options";
 import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
 import {
   Accordion,
@@ -28,11 +28,13 @@ import {
 export const SetsList = ({ gameId }: { gameId: string }) => {
   const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
+  const loadSetLineup = useLoadSetLineup(gameId);
   const [setIndex, setSetIndex] = useState<number>(0);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
 
   const handleOptionsOpen = (setIndex: number) => {
+    loadSetLineup(setIndex);
     setSetIndex(setIndex);
     setOptionsOpen(true);
   };

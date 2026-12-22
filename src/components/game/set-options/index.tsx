@@ -10,10 +10,18 @@ import {
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
 import { getSetLineup } from "@/lib/features/game/helpers";
-import type { GameView } from "@/lib/features/game/types";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import { useAppDispatch } from "@/lib/redux/hooks";
-import { useEffect, useRef } from "react";
+
+export const useLoadSetLineup = (gameId: string) => {
+  const dispatch = useAppDispatch();
+  const { game } = useGame(gameId);
+
+  return (setIndex: number) => {
+    const lineup = getSetLineup(game, setIndex);
+    dispatch(lineupActions.initialize(lineup ? [lineup] : []));
+  };
+};
 
 export const SetOptions = ({
   gameId,
@@ -28,7 +36,6 @@ export const SetOptions = ({
 
   return (
     <DialogContent size="lg">
-      <SetLineupLoader game={game} setIndex={setIndex} />
       <DialogHeader>
         <DialogTitle>第 {setIndex + 1} 局設定</DialogTitle>
         <DialogDescription srOnly>
@@ -45,25 +52,4 @@ export const SetOptions = ({
       </DialogBody>
     </DialogContent>
   );
-};
-
-const SetLineupLoader = ({
-  game,
-  setIndex,
-}: {
-  game: GameView | undefined;
-  setIndex: number;
-}) => {
-  const dispatch = useAppDispatch();
-  const loadedSetIndex = useRef<number>(undefined);
-
-  useEffect(() => {
-    if (loadedSetIndex.current === setIndex) return;
-    const lineup = getSetLineup(game, setIndex);
-    if (!lineup) return;
-    dispatch(lineupActions.initialize([lineup]));
-    loadedSetIndex.current = setIndex;
-  }, [game, setIndex, dispatch]);
-
-  return null;
 };
