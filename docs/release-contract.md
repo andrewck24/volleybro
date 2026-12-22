@@ -1,6 +1,6 @@
 # Release contract
 
-This file is VolleyBro's canonical release policy: what must hold for code to reach production, who may decide each step, and what recovery may do. [`WORKFLOW.md`](../WORKFLOW.md) links here and owns the delivery lifecycle up to merge. [`release-runbook.md`](release-runbook.md) owns the operating steps and does not repeat these rules. The release controller (`scripts/release-controls.ts` and `scripts/release-controls/`) and `.github/workflows/production-release.yml` implement and verify the rules; where a rule is a mechanical check, it names the module that enforces it, and that module's tests and failure messages describe the check in full (ADR-0083).
+This file is VolleyBro's canonical release policy: what must hold for code to reach production, who may decide each step, and what recovery may do. [`WORKFLOW.md`](../WORKFLOW.md) links here and owns the delivery lifecycle up to merge. [`release-runbook.md`](release-runbook.md) owns the operating steps and does not repeat these rules. The release controller (`scripts/release-controls.ts` and `scripts/release-controls/`) and `.github/workflows/production-release.yml` implement and verify the rules; where a rule is a mechanical check, it names the module that enforces it, and that module's tests and failure messages describe the check in full (APP-0041).
 
 ## Principles
 
@@ -46,7 +46,7 @@ The Vercel project's Root Directory stays `./`, because `stage` checks only the 
 ## Environments and data
 
 - Daily `main` pushes deploy no app release; only the Storybook catalogue and the Blueprint renderer update. Native Git deployment of `main` is disabled in `vercel.json`, so an ordinary merge cannot move the production domain. PR previews and the fixed manual `volleybro-test.vercel.app` environment remain available ([deploying it](release-runbook.md#test-project-deployment)).
-- Production uses the Atlas `production` database and its scoped DB user; previews, Development and `volleybro-test` use `test` through a separate DB user scoped to that database. Each environment has its own auth secret. The production database was activated before v1.0 with every existing record retained (ADR-0141).
+- Production uses the Atlas `production` database and its scoped DB user; previews, Development and `volleybro-test` use `test` through a separate DB user scoped to that database. Each environment has its own auth secret. The production database was activated before v1.0 with every existing record retained (APP-0079).
 - Integration tests keep their isolated `mongodb-memory-server` replica set. Never reset the shared test database for a PR.
 - Run any data migration from a developer machine with a dedicated credential in `MIGRATION_MONGODB_URI`; the application must never read that credential.
 

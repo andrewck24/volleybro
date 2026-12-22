@@ -1,11 +1,13 @@
-import type { DecisionRecord } from "@/lib/decision-record";
+import { decisionLabel, type DecisionRecord } from "@/lib/decision-record";
 
-function decisionNumber(record: DecisionRecord): number {
-  return Number(record.id);
+function compareDecisions(a: DecisionRecord, b: DecisionRecord): number {
+  const familyOrder =
+    Number(a.id.startsWith("APP-")) - Number(b.id.startsWith("APP-"));
+  return familyOrder || decisionLabel(a.id).localeCompare(decisionLabel(b.id));
 }
 
 export function allDecisionsFrom(records: DecisionRecord[]): DecisionRecord[] {
-  return [...records].sort((a, b) => decisionNumber(a) - decisionNumber(b));
+  return [...records].sort(compareDecisions);
 }
 
 export function decisionsForFrom(
@@ -14,16 +16,5 @@ export function decisionsForFrom(
 ): DecisionRecord[] {
   return records
     .filter((record) => record.capabilities.includes(capability))
-    .sort((a, b) => decisionNumber(a) - decisionNumber(b));
-}
-
-export function decisionsByIdFrom(
-  records: DecisionRecord[],
-  ids: string[],
-): DecisionRecord[] {
-  const byId = new Map(records.map((record) => [record.id, record]));
-  return ids.flatMap((id) => {
-    const record = byId.get(id);
-    return record ? [record] : [];
-  });
+    .sort(compareDecisions);
 }

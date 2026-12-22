@@ -8,7 +8,7 @@ function expectTag(args: string[], sha: string) {
     "exec",
     "cf",
     "deploy",
-    "--prebuilt",
+    "dist",
     "--mode",
     "production",
     "--tag",
@@ -26,7 +26,7 @@ describe("cfDeployArgs", () => {
     );
   });
 
-  it("falls back to the checked-out commit when a deploy hook reports a branch name", () => {
+  it("falls back to the checked-out commit when Workers Builds reports a branch name", () => {
     expectTag(
       cfDeployArgs({ WORKERS_CI_COMMIT_SHA: "main" }, () => gitSha),
       gitSha,

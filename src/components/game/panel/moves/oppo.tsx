@@ -34,7 +34,7 @@ export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
     const phaseOf = (entry: RallyView & EntryIdentity) =>
       deriveEntryPhase(game, setIndex, entryIndex, entry);
     const apply = (target: GameView, entry: RallyView & EntryIdentity) => ({
-      game: applyEntry(target, setIndex, entry, phaseOf(entry)),
+      game: applyEntry(target, setIndex, entry),
     });
 
     if (mode === "general") {

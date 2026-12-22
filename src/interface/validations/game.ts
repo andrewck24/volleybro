@@ -1,4 +1,6 @@
 import type { ICreateGameInput } from "@/applications/usecases/game/create-game.usecase";
+import type { IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
+import type { IChangeTargetScoreInput } from "@/applications/usecases/game/change-target-score.usecase";
 import type { ICreateSetInput } from "@/applications/usecases/game/create-set.usecase";
 import type { IRecordEntriesInput } from "@/applications/usecases/game/record-entries.usecase";
 import type { IUpdateSetInput } from "@/applications/usecases/game/update-set.usecase";
@@ -7,6 +9,8 @@ import {
   MatchDivision,
   EntryType,
   MatchPhase,
+  MAX_TARGET_SCORE,
+  MIN_TARGET_SCORE,
   MoveType,
   Side,
 } from "@/entities/game";
@@ -46,6 +50,20 @@ const AwayTeamSchema = HomeTeamSchema.extend({
   players: z.array(GamePlayerSchema).optional(),
 });
 
+const TargetScoreSchema = z
+  .number()
+  .int()
+  .min(MIN_TARGET_SCORE)
+  .max(MAX_TARGET_SCORE);
+
+const ScoringSchema = z
+  .object({
+    setCount: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+    targetScore: TargetScoreSchema,
+    decidingSetPoints: TargetScoreSchema,
+  })
+  .strict();
+
 const MatchInfoSchema = z
   .object({
     id: objectId.optional(),
@@ -54,12 +72,7 @@ const MatchInfoSchema = z
     phase: z.nativeEnum(MatchPhase).optional(),
     division: z.nativeEnum(MatchDivision).optional(),
     category: z.nativeEnum(MatchCategory).optional(),
-    scoring: z
-      .object({
-        setCount: z.number().int(),
-        decidingSetPoints: z.number().int(),
-      })
-      .strict(),
+    scoring: ScoringSchema,
     location: z
       .object({
         city: z.string().optional(),
@@ -110,6 +123,7 @@ export const CreateSetSchema = z
   .object({
     lineup: LineupSchema,
     options: SetOptionsSchema,
+    targetScore: TargetScoreSchema,
   })
   .strict() satisfies z.ZodType<ICreateSetInput["data"]>;
 
@@ -119,6 +133,26 @@ export const UpdateSetSchema = z
     options: SetOptionsSchema,
   })
   .strict() satisfies z.ZodType<IUpdateSetInput["data"]>;
+
+export const ChangeTargetScoreSchema = z
+  .object({
+    expected: z.number().nullable(),
+    requested: TargetScoreSchema,
+  })
+  .strict() satisfies z.ZodType<IChangeTargetScoreInput["data"]>;
+
+export const ChangeScoringSchema = z
+  .object({
+    expected: z
+      .object({
+        setCount: z.number(),
+        targetScore: z.number().nullable(),
+        decidingSetPoints: z.number(),
+      })
+      .strict(),
+    requested: ScoringSchema,
+  })
+  .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
 
 const RallyDetailSchema = z
   .object({

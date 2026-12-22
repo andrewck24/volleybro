@@ -18,5 +18,6 @@
   "consequences": [
     "The ordering of ADR-0078 is unchanged: a Migration sorts by its start, then by its archive once every shard has landed."
   ],
-  "originChange": "migration-single-page"
+  "originChange": "migration-single-page",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

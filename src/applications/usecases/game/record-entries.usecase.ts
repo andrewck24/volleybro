@@ -2,9 +2,12 @@ import type { IGameRepository } from "@/applications/repositories/game.repositor
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { completeSetWithRetry } from "@/applications/usecases/game/complete-set-with-retry";
-import { deriveSetCompletion } from "@/applications/usecases/game/derive-set-completion";
 import { NotFoundError, GameReason } from "@/entities/errors";
-import type { Entry, EntryContent } from "@/entities/game";
+import {
+  deriveUnsavedResults,
+  type Entry,
+  type EntryContent,
+} from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 import { TYPES } from "@/infrastructure/di/types";
 import { inject, injectable } from "inversify";
@@ -48,21 +51,22 @@ export class RecordEntriesUseCase implements IRecordEntriesUseCase {
       PlayerRole.MEMBER,
     );
 
-    const entries = await this.gameRepository.upsertEntries(
+    const written = await this.gameRepository.upsertEntries(
       { gameId, setIndex },
       data.map(({ at, ...entry }) => ({ entry, at })),
       operator.id,
     );
 
-    const completion = deriveSetCompletion(game, setIndex, entries);
-    if (!completion) return { entries };
+    const { entries } = written.sets[setIndex]!;
+    const unsaved = deriveUnsavedResults(written, setIndex);
+    if (!unsaved) return { entries };
 
-    const setCompletionConfirmed = await completeSetWithRetry(
-      this.gameRepository,
-      { gameId, setIndex },
-      completion.win,
-      completion.gameWin,
-    );
-    return { entries, setCompletionConfirmed };
+    const isConfirmed = await completeSetWithRetry(this.gameRepository, {
+      gameId,
+      setIndex,
+    });
+    return unsaved.sets.includes(setIndex)
+      ? { entries, setCompletionConfirmed: isConfirmed }
+      : { entries };
   }
 }

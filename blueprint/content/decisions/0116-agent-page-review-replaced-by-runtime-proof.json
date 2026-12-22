@@ -24,5 +24,6 @@
     "The workflow framework or deployment model prevents the Preview proof from binding one route to the validated source, store, integration, and input snapshots.",
     "Measured Chromium cost or flakiness becomes material enough to outweigh the route proof for hook-bearing mockups."
   ],
-  "originChange": "replace-agent-visual-review"
+  "originChange": "replace-agent-visual-review",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1174"
 }

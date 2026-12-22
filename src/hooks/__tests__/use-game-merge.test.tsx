@@ -2,10 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 import { useGame } from "@/hooks/use-data";
-import {
-  applyEntry,
-  deriveEntryPhase,
-} from "@/lib/features/game/helpers/optimistic/rally.helper";
+import { applyEntry } from "@/lib/features/game/helpers/optimistic/rally.helper";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { GameView, PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
@@ -110,9 +107,8 @@ it("records two rallies without either landing in the cache twice", async () => 
       home: { score: entryIndex, type: 0, num: 0 },
       away: { score: 0 },
     } as never;
-    const phase = deriveEntryPhase(result.current.game!, 0, entryIndex, draft);
     await act(async () => {
-      await result.current.mutate((raw) => applyEntry(raw!, 0, draft, phase), {
+      await result.current.mutate((raw) => applyEntry(raw!, 0, draft), {
         revalidate: false,
       });
     });
@@ -155,17 +151,10 @@ it("records onto a cache the server has cut back, without leaving a gap", async 
   expect(entryIndex).toBe(2);
 
   const draft = { id: "q2", seq: entryIndex, win: true, home: {}, away: {} };
-  const phase = deriveEntryPhase(
-    result.current.game!,
-    0,
-    entryIndex,
-    draft as never,
-  );
   await act(async () => {
-    await result.current.mutate(
-      (raw) => applyEntry(raw!, 0, draft as never, phase),
-      { revalidate: false },
-    );
+    await result.current.mutate((raw) => applyEntry(raw!, 0, draft as never), {
+      revalidate: false,
+    });
   });
   enqueue("q2", entryIndex);
 

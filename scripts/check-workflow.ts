@@ -7,6 +7,7 @@ import { isDeepStrictEqual } from "node:util";
 
 import { parse } from "yaml";
 
+import { parseDecisionRecord } from "../blueprint/src/lib/decision-record.ts";
 import { git, resolveScopeBase } from "./git-scope.ts";
 
 type DeliveryDocument = {
@@ -19,7 +20,7 @@ type ScopeOptions = { changeShardsSlug?: string };
 
 const REQUIRED_BINDINGS = {
   sdd: { adapter: "repository-workflow" },
-  change_comprehension: { adapter: "blueprint" },
+  change_comprehension: { adapter: "github" },
   release_planning: { adapter: "github", mode: "milestone" },
   versioning: { adapter: "changesets" },
   workpad: { adapter: "github-comment" },
@@ -545,6 +546,7 @@ export async function checkDecisionRecordLength(root: string) {
 }
 
 const DECISIONS_DIR = "blueprint/content/decisions";
+const APP_FILENAME = /^(APP-\d{4})-[a-z0-9-]+\.json$/;
 const AMEND_TRAILER = "Decision-Amend";
 
 export async function checkDecisionImmutability(root: string) {
@@ -553,6 +555,7 @@ export async function checkDecisionImmutability(root: string) {
   let mergeBase;
   let changes;
   let amended;
+  let appPaths;
   try {
     mergeBase = await git(root, ["merge-base", base, "HEAD"]);
     changes = (
@@ -568,8 +571,22 @@ export async function checkDecisionImmutability(root: string) {
     )
       .split("\n")
       .filter(Boolean)
-      .map((line) => line.split("\t") as [status: string, relativePath: string])
-      .filter(([status]) => status !== "A");
+      .map(
+        (line) => line.split("\t") as [status: string, relativePath: string],
+      );
+    if (!changes.length) return [];
+    appPaths = (
+      await git(root, [
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "HEAD",
+        "--",
+        DECISIONS_DIR,
+      ])
+    )
+      .split("\n")
+      .filter((file) => path.basename(file).startsWith("APP-"));
     amended = new Set(
       (
         await git(root, [
@@ -588,9 +605,19 @@ export async function checkDecisionImmutability(root: string) {
     ];
   }
 
-  const diagnostics = [];
+  const diagnostics = await checkAppDecisionNumbers(root, appPaths);
   for (const [status, relativePath] of changes) {
-    const id = path.basename(relativePath).match(/^(\d+)-/)?.[1];
+    const filename = path.basename(relativePath);
+    if (status === "A") {
+      if (!filename.startsWith("APP-")) {
+        diagnostics.push(
+          `${relativePath} [decision-number]: new records must use APP-xxxx`,
+        );
+      }
+      continue;
+    }
+    const id =
+      APP_FILENAME.exec(filename)?.[1] ?? filename.match(/^(\d{4})-/)?.[1];
     if (id && amended.has(id)) continue;
 
     const approval = `or add a "${AMEND_TRAILER}: ${id ?? "<id>"}" trailer the developer approved`;
@@ -621,6 +648,51 @@ export async function checkDecisionImmutability(root: string) {
   }
 
   return diagnostics;
+}
+
+async function checkAppDecisionNumbers(root: string, files: string[]) {
+  const diagnostics = [];
+  const pathsById = new Map<string, string>();
+  for (const file of files) {
+    const id = APP_FILENAME.exec(path.basename(file))?.[1];
+    if (!id) {
+      diagnostics.push(
+        `${file} [decision-number]: expected an APP-xxxx-<slug>.json filename`,
+      );
+    } else if (pathsById.has(id)) {
+      diagnostics.push(`${file} [decision-number]: duplicate id ${id}`);
+    } else {
+      pathsById.set(id, file);
+    }
+  }
+  for (const [index, id] of [...pathsById.keys()].sort().entries()) {
+    const expected = `APP-${String(index + 1).padStart(4, "0")}`;
+    if (id !== expected) {
+      diagnostics.push(
+        `${pathsById.get(id)} [decision-number]: App records must use ${expected} next, without gaps`,
+      );
+      break;
+    }
+  }
+  const recordDiagnostics = await Promise.all(
+    files.map(async (file) => {
+      try {
+        const record = parseDecisionRecord(
+          JSON.parse(await git(root, ["show", `HEAD:${file}`])),
+        );
+        if (record.id !== APP_FILENAME.exec(path.basename(file))?.[1]) {
+          throw new Error("id must match the filename");
+        }
+        if (record.supersededBy && !pathsById.has(record.supersededBy)) {
+          throw new Error("supersededBy must identify an existing App record");
+        }
+        return [];
+      } catch (error) {
+        return [`${file} [decision-number]: ${(error as Error).message}`];
+      }
+    }),
+  );
+  return [...diagnostics, ...recordDiagnostics.flat()];
 }
 
 const SOURCE_CODE_PATHSPECS = ["ts", "tsx", "js"].map(

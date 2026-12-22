@@ -1,3 +1,4 @@
+import { NEW_MATCH_SCORING } from "@/entities/game";
 import type { Lineup } from "@/entities/team";
 import type {
   LineupListPlayer,
@@ -13,7 +14,10 @@ export const newGameFormDefaults = (
   division: "0",
   category: "0",
   teams: { home: { name: homeTeamName ?? "" }, away: { name: "" } },
-  scoring: { setCount: "3", decidingSetPoints: 15 },
+  scoring: {
+    ...NEW_MATCH_SCORING,
+    setCount: `${NEW_MATCH_SCORING.setCount}`,
+  },
   location: { city: "", hall: "" },
   time: { date: new Date(), start: "", end: "" },
 });

@@ -21,7 +21,7 @@ export function cfDeployArgs(env, gitSha = checkedOutSha) {
     "exec",
     "cf",
     "deploy",
-    "--prebuilt",
+    "dist",
     "--mode",
     "production",
     ...(sha ? ["--tag", sha, "--message", `source ${sha}`] : []),

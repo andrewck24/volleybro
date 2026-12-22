@@ -1,13 +1,11 @@
 ---
 export const prerender = true;
 
-import { Layers, ListTree, Palette } from "lucide-react";
-import { LiveChangeCardList } from "../components/live-change-card-list";
+import { ListTree, Palette } from "lucide-react";
 import Layout from "../components/layout.astro";
 import { createBlueprintSources } from "../lib/source";
 
 const { features } = await createBlueprintSources({
-  includeChanges: false,
   isFeatureStructureEnabled: false,
 });
 const capabilities = features.getPages().filter((page) => page.slugs.length > 0).length;
@@ -18,13 +16,6 @@ const sections = [
     description: "VolleyBro 現在能做什麼：依 capability 整理的行為、限制與決策紀錄。",
     figure: `${capabilities} capabilities`,
     Icon: ListTree,
-  },
-  {
-    href: "/changes",
-    title: "Changes",
-    description: "每一次交付的 Proposal 與 Review：做了什麼、為什麼、怎麼驗證。",
-    figure: "delivery history",
-    Icon: Layers,
   },
   {
     href: "/design-system",
@@ -42,15 +33,15 @@ const sections = [
     <header class="flex max-w-2xl flex-col gap-4">
       <p class="m-0 text-sm font-medium text-primary-text">VolleyBro Blueprint</p>
       <h1 class="m-0 break-keep text-3xl font-semibold md:text-4xl">
-        排球隊管理與比賽紀錄 PWA 的設計與交付紀錄
+        排球隊管理與比賽紀錄 PWA 的功能與設計
       </h1>
       <p class="m-0 leading-relaxed text-muted-foreground">
-        這裡記錄 VolleyBro 目前的功能與決策，以及每個 Change 從提案到交付的經過。
+        這裡記錄 VolleyBro 目前的功能、設計系統與決策。
       </p>
     </header>
 
     <nav aria-label="Blueprint sections">
-      <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+      <ul class="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
         {sections.map(({ href, title, description, figure, Icon }) => (
           <li class="m-0 flex p-0 [&>a]:flex-1">
             <a
@@ -68,15 +59,5 @@ const sections = [
         ))}
       </ul>
     </nav>
-
-    <section aria-labelledby="latest-changes" class="flex flex-col">
-      <div class="flex items-baseline justify-between gap-4">
-        <h2 id="latest-changes" class="m-0 text-lg font-semibold">最近的 Change</h2>
-        <a href="/changes" class="text-sm text-primary-text underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-          全部 Change
-        </a>
-      </div>
-      <LiveChangeCardList client:load limit={3} />
-    </section>
   </main>
 </Layout>
