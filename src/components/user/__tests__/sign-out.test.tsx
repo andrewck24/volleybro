@@ -1,3 +1,9 @@
+import { Provider } from "react-redux";
+import {
+  recalledRecorder,
+  rememberRecorder,
+} from "@/lib/features/game/pending-writes-storage";
+import { makeStore } from "@/lib/redux/store";
 import User from "@/components/user";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { authClient } from "@/lib/auth-client";
@@ -24,6 +30,12 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/lib/auth-client", () => ({
   authClient: { signOut: jest.fn() },
 }));
+
+const UserMenu = () => (
+  <Provider store={makeStore()}>
+    <User />
+  </Provider>
+);
 
 const ActiveTeam = () => {
   const { teamId } = useActiveTeamId();
@@ -55,7 +67,7 @@ describe("User sign-out", () => {
     seedActiveTeamPreference("user-1", "team-1");
     render(
       <SwrIsolation>
-        <User />
+        <UserMenu />
       </SwrIsolation>,
     );
 
@@ -73,6 +85,7 @@ describe("User sign-out", () => {
 
   it("clears SWR cache before clearing active-team preference", async () => {
     seedActiveTeamPreference("user-1", "team-1");
+    rememberRecorder("user-1");
     const cache = new Map([
       ["/api/users", { data: createUser({ id: "user-1" }) }],
     ]);
@@ -98,7 +111,7 @@ describe("User sign-out", () => {
 
     render(
       <SwrIsolation cache={cache as never}>
-        <User />
+        <UserMenu />
       </SwrIsolation>,
     );
     await confirmSignOut();
@@ -107,6 +120,7 @@ describe("User sign-out", () => {
     expect(cacheAtPreferenceClear?.data).toBeUndefined();
     expect(atSignOut).toBeNull();
     expect(atNavigation).toBeNull();
+    expect(recalledRecorder()).toBeUndefined();
   });
 
   it("S8: the preference is not saved again while sign-out is still in progress, next to a consumer of the active team", async () => {
@@ -119,7 +133,7 @@ describe("User sign-out", () => {
     (authClient.signOut as jest.Mock).mockImplementation(() => signOut.promise);
     render(
       <SwrIsolation>
-        <User />
+        <UserMenu />
         <ActiveTeam />
       </SwrIsolation>,
     );
