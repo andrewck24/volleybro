@@ -2,23 +2,17 @@
 import { useCallback, useState } from "react";
 import { useGame } from "@/hooks/use-data";
 import { EntryType } from "@/entities/game";
-import { flushPendingWrites } from "@/lib/features/game/actions/flush-pending-writes";
 import {
-  applyFlushedEntries,
-  writeKey,
-} from "@/lib/features/game/pending-writes";
-import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import {
-  readSetCompletion,
-  setCompletionActions,
-} from "@/lib/features/game/set-completion-slice";
-import type { EntryView } from "@/lib/features/game/types";
-import { useAppDispatch, useAppSelector, useAppStore } from "@/lib/redux/hooks";
+  usePendingWriteCache,
+  usePendingWriteQueue,
+} from "@/hooks/use-pending-writes";
+import { readSetCompletion } from "@/lib/features/game/set-completion-slice";
+import { useAppSelector } from "@/lib/redux/hooks";
 
 export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
-  const dispatch = useAppDispatch();
-  const store = useAppStore();
-  const { game, mutate } = useGame(gameId);
+  const queue = usePendingWriteQueue();
+  const cache = usePendingWriteCache();
+  const { game } = useGame(gameId);
   const [retrying, setRetrying] = useState(false);
   const sessionConfirmed = useAppSelector((state) =>
     readSetCompletion(state.setCompletion, gameId, setIndex),
@@ -54,53 +48,17 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
 
   const retry = useCallback(async () => {
     const lastRally = set?.entries.findLast(
-      (
-        entry,
-      ): entry is Extract<EntryView, { type: EntryType.RALLY }> & {
-        at?: string;
-      } => entry.type === EntryType.RALLY,
+      (entry) => entry.type === EntryType.RALLY,
     );
     if (!lastRally) return;
 
     setRetrying(true);
-
-    const queued = store
-      .getState()
-      .pendingWrites.pending.filter(
-        (p) => p.gameId === gameId && p.entry.id === lastRally.id,
-      )
-      .map((p) => writeKey(p.entry));
-
-    const {
-      recordedBy: _recordedBy,
-      recordedAt,
-      at,
-      editedBy: _editedBy,
-      editedAt: _editedAt,
-      ...pendingEntry
-    } = lastRally;
-    const result = await flushPendingWrites(gameId, setIndex, [
-      { ...pendingEntry, at: recordedAt ?? at ?? new Date().toISOString() },
-    ]);
-    if (result.ok) {
-      mutate(
-        (current) =>
-          applyFlushedEntries(current, setIndex, result.value.entries),
-        { revalidate: false },
-      );
-
-      dispatch(
-        setCompletionActions.recorded({
-          gameId,
-          setIndex,
-          confirmed: result.value.setCompletionConfirmed ?? true,
-        }),
-      );
-
-      dispatch(pendingWritesActions.flushSucceeded({ keys: queued }));
+    try {
+      await queue.retrySetCompletion({ gameId, cache }, setIndex, lastRally);
+    } finally {
+      setRetrying(false);
     }
-    setRetrying(false);
-  }, [dispatch, gameId, mutate, set, setIndex, store]);
+  }, [cache, gameId, queue, set, setIndex]);
 
   return { unconfirmed, attempting, retry };
 }
