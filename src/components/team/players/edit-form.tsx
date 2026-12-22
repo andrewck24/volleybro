@@ -30,7 +30,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
+import { canManageTeam, isTeamMember, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
@@ -85,14 +85,17 @@ export function EditForm({
       </Empty>
     );
   } else {
-    const currentUserPlayer = teamPlayers?.find(
-      (p) => p.userId === user?.id && p.status === PlayerStatus.JOINED,
-    );
+    const currentUserPlayer = teamPlayers?.find((p) => p.userId === user?.id);
+    const currentUserEntityPlayer = currentUserPlayer
+      ? narrowPlayer(currentUserPlayer)
+      : null;
     const isCurrentOwner =
       !!currentUserPlayer && currentUserPlayer.id === team?.ownerPlayerId;
     const showMembership =
       currentUserPlayer &&
-      (isCurrentOwner || currentUserPlayer.role === PlayerRole.ADMIN);
+      currentUserEntityPlayer &&
+      isTeamMember(currentUserEntityPlayer) &&
+      canManageTeam(currentUserEntityPlayer);
 
     content = (
       <Card className="py-8">
