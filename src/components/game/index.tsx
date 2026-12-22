@@ -96,15 +96,17 @@ const RecordingPage = ({
           onSettingsOpen={() => setSheet("settings")}
         />
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto pt-1 pb-21">
           <div className="w-full shrink-0 overflow-hidden rounded-lg">
             <GameCourt gameId={gameId} mode="general" />
           </div>
-          <GamePanel
-            gameId={gameId}
-            mode="general"
-            className="min-h-0 flex-1"
-          />
+          <div className="flex min-h-48 w-full flex-1 flex-col">
+            <GamePanel
+              gameId={gameId}
+              mode="general"
+              className="min-h-0 flex-1"
+            />
+          </div>
         </div>
       </div>
       <SubmittingSummaryDrawer
