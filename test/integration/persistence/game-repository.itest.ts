@@ -28,6 +28,40 @@ const startedSet = (lineup: Lineup) => {
 
 const games = () => container.get<IGameRepository>(TYPES.GameRepository);
 
+const at = new Date("2026-03-01T10:00:00.000Z");
+const rallyAt = (home: number, away: number) =>
+  createRecordedRally({
+    id: "last",
+    seq: 0,
+    win: home > away,
+    home: { score: home, type: MoveType.ATTACK, num: 0 },
+    away: { score: away, type: MoveType.ATTACK, num: 0 },
+  });
+const record = (gameId: string, setIndex: number, home = 25, away = 20) =>
+  games().upsertEntries(
+    { gameId, setIndex },
+    [{ entry: rallyAt(home, away), at }],
+    oid(),
+  );
+const seedPlayedSet = async (home?: number, away?: number) => {
+  const { gameId, playerIds } = await seedGame();
+  const set = startedSet(lineupFor(playerIds));
+  await games().addSet({ gameId, setIndex: 0 }, set);
+  await record(gameId, 0, home, away);
+  return { gameId, set };
+};
+const bestOfThree = {
+  setCount: 3,
+  targetScore: 25,
+  decidingSetPoints: 15,
+};
+const single = { ...bestOfThree, setCount: 1 };
+const updateRaw = (gameId: string, update: Record<string, unknown>) =>
+  GameModel.collection.updateOne(
+    { _id: new mongoose.Types.ObjectId(gameId) },
+    update,
+  );
+
 afterEach(() => {
   releaseGates();
   jest.restoreAllMocks();
@@ -52,7 +86,6 @@ describe("game reads and writes", () => {
       ...lineupFor(playerIds),
       substitutes: [{ id: incoming, position: Position.OH }],
     });
-    const at = new Date("2026-03-01T10:00:00.000Z");
 
     const added = await games().addSet({ gameId, setIndex: 0 }, set);
     const written = await games().upsertEntries(
@@ -116,37 +149,9 @@ describe("game reads and writes", () => {
   });
 
   describe("saving results", () => {
-    const at = new Date("2026-03-01T10:00:00.000Z");
-    const rallyAt = (home: number, away: number) =>
-      createRecordedRally({
-        id: "last",
-        seq: 0,
-        win: home > away,
-        home: { score: home, type: MoveType.ATTACK, num: 0 },
-        away: { score: away, type: MoveType.ATTACK, num: 0 },
-      });
-    const record = (gameId: string, setIndex: number, home = 25, away = 20) =>
-      games().upsertEntries(
-        { gameId, setIndex },
-        [{ entry: rallyAt(home, away), at }],
-        oid(),
-      );
-    const seedFinishedSet = async () => {
-      const { gameId, playerIds } = await seedGame();
-      const set = startedSet(lineupFor(playerIds));
-      await games().addSet({ gameId, setIndex: 0 }, set);
-      await record(gameId, 0);
-      return { gameId, set };
-    };
-    const change = (gameId: string, update: Record<string, unknown>) =>
-      GameModel.collection.updateOne(
-        { _id: new mongoose.Types.ObjectId(gameId) },
-        update,
-      );
-
     it("judges the rallies stored when the result is written, not those it first read", async () => {
-      const { gameId } = await seedFinishedSet();
-      await change(gameId, { $set: { "sets.0.win": false } });
+      const { gameId } = await seedPlayedSet();
+      await updateRaw(gameId, { $set: { "sets.0.win": false } });
       beforeNextGuardedWrite(() => record(gameId, 0, 24, 20));
 
       await games().completeSet({ gameId, setIndex: 0 });
@@ -155,9 +160,9 @@ describe("game reads and writes", () => {
     });
 
     it("judges the match by the set count stored when the result is written", async () => {
-      const { gameId } = await seedFinishedSet();
+      const { gameId } = await seedPlayedSet();
       beforeNextGuardedWrite(() =>
-        change(gameId, { $set: { "info.scoring.setCount": 1 } }),
+        updateRaw(gameId, { $set: { "info.scoring.setCount": 1 } }),
       );
 
       await games().completeSet({ gameId, setIndex: 0 });
@@ -166,7 +171,7 @@ describe("game reads and writes", () => {
     });
 
     it("keeps a match result that a set added in the meantime decided", async () => {
-      const { gameId, set } = await seedFinishedSet();
+      const { gameId, set } = await seedPlayedSet();
       beforeNextGuardedWrite(async () => {
         await games().addSet({ gameId, setIndex: 1 }, set);
         await record(gameId, 1);
@@ -179,7 +184,7 @@ describe("game reads and writes", () => {
     });
 
     it("saves the result of every set whose stored result is out of date", async () => {
-      const { gameId, set } = await seedFinishedSet();
+      const { gameId, set } = await seedPlayedSet();
       await games().addSet({ gameId, setIndex: 1 }, set);
       await record(gameId, 1);
 
@@ -191,8 +196,8 @@ describe("game reads and writes", () => {
     });
 
     it("keeps the stored results when the written set has no target score", async () => {
-      const { gameId } = await seedFinishedSet();
-      await change(gameId, {
+      const { gameId } = await seedPlayedSet();
+      await updateRaw(gameId, {
         $set: { "sets.0.win": true, win: true },
         $unset: { "sets.0.targetScore": "" },
       });
@@ -203,6 +208,149 @@ describe("game reads and writes", () => {
       const game = (await games().findById(gameId))!;
       expect(game.sets[0]!.win).toBe(true);
       expect(game.win).toBe(true);
+    });
+  });
+
+  describe("changing a target score or the match format", () => {
+    const changeTarget = (
+      gameId: string,
+      expected: number | null,
+      requested: number,
+    ) =>
+      games().changeTargetScore(
+        { gameId, setIndex: 0 },
+        { expected, requested },
+      );
+
+    it.each([
+      [
+        "a stale target score",
+        (gameId: string) => changeTarget(gameId, 15, 21),
+        { reason: GameReason.TARGET_SCORE_CHANGED, current: 25 },
+      ],
+      [
+        "a stale match format",
+        (gameId: string) =>
+          games().changeScoring(gameId, {
+            expected: single,
+            requested: { ...bestOfThree, setCount: 5 },
+          }),
+        { reason: GameReason.SCORING_CHANGED, current: bestOfThree },
+      ],
+    ])("writes nothing for %s", async (_label, send, refusal) => {
+      const { gameId } = await seedPlayedSet(10, 5);
+      const before = await readRawGame(gameId);
+
+      await expect(send(gameId)).rejects.toMatchObject(refusal);
+
+      expect(await readRawGame(gameId)).toEqual(before);
+    });
+
+    it.each([
+      ["target score", (gameId: string) => changeTarget(gameId, 15, 25)],
+      [
+        "match format",
+        (gameId: string) =>
+          games().changeScoring(gameId, {
+            expected: single,
+            requested: bestOfThree,
+          }),
+      ],
+    ])(
+      "accepts a saved %s that is sent again and writes nothing",
+      async (_label, send) => {
+        const { gameId } = await seedPlayedSet(10, 5);
+        const before = await readRawGame(gameId);
+
+        expect((await send(gameId)).id).toBe(gameId);
+
+        expect(await readRawGame(gameId)).toEqual(before);
+      },
+    );
+
+    it("raises the version of every set with the match format", async () => {
+      const { gameId, set } = await seedPlayedSet(25, 20);
+      await games().addSet({ gameId, setIndex: 1 }, set);
+      const versions = async () =>
+        (await readRawGame(gameId))!.sets.map(
+          ({ ver }: { ver?: number }) => ver ?? 0,
+        );
+      const before = await versions();
+
+      await games().changeScoring(gameId, {
+        expected: bestOfThree,
+        requested: { ...bestOfThree, setCount: 5 },
+      });
+
+      expect(await versions()).toEqual(before.map((ver: number) => ver + 1));
+    });
+
+    it("judges a rally that lands while the target is being changed", async () => {
+      const { gameId } = await seedPlayedSet(20, 10);
+      beforeNextGuardedWrite(() => record(gameId, 0, 21, 10));
+
+      await changeTarget(gameId, 25, 21);
+
+      const [stored] = (await games().findById(gameId))!.sets;
+      expect(stored).toMatchObject({
+        targetScore: 21,
+        win: true,
+        entries: [{ home: { score: 21 } }],
+      });
+    });
+
+    it("judges by the new target when it lands between a rally and its result", async () => {
+      const { gameId } = await seedPlayedSet(25, 20);
+      beforeNextGuardedWrite(() => changeTarget(gameId, 25, 30));
+
+      await games().completeSet({ gameId, setIndex: 0 });
+
+      expect((await games().findById(gameId))!.sets[0]).toMatchObject({
+        targetScore: 30,
+        win: null,
+      });
+    });
+
+    it("counts a set that starts while the format is being changed", async () => {
+      const { gameId, set } = await seedPlayedSet(25, 20);
+      beforeNextGuardedWrite(() =>
+        games().addSet({ gameId, setIndex: 1 }, set),
+      );
+
+      await expect(
+        games().changeScoring(gameId, {
+          expected: bestOfThree,
+          requested: single,
+        }),
+      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_BELOW_STARTED });
+
+      const { info, sets } = (await games().findById(gameId))!;
+      expect(info.scoring.setCount).toBe(3);
+      expect(sets).toHaveLength(2);
+    });
+
+    it("sets the target of an older set that has none", async () => {
+      const { gameId } = await seedPlayedSet(21, 10);
+      await updateRaw(gameId, { $unset: { "sets.0.targetScore": "" } });
+
+      await changeTarget(gameId, null, 21);
+
+      expect((await games().findById(gameId))!.sets[0]).toMatchObject({
+        targetScore: 21,
+        win: true,
+      });
+    });
+
+    it("changes an older match that stores no default target", async () => {
+      const { gameId } = await seedGame();
+      await updateRaw(gameId, { $unset: { "info.scoring.targetScore": "" } });
+
+      const changed = await games().changeScoring(gameId, {
+        expected: { ...bestOfThree, targetScore: null },
+        requested: single,
+      });
+
+      expect(changed.info.scoring).toEqual(single);
     });
   });
 
@@ -252,7 +400,6 @@ describe("game reads and writes", () => {
   describe("adding a set", () => {
     it("appends a set without overwriting concurrent entries", async () => {
       const { gameId, playerIds } = await seedGame();
-      const at = new Date("2026-03-01T10:00:00.000Z");
       await games().addSet(
         { gameId, setIndex: 0 },
         startedSet(lineupFor(playerIds)),
@@ -340,6 +487,37 @@ describe("game reads and writes", () => {
         ).rejects.toMatchObject({ reason: GameReason.GAME_NOT_FOUND });
 
       expect(await readRawGame(gameId)).toEqual(before);
+    });
+
+    it("refuses an added set when a new format leaves no room for it first", async () => {
+      const { gameId, set } = await seedPlayedSet(10, 5);
+      beforeNextGuardedWrite(
+        () =>
+          games().changeScoring(gameId, {
+            expected: bestOfThree,
+            requested: single,
+          }),
+        "updateOne",
+      );
+
+      await expect(
+        games().addSet({ gameId, setIndex: 1 }, set),
+      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
+
+      expect((await games().findById(gameId))!.sets).toHaveLength(1);
+    });
+
+    it("refuses an added set when a rally decides the match first", async () => {
+      const { gameId, set } = await seedPlayedSet(25, 20);
+      await games().addSet({ gameId, setIndex: 1 }, set);
+      await record(gameId, 1, 24, 20);
+      beforeNextGuardedWrite(() => record(gameId, 1, 25, 20), "updateOne");
+
+      await expect(
+        games().addSet({ gameId, setIndex: 2 }, set),
+      ).rejects.toMatchObject({ reason: GameReason.MATCH_DECIDED });
+
+      expect((await games().findById(gameId))!.sets).toHaveLength(2);
     });
 
     it("drops the home team's lineup when asked to", async () => {
