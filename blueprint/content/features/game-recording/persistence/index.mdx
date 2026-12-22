@@ -74,7 +74,7 @@ What a batch of entry writes makes of a set is decided by two pure functions in 
 - A disagreement between what the recorder sees and what the server holds is the app's to resolve. It never becomes a user action — a confirm dialog, a manual refresh, a choice of which copy is right — unless the app genuinely cannot decide; one interruption during recording loses a rally.
 - The queue is laid over the server's answer by the same identity-and-sequence rule the repository writes by. A queued entry that would change an existing entry's sequence is skipped there, while the server rejects the same write, so what the recorder sees now is what the server will hold once the queue drains.
 
-- **New write paths must not use `update()`.** A sixth game write path that reaches for it means this condition was not honoured.
+- **A new game write path must not replace the whole document.** It reads first, and writes only on condition that what it read is unchanged.
 - Both entry operations stay ordinary updates rather than aggregation pipeline updates, so Mongoose casting still bounds the blast radius.
 - Identity and sequence are both immutable after creation; the entry write rules reject a write that carries a different sequence for an existing identity (APP-0086). Because sequence never changes, the order the `$push` `$sort` establishes holds, and entries are read back in sequence order.
 - A failed cast may damage only the entry being written. Every entry already recorded in that set stays intact.

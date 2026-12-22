@@ -50,6 +50,12 @@ const seedPlayedSet = async (home?: number, away?: number) => {
   await record(gameId, 0, home, away);
   return { gameId, set };
 };
+const bestOfThree = {
+  setCount: 3,
+  targetScore: 25,
+  decidingSetPoints: 15,
+};
+const single = { ...bestOfThree, setCount: 1 };
 const updateRaw = (gameId: string, update: Record<string, unknown>) =>
   GameModel.collection.updateOne(
     { _id: new mongoose.Types.ObjectId(gameId) },
@@ -206,12 +212,6 @@ describe("game reads and writes", () => {
   });
 
   describe("changing a target score or the match format", () => {
-    const bestOfThree = {
-      setCount: 3,
-      targetScore: 25,
-      decidingSetPoints: 15,
-    };
-    const single = { ...bestOfThree, setCount: 1 };
     const changeTarget = (
       gameId: string,
       expected: number | null,
@@ -352,37 +352,6 @@ describe("game reads and writes", () => {
 
       expect(changed.info.scoring).toEqual(single);
     });
-
-    it("refuses an added set when a new format leaves no room for it first", async () => {
-      const { gameId, set } = await seedPlayedSet(10, 5);
-      beforeNextGuardedWrite(
-        () =>
-          games().changeScoring(gameId, {
-            expected: bestOfThree,
-            requested: single,
-          }),
-        "updateOne",
-      );
-
-      await expect(
-        games().addSet({ gameId, setIndex: 1 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
-
-      expect((await games().findById(gameId))!.sets).toHaveLength(1);
-    });
-
-    it("refuses an added set when a rally decides the match first", async () => {
-      const { gameId, set } = await seedPlayedSet(25, 20);
-      await games().addSet({ gameId, setIndex: 1 }, set);
-      await record(gameId, 1, 24, 20);
-      beforeNextGuardedWrite(() => record(gameId, 1, 25, 20), "updateOne");
-
-      await expect(
-        games().addSet({ gameId, setIndex: 2 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.MATCH_DECIDED });
-
-      expect((await games().findById(gameId))!.sets).toHaveLength(2);
-    });
   });
 
   it("leaves the fields a set write does not touch as they were", async () => {
@@ -518,6 +487,37 @@ describe("game reads and writes", () => {
         ).rejects.toMatchObject({ reason: GameReason.GAME_NOT_FOUND });
 
       expect(await readRawGame(gameId)).toEqual(before);
+    });
+
+    it("refuses an added set when a new format leaves no room for it first", async () => {
+      const { gameId, set } = await seedPlayedSet(10, 5);
+      beforeNextGuardedWrite(
+        () =>
+          games().changeScoring(gameId, {
+            expected: bestOfThree,
+            requested: single,
+          }),
+        "updateOne",
+      );
+
+      await expect(
+        games().addSet({ gameId, setIndex: 1 }, set),
+      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
+
+      expect((await games().findById(gameId))!.sets).toHaveLength(1);
+    });
+
+    it("refuses an added set when a rally decides the match first", async () => {
+      const { gameId, set } = await seedPlayedSet(25, 20);
+      await games().addSet({ gameId, setIndex: 1 }, set);
+      await record(gameId, 1, 24, 20);
+      beforeNextGuardedWrite(() => record(gameId, 1, 25, 20), "updateOne");
+
+      await expect(
+        games().addSet({ gameId, setIndex: 2 }, set),
+      ).rejects.toMatchObject({ reason: GameReason.MATCH_DECIDED });
+
+      expect((await games().findById(gameId))!.sets).toHaveLength(2);
     });
 
     it("drops the home team's lineup when asked to", async () => {
