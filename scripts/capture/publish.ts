@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+
 export type CaptureRun = {
   commit: string;
   screens: { route: string; image: string }[];
@@ -32,6 +34,14 @@ export function publishRefusal({
   if (pull.state !== "open") return `the PR is ${pull.state}, not open`;
   if (pull.headSha !== localHead) {
     return `the PR head is ${pull.headSha}, not the local HEAD ${localHead}: push or check out the PR head`;
+  }
+  const ancestry = spawnSync(
+    "git",
+    ["merge-base", "--is-ancestor", "--", before.commit, "origin/main"],
+    { stdio: "ignore" },
+  );
+  if (ancestry.status !== 0) {
+    return `before commit ${before.commit} is not in origin/main history: run git fetch origin main and retry, or capture before again on main`;
   }
   return null;
 }
