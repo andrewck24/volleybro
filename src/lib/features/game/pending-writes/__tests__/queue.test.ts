@@ -381,7 +381,7 @@ it("uses the current cache for the same recorder even after the previous send th
 });
 
 it.each(["scheduled", "manual"])(
-  "finishes a waiting %s flush after exit without scheduling another retry",
+  "finishes a waiting %s flush after exit without sending again",
   async (source) => {
     const { queue, store, sent, answers } = setup();
     const scope = { ...game, userId: "recorder" };
