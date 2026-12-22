@@ -34,6 +34,7 @@ function renderSection(props: {
         player={props.player ?? basePlayer}
         teamId="team-1"
         ownerPlayerId={props.ownerPlayerId}
+        canManageMembership={true}
         isCurrentOwner={props.isCurrentOwner}
         isSelf={props.isSelf}
       />
@@ -130,6 +131,7 @@ describe("MembershipSection — after a transfer", () => {
           player={{ ...basePlayer, role: PlayerRole.ADMIN }}
           teamId="team-1"
           ownerPlayerId="me"
+          canManageMembership={true}
           isCurrentOwner
           isSelf={false}
         />

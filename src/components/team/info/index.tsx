@@ -71,9 +71,7 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   const isOwner =
     !!currentUserPlayer && currentUserPlayer.id === team.ownerPlayerId;
   const isAdmin =
-    !!currentUserEntityPlayer &&
-    isTeamMember(currentUserEntityPlayer) &&
-    canManageTeam(currentUserEntityPlayer);
+    !!currentUserEntityPlayer && canManageTeam(currentUserEntityPlayer);
   const isJoined =
     !!currentUserEntityPlayer && isTeamMember(currentUserEntityPlayer);
 

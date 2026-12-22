@@ -7,6 +7,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
+import { useSWRConfig } from "swr";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -17,6 +18,15 @@ jest.mock("next/navigation", () => ({
 
 const TEAM_ID = "507f1f77bcf86cd799439011";
 const PLAYER_ID = "507f1f77bcf86cd799439012";
+
+function RefreshTeamPlayers() {
+  const { mutate } = useSWRConfig();
+  return (
+    <button onClick={() => void mutate(`/api/teams/${TEAM_ID}/players`)}>
+      Refresh roster
+    </button>
+  );
+}
 
 const player = {
   id: PLAYER_ID,
@@ -100,9 +110,10 @@ describe("EditForm", () => {
     [PlayerRole.ADMIN, true],
     [PlayerRole.MEMBER, false],
   ] as const)(
-    "shows membership controls to an owner with role %s only when that role can manage the team",
-    async (role, isVisible) => {
+    "shows management controls to an owner with role %s only when that role can manage the team",
+    async (role, canManageMembership) => {
       const ME_ID = "507f1f77bcf86cd799439013";
+      const target = { ...player, role: PlayerRole.ADMIN };
       const me = {
         ...player,
         id: ME_ID,
@@ -111,11 +122,12 @@ describe("EditForm", () => {
         userId: "me-user",
       };
       server.use(
+        http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(target)),
         http.get(`/api/teams/${TEAM_ID}`, () =>
           HttpResponse.json({ id: TEAM_ID, ownerPlayerId: ME_ID }),
         ),
         http.get(`/api/teams/${TEAM_ID}/players`, () =>
-          HttpResponse.json([me, player]),
+          HttpResponse.json([me, target]),
         ),
         http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
       );
@@ -126,15 +138,68 @@ describe("EditForm", () => {
         </SwrIsolation>,
       );
 
-      await screen.findByDisplayValue("Alice");
-      const transferButton = screen.queryByRole("button", {
+      const transferButton = await screen.findByRole("button", {
         name: /移轉所有權給此球員/,
       });
-      if (isVisible) {
-        expect(transferButton).toBeInTheDocument();
+      expect(transferButton).toBeEnabled();
+      const deleteButton = screen.queryByRole("button", { name: /刪除球員/ });
+      const changeRoleButton = screen.queryByRole("button", {
+        name: "變更角色",
+      });
+      if (canManageMembership) {
+        expect(deleteButton).toBeInTheDocument();
+        expect(changeRoleButton).toBeInTheDocument();
       } else {
-        expect(transferButton).not.toBeInTheDocument();
+        expect(deleteButton).not.toBeInTheDocument();
+        expect(changeRoleButton).not.toBeInTheDocument();
       }
     },
   );
+
+  it("keeps owner transfer available but removes management controls after the owner becomes a member", async () => {
+    let role = PlayerRole.ADMIN;
+    const ME_ID = "507f1f77bcf86cd799439013";
+    const target = { ...player, role: PlayerRole.ADMIN };
+    const me = {
+      ...player,
+      id: ME_ID,
+      name: "Me",
+      role,
+      userId: "me-user",
+    };
+    server.use(
+      http.get(`/api/teams/${TEAM_ID}`, () =>
+        HttpResponse.json({ id: TEAM_ID, ownerPlayerId: ME_ID }),
+      ),
+      http.get(`/api/teams/${TEAM_ID}/players`, () =>
+        HttpResponse.json([{ ...me, role }, target]),
+      ),
+      http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
+      http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(target)),
+    );
+
+    const user = userEvent.setup();
+    render(
+      <SwrIsolation>
+        <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
+        <RefreshTeamPlayers />
+      </SwrIsolation>,
+    );
+
+    await screen.findByRole("button", { name: /刪除球員/ });
+    role = PlayerRole.MEMBER;
+    await user.click(screen.getByRole("button", { name: "Refresh roster" }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: /刪除球員/ }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("button", { name: /移轉所有權給此球員/ }),
+    ).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "變更角色" }),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -24,6 +24,7 @@ it("searches for an invitee in the current team", async () => {
     <SwrIsolation>
       <MembershipSection
         teamId="team-1"
+        canManageMembership={true}
         isCurrentOwner={false}
         isSelf={false}
         player={{

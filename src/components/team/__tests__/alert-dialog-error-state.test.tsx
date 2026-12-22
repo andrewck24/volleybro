@@ -21,6 +21,7 @@ function renderSection() {
       <MembershipSection
         player={joinedPlayer}
         teamId="team-1"
+        canManageMembership={true}
         isCurrentOwner={true}
         isSelf={false}
       />

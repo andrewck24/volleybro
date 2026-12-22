@@ -32,6 +32,7 @@ interface MembershipSectionProps {
   player: PlayerView;
   teamId: string;
   ownerPlayerId?: string;
+  canManageMembership: boolean;
   isCurrentOwner: boolean;
   isSelf: boolean;
 }
@@ -40,6 +41,7 @@ export function MembershipSection({
   player,
   teamId,
   ownerPlayerId,
+  canManageMembership,
   isCurrentOwner,
   isSelf,
 }: MembershipSectionProps) {
@@ -49,7 +51,7 @@ export function MembershipSection({
   const status = player.status;
   const isJoined = status === PlayerStatus.JOINED;
   const isOwnerPlayer = player.id === ownerPlayerId;
-  const canManage = !isOwnerPlayer && !isSelf;
+  const canManage = canManageMembership && !isOwnerPlayer && !isSelf;
 
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removeError, setRemoveError] = useState<ErrorMessage | null>(null);
@@ -111,7 +113,7 @@ export function MembershipSection({
 
   return (
     <>
-      {status === PlayerStatus.NONE && (
+      {canManageMembership && status === PlayerStatus.NONE && (
         <InviteSection
           player={player}
           teamId={teamId}
@@ -120,11 +122,11 @@ export function MembershipSection({
         />
       )}
 
-      {status === PlayerStatus.INVITED && (
+      {canManageMembership && status === PlayerStatus.INVITED && (
         <InvitedSection player={player} onSuccess={revalidate} toast={toast} />
       )}
 
-      {isJoined && (
+      {canManageMembership && isJoined && (
         <JoinedSection
           player={player}
           isOwnerPlayer={isOwnerPlayer}
