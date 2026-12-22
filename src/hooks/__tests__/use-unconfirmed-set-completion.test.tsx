@@ -1,8 +1,9 @@
 import { EntryType } from "@/entities/game";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse } from "msw";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
+import { usePendingWrites } from "@/hooks/use-pending-writes";
 import { useUnconfirmedSetCompletion } from "@/hooks/use-unconfirmed-set-completion";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { setCompletionActions } from "@/lib/features/game/set-completion-slice";
@@ -10,6 +11,8 @@ import type { GameView } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 
 import { gameWithSet, lastRally } from "@test/support/fixtures/finished-set";
+import { deferred } from "@test/support/gates";
+import { answerSignedInUser } from "@test/support/msw/user";
 import { answerEntries } from "@test/support/msw/entries";
 
 let store: AppStore;
@@ -130,6 +133,42 @@ describe("useUnconfirmedSetCompletion", () => {
 
     expect(result.current.unconfirmed).toBe(true);
     expect(result.current.attempting).toBe(false);
+  });
+
+  it("keeps the dialog attempting until another set finishes sending and the last rally is resent", async () => {
+    answerSignedInUser();
+    const response = deferred();
+    const requests = answerEntries(
+      async () => {
+        await response.promise;
+        return HttpResponse.json({ entries: [] });
+      },
+      () => HttpResponse.json({ entries: [lastRally] }),
+    );
+    cachedGame = gameWithSet(true);
+    recordCompletion(false);
+    enqueue("other", "game-1", 1);
+    const { result } = renderHook(
+      () => {
+        usePendingWrites("game-1");
+        return useUnconfirmedSetCompletion("game-1", 0);
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(requests).toHaveLength(1));
+
+    let retried!: Promise<void>;
+    await act(async () => {
+      retried = result.current.retry();
+    });
+    expect(result.current.attempting).toBe(true);
+    expect(requests.map((r) => r.si)).toEqual(["1"]);
+    await act(async () => {
+      response.release();
+      await retried;
+    });
+    expect(requests.map((r) => r.si)).toEqual(["1", "0"]);
+    expect(result.current.unconfirmed).toBe(false);
   });
 
   it("retry resends the last rally entry and records success", async () => {
