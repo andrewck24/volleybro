@@ -84,7 +84,7 @@ describe("RecordEntriesUseCase", () => {
     const operator = createPlayer({ id: "player-9" });
     mockAuthzService.verifyTeamRole.mockResolvedValue(operator);
     const entries = [createRecordedRally(newRally)];
-    const game = createGame();
+    const game = createGame({ win: null });
     game.sets[0]!.win = null;
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue(
@@ -103,6 +103,7 @@ describe("RecordEntriesUseCase", () => {
     );
     expect(result).toEqual({ entries });
     expect(result.setCompletionConfirmed).toBeUndefined();
+    expect(mockGameRepository.completeSet).not.toHaveBeenCalled();
   });
 
   it("lets the write decide whether the set exists", async () => {
