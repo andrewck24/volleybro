@@ -67,13 +67,11 @@ const wrapFocusAtEdges = (event: KeyboardEvent<HTMLElement>) => {
   ).filter((control) => !isInert(control));
   const first = controls.at(0);
   const last = controls.at(-1);
+  const [edge, opposite] = event.shiftKey ? [first, last] : [last, first];
   const focused = document.activeElement;
-  const isLeaving = event.shiftKey
-    ? focused === first || focused === drawer
-    : focused === last;
-  if (!isLeaving) return;
+  if (focused !== edge && focused !== drawer) return;
   event.preventDefault();
-  (event.shiftKey ? last : first)?.focus();
+  opposite?.focus();
 };
 
 export const SummaryDrawerCard = ({
