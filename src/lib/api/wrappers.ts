@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import {
   AppError,
   AuthenticationError,
+  ConflictError,
   UnexpectedError,
   ValidationError,
   AuthReason,
@@ -36,6 +37,9 @@ function serializeError(error: AppError): Record<string, unknown> {
   };
   if (error instanceof ValidationError && error.details !== undefined) {
     body.details = error.details.map(toFieldPath);
+  }
+  if (error instanceof ConflictError && error.current !== undefined) {
+    body.current = error.current;
   }
   return body;
 }

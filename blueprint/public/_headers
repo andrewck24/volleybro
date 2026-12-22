@@ -1,0 +1,6 @@
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/api/search
+  Content-Type: application/json
+  X-Content-Type-Options: nosniff

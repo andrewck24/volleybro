@@ -1,8 +1,10 @@
 import {
   EntryType,
+  MAX_TARGET_SCORE,
   MatchCategory,
   MatchDivision,
   MatchPhase,
+  MIN_TARGET_SCORE,
   MoveType,
   Side,
   type DerivedSetStats,
@@ -95,6 +97,7 @@ export const MatchResponseSchema = z.object({
   category: z.nativeEnum(MatchCategory).optional(),
   scoring: z.object({
     setCount: z.number(),
+    targetScore: z.number().optional(),
     decidingSetPoints: z.number(),
   }),
   location: z
@@ -193,6 +196,7 @@ export const EntryResponseSchema = z.discriminatedUnion("type", [
 
 export const SetResponseSchema = z.object({
   win: z.boolean().nullable(),
+  targetScore: z.number().optional(),
   startingLineups: z.object({
     home: LineupResponseSchema,
     away: LineupResponseSchema.optional(),
@@ -262,6 +266,13 @@ export type GameTeamView = z.infer<typeof GameTeamResponseSchema>;
 export type SetView = z.infer<typeof SetResponseSchema>;
 export type GameSummaryView = z.infer<typeof GameSummaryResponseSchema>;
 
+const targetScoreMessage = `請輸入 ${MIN_TARGET_SCORE} 到 ${MAX_TARGET_SCORE} 的整數。`;
+const TargetScoreFieldSchema = z.coerce
+  .number(targetScoreMessage)
+  .int(targetScoreMessage)
+  .min(MIN_TARGET_SCORE, targetScoreMessage)
+  .max(MAX_TARGET_SCORE, targetScoreMessage);
+
 export const MatchInfoFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
@@ -275,7 +286,8 @@ export const MatchInfoFormSchema = z.object({
   category: z.enum(["0", "1", "2", "3"]).optional(),
   scoring: z.object({
     setCount: z.enum(["1", "3", "5"]),
-    decidingSetPoints: z.coerce.number().int(),
+    targetScore: TargetScoreFieldSchema,
+    decidingSetPoints: TargetScoreFieldSchema,
   }),
   location: z
     .object({

@@ -30,7 +30,10 @@ const createGame = (teamId: string, name: string) =>
   games().create({
     win: false,
     teamId,
-    info: { name, scoring: { setCount: 3, decidingSetPoints: 15 } },
+    info: {
+      name,
+      scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+    },
     teams: {
       home: { id: oid(), name: `${name} home`, players: [], staffs: [] },
       away: { id: oid(), name: `${name} away`, players: [], staffs: [] },
@@ -47,15 +50,16 @@ describe("game summaries", () => {
     const game = await createGame(teamId, "Match");
     const lineup = { starting: [], liberos: [], substitutes: [] };
     const lineups = { home: lineup };
-    const finals: [win: boolean, home: number, away: number][] = [
-      [true, 25, 20],
-      [false, 18, 25],
-      [true, 25, 23],
+    const finals: [home: number, away: number][] = [
+      [25, 20],
+      [18, 25],
+      [25, 23],
     ];
-    for (const [setIndex, [win, home, away]] of finals.entries()) {
+    for (const [setIndex, [home, away]] of finals.entries()) {
       const ref = { gameId: game.id, setIndex };
       await games().addSet(ref, {
         win: null,
+        targetScore: 25,
         startingLineups: lineups,
         lineups,
         options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
@@ -69,7 +73,7 @@ describe("game summaries", () => {
         })),
         oid(),
       );
-      await games().completeSet(ref, win);
+      await games().completeSet(ref);
     }
 
     const { data } = await games().findGameSummaries(teamId);

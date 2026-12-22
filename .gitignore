@@ -66,7 +66,6 @@ package-lock.json
 
 /blueprint/.cloudflare/
 /blueprint/.astro/
-/blueprint/.wrangler/
 /blueprint/out/
 .scratch/
 

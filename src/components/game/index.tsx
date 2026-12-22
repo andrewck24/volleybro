@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGame } from "@/hooks/use-data";
+import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
@@ -72,13 +73,23 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
 
   return isSetInProgress ? (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
-      <GameHeader gameId={gameId} handleOptionOpen={handleOptionOpen} />
+      <div
+        data-testid="recording-controls"
+        inert={drawerState === "expanded"}
+        className="contents"
+      >
+        <GameHeader gameId={gameId} handleOptionOpen={handleOptionOpen} />
 
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
-        <div className="w-full shrink-0 overflow-hidden rounded-lg">
-          <GameCourt gameId={gameId} mode="general" />
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
+          <div className="w-full shrink-0 overflow-hidden rounded-lg">
+            <GameCourt gameId={gameId} mode="general" />
+          </div>
+          <GamePanel
+            gameId={gameId}
+            mode="general"
+            className="min-h-0 flex-1"
+          />
         </div>
-        <GamePanel gameId={gameId} mode="general" className="min-h-0 flex-1" />
       </div>
       <SubmittingSummaryDrawer
         gameId={gameId}
@@ -141,7 +152,14 @@ const Interval = ({
   setIndex: number;
 }) => {
   const { game } = useGame(gameId);
+  const loadSetLineup = useLoadSetLineup(gameId);
   const nextSetIndex = game?.sets.length ?? setIndex + 1;
+  const [newSetIndex, setNewSetIndex] = useState(nextSetIndex);
+
+  const handleNewSetOpen = () => {
+    loadSetLineup(nextSetIndex);
+    setNewSetIndex(nextSetIndex);
+  };
 
   return (
     <>
@@ -169,15 +187,11 @@ const Interval = ({
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" className="w-full">
+            <Button size="lg" className="w-full" onClick={handleNewSetOpen}>
               新的一局
             </Button>
           </DialogTrigger>
-          <SetOptions
-            gameId={gameId}
-            setIndex={nextSetIndex}
-            isNewSet={nextSetIndex === game?.sets.length}
-          />
+          <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>
       </div>
     </>

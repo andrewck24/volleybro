@@ -1,4 +1,8 @@
 import {
+  type IChangeTargetScoreInput,
+  type IChangeTargetScoreUseCase,
+} from "@/applications/usecases/game/change-target-score.usecase";
+import {
   type ICreateSetInput,
   type ICreateSetOutput,
   type ICreateSetUseCase,
@@ -8,6 +12,7 @@ import {
   type IUpdateSetOutput,
   type IUpdateSetUseCase,
 } from "@/applications/usecases/game/update-set.usecase";
+import type { Game } from "@/entities/game";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 
@@ -22,5 +27,14 @@ export const updateSetController = async (
   input: IUpdateSetInput,
 ): Promise<IUpdateSetOutput | undefined> => {
   const useCase = container.get<IUpdateSetUseCase>(TYPES.UpdateSetUseCase);
+  return await useCase.execute(input);
+};
+
+export const changeTargetScoreController = async (
+  input: IChangeTargetScoreInput,
+): Promise<Game> => {
+  const useCase = container.get<IChangeTargetScoreUseCase>(
+    TYPES.ChangeTargetScoreUseCase,
+  );
   return await useCase.execute(input);
 };

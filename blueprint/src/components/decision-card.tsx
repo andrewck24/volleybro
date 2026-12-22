@@ -1,6 +1,5 @@
 "use client";
 
-import { CardItem } from "@/components/card-list";
 import {
   AccordionContent,
   AccordionItem,
@@ -14,7 +13,6 @@ import {
   type DecisionRecord,
 } from "@/lib/decision-record";
 import { renderInline } from "@/lib/render-inline";
-import { cn } from "@/lib/utils";
 
 function supersessionLabel(supersededBy: string) {
   const pr = pullRequestNumber(supersededBy);
@@ -22,76 +20,7 @@ function supersessionLabel(supersededBy: string) {
   return decisionLabel(supersededBy);
 }
 
-function VerdictBadge({ isAdopted }: { isAdopted: boolean }) {
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "mt-0.5",
-        isAdopted
-          ? "bg-primary/10 text-primary-text dark:bg-primary/20"
-          : "bg-error/10 text-error-text dark:bg-error/20",
-      )}
-    >
-      {isAdopted ? "採用" : "棄用"}
-    </Badge>
-  );
-}
-
-export function DecisionCard({
-  record,
-  mode,
-  supersededHref,
-}: {
-  record: DecisionRecord;
-  mode: "compact" | "full";
-  supersededHref?: string;
-}) {
-  if (mode === "compact") {
-    return (
-      <CardItem
-        value={record.id}
-        id={decisionAnchor(record.id)}
-        summary={
-          <>
-            <Badge variant="outline">{decisionLabel(record.id)}</Badge>
-            <span className="text-sm font-medium">
-              {renderInline(record.title)}
-            </span>
-            {record.supersededBy && (
-              <Badge variant="secondary">
-                被 {supersessionLabel(record.supersededBy)} 取代
-              </Badge>
-            )}
-          </>
-        }
-      >
-        {record.supersededBy && supersededHref && (
-          <a href={supersededHref} className="text-sm">
-            查看取代它的 {supersessionLabel(record.supersededBy)}
-          </a>
-        )}
-        <div className="flex items-start gap-2">
-          <VerdictBadge isAdopted />
-          <p className="m-0 text-sm text-foreground">
-            {renderInline(record.decision)}
-          </p>
-        </div>
-        {record.alternatives?.map((alternative) => (
-          <div key={alternative.option} className="flex items-start gap-2">
-            <VerdictBadge isAdopted={false} />
-            <p className="m-0 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">
-                {renderInline(alternative.option)}
-              </span>
-              ：{renderInline(alternative.reason)}
-            </p>
-          </div>
-        ))}
-      </CardItem>
-    );
-  }
-
+export function DecisionCard({ record }: { record: DecisionRecord }) {
   return (
     <AccordionItem
       value={record.id}

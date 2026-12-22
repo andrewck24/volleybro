@@ -59,6 +59,22 @@ describe("what the new-game form submits", () => {
     expect(CreateGameSchema.safeParse(asSent(body)).success).toBe(true);
   });
 
+  it.each(["", "0", "100", "15.5"])(
+    "stops deciding-set points of %p before they are sent",
+    (decidingSetPoints) => {
+      const defaults = newGameFormDefaults("My Team");
+      const { error } = MatchInfoFormSchema.safeParse({
+        ...defaults,
+        scoring: { ...defaults.scoring, decidingSetPoints },
+      });
+
+      expect(error?.issues[0]).toMatchObject({
+        path: ["scoring", "decidingSetPoints"],
+        message: "請輸入 1 到 99 的整數。",
+      });
+    },
+  );
+
   it("omits the form-only list field from serialized home players", () => {
     const sentPlayers: Record<string, unknown>[] = asSent(
       newGameBody({
@@ -83,9 +99,10 @@ describe("what the set-options form submits", () => {
     const options = { serve: "home", time } as SetOptionsFormValues;
     expect(SetOptionsFormSchema.safeParse(options).success).toBe(true);
 
-    expect(CreateSetSchema.safeParse(asSent({ lineup, options })).success).toBe(
-      true,
-    );
+    expect(
+      CreateSetSchema.safeParse(asSent({ lineup, options, targetScore: 25 }))
+        .success,
+    ).toBe(true);
   });
 
   it("is blocked by its own resolver when a time is half-filled", () => {

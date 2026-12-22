@@ -322,13 +322,9 @@ Incumbent Landing examples: header shell 16/6/10, theme switcher 10/4/6, entry c
 
 ## Components
 
-### Diagrams
+### Flowcharts
 
-Use the versioned `diagram` v1 block for static diagrams whose geometry, text, markers or layout must be preserved exactly. The block accepts typed numeric geometry and controlled paint values; its renderer escapes text and does not accept raw SVG, HTML, CSS, scripts, event attributes or URL paints. Add a new schema version when the stored contract changes.
-
-Use `interactive_flowchart` when readers need to select a node and inspect its authored details. It owns interaction state and its declared node/edge data. A static `diagram` does not infer graph topology or add interaction. Do not use `diagram` as a way to embed executable or arbitrary markup.
-
-Use `step_walkthrough` when a proposal compares paths through a flow: readers pick a scenario and step through it while a flow map highlights the current node and each actor's state is shown side by side. A static UI design can stay a screenshot; a path or flow comparison keeps this interaction, because a frame sequence alone loses which path the reader is on.
+Use `InteractiveFlowchart` in a Feature when readers need to select a node and inspect its authored details. It owns interaction state and its declared node and edge data.
 
 ### Buttons and controls
 

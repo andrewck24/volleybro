@@ -23,7 +23,7 @@ export const Scores = ({
   const isHomeSetPoint = isSetPoint && scores.home > scores.away;
   const isAwaySetPoint = isSetPoint && scores.away > scores.home;
   const { home: setsWonHome, away: setsWonAway } = game
-    ? deriveSetsWon(game.sets, game.info.scoring)
+    ? deriveSetsWon(game.sets)
     : { home: 0, away: 0 };
   const setsNeeded = game ? Math.ceil(game.info.scoring.setCount / 2) : 0;
 

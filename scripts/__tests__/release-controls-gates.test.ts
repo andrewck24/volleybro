@@ -355,7 +355,7 @@ test("tooling-only paths are unrelated to production data", async (t) => {
   assert.deepEqual(result.contractPaths, []);
 });
 
-test("app source outside the known-unrelated paths is a contract path", async (t) => {
+test("app source and dependency patches outside known-unrelated paths affect the contract", async (t) => {
   const result = await classifyDiff(
     t,
     { "a.txt": "1" },
@@ -366,12 +366,14 @@ test("app source outside the known-unrelated paths is a contract path", async (t
       "src/components/x.tsx": "x",
       "src/lib/__tests__/x.test.ts": "x",
       "src/applications/usecases/game/update-set.usecase.ts": "x",
+      "patches/vaul@1.1.2.patch": "x",
       "pnpm-lock.yaml": "x",
       "pnpm-workspace.yaml": "x",
     },
   );
   assert.deepEqual(result.unclassifiedPaths, []);
   assert.deepEqual(result.contractPaths, [
+    "patches/vaul@1.1.2.patch",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     "src/app/sw.ts",

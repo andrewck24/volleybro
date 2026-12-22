@@ -39,7 +39,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
       gameId: seeded.gameId,
       method: "POST",
       query: { si: 0 },
-      body: { lineup: seeded.lineup, options },
+      body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
     expect(created.status).toBe(201);
 
@@ -93,7 +93,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
         gameId: seeded.gameId,
         method: "POST",
         query: { si: 0 },
-        body: { lineup: seeded.lineup, options },
+        body: { lineup: seeded.lineup, options, targetScore: 25 },
       });
       expect(created.status).toBe(201);
       useFakeAuth({ playerId: recorder });
