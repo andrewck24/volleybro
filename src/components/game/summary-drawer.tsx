@@ -26,7 +26,13 @@ import type {
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
 import { createSelector } from "@reduxjs/toolkit";
-import { useMemo, useState } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 
 export type SummaryDrawerState = "idle" | "expanded";
 
@@ -51,6 +57,22 @@ const selectFailedWrites = createSelector(
 const PEEK_SNAP = "80px";
 const LARGE_SNAP = 1;
 const SNAP_POINTS = [PEEK_SNAP, LARGE_SNAP];
+
+const isInert = (element: Element) => element.closest("[inert]") !== null;
+
+const wrapFocusAtEdges = (event: KeyboardEvent<HTMLElement>) => {
+  const drawer = event.currentTarget;
+  const controls = Array.from(
+    drawer.querySelectorAll<HTMLElement>("button:enabled"),
+  ).filter((control) => !isInert(control));
+  const first = controls.at(0);
+  const last = controls.at(-1);
+  const [edge, opposite] = event.shiftKey ? [first, last] : [last, first];
+  const focused = document.activeElement;
+  if (focused !== edge && focused !== drawer) return;
+  event.preventDefault();
+  opposite?.focus();
+};
 
 export const SummaryDrawerCard = ({
   entries,
@@ -91,6 +113,22 @@ export const SummaryDrawerCard = ({
     null,
   );
   const openIdx = expanded ? openIndex : null;
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLButtonElement>(null);
+  const wasExpandedRef = useRef(expanded);
+
+  useLayoutEffect(() => {
+    const hasToggled = expanded !== wasExpandedRef.current;
+    wasExpandedRef.current = expanded;
+    if (!expanded && !hasToggled) return;
+    const focused = document.activeElement;
+    const isFocusLost =
+      !focused ||
+      focused === document.body ||
+      isInert(focused) ||
+      (hasToggled && focused === drawerRef.current);
+    if (isFocusLost) handleRef.current?.focus({ preventScroll: true });
+  });
 
   const orderedCommitted = entries.slice().reverse();
   const committedToRender = expanded
@@ -137,9 +175,15 @@ export const SummaryDrawerCard = ({
         shouldScaleBackground={false}
       >
         <LargeDrawerContent
+          ref={drawerRef}
           bottomSpacing={24}
           data-testid="summary-drawer"
           data-state={state}
+          onKeyDownCapture={(event) => {
+            if (event.key !== "Tab") return;
+            event.stopPropagation();
+            if (expanded) wrapFocusAtEdges(event);
+          }}
           onEscapeKeyDown={(e) => {
             if (expanded) {
               e.preventDefault();
@@ -150,6 +194,7 @@ export const SummaryDrawerCard = ({
         >
           <DrawerTitle className="sr-only">逐球紀錄</DrawerTitle>
           <button
+            ref={handleRef}
             data-testid="summary-drawer-handle"
             aria-expanded={expanded}
             aria-label={expanded ? "收合逐球紀錄" : "展開逐球紀錄"}
