@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "build": {
+    "command": "echo 'The Blueprint deploys with cf, not wrangler.' && exit 1",
+  },
+}

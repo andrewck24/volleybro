@@ -9,7 +9,8 @@
     "start": "astro preview",
     "type-check": "astro check",
     "test": "jest",
-    "deploy:content": "node build/deploy-content.mjs"
+    "deploy:content": "node build/deploy-content.mjs",
+    "deploy:preview": "pnpm build && cf previews deploy dist"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-tc": "^5.3.2",
