@@ -380,29 +380,32 @@ it("uses the current cache for the same recorder even after the previous send th
   }
 });
 
-it("finishes an already scheduled flush after exit without scheduling another retry", async () => {
-  const { queue, store, sent, answers } = setup();
-  const scope = { ...game, userId: "recorder" };
-  const stop = queue.startGame(scope);
-  const gate = deferred();
-  answers.push(
-    gate.promise.then(() => success),
-    Promise.resolve(failure("offline")),
-  );
-  const active = queue.retrySetCompletion(scope, 1, rally("last"));
-  queue.enqueue(scope, 0, rally("waiting"), false);
-  await jest.advanceTimersByTimeAsync(0);
-  const waiting = queue.flush(scope);
-  stop();
-  gate.release();
-  await active;
-  expect(await waiting).toEqual({ ok: false, error: "offline" });
-  await jest.runAllTimersAsync();
-  expect(sent.map((r) => r.ids)).toEqual([["last"], ["waiting"]]);
-  expect(store.getState().pendingWrites.pending).toMatchObject([
-    { userId: "recorder", attempts: 1 },
-  ]);
-});
+it.each(["scheduled", "manual"])(
+  "finishes a waiting %s flush after exit without scheduling another retry",
+  async (source) => {
+    const { queue, store, sent, answers } = setup();
+    const scope = { ...game, userId: "recorder" };
+    const stop = queue.startGame(scope);
+    const gate = deferred();
+    answers.push(
+      gate.promise.then(() => success),
+      Promise.resolve(failure("offline")),
+    );
+    const active = queue.retrySetCompletion(scope, 1, rally("last"));
+    queue.enqueue(scope, 0, rally("waiting"), false);
+    const waiting = source === "manual" ? queue.flush(scope) : undefined;
+    if (source === "scheduled") await jest.advanceTimersByTimeAsync(0);
+    stop();
+    gate.release();
+    await active;
+    if (waiting) expect(await waiting).toEqual({ ok: false, error: "offline" });
+    await jest.runAllTimersAsync();
+    expect(sent.map((r) => r.ids)).toEqual([["last"], ["waiting"]]);
+    expect(store.getState().pendingWrites.pending).toMatchObject([
+      { userId: "recorder", attempts: 1 },
+    ]);
+  },
+);
 
 it("resends the waiting completion after exit under the original recorder", async () => {
   const { queue, store, sent, answers } = setup();
