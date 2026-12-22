@@ -1,7 +1,7 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import "../src/app/globals.css";
 
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from "../src/components/ui/toaster";
 
 import { withThemeByClassName } from "@storybook/addon-themes";
 import { Noto_Sans_TC, Saira } from "next/font/google";
