@@ -170,6 +170,16 @@ describe("ending and undoing a match", () => {
     expect(winners(applyMatchResult(game, null))).toEqual(["away:set"]);
   });
 
+  it("does not tie a set that finished before the command to the match", () => {
+    const game = applyMatchResult(gameOf([at(25, 20)]), {
+      winner: "away",
+      sets: [{ setIndex: 0, winner: "away" }],
+    });
+
+    expect(winners(game)).toEqual(["away:set"]);
+    expect(winners(applyMatchResult(game, null))).toEqual(["away:set"]);
+  });
+
   it("stores a choice over the running result of a match without a set limit", () => {
     const game = gameOf([at(25, 8)], null);
 

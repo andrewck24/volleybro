@@ -152,9 +152,10 @@ export function applyMatchResult<G extends CommandGame>(
     const set = game.sets[setIndex];
     const result = current.sets[setIndex] ?? null;
     if (!set || result?.winner === winner) continue;
+    const chosen = chosenResult(set, winner, result);
     next = withSet(next, setIndex, {
       ...set,
-      result: { ...chosenResult(set, winner, result), endedBy: "match" },
+      result: result ? chosen : { ...chosen, endedBy: "match" },
     });
   }
 
