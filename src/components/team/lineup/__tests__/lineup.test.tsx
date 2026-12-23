@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import Lineup from "@/components/team/lineup";
 import { Position } from "@/entities/team";
-import { useTeamPlayers } from "@/hooks/use-data";
+import { useTeam, useTeamPlayers } from "@/hooks/use-data";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -10,14 +10,67 @@ import userEvent from "@testing-library/user-event";
 import { createPlayer, createTeam } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import { answerTeamRequests } from "@test/support/msw/team-handlers";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
+
+const empty = { id: null, position: Position.NONE };
 
 function RefreshRoster({ teamId }: { teamId: string }) {
   const { mutate } = useTeamPlayers(teamId);
   return <button onClick={() => void mutate()}>重新載入名單</button>;
 }
+
+function RefreshTeam({ teamId }: { teamId: string }) {
+  const { team, mutate } = useTeam(teamId);
+  return <button onClick={() => void mutate()}>重新載入{team?.name}</button>;
+}
+
+it("loads refreshed lineups only while there are no unsaved edits", async () => {
+  const lineupWithSubstitutes = (...ids: string[]): LineupView => ({
+    options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+    starting: [empty, empty, empty, empty, empty, empty],
+    liberos: [],
+    substitutes: ids.map((id) => ({ id })),
+  });
+  const players = ["Ann", "Bob"].map((id) => createPlayer({ id }));
+  let team = createTeam({
+    name: "一隊",
+    lineups: [lineupWithSubstitutes()],
+  });
+  const teamPath = `/api/teams/${team.id}`;
+  server.use(
+    http.get(teamPath, () => HttpResponse.json(team)),
+    http.get(`${teamPath}/players`, () => HttpResponse.json(players)),
+  );
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+        <RefreshTeam teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  expect(await screen.findByText("替補名單 (0/6)")).toBeVisible();
+
+  team = { ...team, name: "二隊", lineups: [lineupWithSubstitutes("Ann")] };
+  await user.click(screen.getByRole("button", { name: "重新載入一隊" }));
+  expect(await screen.findByText("替補名單 (1/6)")).toBeVisible();
+
+  await user.click(screen.getByText("輪轉"));
+  team = {
+    ...team,
+    name: "三隊",
+    lineups: [lineupWithSubstitutes("Ann", "Bob")],
+  };
+  await user.click(screen.getByRole("button", { name: "重新載入二隊" }));
+  await screen.findByRole("button", { name: "重新載入三隊" });
+
+  expect(screen.getByText("替補名單 (1/6)")).toBeVisible();
+  expect(screen.getByRole("button", { name: "儲存陣容" })).toBeEnabled();
+});
 
 it("saves a rotated lineup without removed players after a roster refresh", async () => {
   const removed = "removed";
@@ -25,16 +78,15 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
   const libero = { id: "libero", position: Position.L };
   const bench = { id: "bench" };
   const sub = { id: removed, entryIndex: {} };
-  const emptySlot = { id: null, position: Position.NONE };
   const storedLineup: LineupView = {
     options: { liberoReplaceMode: 2, liberoReplacePosition: Position.OP },
     starting: [
       { id: removed, position: Position.OH },
       { ...starter, sub },
-      emptySlot,
-      emptySlot,
-      emptySlot,
-      emptySlot,
+      empty,
+      empty,
+      empty,
+      empty,
     ],
     liberos: [
       { id: removed, position: Position.L },
@@ -86,10 +138,10 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
         options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
         starting: [
           { ...starter, sub: clearedSub },
-          emptySlot,
-          emptySlot,
-          emptySlot,
-          emptySlot,
+          empty,
+          empty,
+          empty,
+          empty,
           { id: null, position: Position.OH },
         ],
         liberos: [{ ...libero, sub: clearedSub }],
@@ -105,7 +157,6 @@ describe("recovering a refused team lineup save", () => {
     async (action) => {
       const starter = { id: "starter", position: Position.OP };
       const removed = { id: "removed", position: Position.OH };
-      const empty = { id: null, position: Position.NONE };
       const lineup: LineupView = {
         options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
         starting: [removed, starter, empty, empty, empty, empty],
@@ -253,4 +304,47 @@ describe("recovering a refused team lineup save", () => {
       }
     },
   );
+});
+
+it("shows the stored libero replacement choice each time the dialog opens", async () => {
+  const team = createTeam({
+    lineups: [
+      {
+        options: {
+          liberoReplaceMode: 0,
+          liberoReplacePosition: Position.OH,
+        },
+        starting: [empty, empty, empty, empty, empty, empty],
+        liberos: [],
+        substitutes: [],
+      },
+    ],
+  });
+  answerTeamRequests({ teams: [team] });
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  const trigger = await screen.findByRole("button", { name: /替換模式/ });
+  await user.click(trigger);
+  let dialog = await screen.findByRole("dialog", { name: "自由球員替換模式" });
+  const [mode, position] = within(dialog).getAllByRole("combobox");
+  await user.click(mode!);
+  await user.click(await screen.findByRole("option", { name: "自動替換" }));
+  await user.click(position!);
+  await user.click(await screen.findByRole("option", { name: "MB" }));
+  expect(mode).toHaveTextContent("自動替換");
+  expect(position).toHaveTextContent("MB");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+  await user.click(trigger);
+  dialog = await screen.findByRole("dialog", { name: "自由球員替換模式" });
+  const [storedMode, storedPosition] = within(dialog).getAllByRole("combobox");
+  expect(storedMode).toHaveTextContent("手動替換");
+  expect(storedPosition).toHaveTextContent("OH");
 });
