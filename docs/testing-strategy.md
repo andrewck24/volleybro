@@ -16,7 +16,7 @@ Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflo
 
 End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing (APP-0078).
 
-Tag only the production smoke subset `@smoke`. Keep it read-only, use its shared team and existing real session, and cover Chromium and WebKit, including iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
+Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
 ---
 
@@ -34,7 +34,7 @@ A test earns its maintenance cost only by protecting observable behaviour, a cre
 
 A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
 
-Avoid assertions on implementation call order outside controller tests.
+Do not assert on implementation call order outside controller tests.
 
 **Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard of a Change that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
@@ -103,9 +103,8 @@ Use a unique name for any collection no model owns: only model collections are e
 ### Jest + React Testing Library (behavioral)
 
 - Test user interactions, conditional rendering, and accessibility (`jest-axe`)
-- Assert on visible output and DOM state. Avoid CSS classes and computed styles.
+- Assert on visible output and DOM state. Do not assert on CSS classes or computed styles, since selectors and style rules can change independently of the rendered result.
 - Query by role or text first; reach for a kebab-case `data-testid` only for a structural element with no accessible role, and add it when the component or its skeleton is created
-- Review appearance in Storybook or screenshots, where a CSS class rename alone cannot invalidate the evidence.
 
 ### Storybook (visual review)
 

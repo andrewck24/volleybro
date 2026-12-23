@@ -13,7 +13,7 @@ import {
   settleReads,
   startTrackingReads,
   stopTrackingReads,
-} from "../support/msw/pending-reads";
+} from "@test/support/msw/pending-reads";
 import { server } from "../support/msw/server";
 import "./shared";
 
