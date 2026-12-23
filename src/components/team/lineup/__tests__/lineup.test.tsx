@@ -254,3 +254,51 @@ describe("recovering a refused team lineup save", () => {
     },
   );
 });
+
+it("shows the stored libero replacement choice each time the dialog opens", async () => {
+  const empty = { id: null, position: Position.NONE };
+  const team = createTeam({
+    lineups: [
+      {
+        options: {
+          liberoReplaceMode: 0,
+          liberoReplacePosition: Position.OH,
+        },
+        starting: [empty, empty, empty, empty, empty, empty],
+        liberos: [],
+        substitutes: [],
+      },
+    ],
+  });
+  const teamPath = `/api/teams/${team.id}`;
+  server.use(
+    http.get(teamPath, () => HttpResponse.json(team)),
+    http.get(`${teamPath}/players`, () => HttpResponse.json([])),
+  );
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  const trigger = await screen.findByRole("button", { name: /替換模式/ });
+  await user.click(trigger);
+  let dialog = await screen.findByRole("dialog", { name: "自由球員替換模式" });
+  const [mode, position] = within(dialog).getAllByRole("combobox");
+  await user.click(mode!);
+  await user.click(await screen.findByRole("option", { name: "自動替換" }));
+  await user.click(position!);
+  await user.click(await screen.findByRole("option", { name: "MB" }));
+  expect(mode).toHaveTextContent("自動替換");
+  expect(position).toHaveTextContent("MB");
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+
+  await user.click(trigger);
+  dialog = await screen.findByRole("dialog", { name: "自由球員替換模式" });
+  const [storedMode, storedPosition] = within(dialog).getAllByRole("combobox");
+  expect(storedMode).toHaveTextContent("手動替換");
+  expect(storedPosition).toHaveTextContent("OH");
+});
