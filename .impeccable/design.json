@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T16:19:53.964Z",
+  "generatedAt": "2026-12-22T19:40:14.226Z",
   "title": "Design System: VolleyBro",
   "extensions": {
     "colorMeta": {
@@ -179,7 +179,7 @@
     ],
     "donts": [
       "Don't animate layout properties; custom PWA motion uses transform and opacity only.",
-      "Don't reuse the destructive token family for opponent data or errors; this does not prohibit red error feedback.",
+      "Don't reuse the destructive token family for opponent data or errors, except an opponent win in a result card; this does not prohibit red error feedback.",
       "Don't give in-content elements a shadow or a decorative ring; preserve functional accessibility edges and keyboard focus.",
       "Don't use accent as a page or resting surface background.",
       "Don't use a full-width Button as a list row; use Item."

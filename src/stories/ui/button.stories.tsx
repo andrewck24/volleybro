@@ -96,6 +96,17 @@ export const States: Story = {
   ),
 };
 
+export const LoadingKeepsWidth: Story = {
+  render: (args) => (
+    <div className="flex flex-col items-start gap-2">
+      <Button {...args}>完成</Button>
+      <Button {...args} loading>
+        完成
+      </Button>
+    </div>
+  ),
+};
+
 export const InCard: Story = {
   render: (args) => (
     <Card className="flex-row flex-wrap items-center py-4">

@@ -267,7 +267,7 @@ export type SetView = z.infer<typeof SetResponseSchema>;
 export type GameSummaryView = z.infer<typeof GameSummaryResponseSchema>;
 
 const targetScoreMessage = `請輸入 ${MIN_TARGET_SCORE} 到 ${MAX_TARGET_SCORE} 的整數。`;
-const TargetScoreFieldSchema = z.coerce
+export const TargetScoreFieldSchema = z.coerce
   .number(targetScoreMessage)
   .int(targetScoreMessage)
   .min(MIN_TARGET_SCORE, targetScoreMessage)
@@ -285,7 +285,7 @@ export const MatchInfoFormSchema = z.object({
   division: z.enum(["0", "1", "2", "3"]).optional(),
   category: z.enum(["0", "1", "2", "3"]).optional(),
   scoring: z.object({
-    setCount: z.enum(["1", "3", "5"]),
+    setCount: z.union([z.literal(1), z.literal(3), z.literal(5)]),
     targetScore: TargetScoreFieldSchema,
     decidingSetPoints: TargetScoreFieldSchema,
   }),

@@ -27,9 +27,9 @@ describe("Button loading props", () => {
       expect(screen.getByTestId("spinner-icon")).toBeInTheDocument();
     });
 
-    it("keeps children visible when loading without loadingText", () => {
+    it("keeps the label in the accessible name while loading", () => {
       render(<Button loading>Submit</Button>);
-      expect(screen.getByRole("button")).toHaveTextContent("Submit");
+      expect(screen.getByRole("button")).toHaveAccessibleName(/Submit/);
     });
 
     it("swaps the icon for the spinner so the width holds", () => {
