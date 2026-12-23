@@ -6,9 +6,9 @@ import {
   useEntryDraftPreview,
   type PreviewCardProps,
 } from "@/components/game/preview";
-import { passBackToLayerAbove } from "@/components/ui/back-gesture";
 import { DRAWER_SURFACE_CLASS_NAME } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
+import { useBackGesture } from "@/hooks/use-back-gesture";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
@@ -153,6 +153,7 @@ export const SummaryDrawerCard = ({
   const handleRef = useRef<HTMLButtonElement>(null);
   const listRef = useScrollAfterPullDown(expanded);
   const wasExpandedRef = useRef(expanded);
+  useBackGesture({ isOpen: expanded, onBack: () => onToggle?.() });
 
   useLayoutEffect(() => {
     const hasToggled = expanded !== wasExpandedRef.current;
@@ -191,11 +192,10 @@ export const SummaryDrawerCard = ({
   ) => {
     if (open) return;
     details.cancel();
-    if (expanded && passBackToLayerAbove(details)) return;
     const isEscape = details.reason === "escape-key";
     const isBackGesture = details.reason === "close-watcher";
     if (isEscape) details.event.preventDefault();
-    if (expanded && (isEscape || isBackGesture)) onToggle?.();
+    if (expanded && isEscape) onToggle?.();
     if (!expanded && isBackGesture) window.history.back();
   };
 

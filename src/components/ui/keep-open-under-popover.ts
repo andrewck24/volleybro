@@ -1,4 +1,4 @@
-export interface ChangeDetails {
+interface ChangeDetails {
   reason: string;
   cancel: () => void;
 }

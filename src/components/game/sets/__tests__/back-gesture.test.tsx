@@ -5,7 +5,7 @@ import { game, rally } from "@test/support/fixtures/editing-game";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { holdEditedWrite } from "@test/support/react/render-editing-game";
 import { renderGame } from "@test/support/react/render-game";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.mock("next/navigation", () => ({
@@ -42,23 +42,28 @@ const getRallyList = () =>
   screen.getByRole("dialog", { name: "第 1 局逐球記錄", hidden: true });
 
 describe("SetsList with the Android back gesture", () => {
-  it("leaves the editor and keeps the set's entry list open", async () => {
+  it("leaves the editor and then closes the set's entry list", async () => {
     const store = await openEditor();
 
-    act(pressAndroidBack);
+    pressAndroidBack();
 
     await waitFor(() =>
       expect(screen.queryByText("編輯逐球紀錄")).not.toBeInTheDocument(),
     );
-    expect(getRallyList()).toBeVisible();
+    const rallyList = getRallyList();
+    expect(rallyList).toBeVisible();
     expect(store.getState().game.editing.entryDraft.id).toBe("");
+
+    pressAndroidBack();
+
+    await waitFor(() => expect(rallyList).not.toBeInTheDocument());
   });
 
   it("keeps the editor and the list open while the edit is being written", async () => {
     const store = await openEditor();
     holdEditedWrite(store);
 
-    act(pressAndroidBack);
+    pressAndroidBack({ canBeRefused: true });
 
     expect(screen.getByText("編輯逐球紀錄")).toBeInTheDocument();
     expect(getRallyList()).toBeInTheDocument();

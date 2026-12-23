@@ -25,6 +25,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useBackGesture } from "@/hooks/use-back-gesture";
 import { category, division, phase } from "@/lib/constants/match";
 import {
   MatchInfoFormSchema,
@@ -33,7 +34,7 @@ import {
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, type Resolver, type UseFormReturn } from "react-hook-form";
 import { RiCalendarLine, RiCheckLine } from "react-icons/ri";
 
@@ -94,6 +95,12 @@ export const MatchInfoForm = ({
 };
 
 const BasicInfoFields = ({ form }: { form: UseFormReturn<TMatchInfoForm> }) => {
+  const [isPickingDate, setIsPickingDate] = useState(false);
+  useBackGesture({
+    isOpen: isPickingDate,
+    onBack: () => setIsPickingDate(false),
+  });
+
   return (
     <>
       <FormField
@@ -138,7 +145,7 @@ const BasicInfoFields = ({ form }: { form: UseFormReturn<TMatchInfoForm> }) => {
         render={({ field }) => (
           <FormItem className="flex flex-col">
             <FormLabel>比賽日期</FormLabel>
-            <Popover>
+            <Popover open={isPickingDate} onOpenChange={setIsPickingDate}>
               <FormControl>
                 <PopoverTrigger
                   render={

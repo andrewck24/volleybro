@@ -1,6 +1,7 @@
 "use client";
 import { EntriesEdit } from "@/components/game/options/edit";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useBackGesture } from "@/hooks/use-back-gesture";
 import { useEditingGuard } from "@/hooks/use-editing-guard";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useRef } from "react";
@@ -10,6 +11,11 @@ export const EntriesEditDialog = ({ gameId }: { gameId: string }) => {
     Boolean(state.game.editing.entryDraft.id),
   );
   const { writing, guardDismiss, leaveEditing } = useEditingGuard();
+  useBackGesture({
+    isOpen: isEditing,
+    isBlocked: writing,
+    onBack: leaveEditing,
+  });
   const openerRef = useRef<HTMLElement | null>(null);
   const openerDrawerRef = useRef<HTMLElement | null>(null);
 

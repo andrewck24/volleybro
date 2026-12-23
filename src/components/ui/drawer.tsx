@@ -3,7 +3,6 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import * as React from "react";
 
-import { passBackToLayerAbove } from "@/components/ui/back-gesture";
 import {
   keepOpenUnderPopover,
   trackPressUnderPopover,
@@ -13,9 +12,7 @@ import { cn } from "@/lib/utils";
 
 const Drawer = ({ onOpenChange, ...props }: DrawerPrimitive.Root.Props) => (
   <DrawerPrimitive.Root
-    onOpenChange={keepOpenUnderPopover((open, details) => {
-      if (!passBackToLayerAbove(details)) onOpenChange?.(open, details);
-    })}
+    onOpenChange={keepOpenUnderPopover(onOpenChange)}
     {...props}
   />
 );
