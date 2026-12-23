@@ -43,7 +43,6 @@ export const SetTally = ({
     >
       {isCounted && (
         <span
-          data-testid="set-tally-count"
           className={cn(
             "flex h-7 w-4 items-center justify-center rounded-[2px] text-xs font-bold",
             sideCountClass[side],
