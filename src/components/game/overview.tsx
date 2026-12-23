@@ -10,7 +10,7 @@ import { useGame } from "@/hooks/use-data";
 
 const GameOverview = ({ gameId }: { gameId: string }) => {
   const { game, error, isLoading, mutate } = useGame(gameId);
-  if (error) return <ServerErrorState onRetry={() => mutate()} />;
+  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
   if (isLoading || !game) return <GameOverviewSkeleton />;
 
   return (
