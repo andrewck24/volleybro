@@ -13,22 +13,26 @@ interface ToastOptions {
 export const toastManager =
   Toast.createToastManager<Pick<ToastOptions, "action">>();
 
+const dismiss = (toastId?: string) => toastManager.close(toastId);
+
 function toast({
   title,
   description,
   variant = "default",
   action,
 }: ToastOptions) {
-  toastManager.close();
-  toastManager.add({
+  dismiss();
+  const id = toastManager.add({
     title,
     description,
     type: variant,
     priority: variant === "error" ? "high" : "low",
     data: { action },
   });
+
+  return { dismiss: () => dismiss(id) };
 }
 
-const useToast = () => ({ toast });
+const useToast = () => ({ toast, dismiss });
 
 export { toast, useToast };

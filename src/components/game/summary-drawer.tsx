@@ -147,6 +147,7 @@ export const SummaryDrawerCard = ({
 }) => {
   const expanded = state === "expanded";
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [forcedBackCount, setForcedBackCount] = useState(0);
   const openIdx = expanded ? openIndex : null;
   const drawerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLButtonElement>(null);
@@ -193,8 +194,10 @@ export const SummaryDrawerCard = ({
     const isEscape = details.reason === "escape-key";
     const isBackGesture = details.reason === "close-watcher";
     if (isEscape) details.event.preventDefault();
-    if (expanded && (isEscape || isBackGesture)) onToggle?.();
+    const isForcedBack = isBackGesture && !details.event.cancelable;
+    if (isForcedBack) setForcedBackCount((count) => count + 1);
     if (!expanded && isBackGesture) window.history.back();
+    if (expanded && !isForcedBack && (isEscape || isBackGesture)) onToggle?.();
   };
 
   return (
@@ -221,6 +224,7 @@ export const SummaryDrawerCard = ({
         <Drawer.Portal>
           <Drawer.Viewport className="pointer-events-none fixed inset-0 z-50">
             <Drawer.Popup
+              key={forcedBackCount}
               ref={drawerRef}
               initialFocus={false}
               finalFocus={false}

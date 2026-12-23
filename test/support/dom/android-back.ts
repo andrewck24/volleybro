@@ -15,9 +15,6 @@ class CloseWatcherDouble extends EventTarget {
 }
 
 Object.defineProperty(navigator, "platform", { value: "Android" });
-Object.defineProperty(navigator, "userAgent", {
-  value: `${navigator.userAgent} Android`,
-});
 Object.defineProperty(window, "CloseWatcher", { value: CloseWatcherDouble });
 
 export const pressAndroidBack = ({ canBeRefused = false } = {}) =>
@@ -27,7 +24,5 @@ export const pressAndroidBack = ({ canBeRefused = false } = {}) =>
     const isAccepted = watcher.dispatchEvent(
       new Event("cancel", { cancelable: canBeRefused }),
     );
-    if (!isAccepted) return;
-    watcher.destroy();
-    watcher.dispatchEvent(new Event("close"));
+    if (isAccepted) watcher.destroy();
   });

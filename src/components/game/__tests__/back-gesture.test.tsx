@@ -27,9 +27,9 @@ describe("SummaryDrawerCard with the Android back gesture", () => {
     const user = userEvent.setup();
     render(<RallyDrawer />);
 
-    for (let round = 0; round < 2; round++) {
+    for (const canBeRefused of [true, false, true]) {
       await user.click(screen.getByRole("button", { name: "展開逐球紀錄" }));
-      pressAndroidBack({ canBeRefused: true });
+      pressAndroidBack({ canBeRefused });
       expect(
         screen.getByRole("button", { name: "展開逐球紀錄" }),
       ).toBeInTheDocument();
