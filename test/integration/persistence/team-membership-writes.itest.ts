@@ -1,12 +1,17 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
+import {
+  AcceptInvitationUseCase,
+  type IAcceptInvitationUseCase,
+} from "@/applications/usecases/player/accept-invitation.usecase";
+import type { ICancelInvitationUseCase } from "@/applications/usecases/player/cancel-invitation.usecase";
 import type { ICreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
 import type { ICreatePlayerUseCase } from "@/applications/usecases/player/create-player.usecase";
 import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
 import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { LinkPendingInvitationsUseCase } from "@/applications/usecases/user/link-pending-invitations.usecase";
 import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories/player.repository.mongo";
-import { PlayerReason } from "@/entities/errors";
+import { CommonReason, PlayerReason } from "@/entities/errors";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
@@ -43,6 +48,150 @@ describe("player writes leave the roster readable", () => {
     await container
       .get<ITeamRepository>(TYPES.TeamRepository)
       .update(teamId, { ownerPlayerId: owner.id });
+  });
+
+  const invite = (userId: string) =>
+    players().create({
+      name: "Invitee",
+      status: PlayerStatus.INVITED,
+      teamId,
+      userId,
+      role: PlayerRole.ADMIN,
+    });
+
+  it.each(["status", "userId"] as const)(
+    "rejects a conditional write with an undefined %s expectation",
+    async (field) => {
+      const invitee = await invite(oid());
+
+      await expect(
+        players().updateIf(
+          invitee.id,
+          { [field]: undefined },
+          { name: "Changed" },
+        ),
+      ).rejects.toMatchObject({ reason: CommonReason.INVALID_INPUT });
+
+      expect(await players().findById(invitee.id)).toEqual(invitee);
+    },
+  );
+
+  it("joins the invitee with the role the invitation offered", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+
+    await container
+      .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
+      .execute({ playerId: invitee.id, userId });
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
+      role: PlayerRole.ADMIN,
+    });
+  });
+
+  const cancelInvitation = (playerId: string) =>
+    container
+      .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
+      .execute({ playerId, userId: ownerUserId });
+
+  const acceptAfter = (
+    interfere: (playerId: string) => Promise<unknown>,
+    input: { playerId: string; userId: string },
+  ) => {
+    class ChangedAfterRead extends PlayerRepositoryImpl {
+      override async findById(id: string) {
+        const read = await super.findById(id);
+        await interfere(id);
+        return read;
+      }
+    }
+    return new AcceptInvitationUseCase(new ChangedAfterRead()).execute(input);
+  };
+
+  const refusedAsNoLongerPending = {
+    httpStatus: 409,
+    reason: PlayerReason.NOT_INVITED,
+  };
+
+  it("joins with the new role when an admin changes the invitation after it was read", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+    const changeRole = (playerId: string) =>
+      container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
+        playerId,
+        newRole: PlayerRole.MEMBER,
+        userId: ownerUserId,
+      });
+
+    await acceptAfter(changeRole, { playerId: invitee.id, userId });
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
+      role: PlayerRole.MEMBER,
+    });
+  });
+
+  it("refuses an accept when the invitation is cancelled after it was read", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+
+    const [accept] = await Promise.allSettled([
+      acceptAfter(cancelInvitation, { playerId: invitee.id, userId }),
+    ]);
+
+    const stored = await players().findById(invitee.id);
+    expect(stored).toMatchObject({ status: PlayerStatus.NONE });
+    expect(stored).not.toHaveProperty("userId");
+    expect(await roster(teamId)).toHaveLength(2);
+    expect(accept).toMatchObject({
+      status: "rejected",
+      reason: refusedAsNoLongerPending,
+    });
+  });
+
+  it("refuses an accept when the invitation passes to another account after it was read", async () => {
+    const userId = oid();
+    const otherUserId = oid();
+    const invitee = await invite(userId);
+    const reinviteOtherAccount = async (playerId: string) => {
+      await cancelInvitation(playerId);
+      await players().update(playerId, {
+        status: PlayerStatus.INVITED,
+        userId: otherUserId,
+        role: PlayerRole.MEMBER,
+      });
+    };
+
+    await expect(
+      acceptAfter(reinviteOtherAccount, { playerId: invitee.id, userId }),
+    ).rejects.toMatchObject(refusedAsNoLongerPending);
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.INVITED,
+      userId: otherUserId,
+    });
+  });
+
+  it("refuses the second of two accepts that both read a pending invitation", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+    const input = { playerId: invitee.id, userId };
+    const acceptFirst = () =>
+      container
+        .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
+        .execute(input);
+
+    await expect(acceptAfter(acceptFirst, input)).rejects.toMatchObject(
+      refusedAsNoLongerPending,
+    );
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
+    });
   });
 
   it("rejects a roster read containing a document outside the player union", async () => {
