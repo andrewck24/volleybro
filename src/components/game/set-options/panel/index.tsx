@@ -33,14 +33,14 @@ export const SetOptionsPanel = ({
   isNewSet: boolean;
   onSaved: () => void;
 }) => {
-  const { game } = useGame(gameId);
+  const { game, savedGame } = useGame(gameId);
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
   const targetScore =
     draftTargetScore ??
     newSetTargetScore(game?.info.scoring ?? NEW_MATCH_SCORING, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
   const [confirmed, setConfirmed] = useState(
-    () => game && newSetConfirmation(game),
+    () => savedGame && newSetConfirmation(savedGame),
   );
   const form = useForm<SetOptionsFormValues>({
     resolver: zodResolver(SetOptionsFormSchema),

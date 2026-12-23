@@ -313,7 +313,7 @@ export type Game = {
 export type GameSummary = {
   id: string;
   result: MatchResult | null;
-  early: boolean;
+  isEarly: boolean;
   info: Match;
   teams: {
     home: { id: string; name: string; sets: number; scores: number[] };
@@ -542,6 +542,12 @@ export function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
   };
 }
 
+export const hasRallies = ({
+  entries,
+}: {
+  entries: readonly { type?: EntryType }[];
+}): boolean => entries.some(({ type }) => type === EntryType.RALLY);
+
 export const isSetEndedEarly = (set: ScoredSet): boolean =>
   isEndedByHand(set.result) && scoreResult(set) === null;
 
@@ -550,9 +556,10 @@ export const isMatchEndedEarly = ({
   result,
   sets,
 }: ScoredGame): boolean =>
-  sets.some(isSetEndedEarly) ||
-  (isEndedByHand(result) &&
-    countMatch(setCountOf(setCount), sets, sets.map(scoreResult)) === null);
+  !!result &&
+  (sets.some(isSetEndedEarly) ||
+    (isEndedByHand(result) &&
+      countMatch(setCountOf(setCount), sets, sets.map(scoreResult)) === null));
 
 type JudgedGame = {
   result?: MatchResult | null;

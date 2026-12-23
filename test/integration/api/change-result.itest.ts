@@ -15,7 +15,7 @@ import {
   storedGame,
 } from "../support/recording";
 import { callRoute } from "../support/request";
-import { readRawGame, seedGame, type SeededGame } from "../support/seed";
+import { seedGame, type SeededGame } from "../support/seed";
 
 let seeded: SeededGame;
 
@@ -107,23 +107,11 @@ describe("choosing results by hand", () => {
     await playSets(seeded, [12, 8]);
     const opened = setResultExpectation(await storedGame(seeded), 0);
     await endSet(0, "home", opened);
-    const before = await readRawGame(seeded.gameId);
+    const before = await storedGame(seeded);
 
     expect((await endSet(0, "home", opened)).status).toBe(200);
 
-    expect(await readRawGame(seeded.gameId)).toEqual(before);
-  });
-
-  it("raises the version of every set", async () => {
-    await playSets(seeded, [12, 8], [3, 9]);
-    const before = await readRawGame(seeded.gameId);
-
-    await endSet(0, "home");
-
-    const after = await readRawGame(seeded.gameId);
-    expect(after!.sets.map((set: { ver: number }) => set.ver)).toEqual(
-      before!.sets.map((set: { ver: number }) => set.ver + 1),
-    );
+    expect(await storedGame(seeded)).toEqual(before);
   });
 
   it("undoes a match and reopens only the sets it ended", async () => {

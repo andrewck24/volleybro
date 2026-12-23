@@ -39,14 +39,14 @@ if (!uri) {
   process.exit(1);
 }
 
-const write = process.argv.includes("--write");
+const isWrite = process.argv.includes("--write");
 await mongoose.connect(uri);
 try {
   const { db } = mongoose.connection;
-  const report = await backfillResults(db!.collection("games"), { write });
+  const report = await backfillResults(db!.collection("games"), { isWrite });
   console.log(`Database: ${db!.databaseName}`);
   console.log(JSON.stringify(report, null, 2));
-  if (!write)
+  if (!isWrite)
     console.log("Dry run: nothing was written. Add --write to write.");
   if (report.contended.length > 0) process.exitCode = 1;
 } finally {

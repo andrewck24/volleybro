@@ -56,6 +56,7 @@ import {
 } from "@/infrastructure/db/repositories/game.mapping.mongo";
 import {
   atVer,
+  MAX_ATTEMPTS,
   unchangedSince,
   type VersionedGame,
 } from "@/infrastructure/db/repositories/game.version.mongo";
@@ -69,8 +70,6 @@ const toRawEntry = (entry: Entry) =>
   mapEntryWrite(
     entry as unknown as Record<string, unknown>,
   ) as unknown as RawEntry;
-
-const MAX_ATTEMPTS = 5;
 
 type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
 

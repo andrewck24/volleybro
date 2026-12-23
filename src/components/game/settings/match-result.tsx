@@ -2,7 +2,6 @@
 import {
   ResultBox,
   UndoButton,
-  WINNER_LABELS,
   WinnerChoices,
 } from "@/components/game/settings/result-parts";
 import {
@@ -16,9 +15,9 @@ import {
 import {
   deriveGameResults,
   deriveSetsWon,
+  hasRallies,
   isEndedByHand,
   leaderOf,
-  type MatchResult,
   type MatchWinner,
   type SetWinner,
 } from "@/entities/game";
@@ -30,26 +29,24 @@ import {
 } from "@/entities/result-command";
 import { useGame } from "@/hooks/use-data";
 import { useResultCommand } from "@/hooks/use-result-command";
-import { getSetScores, getTeamNames } from "@/lib/features/game/helpers";
 import {
-  describeResultCommand,
+  describeResultChange,
+  getSetScores,
+  getTeamNames,
   matchStateOf,
-} from "@/lib/features/game/helpers/result-command.helper";
+  resultLabel,
+  WINNER_LABELS,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useRef, useState } from "react";
 
 const SIDES = ["home", "away"] as const;
 const OUTCOMES = ["home", "draw", "away"] as const;
 
-export const matchResultLabel = (result: MatchResult | null) =>
-  result
-    ? `${WINNER_LABELS[result.winner]}${isEndedByHand(result) ? "（手動）" : ""}`
-    : "進行中";
-
 const unfinishedSets = (game: GameView) => {
   const { sets } = deriveGameResults(game);
   return game.sets.flatMap((set, setIndex) =>
-    !sets[setIndex] && set.entries.length > 0 ? [setIndex] : [],
+    !sets[setIndex] && hasRallies(set) ? [setIndex] : [],
   );
 };
 
@@ -101,9 +98,7 @@ export const MatchResultEditor = ({
   for (const { winner } of chosenSets) setsWon[winner] += 1;
   const choice =
     picked ?? (isOver && result ? result.winner : leaderOf(setsWon));
-  const isPreview = isOver
-    ? choice !== result!.winner
-    : picked !== null || chosenSets.length > 0;
+  const isPreview = !isOver || choice !== result!.winner || listed.length > 0;
   const isHandMarked = !isPreview && isEndedByHand(result);
   const isSetMissing = chosenSets.length < listed.length;
   const teams = getTeamNames(game);
@@ -118,6 +113,24 @@ export const MatchResultEditor = ({
 
   const request = (requested: MatchResultRequest) => setPending({ requested });
 
+  const keepOwnChoice = (requested: MatchResultRequest) => {
+    if (!requested) return request(null);
+    const picks: Record<number, SetWinner> = {
+      ...setPicks,
+      ...Object.fromEntries(
+        requested.sets.map(({ setIndex, winner }) => [setIndex, winner]),
+      ),
+    };
+    setPicked(requested.winner);
+    setSetPicks(picks);
+    const sets = listed.flatMap(({ setIndex, winner }) => {
+      const own = picks[setIndex] ?? winner;
+      return own ? [{ setIndex, winner: own }] : [];
+    });
+    if (sets.length === listed.length)
+      request({ winner: requested.winner, sets });
+  };
+
   return (
     <SettingEditor
       title={isOver ? "比賽結果" : "結束比賽"}
@@ -126,14 +139,12 @@ export const MatchResultEditor = ({
       isSaving={isSaving}
       submitRef={submitRef}
       onSubmit={() =>
-        isOver && !isPreview && listed.length === 0
-          ? close()
-          : request({ winner: choice, sets: chosenSets })
+        !isPreview ? close() : request({ winner: choice, sets: chosenSets })
       }
     >
       <div className="flex flex-col gap-4">
         <ResultBox
-          label={`局數 ${setsWon.home}：${setsWon.away}${isHandMarked ? " · 手動" : ""}`}
+          label={`局數 ${setsWon.home}：${setsWon.away}${isHandMarked ? "（手動）" : ""}`}
           winner={choice}
           teams={teams}
           isPreview={isPreview}
@@ -179,7 +190,7 @@ export const MatchResultEditor = ({
       </div>
       {pending && (
         <ResultQuestion
-          change={describeResultCommand(
+          change={describeResultChange(
             game,
             applyMatchResult(game, pending.requested),
             "match",
@@ -196,7 +207,7 @@ export const MatchResultEditor = ({
       {conflict && (
         <ConflictQuestion
           setting="比賽結果"
-          current={matchResultLabel(matchStateOf(conflict.current).result)}
+          current={resultLabel(matchStateOf(conflict.current).result)}
           requested={
             conflict.requested === null
               ? "恢復比賽"
@@ -210,7 +221,7 @@ export const MatchResultEditor = ({
           }}
           onConfirm={() => {
             dismiss();
-            request(conflict.requested && { winner: choice, sets: chosenSets });
+            keepOwnChoice(conflict.requested);
           }}
         />
       )}

@@ -82,10 +82,7 @@ export const Options = ({
     question: NewSetQuestion;
   } | null>(null);
 
-  const onSubmit = async (
-    data: SetOptionsFormValues,
-    confirmation = confirmed,
-  ) => {
+  const onSubmit = async (data: SetOptionsFormValues) => {
     setIsSubmitting(true);
     try {
       const result = await apiClient<GameView>(
@@ -98,7 +95,7 @@ export const Options = ({
             options: data,
             ...(isNewSet && {
               targetScore: newSetTargetScore,
-              confirmed: confirmation,
+              confirmed,
             }),
           }),
         },
@@ -136,7 +133,7 @@ export const Options = ({
         <Dialog open={liberoDialogOpen} onOpenChange={setLiberoDialogOpen}>
           <Form
             form={form}
-            onSubmit={form.handleSubmit((data) => onSubmit(data))}
+            onSubmit={form.handleSubmit(onSubmit)}
             className="flex w-full flex-1 flex-col gap-2 overflow-y-hidden"
           >
             <div className="flex w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-scroll">

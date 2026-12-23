@@ -23,10 +23,9 @@ import {
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
+import { matchStateOf } from "@/lib/features/game/helpers";
 import type { SetView } from "@/lib/features/game/types";
 import { useAppDispatch } from "@/lib/redux/hooks";
-import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -87,9 +86,8 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
       </NewSetButton>
       {match && (!match.isOver || isEndedMatch) && (
         <Button
-          variant="outline"
+          variant={isEndedMatch ? "outline" : "outline-destructive"}
           size="lg"
-          className={cn(!isEndedMatch && "text-destructive-text")}
           onClick={() => setMatchResultOpen(true)}
         >
           {isEndedMatch ? "恢復比賽" : "結束比賽"}

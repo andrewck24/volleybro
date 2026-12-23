@@ -1,4 +1,5 @@
 "use client";
+import { matchStateOf } from "@/lib/features/game/helpers";
 import { LoadingCourt } from "@/components/custom/court";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GameCourt } from "@/components/game/court";
@@ -36,7 +37,6 @@ import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { useScoreTip } from "@/hooks/use-score-tip";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
@@ -258,9 +258,9 @@ const Interval = ({
         </Dialog>
         {isMatchOpen && (
           <Button
-            variant="outline"
+            variant="outline-destructive"
             size="lg"
-            className="w-full text-destructive-text"
+            className="w-full"
             onClick={() => setIsMatchEnding(true)}
           >
             結束比賽

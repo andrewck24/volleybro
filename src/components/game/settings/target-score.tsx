@@ -11,11 +11,11 @@ import { useGame } from "@/hooks/use-data";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
+  matchStateOf,
   getSetScores,
   getTeamNames,
   withTargetScore,
 } from "@/lib/features/game/helpers";
-import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
 import type { GameView } from "@/lib/features/game/types";
 import { useRef } from "react";
 

@@ -1,8 +1,5 @@
 "use client";
-import {
-  MatchResultEditor,
-  matchResultLabel,
-} from "@/components/game/settings/match-result";
+import { MatchResultEditor } from "@/components/game/settings/match-result";
 import { ScoringRow } from "@/components/game/settings/scoring";
 import { SetResultEditor } from "@/components/game/settings/set-result";
 import { SettingRow } from "@/components/game/settings/setting-row";
@@ -14,8 +11,11 @@ import {
   isEndedByHand,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { getSetScores } from "@/lib/features/game/helpers";
-import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
+import {
+  getSetScores,
+  matchStateOf,
+  resultLabel,
+} from "@/lib/features/game/helpers";
 import type { ReactNode } from "react";
 
 export const GameSettings = ({
@@ -84,7 +84,7 @@ export const GameSettings = ({
             label={match.isOver ? "比賽結果" : "結束比賽"}
             value={
               match.isOver
-                ? matchResultLabel(match.result)
+                ? resultLabel(match.result)
                 : setsWon.home === setsWon.away
                   ? "選擇勝、敗或和局"
                   : `目前${setsWon.home > setsWon.away ? "獲勝" : "落敗"} ${setsWon.home}：${setsWon.away}`

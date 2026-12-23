@@ -2,7 +2,6 @@
 import {
   ResultBox,
   UndoButton,
-  WINNER_LABELS,
   WinnerChoices,
 } from "@/components/game/settings/result-parts";
 import {
@@ -17,7 +16,6 @@ import {
   deriveGameResults,
   isEndedByHand,
   leaderOf,
-  type SetResult,
   type SetWinner,
 } from "@/entities/game";
 import {
@@ -28,16 +26,16 @@ import {
 } from "@/entities/result-command";
 import { useGame } from "@/hooks/use-data";
 import { useResultCommand } from "@/hooks/use-result-command";
-import { getSetScores, getTeamNames } from "@/lib/features/game/helpers";
-import { describeResultCommand } from "@/lib/features/game/helpers/result-command.helper";
+import {
+  describeResultChange,
+  getSetScores,
+  getTeamNames,
+  resultLabel,
+  WINNER_LABELS,
+} from "@/lib/features/game/helpers";
 import { useRef, useState } from "react";
 
 const SIDES = ["home", "away"] as const;
-
-const setResultLabel = (result: SetResult | null) =>
-  result
-    ? `${WINNER_LABELS[result.winner]}${isEndedByHand(result) ? "（手動）" : ""}`
-    : "進行中";
 
 export const SetResultEditor = ({
   gameId,
@@ -98,7 +96,7 @@ export const SetResultEditor = ({
     >
       <div className="flex flex-col gap-4">
         <ResultBox
-          label={`${name} · ${home}：${away}${isHandMarked ? " · 手動" : ""}`}
+          label={`${name} · ${home}：${away}${isHandMarked ? "（手動）" : ""}`}
           winner={choice}
           teams={teams}
           isPreview={isPreview}
@@ -129,7 +127,7 @@ export const SetResultEditor = ({
       </div>
       {pending && (
         <ResultQuestion
-          change={describeResultCommand(
+          change={describeResultChange(
             game,
             applySetResult(game, setIndex, pending.requested),
             { setIndex },
@@ -146,7 +144,7 @@ export const SetResultEditor = ({
       {conflict && (
         <ConflictQuestion
           setting="本局結果"
-          current={setResultLabel(
+          current={resultLabel(
             deriveGameResults(conflict.current).sets[setIndex] ?? null,
           )}
           requested={

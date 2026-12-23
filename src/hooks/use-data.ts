@@ -253,7 +253,7 @@ export const useGame = (gameId: string) => {
     [data, pending, gameId],
   );
 
-  return { game, error, isLoading, isValidating, mutate };
+  return { game, savedGame: data, error, isLoading, isValidating, mutate };
 };
 
 export const useGameSummaries = (teamId: string | undefined) => {

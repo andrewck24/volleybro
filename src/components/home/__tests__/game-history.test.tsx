@@ -5,9 +5,9 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
-const summary = (id: string, early: boolean, winner: "home" | "draw") => ({
+const summary = (id: string, isEarly: boolean, winner: "home" | "draw") => ({
   id,
-  early,
+  isEarly,
   result: { winner, endedBy: "manual" },
   info: createGame().info,
   teams: {

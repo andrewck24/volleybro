@@ -1,9 +1,9 @@
 import {
-  EntryType,
   isEndedByHand,
   isSameResult,
   isSetCounted,
   judgeGame,
+  toScoredSet,
   type GameResults,
   type MatchResult,
   type ScoredSet,
@@ -11,6 +11,7 @@ import {
 } from "@/entities/game";
 import { readResult } from "@/infrastructure/db/repositories/game.mapping.mongo";
 import {
+  MAX_ATTEMPTS,
   unchangedSince,
   type VersionedGame,
 } from "@/infrastructure/db/repositories/game.version.mongo";
@@ -47,24 +48,17 @@ export type BackfillReport = {
   changes: ResultChangeReport[];
 };
 
-const MAX_ATTEMPTS = 5;
-
-const toScoredSet = (
-  set: NonNullable<StoredGame["sets"]>[number],
-): ScoredSet => {
-  const rally = set.entries?.findLast(({ type }) => type === EntryType.RALLY);
-  return {
-    lastScore:
-      rally?.home && rally.away
-        ? { home: rally.home.score, away: rally.away.score }
-        : null,
+const scoredSetOf = (set: NonNullable<StoredGame["sets"]>[number]): ScoredSet =>
+  toScoredSet({
+    entries: (set.entries ?? []) as Parameters<
+      typeof toScoredSet
+    >[0]["entries"],
     targetScore: set.targetScore ?? undefined,
     result: readResult<SetResult>(set),
-  };
-};
+  });
 
 function judgeStored(game: StoredGame) {
-  const sets = (game.sets ?? []).map(toScoredSet);
+  const sets = (game.sets ?? []).map(scoredSetOf);
   const results: GameResults = judgeGame({
     setCount: game.info?.scoring?.setCount,
     result: readResult<MatchResult>(game),
@@ -94,7 +88,7 @@ function outdatedResults(game: StoredGame, { sets, result }: GameResults) {
 
 export async function backfillResults(
   games: mongo.Collection,
-  { write }: { write: boolean },
+  { isWrite }: { isWrite: boolean },
 ): Promise<BackfillReport> {
   const report: BackfillReport = {
     scanned: 0,
@@ -114,17 +108,17 @@ export async function backfillResults(
       const values = outdatedResults(game, results);
       const isUpToDate = Object.keys(values).length === 0;
       const isWritten =
-        write &&
+        isWrite &&
         !isUpToDate &&
         (await games.updateOne(unchangedSince(game), { $set: values }))
           .matchedCount === 1;
-      const lostRace = write && !isUpToDate && !isWritten;
-      if (lostRace && attempt < MAX_ATTEMPTS) continue;
+      const hasLostRace = isWrite && !isUpToDate && !isWritten;
+      if (hasLostRace && attempt < MAX_ATTEMPTS) continue;
 
       report.scanned += 1;
       if (!isUpToDate) report.outdated += 1;
       if (isWritten) report.written += 1;
-      if (lostRace) report.contended.push(String(_id));
+      if (hasLostRace) report.contended.push(String(_id));
 
       const before = readResult<MatchResult>(game)?.winner ?? null;
       const after = results.result?.winner ?? null;

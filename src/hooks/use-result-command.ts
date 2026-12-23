@@ -24,9 +24,11 @@ export const useResultCommand = <Expected, Requested>({
   onSavingChange: (isSaving: boolean) => void;
   onSaved: () => void;
 }) => {
-  const { game, mutate } = useGame(gameId);
+  const { savedGame, mutate } = useGame(gameId);
   const { toast } = useToast();
-  const [expected, setExpected] = useState(() => game && expectationOf(game));
+  const [expected, setExpected] = useState(
+    () => savedGame && expectationOf(savedGame),
+  );
   const [conflict, setConflict] = useState<{
     current: GameView;
     requested: Requested;

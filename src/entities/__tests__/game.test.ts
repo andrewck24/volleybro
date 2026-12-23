@@ -476,7 +476,7 @@ describe("set derivation", () => {
 
     it.each([
       ["ended before the sets decided it", 3, manual, [scored(25, 8)], true],
-      ["holding a set ended early", 3, null, [scored(12, 8, bySet)], true],
+      ["still in progress", 3, null, [scored(12, 8, bySet)], false],
       [
         "chosen by hand after the sets decided it",
         1,

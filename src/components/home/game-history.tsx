@@ -127,15 +127,15 @@ function Match({ match, ref, ...props }: MatchProps) {
           </span>
         </ItemHeader>
         <ItemContent className="w-full text-xl">
-          <TeamInfo team={match.teams.home} isHome isEarly={match.early} />
+          <TeamInfo team={match.teams.home} isHome isEarly={match.isEarly} />
           <TeamInfo
             team={match.teams.away}
             isHome={false}
-            isEarly={match.early}
+            isEarly={match.isEarly}
           />
         </ItemContent>
         <ItemFooter className="flex w-full flex-row items-center justify-end text-muted-foreground">
-          {match.early && (
+          {match.isEarly && (
             <span className="mr-auto flex items-center gap-1">
               <RiTimerFlashLine aria-hidden className="shrink-0" />
               提前結束的比賽

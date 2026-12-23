@@ -2,15 +2,9 @@
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { Button } from "@/components/ui/button";
 import type { MatchWinner } from "@/entities/game";
-import type { TeamNames } from "@/lib/features/game/helpers";
+import { WINNER_LABELS, type TeamNames } from "@/lib/features/game/helpers";
 import { cn } from "@/lib/utils";
 import { RiArrowGoBackLine } from "react-icons/ri";
-
-export const WINNER_LABELS: Record<MatchWinner, string> = {
-  home: "獲勝",
-  draw: "和局",
-  away: "落敗",
-};
 
 const BORDERS: Record<MatchWinner, string> = {
   home: "border-primary",

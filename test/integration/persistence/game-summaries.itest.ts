@@ -108,7 +108,7 @@ describe("game summaries", () => {
       oid(),
     );
 
-    expect((await games().findGameSummaries(teamId)).data[0]!.early).toBe(
+    expect((await games().findGameSummaries(teamId)).data[0]!.isEarly).toBe(
       false,
     );
 
@@ -119,7 +119,7 @@ describe("game summaries", () => {
 
     const [summary] = (await games().findGameSummaries(teamId)).data;
     expect(summary).toMatchObject({
-      early: true,
+      isEarly: true,
       result: { winner: "home", endedBy: "manual" },
     });
   });
