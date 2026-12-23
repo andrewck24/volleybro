@@ -49,7 +49,9 @@ beforeEach(() => {
 });
 
 describe("ActionButton / NewGameForm home team name", () => {
-  let createBody: { teams: { home: { name: string } } } | undefined;
+  let createBody:
+    | { info: { scoring: unknown }; teams: { home: { name: string } } }
+    | undefined;
 
   beforeEach(() => {
     createBody = undefined;
@@ -105,20 +107,40 @@ describe("ActionButton / NewGameForm home team name", () => {
     await waitFor(() => expect(createBody?.teams.home.name).toBe("自訂隊名"));
   });
 
-  it("shows why the match rules are refused when their section is closed", async () => {
+  it("keeps the chosen format as a draft and creates the match with it", async () => {
     const { user, dialog } = await openDialog();
-
     await user.click(await within(dialog).findByText("編輯資訊"));
-    await user.click(await within(dialog).findByText("比賽規則"));
-    const points = within(dialog).getByLabelText("決勝局積分");
-    await user.clear(points);
-    await user.type(points, "100");
-    await user.click(within(dialog).getByText("比賽規則"));
-    await user.click(within(dialog).getByRole("button", { name: "確認" }));
+    const row = await within(dialog).findByRole("button", {
+      name: "賽制 BO3 · 每局 25 分 · 決勝局 15 分",
+    });
 
-    expect(
-      await within(dialog).findByText("請輸入 1 到 99 的整數。"),
-    ).toBeVisible();
+    await user.click(row);
+    await user.click(screen.getByRole("button", { name: "BO5" }));
+    const everySet = screen.getByRole("group", { name: "每局目標分數" });
+    await user.click(within(everySet).getByRole("button", { name: "自訂" }));
+    const points = screen.getByLabelText("每局目標分數自訂分數");
+    await user.type(points, "100");
+    expect(points).toHaveAccessibleDescription("請輸入 1 到 99 的整數。");
+    expect(screen.getByRole("button", { name: "完成" })).toBeDisabled();
+    await user.clear(points);
+    await user.type(points, "21");
+    await user.click(screen.getByRole("button", { name: "完成" }));
+
+    await waitFor(() =>
+      expect(row).toHaveAccessibleName("賽制 BO5 · 每局 21 分 · 決勝局 15 分"),
+    );
+    expect(createBody).toBeUndefined();
+    await user.click(within(dialog).getByRole("button", { name: "確認" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: /創建賽事紀錄/ }),
+    );
+    await waitFor(() =>
+      expect(createBody?.info.scoring).toEqual({
+        setCount: 5,
+        targetScore: 21,
+        decidingSetPoints: 15,
+      }),
+    );
   });
 
   it("does not reset form defaults on an unrelated render", async () => {

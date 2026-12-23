@@ -5,6 +5,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { ScoringDraftRow } from "@/components/game/settings/scoring";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
@@ -32,7 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm, type Resolver, type UseFormReturn } from "react-hook-form";
 import { RiCalendarLine, RiCheckLine } from "react-icons/ri";
 
@@ -52,8 +53,6 @@ export const MatchInfoForm = ({
     defaultValues: info,
   });
 
-  const [openSection, setOpenSection] = useState("");
-
   const onSubmit = (data: TMatchInfoForm) => {
     setInfo({ ...info, ...data });
     handleViewChange("");
@@ -66,9 +65,7 @@ export const MatchInfoForm = ({
   return (
     <Form
       form={form}
-      onSubmit={form.handleSubmit(onSubmit, ({ scoring }) => {
-        if (scoring) setOpenSection("rules");
-      })}
+      onSubmit={form.handleSubmit(onSubmit)}
       className={cn(
         "flex h-full w-full flex-1 flex-col gap-2 overflow-y-hidden",
         className,
@@ -76,15 +73,16 @@ export const MatchInfoForm = ({
     >
       <Card className="flex-1 overflow-y-auto px-0 py-0">
         <BasicInfoFields form={form} />
-        <Accordion
-          type="single"
-          collapsible
-          value={openSection}
-          onValueChange={setOpenSection}
-        >
+        <FormField
+          control={form.control}
+          name="scoring"
+          render={({ field }) => (
+            <ScoringDraftRow value={field.value} onChange={field.onChange} />
+          )}
+        />
+        <Accordion type="single" collapsible>
           <MatchInfoFields form={form} />
           <TimeLocationFields form={form} />
-          <MatchRulesFields form={form} />
         </Accordion>
       </Card>
       <Button type="submit" size="lg">
@@ -297,53 +295,6 @@ const TimeLocationFields = ({
               <FormLabel>場地</FormLabel>
               <FormControl>
                 <Input placeholder="Taipei Arena" {...field} />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-      </AccordionContent>
-    </AccordionItem>
-  );
-};
-
-const MatchRulesFields = ({
-  form,
-}: {
-  form: UseFormReturn<TMatchInfoForm>;
-}) => {
-  return (
-    <AccordionItem value="rules">
-      <AccordionTrigger>比賽規則</AccordionTrigger>
-      <AccordionContent>
-        <FormField
-          control={form.control}
-          name="scoring.setCount"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>局數</FormLabel>
-              <FormControl>
-                <FormRadioGroup className="grid-cols-3" {...field}>
-                  <FormRadioItem value="1">單局</FormRadioItem>
-                  <FormRadioItem value="3">BO3</FormRadioItem>
-                  <FormRadioItem value="5">BO5</FormRadioItem>
-                </FormRadioGroup>
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="scoring.decidingSetPoints"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>決勝局積分</FormLabel>
-              <FormControl>
-                <Input
-                  placeholder="15"
-                  type="number"
-                  inputMode="numeric"
-                  {...field}
-                />
               </FormControl>
             </FormItem>
           )}

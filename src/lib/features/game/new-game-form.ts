@@ -14,24 +14,18 @@ export const newGameFormDefaults = (
   division: "0",
   category: "0",
   teams: { home: { name: homeTeamName ?? "" }, away: { name: "" } },
-  scoring: {
-    ...NEW_MATCH_SCORING,
-    setCount: `${NEW_MATCH_SCORING.setCount}`,
-  },
+  scoring: NEW_MATCH_SCORING,
   location: { city: "", hall: "" },
   time: { date: new Date(), start: "", end: "" },
 });
 
 type NewGameInfo = Omit<
   TMatchInfoForm,
-  "teams" | "phase" | "division" | "category" | "scoring"
+  "teams" | "phase" | "division" | "category"
 > & {
   phase: number;
   division: number;
   category: number;
-  scoring: Omit<TMatchInfoForm["scoring"], "setCount"> & {
-    setCount: number;
-  };
 };
 
 type NewGameBody = {
@@ -63,7 +57,6 @@ export const newGameBody = ({
     phase: Number(info.phase),
     division: Number(info.division),
     category: Number(info.category),
-    scoring: { ...info.scoring, setCount: Number(info.scoring.setCount) },
   };
 
   return {

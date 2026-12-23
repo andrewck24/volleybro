@@ -103,31 +103,41 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
     expect(rallyRes.status).toBe(200);
   });
 
-  it("stores 25 as the target of a single-set match from the new-match form", async () => {
-    const teamId = oid();
-    const playerIds = Array.from({ length: 6 }, oid);
-    const defaults = newGameFormDefaults("Home");
-    const gameId = await postGame(
-      teamId,
-      formBody({
-        info: { ...defaults, scoring: { ...defaults.scoring, setCount: "1" } },
+  it.each([
+    [
+      "25 as the target of a single-set match",
+      { setCount: 1 },
+      { setCount: 1, targetScore: 25, decidingSetPoints: 15 },
+    ],
+    [
+      "the chosen format and targets",
+      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
+      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
+    ],
+  ] as const)(
+    "stores %s from the new-match form",
+    async (_label, chosen, stored) => {
+      const teamId = oid();
+      const playerIds = Array.from({ length: 6 }, oid);
+      const defaults = newGameFormDefaults("Home");
+      const gameId = await postGame(
         teamId,
-        players: playerIds.map((id, i) => ({
-          id,
-          name: `Player ${i + 1}`,
-          number: i + 1,
-          list: "starting",
-        })),
-        lineup: lineupFor(playerIds),
-      }),
-    );
+        formBody({
+          info: { ...defaults, scoring: { ...defaults.scoring, ...chosen } },
+          teamId,
+          players: playerIds.map((id, i) => ({
+            id,
+            name: `Player ${i + 1}`,
+            number: i + 1,
+            list: "starting",
+          })),
+          lineup: lineupFor(playerIds),
+        }),
+      );
 
-    const { scoring } = (await repo().findById(gameId))!.info;
+      const { scoring } = (await repo().findById(gameId))!.info;
 
-    expect(scoring).toEqual({
-      setCount: 1,
-      targetScore: 25,
-      decidingSetPoints: 15,
-    });
-  });
+      expect(scoring).toEqual(stored);
+    },
+  );
 });

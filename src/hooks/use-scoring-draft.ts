@@ -1,0 +1,47 @@
+import { NEW_MATCH_SCORING } from "@/entities/game";
+import { usePointsDraft } from "@/hooks/use-points-draft";
+import type { Scoring } from "@/lib/features/game/helpers";
+import type { TMatchInfoForm } from "@/lib/features/game/types";
+import { useState } from "react";
+
+export type ChosenScoring = TMatchInfoForm["scoring"];
+type SetCount = ChosenScoring["setCount"];
+
+export const MATCH_FORMATS: {
+  setCount: SetCount;
+  name: string;
+  rule: string;
+}[] = [
+  { setCount: 3, name: "BO3", rule: "三戰兩勝，第 3 局是決勝局。" },
+  { setCount: 5, name: "BO5", rule: "五戰三勝，第 5 局是決勝局。" },
+  { setCount: 1, name: "單局", rule: "只打一局，沒有決勝局。" },
+];
+
+export const formatOf = ({ setCount }: { setCount: number | undefined }) =>
+  MATCH_FORMATS.find((format) => format.setCount === setCount);
+
+export const useScoringDraft = (initial: Scoring) => {
+  const [setCount, setSetCount] = useState(formatOf(initial)?.setCount);
+  const target = usePointsDraft(
+    initial.targetScore ?? NEW_MATCH_SCORING.targetScore,
+  );
+  const deciding = usePointsDraft(initial.decidingSetPoints);
+  const decidingSetPoints =
+    setCount === 1
+      ? (deciding.value ?? NEW_MATCH_SCORING.decidingSetPoints)
+      : deciding.value;
+  const value: ChosenScoring | null =
+    setCount !== undefined &&
+    target.value !== null &&
+    decidingSetPoints !== null
+      ? { setCount, targetScore: target.value, decidingSetPoints }
+      : null;
+
+  const reset = (scoring: Scoring) => {
+    setSetCount(formatOf(scoring)?.setCount);
+    target.reset(scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
+    deciding.reset(scoring.decidingSetPoints);
+  };
+
+  return { setCount, setSetCount, target, deciding, value, reset };
+};
