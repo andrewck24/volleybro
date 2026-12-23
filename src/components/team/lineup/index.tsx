@@ -72,6 +72,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
   const [staleLineupOpen, setStaleLineupOpen] = useState(false);
   const [refreshError, setRefreshError] = useState<ErrorMessage | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const active = useRef(false);
   const rosterRequest = useRef<Promise<PlayerView[]> | null>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
@@ -84,6 +85,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
   } = useTeamPlayers(teamId);
 
   const handleSave = async (lineups: LineupView[]) => {
+    setIsSaving(true);
     try {
       const data = await apiClient<LineupView[]>(
         `/api/teams/${teamId}/lineups`,
@@ -95,10 +97,13 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
       );
       void mutate({ ...team!, lineups: data }, false);
       if (!active.current) return;
-      dispatch(lineupActions.initialize(data));
+      const isEditedSinceSent = store.getState().lineup.lineups !== lineups;
+      if (!isEditedSinceSent) dispatch(lineupActions.initialize(data));
       return toast({
         title: "儲存成功",
-        description: "已成功儲存陣容設定。",
+        description: isEditedSinceSent
+          ? "已儲存送出的陣容，之後的修改尚未儲存。"
+          : "已成功儲存陣容設定。",
       });
     } catch (error) {
       if (!active.current) return;
@@ -110,6 +115,8 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
         return;
       }
       showErrorToast(error, toast);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -210,6 +217,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
             size="lg"
             onClick={() => handleSave(lineups)}
             disabled={!status.edited || !hasPairedReplacePosition}
+            loading={isSaving}
           >
             <RiSaveLine />
             儲存陣容
