@@ -66,9 +66,7 @@ const Info = ({ info }: { info: MatchView }) => {
     <div className="flex w-full flex-col items-center justify-center px-4 pt-2 text-muted-foreground">
       <p>
         {name || "未知賽事"}
-        {phase != null &&
-          phase !== MatchPhase.NONE &&
-          ` - ${getPhaseText(phase)}`}
+        {phase != null && phase !== MatchPhase.NONE && ` - ${phaseText[phase]}`}
         {number && ` - #${number}`}
       </p>
       <p>
@@ -77,19 +75,4 @@ const Info = ({ info }: { info: MatchView }) => {
       </p>
     </div>
   );
-};
-
-const getPhaseText = (phase: MatchPhase): string => {
-  switch (phase) {
-    case MatchPhase.ELIM:
-      return phaseText.elim;
-    case MatchPhase.SEED:
-      return phaseText.seed;
-    case MatchPhase.QUAL:
-      return phaseText.qual;
-    case MatchPhase.FINAL:
-      return phaseText.final;
-    default:
-      return "";
-  }
 };

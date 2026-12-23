@@ -4,71 +4,73 @@ import type {
   LineupListPlayer,
   TMatchInfoForm,
 } from "@/lib/features/game/types";
+import type { PlayerView } from "@/lib/features/team/types";
+import { startOfDay } from "date-fns";
 
-export const newGameFormDefaults = (
-  homeTeamName: string | undefined,
-): TMatchInfoForm => ({
+export const newGameFormDefaults = (homeTeamName = ""): TMatchInfoForm => ({
   name: "",
-  number: 1,
-  phase: "0",
-  division: "0",
-  category: "0",
-  teams: { home: { name: homeTeamName ?? "" }, away: { name: "" } },
+  teams: { home: { name: homeTeamName }, away: { name: "" } },
   scoring: NEW_MATCH_SCORING,
   location: { city: "", hall: "" },
-  time: { date: new Date(), start: "", end: "" },
+  time: { date: startOfDay(new Date()), start: "", end: "" },
 });
 
-type NewGameInfo = Omit<
-  TMatchInfoForm,
-  "teams" | "phase" | "division" | "category"
-> & {
-  phase: number;
-  division: number;
-  category: number;
-};
-
-type NewGameBody = {
-  info: NewGameInfo;
-  teams: {
-    home: {
-      id: string;
-      name: string;
-      players: Omit<LineupListPlayer, "list">[];
-      lineup?: Lineup;
-    };
-    away: { name: string };
-  };
+export const playersInLineup = (
+  lineup: Lineup | undefined,
+  players: PlayerView[] | undefined,
+): LineupListPlayer[] => {
+  if (!lineup || !players) return [];
+  const byId = new Map(players.map((player) => [player.id, player]));
+  const lists = ["starting", "liberos", "substitutes"] as const;
+  return lists
+    .flatMap((list) =>
+      lineup[list].flatMap(({ id }) => {
+        const player = id && byId.get(id);
+        return player
+          ? [
+              {
+                id: player.id,
+                name: player.name,
+                number: player.number ?? 0,
+                list,
+              },
+            ]
+          : [];
+      }),
+    )
+    .sort((a, b) => a.number - b.number);
 };
 
 export const newGameBody = ({
   info,
   teamId,
+  teamName = "",
   players,
   lineup,
 }: {
   info: TMatchInfoForm;
   teamId: string;
+  teamName?: string;
   players: LineupListPlayer[];
   lineup?: Lineup;
 }) => {
-  const { teams: _teams, ...matchInfo } = {
-    ...info,
-    phase: Number(info.phase),
-    division: Number(info.division),
-    category: Number(info.category),
-  };
+  const { teams, phase, division, category, ...matchInfo } = info;
 
   return {
-    info: matchInfo,
+    info: {
+      ...matchInfo,
+      phase: phase || undefined,
+      division: division || undefined,
+      category: category || undefined,
+    },
     teams: {
       home: {
         id: teamId,
-        name: info.teams.home.name,
+        name: teams.home.name || teamName,
         players: players.map(({ list: _list, ...player }) => player),
         lineup,
       },
-      away: { name: info.teams.away.name },
+      away: teams.away,
     },
-  } satisfies NewGameBody;
+  };
 };

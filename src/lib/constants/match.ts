@@ -1,18 +1,25 @@
+import { MatchCategory, MatchDivision, MatchPhase } from "@/entities/game";
+
+const UNSPECIFIED = "不指定";
+
 export const phase = {
-  elim: "淘汰賽",
-  seed: "排位賽",
-  qual: "資格賽",
-  final: "決賽",
+  [MatchPhase.NONE]: UNSPECIFIED,
+  [MatchPhase.ELIM]: "淘汰賽",
+  [MatchPhase.SEED]: "排位賽",
+  [MatchPhase.QUAL]: "資格賽",
+  [MatchPhase.FINAL]: "決賽",
 };
 
 export const division = {
-  men: "男排",
-  women: "女排",
-  mixed: "混排",
+  [MatchDivision.NONE]: UNSPECIFIED,
+  [MatchDivision.MEN]: "男排",
+  [MatchDivision.WOMEN]: "女排",
+  [MatchDivision.MIXED]: "混排",
 };
 
 export const category = {
-  senior: "成年",
-  junior: "青年",
-  youth: "少年",
+  [MatchCategory.NONE]: UNSPECIFIED,
+  [MatchCategory.SENIOR]: "成年",
+  [MatchCategory.JUNIOR]: "青年",
+  [MatchCategory.YOUTH]: "少年",
 };

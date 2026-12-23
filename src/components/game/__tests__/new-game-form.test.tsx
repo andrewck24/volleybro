@@ -1,5 +1,6 @@
 import { ActionButton } from "@/components/layout/nav/action-button";
 import { format } from "date-fns";
+import { zhTW } from "date-fns/locale";
 import {
   act,
   fireEvent,
@@ -21,6 +22,20 @@ const mockRouterPush = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
+
+const openEditor = async (
+  user: ReturnType<typeof userEvent.setup>,
+  drawer: HTMLElement,
+  label: string,
+) => {
+  await user.click(
+    await within(drawer).findByRole("button", { name: new RegExp(label) }),
+  );
+  return screen.findByRole("dialog", { name: label });
+};
+
+const finish = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "完成" }));
 
 const emptyLineup = {
   options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
@@ -80,63 +95,94 @@ describe("ActionButton / NewGameForm home team name", () => {
   it("shows and submits the team name when the team was not cached before the dialog opened", async () => {
     const { user, dialog } = await openDialog();
 
-    await user.click(await within(dialog).findByText("編輯資訊"));
-    expect(await within(dialog).findByLabelText("我方名稱")).toHaveValue(
+    const editor = await openEditor(user, dialog, "隊伍資訊");
+    expect(await within(editor).findByLabelText("我方名稱")).toHaveValue(
       "測試隊伍",
     );
 
-    await user.click(within(dialog).getByRole("button", { name: "確認" }));
-    await user.click(
-      within(dialog).getByRole("button", { name: /創建賽事紀錄/ }),
-    );
+    await finish(user);
+    await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
     await waitFor(() => expect(createBody?.teams.home.name).toBe("測試隊伍"));
   });
 
-  it("moves between its steps without a page transition, which would slide the page over the dialog", async () => {
-    const startViewTransition = jest.fn((update: () => void) => update());
-    Object.assign(document, { startViewTransition });
-    try {
-      const { user, dialog } = await openDialog();
-
-      await user.click(await within(dialog).findByText("編輯資訊"));
-      await user.click(within(dialog).getByRole("button", { name: "返回" }));
-
-      expect(
-        await within(dialog).findByText("新增賽事紀錄"),
-      ).toBeInTheDocument();
-      expect(startViewTransition).not.toHaveBeenCalled();
-    } finally {
-      Reflect.deleteProperty(document, "startViewTransition");
-    }
+  it("creates without filling in a row", async () => {
+    const { user, dialog } = await openDialog();
+    expect(
+      await within(dialog).findByRole("button", { name: "場次與組別 未填寫" }),
+    ).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
+    await waitFor(() => expect(createBody).toBeDefined());
+    expect(createBody?.teams.home.name).toBe("測試隊伍");
+    for (const field of ["number", "phase", "division", "category"])
+      expect(createBody?.info).not.toHaveProperty(field);
+    expect(createBody?.info).toHaveProperty("time.date");
   });
 
   it("keeps a home team name the user typed", async () => {
     const { user, dialog } = await openDialog();
 
-    await user.click(await within(dialog).findByText("編輯資訊"));
-    const field = await within(dialog).findByLabelText("我方名稱");
+    const editor = await openEditor(user, dialog, "隊伍資訊");
+    const field = await within(editor).findByLabelText("我方名稱");
     await user.clear(field);
     await user.type(field, "自訂隊名");
-    await user.click(within(dialog).getByRole("button", { name: "確認" }));
-    await user.click(
-      within(dialog).getByRole("button", { name: /創建賽事紀錄/ }),
-    );
+    await finish(user);
+    await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
 
     await waitFor(() => expect(createBody?.teams.home.name).toBe("自訂隊名"));
   });
 
+  it.each([
+    ["淘汰賽", "男排", "成年", 1, 1, 1],
+    ["排位賽", "女排", "青年", 2, 2, 2],
+    ["資格賽", "混排", "少年", 3, 3, 3],
+    ["決賽", "女排", "成年", 4, 2, 1],
+  ])(
+    "submits %s, %s and %s with their stored values",
+    async (
+      phase,
+      division,
+      category,
+      phaseValue,
+      divisionValue,
+      categoryValue,
+    ) => {
+      const { user, dialog } = await openDialog();
+      const editor = await openEditor(user, dialog, "場次與組別");
+      for (const label of ["比賽階段", "組別", "年齡組"]) {
+        expect(
+          within(within(editor).getByRole("group", { name: label })).getByRole(
+            "button",
+            { name: "不指定" },
+          ),
+        ).toHaveAttribute("aria-pressed", "true");
+      }
+      for (const name of [phase, division, category])
+        await user.click(within(editor).getByRole("button", { name }));
+      await finish(user);
+      await user.click(
+        within(dialog).getByRole("button", { name: "建立比賽" }),
+      );
+      await waitFor(() =>
+        expect(createBody?.info).toMatchObject({
+          phase: phaseValue,
+          division: divisionValue,
+          category: categoryValue,
+        }),
+      );
+    },
+  );
+
   it("opens the calendar from the field labelled as the match date", async () => {
     const { user, dialog } = await openDialog();
-    await user.click(await within(dialog).findByText("編輯資訊"));
+    const editor = await openEditor(user, dialog, "賽事資訊");
 
-    await user.click(await within(dialog).findByLabelText("比賽日期"));
+    await user.click(await within(editor).findByLabelText("比賽日期"));
 
     expect(await screen.findByRole("grid")).toBeInTheDocument();
   });
 
   it("keeps the chosen format as a draft and creates the match with it", async () => {
     const { user, dialog } = await openDialog();
-    await user.click(await within(dialog).findByText("編輯資訊"));
     const row = await within(dialog).findByRole("button", {
       name: "賽制 BO3 · 每局 25 分 · 決勝局 15 分",
     });
@@ -157,10 +203,7 @@ describe("ActionButton / NewGameForm home team name", () => {
       expect(row).toHaveAccessibleName("賽制 BO5 · 每局 21 分 · 決勝局 15 分"),
     );
     expect(createBody).toBeUndefined();
-    await user.click(within(dialog).getByRole("button", { name: "確認" }));
-    await user.click(
-      within(dialog).getByRole("button", { name: /創建賽事紀錄/ }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
     await waitFor(() =>
       expect(createBody?.info.scoring).toEqual({
         setCount: 5,
@@ -194,11 +237,10 @@ describe("ActionButton / NewGameForm home team name", () => {
       );
       await user.click(screen.getByRole("button", { name: "新增賽事" }));
       const dialog = await screen.findByRole("dialog");
-      await user.click(await within(dialog).findByText("編輯資訊"));
 
-      const initialDate = format(new Date(2026, 0, 1), "PPP");
-      const nextDate = format(new Date(2026, 0, 2), "PPP");
-      const visibleDate = within(dialog).getByText(initialDate);
+      const initialDate = format(new Date(2026, 0, 1), "PPP", { locale: zhTW });
+      const nextDate = format(new Date(2026, 0, 2), "PPP", { locale: zhTW });
+      const visibleDate = await within(dialog).findByText(initialDate);
       jest.setSystemTime(new Date(2026, 0, 2, 12));
       fireEvent.click(screen.getByText("render 0"));
 
@@ -222,8 +264,8 @@ describe("ActionButton / NewGameForm home team name", () => {
     it("keeps a home team name the user is typing", async () => {
       const { user, dialog } = await openDialog();
 
-      await user.click(await within(dialog).findByText("編輯資訊"));
-      const field = await within(dialog).findByLabelText("我方名稱");
+      const editor = await openEditor(user, dialog, "隊伍資訊");
+      const field = await within(editor).findByLabelText("我方名稱");
       await user.clear(field);
       await user.type(field, "自訂隊名");
       await renameTeamAndRevalidate();
@@ -234,13 +276,13 @@ describe("ActionButton / NewGameForm home team name", () => {
     it("keeps another field the user is typing while the untouched home team name follows the rename", async () => {
       const { user, dialog } = await openDialog();
 
-      await user.click(await within(dialog).findByText("編輯資訊"));
-      const opponent = await within(dialog).findByLabelText("對手名稱");
+      const editor = await openEditor(user, dialog, "隊伍資訊");
+      const opponent = await within(editor).findByLabelText("對手名稱");
       await user.type(opponent, "對手隊");
       await renameTeamAndRevalidate();
 
       await waitFor(() =>
-        expect(within(dialog).getByLabelText("我方名稱")).toHaveValue("新隊名"),
+        expect(within(editor).getByLabelText("我方名稱")).toHaveValue("新隊名"),
       );
       expect(opponent).toHaveValue("對手隊");
     });
@@ -279,14 +321,16 @@ describe("ActionButton / NewGameForm creation failure", () => {
     await user.click(screen.getByRole("button", { name: "新增賽事" }));
 
     const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByText("測試隊伍")).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole("button", { name: /隊伍資訊 測試隊伍/ }),
+    ).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("radio", { name: "2" }));
-    expect(within(dialog).getByText("陣容配置 2")).toBeInTheDocument();
+    const roster = await openEditor(user, dialog, "出賽名單");
+    await user.click(within(roster).getByRole("radio", { name: "2" }));
+    expect(within(roster).getByText("選手一")).toBeVisible();
+    await finish(user);
 
-    await user.click(
-      within(dialog).getByRole("button", { name: /創建賽事紀錄/ }),
-    );
+    await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
 
     await waitFor(() =>
       expect(createBody).toMatchObject({
@@ -302,13 +346,15 @@ describe("ActionButton / NewGameForm creation failure", () => {
     await waitFor(() =>
       expect(
         within(screen.getByRole("dialog")).getByRole("button", {
-          name: /創建賽事紀錄/,
+          name: "建立比賽",
         }),
       ).toBeEnabled(),
     );
 
     expect(
-      within(screen.getByRole("dialog")).getByText("陣容配置 2"),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "出賽名單 1 人",
+      }),
     ).toBeInTheDocument();
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
