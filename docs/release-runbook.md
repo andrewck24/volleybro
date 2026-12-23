@@ -22,6 +22,8 @@ If a normal release run failed, the version PR was merged by someone else, or a 
 
 The smoke test uses a Google test account's real session, exported as Playwright `storageState` (the Better Auth session cookie only) and kept as the `SMOKE_STORAGE_STATE` secret of the `production-smoke` environment. A scheduled keepalive extends it every 3 days; GitHub's failure notification for that workflow means the session is no longer valid. A release run that reports a smoke infrastructure failure has either a failed session check or no smoke report at all (runner or install failure); the Production smoke job log tells which, and only the first needs a re-login.
 
+Diagnose production smoke failures from the job log and keep traces, videos and screenshots out of CI artifacts because they may contain session data.
+
 The smoke suite requires `PRODUCTION_ALIAS`, `AUTH_GOOGLE_ID`, `SMOKE_STORAGE_STATE`, `SMOKE_USER_EMAIL` and `SMOKE_TEAM_ID`; a missing value fails the test that needs it. The production release sets `PLAYWRIGHT_JSON_OUTPUT_NAME` to `${{ runner.temp }}/smoke-report.json` so Playwright's JSON reporter writes its report there; `node scripts/release-controls.ts summarize-smoke` reads that file through `SMOKE_REPORT_FILE`. When `PLAYWRIGHT_JSON_OUTPUT_NAME` is unset, the JSON reporter writes to stdout.
 
 Re-login and refresh:

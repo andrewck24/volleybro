@@ -1,14 +1,10 @@
 # Testing Strategy
 
-This document defines which tier a test belongs to, what it may replace, and where it lives. Consult it before writing a new test file. The decisions behind it are APP-0042, APP-0043, APP-0044, APP-0045, APP-0046, APP-0047, APP-0048, ADR-0092 and APP-0078 in `blueprint/content/decisions/`.
-
-See also: [Maintenance Policy](./maintenance-policy.md)
-
----
+Choose the test tier, replacement boundaries and file location before writing a new test.
 
 ## Test Tiers
 
-A test's tier follows from what it touches, not from its folder or its entry point (APP-0042, APP-0078). For tests of the app, the file name states the tier and the table below names its file and runner; `pnpm check:workflow` fails on a test file whose suffix does not match its directory (APP-0048).
+Choose a tier by the dependencies the test actually touches (APP-0042, APP-0078). Use the corresponding file suffix and location (APP-0048).
 
 | Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
@@ -18,44 +14,15 @@ A test's tier follows from what it touches, not from its folder or its entry poi
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only, one suite per client. The production smoke test is the subset tagged `@smoke`, run by `pnpm test:smoke` against `PRODUCTION_ALIAS` after promotion; it uses a real session a person established once and never a test-only sign-in path. That path is for end-to-end tests outside production and must never reach production. A check against a deployed backend is an end-to-end test even when it sends HTTP requests without opening a page (APP-0078).
+End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing (APP-0078).
 
-```mermaid
-flowchart TB
-    subgraph stack["Request stack"]
-        direction TB
-        P["Presentation<br/>(React components)"]
-        R["API Route<br/>(src/app/api/**/route.ts)"]
-        C["Controller<br/>(src/interface/controllers)"]
-        U["UseCase<br/>(src/applications/usecases)"]
-        Repo["Repository<br/>(src/infrastructure/db)"]
-        DB[("MongoDB")]
-        P --> R --> C --> U --> Repo --> DB
-    end
-
-    unit["unit<br/>Jest, no I/O"] -.->|"one layer at a time"| stack
-    api["integration api/<br/>through a route"] ==> R
-    api ==> DB
-    persistence["integration persistence/<br/>at a repository or use case"] ==> Repo
-    persistence ==> DB
-    visual["visual<br/>Storybook / PR screenshots"] -.->|"pixels of"| P
-    e2e["end-to-end<br/>Playwright, incl. @smoke"] -.->|"in a browser"| P
-    e2e -.-> R
-```
-
-### Deviations from Playwright best practice
-
-The production smoke test departs from Playwright's defaults on purpose:
-
-- **No Firefox.** Only Chromium and WebKit run; WebKit covers the cookie behaviour of the iOS app.
-- **One shared read-only account, no test isolation.** Every run signs in as the same account and reads the same team. A manual edit of that team reads as a regression and triggers a rollback.
-- **No trace, video or screenshot in CI.** The job holds a session secret, so it uploads no artifact; failures are read from the console report.
+Tag only the production smoke subset `@smoke`. Keep it read-only, use its shared team and existing real session, and cover Chromium and WebKit, including iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
 ---
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behaviour, a credible regression, or an independent contract. The `test-audit` skill (`.agents/skills/test-audit/`) holds the method, read through [its adapter](agents/test-audit.md); this section is the rule it serves. Review applies those rules at the Pre-PR gate; Apply relies on this section.
+A test earns its maintenance cost only by protecting observable behaviour, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
 
 **Before writing a test,** answer five questions; a missing answer means the test is not written yet:
 
@@ -67,7 +34,9 @@ A test earns its maintenance cost only by protecting observable behaviour, a cre
 
 A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
 
-**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard of a Change that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. The ledger becomes the Review tab's deletion table. Per-file coverage shows code still runs; only the mutation shows a broken contract is still caught.
+Avoid assertions on implementation call order outside controller tests.
+
+**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard of a Change that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
 ---
 
@@ -88,13 +57,13 @@ A unit test replaces only what is out of process — the network and the databas
 
 **Classical (state verification)** asserts on the output or resulting state after exercising the code with real collaborators. It is the default.
 
-**London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, because a controller today only forwards to one use case; they move to real use cases when controllers take over request parsing and mapping.
+**London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
 
 Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver (APP-0047). A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
-`test/support/msw/server.ts` is one MSW server for the `frontend` project. A test adds its handlers with `server.use(http.get(...))`, and they are dropped after each test. A request no handler answers fails the test.
+Register each test’s handlers with `server.use` from `@test/support/msw/server` and handle every request the test makes.
 
 - MSW matches a path and ignores its query string; read `new URL(request.url).searchParams` inside the handler to assert it.
 - To hold a request in flight, await `deferred()` from `@test/support/gates` in the handler and call its `release` from the test; `delay("infinite")` never answers.
@@ -113,7 +82,7 @@ Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, a
 
 ## Integration Tests
 
-Integration tests run against a disposable instance of the production database engine and topology (APP-0044): one in-memory replica set (`MongoMemoryReplSet`) for each test run, with a fresh database for each test file. The replica set supports transactions, so a write that must be atomic can be proven here. Auth services stay DI doubles: `useFakeAuth` from `test/integration/support/auth.ts` rebinds them in the container.
+Use the engine and topology of the production database in a disposable instance, including real transactions when testing atomic writes (APP-0044). Replace auth services with DI doubles via `useFakeAuth` from `test/integration/support/auth.ts`.
 
 The directory says what a test proves (APP-0045):
 
@@ -123,7 +92,7 @@ The directory says what a test proves (APP-0045):
 
 A route test whose assertion does not depend on the database is a route unit test instead.
 
-Collections the models own are emptied after each test. A test that writes to a collection no model owns uses a name of its own.
+Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
 **What needs a real sign-in.** Only rendered auth-gated pages do. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
 
@@ -131,34 +100,26 @@ Collections the models own are emptied after each test. A test that writes to a 
 
 ## Frontend Testing Split
 
-Frontend component tests are split across two tools with distinct responsibilities.
-
 ### Jest + React Testing Library (behavioral)
 
 - Test user interactions, conditional rendering, and accessibility (`jest-axe`)
-- Assert on visible output and DOM state — not on CSS classes or computed styles
+- Assert on visible output and DOM state. Avoid CSS classes and computed styles.
 - Query by role or text first; reach for a kebab-case `data-testid` only for a structural element with no accessible role, and add it when the component or its skeleton is created
-- **No CSS assertions**: Tailwind class names change independently of visual output; asserting on them creates false negatives and false positives
+- Review appearance in Storybook or screenshots, where a CSS class rename alone cannot invalidate the evidence.
 
 ### Storybook (visual review)
 
-- Stories are the component catalogue and living documentation; the static-assets Cloudflare Worker `volleybro-storybook` (`.storybook/wrangler.jsonc`) deploys `main` and a preview for every other branch. Workers Builds builds only pushes that touch one of the watch paths set on its Cloudflare triggers, which exclude `__tests__` folders, so a docs-only or test-only push gets no new preview
-- In the toolbar, every story can switch between the viewports `.storybook/preview.tsx` defines. A story that pins one width sets `globals.viewport`, which locks the toolbar
-- No hosted pixel diff runs (APP-0088). Visual changes are reviewed in the Storybook preview and in the PR screenshots `WORKFLOW.md` requires
+- Set `globals.viewport` only when a story requires a fixed width, because it locks the viewport toolbar
+- Review visual changes in the Storybook preview and include the PR screenshots [WORKFLOW.md](../WORKFLOW.md) requires (APP-0088)
 - A story renders the real component; it never retypes a component's copy or structure (APP-0089)
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
-- The behavioral ↔ visual split is intentional: Jest + RTL owns interactions, Storybook and PR screenshots own appearance
-
-**Why the split?** CSS assertions in Jest are brittle — a class rename breaks the test with no actual visual difference. Rendered stories and screenshots show what a reviewer actually sees. Adding play functions to stories would duplicate the behavioral coverage that Jest + RTL already provides.
-
-`.storybook/main.ts` imports `next/dist/server/node-environment-baseline.js` before Next's server modules because those modules capture `AsyncLocalStorage` when they load, and Storybook does not install it as Next's CLI does. `.storybook/preview.tsx` uses the same Saira and Noto Sans TC options as `app/layout.tsx` and attaches their font variables to `document.documentElement`, where the `:root`-declared `--font-sans` can resolve them.
 
 ---
 
 ## Test Support Code
 
-Shared Jest test code lives under `test/support/`, outside `src/`, so production tooling ignores it, and `jest.config.ts` leaves `test/` out of coverage. Import it as `@test/support/...`. It is sorted by what a helper is, not by which test uses it:
+Place shared Jest code under `test/support/` and import it as `@test/support/...`. Group helpers by what they do.
 
 | Directory   | Holds                                                                                                          | Example                                  |
 | ----------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -173,9 +134,9 @@ Shared Jest test code lives under `test/support/`, outside `src/`, so production
 
 `test/setup/` wires Jest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
 
-Shared Node script test code lives under `scripts/__tests__/support/` and uses relative imports. `git-fixture.ts` initialises repositories and commits files, and `release-controls-fixture.ts` builds the release CLI's repository and stubs.
+Place shared Node script test code under `scripts/__tests__/support/` and use relative imports.
 
-The root Jest `moduleNameMapper` resolves relative `.js` specifiers to TypeScript sources for migration scripts loaded by `ts-node/esm`. Each integration file connection sets both its database name and MongoDB `appName`; set server-wide failpoints only through `test/integration/support/failpoint.ts`'s `withFailPoint`.
+Set both the database name and `appName` for each integration file’s connection. Set server-wide failpoints only through `withFailPoint` from `test/integration/support/failpoint.ts`, which scopes them to that `appName`.
 
 A helper starts inside the test file that needs it. When a second test file needs the same one, move it into the matching test support directory and keep a single implementation. Check that directory before writing any helper.
 
@@ -183,32 +144,15 @@ A helper starts inside the test file that needs it. When a second test file need
 
 ## Mock Boundaries
 
-Defines what belongs in shared setup files versus inline per-test mocks.
-
 ### Setup Files
 
 Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root (APP-0048).
 
-| File                                 | What it does                                                                                                                                                                                                                                                                                                                                      | Used by               |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `test/setup/shared.ts`               | Silences known third-party warnings                                                                                                                                                                                                                                                                                                               | backend, frontend     |
-| `test/setup/backend.ts`              | Replaces `next/server` and `next/headers`, and `connectToMongoDB` with a resolved no-op that `withErrorHandler` awaits; the database driver itself is not stubbed                                                                                                                                                                                 | backend               |
-| `test/setup/frontend.ts`             | Browser APIs jsdom lacks (`matchMedia`, `ResizeObserver`, `IntersectionObserver`, pointer capture, `setImmediate`) or computes differently (an unset `transform` reads `"none"`, as in browsers, for vaul); `next/link` and `next/image`; `jest-dom` and `jest-axe`; starts the MSW server and releases held `gates.ts` responses after each test | frontend              |
-| `test/setup/integration.global.ts`   | Starts the run's replica set in Jest's own process and passes its URI to the workers                                                                                                                                                                                                                                                              | integration           |
-| `test/setup/integration.teardown.ts` | Stops the replica set                                                                                                                                                                                                                                                                                                                             | integration           |
-| `test/setup/integration.ts`          | Connects each test file to a database of its own, empties model collections between tests, drops the database at the end; makes `@/lib/auth` and `next/headers` importable                                                                                                                                                                        | integration           |
-| `test/setup/integration.preload.js`  | Exposes `globalThis.AsyncLocalStorage` before any module loads, because Next's server modules capture it at import time                                                                                                                                                                                                                           | integration (preload) |
-
-The replica set starts in global setup because the driver that initiates it cannot complete its handshake inside a Jest test environment; one server per run also keeps the run short. The integration project does **not** load `backend.ts`: it needs the real driver.
+Use the project’s setup files listed in `jest.config.ts`. Keep the real database driver in integration tests.
 
 **Rule:** A mock belongs in a setup file when _every_ test in that project needs it to run at all. Browser API stubs and database connection setup qualify. Business-logic fakes do not.
 
 ### Inline Mocks (per test or per file)
-
-- Repository ports (use-case tests)
-- Use cases (controller tests)
-- Controllers and the session (route tests)
-- Any mock whose behavior varies between test cases
 
 **Rule:** If the mock's return value changes between tests, keep it inline. Do not reach into setup files to configure per-test behavior — it makes tests order-dependent and hard to read.
 
@@ -222,36 +166,4 @@ The replica set starts in global setup because the driver that initiates it cann
 | `custom/`                            | **Yes** — cross-domain composites           | `src/stories/custom/`   |
 | `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (APP-0089) | `src/stories/{domain}/` |
 
-New components in `ui/` and `custom/` must include a Storybook story before the PR is merged. APP-0089 sets when a domain component may have one.
-
----
-
-## Where Tests Run
-
-CI runs every check when a pull request is opened, reopened, or updated with new commits (ADR-0092). GitHub delivers title, body, and base changes as `edited` events, which run only the separate `PR metadata` workflow. When the new protected base contains commits missing from the PR branch, strict required checks block the merge until the branch is brought up to date. That update emits `synchronize` and runs full CI against the new base. To cover retargeting an already up-to-date branch, `PR metadata` rejects an unchanged head with any PR CI run created at or before the most recent retarget. Push a new commit to obtain fresh verification for the new base. The local gates are defined in `WORKFLOW.md`'s Repository profile; `pnpm verify:all --dry-run` prints which lanes a diff runs. The integration tests download a `mongodb-memory-server` binary on first run.
-
-Each run replaces `.verify-logs/` with every lane's full output (`<lane>.log`, gitignored); read it rather than rerunning a failed gate. A Jest lane whose worker crashes with `SIGSEGV` reruns once on its own, and the summary says so.
-
-`jest.config.ts` excludes `.next/` from Jest's module map because `pnpm verify:all` may build the app while integration tests run, rewriting that directory as workers scan it. The verifier runs the app and Blueprint Jest lanes after parallel lanes because component tests use real timers and Blueprint workers can compete with build lanes; CI gives those suites separate runners.
-
----
-
-## Quick Reference
-
-| I am writing a…                          | File                                        | School    | Replace                         |
-| ---------------------------------------- | ------------------------------------------- | --------- | ------------------------------- |
-| Entity (pure logic)                      | `*.test.ts` in `src/entities/`              | Classical | Nothing                         |
-| Use case                                 | `*.test.ts` in `src/applications/`          | Classical | Repository and service ports    |
-| Document ↔ entity mapping                | `*.test.ts` in `src/infrastructure/`        | Classical | Nothing                         |
-| Controller                               | `*.test.ts` in `src/interface/controllers/` | London    | Use cases                       |
-| API route request handling               | `__tests__/route.test.ts` beside `route.ts` | Classical | Controller, connection, session |
-| React component or hook (behavior)       | `*.test.tsx` beside the component           | Classical | HTTP (MSW), `next/navigation`   |
-| A database read or write through a route | `test/integration/api/*.itest.ts`           | Classical | Auth services (DI doubles)      |
-| Repository or transaction behaviour      | `test/integration/persistence/*.itest.ts`   | Classical | Auth services (DI doubles)      |
-| A test of `scripts/`, with or without DB | `scripts/__tests__/*.test.{js,ts}`          | —         | —                               |
-| React component (visual)                 | Storybook story                             | —         | —                               |
-| New `ui/` or `custom/` component         | Story **required**                          | —         | —                               |
-| New domain component                     | Story optional, layout-sensitive only       | —         | —                               |
-
-**Do:** Assert on rendered output and resulting state.  
-**Don't:** Assert on CSS class names or implementation call order (unless Controller layer).
+Add required stories before the PR is merged.
