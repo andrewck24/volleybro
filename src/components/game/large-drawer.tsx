@@ -2,8 +2,7 @@ import { DrawerContent } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 
-export const LARGE_DRAWER_HEIGHT =
-  "h-[calc(100dvh-var(--safe-area-inset-top))]";
+const LARGE_DRAWER_HEIGHT = "h-[calc(100dvh-var(--safe-area-inset-top))]";
 
 export const LargeDrawerContent = ({
   className,

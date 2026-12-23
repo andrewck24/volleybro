@@ -47,12 +47,18 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveError, setLeaveError] = useState<ErrorMessage | null>(null);
 
-  if (isTeamLoading || isPlayersLoading || isUserLoading)
+  if (
+    !teamError &&
+    !playersError &&
+    (isTeamLoading || isPlayersLoading || isUserLoading)
+  )
     return <TeamInfoSkeleton />;
 
   if (teamError || playersError || !team || !players)
     return (
       <ServerErrorState
+        error={teamError}
+        additionalError={playersError}
         onRetry={() => {
           mutateTeam();
           mutate();

@@ -1,5 +1,6 @@
 "use client";
 import { SetOptionsPanel } from "@/components/game/set-options/panel";
+import { SavedStatus } from "@/components/game/settings/setting-row";
 import { LineupCourt } from "@/components/team/lineup/court";
 import {
   DialogBody,
@@ -9,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
+import { useState } from "react";
 
 export const SetOptions = ({
   gameId,
@@ -19,24 +21,46 @@ export const SetOptions = ({
   setIndex: number;
   isNewSet: boolean;
 }) => {
-  const { game } = useGame(gameId);
-
   return (
     <DialogContent size="lg">
-      <DialogHeader>
+      <SetOptionsSheet
+        gameId={gameId}
+        setIndex={setIndex}
+        isNewSet={isNewSet}
+      />
+    </DialogContent>
+  );
+};
+
+const SetOptionsSheet = ({
+  gameId,
+  setIndex,
+  isNewSet,
+}: {
+  gameId: string;
+  setIndex: number;
+  isNewSet: boolean;
+}) => {
+  const { game } = useGame(gameId);
+  const [isSaved, setIsSaved] = useState(false);
+
+  return (
+    <>
+      <DialogHeader trailing={<SavedStatus isSaved={isSaved} />}>
         <DialogTitle>第 {setIndex + 1} 局設定</DialogTitle>
         <DialogDescription srOnly>
           設定第 {setIndex + 1} 局的陣容
         </DialogDescription>
       </DialogHeader>
-      <DialogBody>
+      <DialogBody onClickCapture={() => setIsSaved(false)}>
         <LineupCourt players={game?.teams.home.players ?? []} />
         <SetOptionsPanel
           gameId={gameId}
           setIndex={setIndex}
           isNewSet={isNewSet}
+          onSaved={() => setIsSaved(true)}
         />
       </DialogBody>
-    </DialogContent>
+    </>
   );
 };

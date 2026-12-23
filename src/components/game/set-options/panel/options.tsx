@@ -25,7 +25,6 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useToast } from "@/components/ui/use-toast";
-import { newSetTargetScore } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
@@ -37,7 +36,7 @@ import {
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { RiArrowRightLine, RiSaveLine, RiUserLine } from "react-icons/ri";
 
@@ -45,13 +44,16 @@ export const Options = ({
   form,
   gameId,
   setIndex,
-  isNewSet,
+  newSetTargetScore,
+  targetScoreRow,
 }: {
   form: UseFormReturn<SetOptionsFormValues>;
   gameId: string;
   setIndex: number;
-  isNewSet: boolean;
+  newSetTargetScore: number | null;
+  targetScoreRow: ReactNode;
 }) => {
+  const isNewSet = newSetTargetScore !== null;
   const router = useRouter();
   const { toast } = useToast();
   const { lineups } = useAppSelector((state) => state.lineup);
@@ -72,10 +74,7 @@ export const Options = ({
           body: JSON.stringify({
             lineup: lineups[0],
             options: data,
-            ...(isNewSet &&
-              game && {
-                targetScore: newSetTargetScore(game.info.scoring, setIndex),
-              }),
+            ...(isNewSet && { targetScore: newSetTargetScore }),
           }),
         },
       );
@@ -102,6 +101,7 @@ export const Options = ({
             className="flex w-full flex-1 flex-col gap-2 overflow-y-hidden"
           >
             <div className="flex w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-scroll">
+              <ItemGroup className="w-full">{targetScoreRow}</ItemGroup>
               <ServingTeam form={form} />
               <LiberoReplaceTrigger />
               <SubstitutesList members={members} />
