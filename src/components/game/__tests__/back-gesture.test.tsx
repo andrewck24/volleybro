@@ -16,13 +16,13 @@ const RallyDrawer = () => {
       totalEntries={0}
       players={[]}
       state={state}
-      onToggle={() => setState(state === "idle" ? "expanded" : "idle")}
+      onToggle={() => setState((s) => (s === "idle" ? "expanded" : "idle"))}
     />
   );
 };
 
 describe("SummaryDrawerCard with the Android back gesture", () => {
-  it("collapses the rally list each time it was expanded, then leaves the page", async () => {
+  it("collapses the expanded rally list even on a gesture the page cannot refuse, then leaves the page", async () => {
     const leavePage = jest.spyOn(window.history, "back").mockImplementation();
     const user = userEvent.setup();
     render(<RallyDrawer />);
