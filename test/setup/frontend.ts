@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom";
+import { act } from "@testing-library/react/pure";
 import { toHaveNoViolations } from "jest-axe";
 import type { ImageProps } from "next/image";
 import type { LinkProps as NextLinkProps } from "next/link";
@@ -7,6 +8,7 @@ import {
   clearImmediate as nodeClearImmediate,
   setImmediate as nodeSetImmediate,
 } from "node:timers";
+import { setImmediate as nextTurn } from "node:timers/promises";
 
 import { releaseGates } from "../support/gates";
 import { server } from "../support/msw/server";
@@ -17,12 +19,44 @@ expect.extend(toHaveNoViolations);
 globalThis.setImmediate ??= nodeSetImmediate as typeof setImmediate;
 globalThis.clearImmediate ??= nodeClearImmediate;
 
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-afterEach(() => {
+const pendingReads = new Set<Promise<Response>>();
+let interceptedFetch: typeof fetch;
+
+async function settleReads() {
+  while (pendingReads.size > 0) {
+    await act(async () => {
+      await Promise.allSettled(pendingReads);
+      await nextTurn();
+    });
+  }
+}
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+  interceptedFetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const method =
+      init?.method ?? (input instanceof Request ? input.method : "GET");
+    const request = interceptedFetch(input, init);
+    if (method.toUpperCase() !== "GET") return request;
+
+    pendingReads.add(request);
+    return request.finally(() => {
+      pendingReads.delete(request);
+    });
+  };
+});
+
+afterEach(async () => {
   releaseGates();
+  await settleReads();
   server.resetHandlers();
 });
-afterAll(() => server.close());
+afterAll(async () => {
+  await settleReads();
+  globalThis.fetch = interceptedFetch;
+  server.close();
+});
 
 global.IntersectionObserver = jest
   .fn()
