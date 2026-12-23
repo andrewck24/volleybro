@@ -31,31 +31,37 @@ const RallyDrawer = () => {
 };
 
 describe("Android back gesture", () => {
-  it("closes the date picker before the new-game drawer", async () => {
-    server.use(
-      http.get("/api/teams/team-1", () =>
-        HttpResponse.json({ id: "team-1", name: "測試隊伍", lineups: [] }),
-      ),
-      http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
-    );
-    const user = userEvent.setup();
-    render(
-      <SwrIsolation>
-        <ActionButton teamId="team-1" />
-      </SwrIsolation>,
-    );
-    await user.click(screen.getByRole("button", { name: "新增賽事" }));
-    await user.click(await screen.findByText("編輯資訊"));
-    await user.click(await screen.findByRole("button", { name: "比賽日期" }));
-    const calendar = await screen.findByRole("grid");
+  it.each([
+    ["date picker", "比賽日期", ["grid"]],
+    ["scoring editor", /賽制/, ["dialog", { name: "賽制" }]],
+  ] as const)(
+    "closes the %s before the new-game drawer",
+    async (_, opener, [role, options]) => {
+      server.use(
+        http.get("/api/teams/team-1", () =>
+          HttpResponse.json({ id: "team-1", name: "測試隊伍", lineups: [] }),
+        ),
+        http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
+      );
+      const user = userEvent.setup();
+      render(
+        <SwrIsolation>
+          <ActionButton teamId="team-1" />
+        </SwrIsolation>,
+      );
+      await user.click(screen.getByRole("button", { name: "新增賽事" }));
+      await user.click(await screen.findByText("編輯資訊"));
+      await user.click(await screen.findByRole("button", { name: opener }));
+      const content = await screen.findByRole(role, options);
 
-    pressAndroidBack();
-    await waitFor(() => expect(calendar).not.toBeInTheDocument());
-    const drawer = screen.getByRole("dialog");
+      pressAndroidBack();
+      await waitFor(() => expect(content).not.toBeInTheDocument());
+      const drawer = screen.getByRole("dialog");
 
-    pressAndroidBack();
-    await waitFor(() => expect(drawer).not.toBeInTheDocument());
-  });
+      pressAndroidBack();
+      await waitFor(() => expect(drawer).not.toBeInTheDocument());
+    },
+  );
 
   it("collapses the rally list each time it was expanded, then leaves the page", async () => {
     const leavePage = jest.spyOn(window.history, "back").mockImplementation();

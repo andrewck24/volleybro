@@ -35,5 +35,5 @@ export function useBackGesture({
     watcher.addEventListener("cancel", (event) => handleCancel(event));
     watcher.addEventListener("close", () => handleClose());
     return () => watcher.destroy();
-  }, [isOpen]);
+  }, [isOpen, isBlocked]);
 }

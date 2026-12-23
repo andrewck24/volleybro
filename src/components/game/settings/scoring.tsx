@@ -8,6 +8,7 @@ import {
   type EditorControls,
 } from "@/components/game/settings/setting-row";
 import { isSetCountBelowStarted, NEW_MATCH_SCORING } from "@/entities/game";
+import { useBackGesture } from "@/hooks/use-back-gesture";
 import { useGame } from "@/hooks/use-data";
 import {
   formatOf,
@@ -101,6 +102,7 @@ export const ScoringDraftRow = ({
           onChange(scoring);
           close();
         }}
+        onBack={close}
       />
     )}
   </SettingRow>
@@ -109,10 +111,13 @@ export const ScoringDraftRow = ({
 const DraftEditor = ({
   value,
   onDone,
+  onBack,
 }: {
   value: ChosenScoring;
   onDone: (value: ChosenScoring) => void;
+  onBack: () => void;
 }) => {
+  useBackGesture({ isOpen: true, onBack });
   const draft = useScoringDraft(value);
 
   return (

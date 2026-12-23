@@ -8,7 +8,7 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 ## Current behavior
 
 - Layers close one at a time. With one layer open above another, `Esc` or a press outside closes the top one only, and focus returns to the control that opened it. A toast is not a layer: `Esc` leaves it on screen and acts on the layer below, unless focus is inside the toast, and pressing or closing a toast closes no layer.
-- On Android, the system back gesture closes an open drawer and collapses the expanded rally list. With the rally edit dialog or a popover open above either, it closes only that layer, and it does not close the editor while an edit is being written. With the list collapsed it leaves the page. This was checked in Chromium's emulation, not on a device.
+- On Android, the system back gesture closes an open drawer and collapses the expanded rally list. With the rally edit dialog, the new game's date picker or its scoring editor open on top, it closes only that layer, and it does not close the editor while an edit is being written. With the list collapsed it leaves the page. This was checked in Chromium's emulation, not on a device.
 - One toast shows at a time, and a new one replaces it. An error interrupts a screen reader and is announced above an open layer too; its close button stays reachable there. Closing a toast that has focus returns focus to the control that last had it in an open layer, even when that control lost focus while it was disabled.
 - A dialog opened by touch puts focus on the dialog itself, not on its first control. While a `Select` is open, focus stays in the list, and a screen reader can still reach the page behind it.
 - Every dialog that carries an action is controlled. The layer that renders `Dialog` or `Drawer` holds `open` — `useState` in `ActionButton` (new game), the set-options panel, the lineup panel and `SettingRow` (setting editors) — and the component inside the overlay only reports success, through `onSuccess`, or `close` in a setting editor. `Esc`, the overlay and the close button each only ask, through `onOpenChange(false)`.
@@ -40,7 +40,7 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 - A form that wraps header, body and footer needs `min-h-0 flex-1`, or `DialogBody` loses its scrollable height.
 
 - All six kinds of layer come from one library. Each library orders `Esc` and outside presses only among its own layers, so one layer from another library closes together with the layer under it.
-- A drawer answers the Android back gesture by itself, whatever is open above it. A layer above a drawer that should close first calls `useBackGesture`.
+- A layer above a drawer that the Android back gesture should close first calls `useBackGesture`. Without it the gesture closes the drawer under the layer, or leaves the page when the layer is nested inside the drawer.
 - A `Select` whose stored value differs from its text needs `items`, or its trigger shows the stored value.
 
 ## Known gaps
