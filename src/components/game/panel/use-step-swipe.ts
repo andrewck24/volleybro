@@ -16,7 +16,9 @@ export const useStepSwipe = ({
   const suppressClickRef = useRef(false);
 
   const onPointerDown = (e: ReactPointerEvent) => {
-    dragRef.current = { startX: e.clientX, triggered: false };
+    dragRef.current = e.isPrimary
+      ? { startX: e.clientX, triggered: false }
+      : null;
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {

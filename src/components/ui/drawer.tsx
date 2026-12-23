@@ -46,7 +46,7 @@ const DrawerContent = React.forwardRef<
       data-slot="DrawerContent"
       ref={ref}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))]",
+        "fixed inset-x-0 bottom-0 z-50 flex touch-pinch-zoom! flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))]",
         bottomSpacing === 24
           ? "[--drawer-bottom-spacing:1.5rem]"
           : "[--drawer-bottom-spacing:1rem]",

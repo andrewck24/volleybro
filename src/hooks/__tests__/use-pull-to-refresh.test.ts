@@ -14,10 +14,11 @@ const setStandalone = (standalone: boolean) => {
   });
 };
 
-function makeTouchEvent(type: string, clientY: number): TouchEvent {
+function makeTouchEvent(type: string, ...clientYs: number[]): TouchEvent {
+  const touches = clientYs.map((clientY) => ({ clientY }) as Touch);
   return new TouchEvent(type, {
-    touches: [{ clientY } as Touch],
-    changedTouches: [{ clientY } as Touch],
+    touches,
+    changedTouches: touches,
     bubbles: true,
     cancelable: true,
   });
@@ -523,6 +524,53 @@ describe("usePullToRefresh", () => {
 
       expect(result.current.isPulling).toBe(false);
       expect(result.current.pullDistance).toBe(0);
+    });
+  });
+
+  describe("page zoom", () => {
+    const setPageScale = (scale: number) =>
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        value: { scale },
+      });
+
+    afterEach(() => {
+      Reflect.deleteProperty(window, "visualViewport");
+    });
+
+    it("does not refresh when a zoomed page is panned down", () => {
+      setPageScale(2);
+      const onRefresh = jest.fn();
+      const { result } = renderHook(() => usePullToRefresh(ref, onRefresh));
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchstart", 0));
+        el.dispatchEvent(makeTouchEvent("touchmove", 400));
+      });
+      expect(result.current.isPulling).toBe(false);
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchend"));
+      });
+      expect(onRefresh).not.toHaveBeenCalled();
+    });
+
+    it("drops the pull when a second finger starts a pinch", () => {
+      const onRefresh = jest.fn();
+      const { result } = renderHook(() => usePullToRefresh(ref, onRefresh));
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchstart", 0));
+        el.dispatchEvent(makeTouchEvent("touchmove", 30));
+        el.dispatchEvent(makeTouchEvent("touchstart", 30, 300));
+        el.dispatchEvent(makeTouchEvent("touchmove", 400, 100));
+      });
+      expect(result.current.isPulling).toBe(false);
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchend"));
+      });
+      expect(onRefresh).not.toHaveBeenCalled();
     });
   });
 
