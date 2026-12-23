@@ -5,7 +5,7 @@ import {
   DrawerOverlay,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { pointerEvent } from "@test/support/dom/pointer-event";
 
 describe("DrawerOverlay", () => {
@@ -22,46 +22,88 @@ describe("DrawerOverlay", () => {
 
 describe("DrawerContent", () => {
   const VAUL_OPENING_MS = 500;
+  const DRAGGED_PX = 30;
 
   const openDrawer = () => {
+    const onOpenChange = jest.fn();
     render(
-      <Drawer open>
+      <Drawer open onOpenChange={onOpenChange}>
         <DrawerContent>
           <DrawerTitle>Sheet</DrawerTitle>
           <DrawerDescription>Content</DrawerDescription>
         </DrawerContent>
       </Drawer>,
     );
-    jest.advanceTimersByTime(VAUL_OPENING_MS);
+    act(() => jest.advanceTimersByTime(VAUL_OPENING_MS));
+    return onOpenChange;
   };
 
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  const point = (type: string, clientY: number, isPrimary = true) => {
+    fireEvent(
+      screen.getByRole("dialog"),
+      pointerEvent(type, 100, { clientY, isPrimary }),
+    );
+    act(() => jest.advanceTimersByTime(100));
+  };
 
-  it("follows one finger that drags down", () => {
-    openDrawer();
-    const drawer = screen.getByRole("dialog");
-
-    fireEvent(drawer, pointerEvent("pointerdown", 100, { clientY: 100 }));
-    fireEvent(drawer, pointerEvent("pointermove", 100, { clientY: 200 }));
-
-    expect(drawer).toHaveStyle({ transform: "translate3d(0, 100px, 0)" });
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockReturnValue({ height: 400, width: 390 } as DOMRect);
+    jest.spyOn(window, "getComputedStyle").mockReturnValue({
+      transform: `matrix(1, 0, 0, 1, 0, ${DRAGGED_PX})`,
+    } as CSSStyleDeclaration);
   });
 
-  it("stays in place while two fingers pinch to zoom", () => {
-    openDrawer();
-    const drawer = screen.getByRole("dialog");
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
 
-    fireEvent(drawer, pointerEvent("pointerdown", 100, { clientY: 100 }));
-    fireEvent(
-      drawer,
-      pointerEvent("pointerdown", 200, { clientY: 50, isPrimary: false }),
-    );
-    fireEvent(drawer, pointerEvent("pointermove", 100, { clientY: 200 }));
+  it("closes when one finger drags it down", () => {
+    const onOpenChange = openDrawer();
 
-    expect(drawer).not.toHaveAttribute(
-      "style",
-      expect.stringContaining("transform"),
-    );
+    point("pointerdown", 100);
+    point("pointermove", 300);
+    point("pointerout", 300);
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("stays open when that finger is part of a pinch", () => {
+    const onOpenChange = openDrawer();
+
+    point("pointerdown", 100);
+    point("pointerdown", 50, false);
+    point("pointermove", 300);
+    point("pointerout", 300);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("stays open when the second finger lands after a short drag", () => {
+    const onOpenChange = openDrawer();
+
+    point("pointerdown", 100);
+    point("pointermove", 100 + DRAGGED_PX);
+    point("pointerdown", 10, false);
+    point("pointermove", 300);
+    point("pointerout", 300);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("closes on the first tap outside after a pinch", () => {
+    const onOpenChange = openDrawer();
+    point("pointerdown", 100);
+    point("pointerdown", 50, false);
+    point("pointerout", 100);
+
+    fireEvent(document.body, pointerEvent("pointerdown", 5));
+    fireEvent.click(document.body);
+    act(() => jest.advanceTimersByTime(100));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

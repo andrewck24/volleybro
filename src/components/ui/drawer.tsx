@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 
+import { useIgnorePinch } from "@/hooks/use-ignore-pinch";
 import { cn } from "@/lib/utils";
 
 const Drawer = ({
@@ -33,21 +34,6 @@ const DrawerOverlay = React.forwardRef<
   />
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
-
-const useIgnorePinch = () => {
-  const isPinchingRef = React.useRef(false);
-  const ignorePinch = (e: React.PointerEvent) => {
-    if (isPinchingRef.current) e.stopPropagation();
-  };
-
-  return {
-    onPointerDownCapture: (e: React.PointerEvent) => {
-      isPinchingRef.current = !e.isPrimary;
-      ignorePinch(e);
-    },
-    onPointerMoveCapture: ignorePinch,
-  };
-};
 
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
