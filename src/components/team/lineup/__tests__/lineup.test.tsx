@@ -10,9 +10,12 @@ import userEvent from "@testing-library/user-event";
 import { createPlayer, createTeam } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import { answerTeamRequests } from "@test/support/msw/team-handlers";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
+
+const empty = { id: null, position: Position.NONE };
 
 function RefreshRoster({ teamId }: { teamId: string }) {
   const { mutate } = useTeamPlayers(teamId);
@@ -25,7 +28,6 @@ function RefreshTeam({ teamId }: { teamId: string }) {
 }
 
 it("loads refreshed lineups only while there are no unsaved edits", async () => {
-  const empty = { id: null, position: Position.NONE };
   const lineupWithSubstitutes = (...ids: string[]): LineupView => ({
     options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
     starting: [empty, empty, empty, empty, empty, empty],
@@ -76,16 +78,15 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
   const libero = { id: "libero", position: Position.L };
   const bench = { id: "bench" };
   const sub = { id: removed, entryIndex: {} };
-  const emptySlot = { id: null, position: Position.NONE };
   const storedLineup: LineupView = {
     options: { liberoReplaceMode: 2, liberoReplacePosition: Position.OP },
     starting: [
       { id: removed, position: Position.OH },
       { ...starter, sub },
-      emptySlot,
-      emptySlot,
-      emptySlot,
-      emptySlot,
+      empty,
+      empty,
+      empty,
+      empty,
     ],
     liberos: [
       { id: removed, position: Position.L },
@@ -137,10 +138,10 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
         options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
         starting: [
           { ...starter, sub: clearedSub },
-          emptySlot,
-          emptySlot,
-          emptySlot,
-          emptySlot,
+          empty,
+          empty,
+          empty,
+          empty,
           { id: null, position: Position.OH },
         ],
         liberos: [{ ...libero, sub: clearedSub }],
@@ -156,7 +157,6 @@ describe("recovering a refused team lineup save", () => {
     async (action) => {
       const starter = { id: "starter", position: Position.OP };
       const removed = { id: "removed", position: Position.OH };
-      const empty = { id: null, position: Position.NONE };
       const lineup: LineupView = {
         options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
         starting: [removed, starter, empty, empty, empty, empty],
@@ -307,7 +307,6 @@ describe("recovering a refused team lineup save", () => {
 });
 
 it("shows the stored libero replacement choice each time the dialog opens", async () => {
-  const empty = { id: null, position: Position.NONE };
   const team = createTeam({
     lineups: [
       {
@@ -321,11 +320,7 @@ it("shows the stored libero replacement choice each time the dialog opens", asyn
       },
     ],
   });
-  const teamPath = `/api/teams/${team.id}`;
-  server.use(
-    http.get(teamPath, () => HttpResponse.json(team)),
-    http.get(`${teamPath}/players`, () => HttpResponse.json([])),
-  );
+  answerTeamRequests({ teams: [team] });
   const user = userEvent.setup();
   render(
     <Provider store={makeStore()}>
