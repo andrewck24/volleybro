@@ -34,6 +34,21 @@ const DrawerOverlay = React.forwardRef<
 ));
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
+const useIgnorePinch = () => {
+  const isPinchingRef = React.useRef(false);
+  const ignorePinch = (e: React.PointerEvent) => {
+    if (isPinchingRef.current) e.stopPropagation();
+  };
+
+  return {
+    onPointerDownCapture: (e: React.PointerEvent) => {
+      isPinchingRef.current = !e.isPrimary;
+      ignorePinch(e);
+    },
+    onPointerMoveCapture: ignorePinch,
+  };
+};
+
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
@@ -43,6 +58,7 @@ const DrawerContent = React.forwardRef<
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Content
+      {...useIgnorePinch()}
       data-slot="DrawerContent"
       ref={ref}
       className={cn(
