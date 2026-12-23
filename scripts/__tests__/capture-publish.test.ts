@@ -9,7 +9,6 @@ import type { BrowserContextOptions, Page } from "@playwright/test";
 import {
   publishRefusal,
   comparisonPage,
-  pageSizeRefusal,
   SIZES,
   type CaptureRun,
 } from "../capture/publish.ts";
@@ -18,7 +17,6 @@ import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const run = (commit: string, ...screens: string[]): CaptureRun => ({
   commit,
-  sizes: SIZES,
   screens: screens.map((route) => ({
     route,
     images: {
@@ -89,44 +87,6 @@ test("publishing is refused when the screen lists differ", () => {
       /screen lists differ/,
     );
   }
-});
-
-test("publishing is refused when a run lacks one of the two sizes", () => {
-  const full = run("head", "/home", "/team/1");
-  const [home, team] = full.screens;
-  for (const after of [
-    {
-      ...full,
-      screens: [home!, { ...team!, images: { mobile: "team.png" } }],
-    },
-    { ...full, sizes: { mobile: SIZES.mobile } },
-    { commit: "head", screens: [{ route: "/home", image: "home.png" }] },
-  ]) {
-    assert.match(
-      publishRefusal({
-        ...publishable,
-        after: after as unknown as CaptureRun,
-      }) ?? "",
-      /after run lacks a mobile or desktop capture.*--label after/,
-    );
-  }
-});
-
-test("publishing is refused when the two runs have different sizes", () => {
-  const after = {
-    ...publishable.after,
-    sizes: { ...SIZES, desktop: { width: 1440, height: 900 } },
-  };
-  assert.match(publishRefusal({ ...publishable, after }) ?? "", /sizes differ/);
-});
-
-test("a page over this repository's 25 MiB budget is refused with a remedy", () => {
-  const budget = 25 * 1024 * 1024;
-  assert.equal(pageSizeRefusal("a".repeat(budget)), null);
-  assert.match(
-    pageSizeRefusal("a".repeat(budget - 1) + "é") ?? "",
-    /over this repository's 25\.0 MiB budget.*fewer --screen/,
-  );
 });
 
 test("publishing is refused when the after run is not the local HEAD", () => {
@@ -222,7 +182,7 @@ test(
   { skip: skipBrowser },
   () =>
     withPages({ javaScriptEnabled: false }, async (page) => {
-      assert.ok(await radio(page, "View", "Curtain").isChecked());
+      assert.ok(await radio(page, "View", "Split").isChecked());
       assert.ok(await radio(page, "Size", "Mobile").isChecked());
       assert.equal(await page.locator("role=slider").count(), 0);
       assert.ok(
@@ -266,6 +226,7 @@ test(
       const slider = page.locator(
         'role=slider[name="Divider between before and after, mobile: /home"]',
       );
+      await radio(page, "View", "Curtain").check();
       const image = await box(page, "After, mobile: /home");
       await page.mouse.move(image.x + image.width / 2, image.y + 200);
       await page.mouse.down();
@@ -319,6 +280,7 @@ test(
   () =>
     withPages({ hasTouch: true }, async (page, engine) => {
       if (engine !== "chromium") return;
+      await radio(page, "View", "Curtain").check();
       const session = await page.context().newCDPSession(page);
       const image = await box(page, "After, mobile: /home");
       const swipe = async (dx: number, dy: number) => {

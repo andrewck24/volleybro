@@ -1,5 +1,6 @@
 :root {
   color-scheme: light dark;
+  --caption: 28px;
   --page-bg: #f6f8fa;
   --card-bg: #ffffff;
   --surface-subtle: #f6f8fa;
@@ -112,11 +113,13 @@ h2 {
   white-space: nowrap;
 }
 
-.cap-before {
+.cap-before,
+.before .side {
   color: var(--accent-fg);
 }
 
-.cap-after {
+.cap-after,
+.after .side {
   color: var(--success-fg);
 }
 
@@ -230,13 +233,13 @@ body:has(#desktop:checked) .desktop {
   overflow: hidden;
 }
 
-.caption-bar,
 figcaption {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 12px;
+  height: var(--caption);
+  padding-inline: 12px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: 11.5px;
   font-weight: 600;
@@ -257,12 +260,7 @@ figcaption {
   background: currentColor;
 }
 
-.cap-after.side::before {
-  order: 1;
-}
-
-.cap-size,
-figcaption span:not(.side) {
+.dimensions {
   font-family:
     ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   font-size: 11px;
@@ -275,7 +273,6 @@ figcaption span:not(.side) {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  background: var(--surface-inset);
   touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
@@ -288,19 +285,24 @@ figure {
   margin: 0;
 }
 
-figcaption {
+body:has(#curtain:checked) .after :is(figcaption, .side) {
+  flex-direction: row-reverse;
+}
+
+body:has(#curtain:checked) .before .dimensions {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  left: 50%;
+  translate: -50%;
+}
+
+body:has(#curtain:checked) .after .dimensions {
+  display: none;
 }
 
 img {
   display: block;
   width: 100%;
   height: auto;
-  -webkit-user-drag: none;
 }
 
 .after img {
@@ -309,7 +311,7 @@ img {
 
 .handle {
   position: absolute;
-  top: 0;
+  top: var(--caption);
   bottom: 0;
   left: var(--split);
   width: 2px;
@@ -365,7 +367,7 @@ input[type="range"] {
 }
 
 body:has(#split:checked) .mobile {
-  max-width: calc(2 * var(--mobile-width));
+  max-width: 780px;
 }
 
 body:has(#split:checked) .frame {
@@ -375,7 +377,7 @@ body:has(#split:checked) .frame {
   overflow: visible;
 }
 
-body:has(#split:checked) :is(.caption-bar, .slider-bar, .handle) {
+body:has(#split:checked) :is(.slider-bar, .handle) {
   display: none;
 }
 
@@ -383,7 +385,6 @@ body:has(#split:checked) .compare {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 12px;
-  background: none;
   touch-action: auto;
   user-select: auto;
   -webkit-user-select: auto;
@@ -398,24 +399,12 @@ body:has(#split:checked) figure {
   background: var(--surface-subtle);
 }
 
-body:has(#split:checked) figcaption {
-  position: static;
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  padding-block: 7px;
-  font-size: 12px;
-}
-
 body:has(#split:checked) .before figcaption {
   background: var(--accent-bg);
-  color: var(--accent-fg);
 }
 
 body:has(#split:checked) .after figcaption {
   background: var(--success-bg);
-  color: var(--success-fg);
 }
 
 body:has(#split:checked) .after img {

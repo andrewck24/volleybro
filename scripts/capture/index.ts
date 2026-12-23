@@ -19,12 +19,11 @@ import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import {
   publishRefusal,
   comparisonPage,
-  pageSizeRefusal,
+  SIZE_NAMES,
   SIZES,
   type CaptureRun,
   type SizeName,
 } from "./publish.ts";
-import { captureScreens } from "./screens.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
@@ -203,8 +202,6 @@ function publish(number: string, out: string) {
     })),
     { before: before.commit, after: after.commit },
   );
-  const oversize = pageSizeRefusal(body);
-  if (oversize) throw new Error(`not published: ${oversize}`);
   execFileSync(
     "gh",
     [
@@ -241,7 +238,7 @@ async function capture(opts: Options) {
   }
   const outDir = resolve(opts.out);
   rmSync(runFile(outDir, opts.label), { force: true });
-  const commit = localHead();
+  const run: CaptureRun = { commit: localHead(), screens: [] };
   assertCleanTree();
   const storageState = opts["storage-state"];
   if (!existsSync(storageState)) {
@@ -293,18 +290,32 @@ async function capture(opts: Options) {
   assertSixPlayerLineup((await game.json()) as GameForCheck, setIndex);
 
   mkdirSync(outDir, { recursive: true });
-  const screens = await captureScreens({
-    page: await context.newPage(),
-    base,
-    screens: opts.screen.map((route) =>
-      route
-        .replaceAll("{game}", opts.game!)
-        .replaceAll("{set}", String(setIndex)),
-    ),
-    outDir,
-    label: opts.label,
-  });
-  const run: CaptureRun = { commit, sizes: SIZES, screens };
+  const page = await context.newPage();
+  for (const [index, route] of opts.screen.entries()) {
+    const screen = route
+      .replaceAll("{game}", opts.game)
+      .replaceAll("{set}", String(setIndex));
+    const slug = screen
+      .replace(/[^a-z0-9]+/gi, "-")
+      .replace(/^-|-$/g, "")
+      .toLowerCase();
+    const number = String(index + 1).padStart(2, "0");
+    const images = {} as Record<SizeName, string>;
+    for (const size of SIZE_NAMES) {
+      await page.setViewportSize(SIZES[size]);
+      await page.goto(base + screen, { waitUntil: "networkidle" });
+      const landed = new URL(page.url()).pathname;
+      if (landed !== screen.split("?")[0]) {
+        throw new Error(`${screen} redirected to ${landed}`);
+      }
+      await page.evaluate(() => document.fonts.ready);
+      images[size] = `${number}-${slug}-${size}-${opts.label}.png`;
+      const path = join(outDir, images[size]);
+      await page.screenshot({ path, animations: "disabled" });
+      console.log(path);
+    }
+    run.screens.push({ route: screen, images });
+  }
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
