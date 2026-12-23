@@ -8,7 +8,10 @@ type ToastFn = (opts: {
   variant: "default" | "error";
 }) => void;
 
-export function resolveErrorDisplay(error: unknown): ErrorMessage {
+export function resolveErrorDisplay(
+  error: unknown,
+  serverError = ERROR_MESSAGES.SERVER_ERROR,
+): ErrorMessage {
   if (error instanceof RefreshTimeoutError)
     return ERROR_MESSAGES.CONNECTION_ERROR;
   if (!(error instanceof ApiClientError)) return ERROR_MESSAGES.UNKNOWN;
@@ -16,8 +19,7 @@ export function resolveErrorDisplay(error: unknown): ErrorMessage {
     return ERROR_MESSAGES.SESSION_EXPIRED;
   if (error.reason === "TIMEOUT" || error.reason === "NETWORK_ERROR")
     return ERROR_MESSAGES.CONNECTION_ERROR;
-  if (error.status >= 500 || error.code === "UNEXPECTED")
-    return ERROR_MESSAGES.SERVER_ERROR;
+  if (error.status >= 500 || error.code === "UNEXPECTED") return serverError;
   return messageForReason(error.reason);
 }
 
