@@ -28,7 +28,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
 import { useGame } from "@/hooks/use-data";
@@ -212,9 +212,12 @@ const Interval = ({
   const [isMatchEnding, setIsMatchEnding] = useState(false);
   const isMatchOpen = !!game && !matchStateOf(game).isOver;
 
+  const [isNewSetOpen, setIsNewSetOpen] = useState(false);
+
   const handleNewSetOpen = () => {
     loadSetLineup(nextSetIndex);
     setNewSetIndex(nextSetIndex);
+    setIsNewSetOpen(true);
   };
 
   return (
@@ -247,18 +250,10 @@ const Interval = ({
         </AccordionItem>
       </Accordion>
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] flex w-full flex-col gap-2 px-4">
-        <Dialog>
-          <DialogTrigger
-            render={
-              <NewSetButton
-                game={game}
-                className="w-full"
-                onClick={handleNewSetOpen}
-              />
-            }
-          >
-            新的一局
-          </DialogTrigger>
+        <NewSetButton game={game} className="w-full" onStart={handleNewSetOpen}>
+          新的一局
+        </NewSetButton>
+        <Dialog open={isNewSetOpen} onOpenChange={setIsNewSetOpen}>
           <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>
         {isMatchOpen && (

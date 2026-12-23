@@ -18,17 +18,22 @@ export const SetTally = ({
   side,
 }: {
   won: number;
-  needed: number;
+  needed: number | null;
   side: Side;
 }) => {
+  const cells = needed ?? won;
   return (
     <div
       role="img"
-      aria-label={`${sideLabel[side]}已勝 ${won} 局，${needed} 局獲勝`}
+      aria-label={
+        needed === null
+          ? `${sideLabel[side]}已勝 ${won} 局`
+          : `${sideLabel[side]}已勝 ${won} 局，${needed} 局獲勝`
+      }
       className="flex h-full w-1.5 shrink-0 flex-col items-center justify-center gap-1"
     >
-      {Array.from({ length: needed }, (_, i) => {
-        const filled = i >= needed - won;
+      {Array.from({ length: cells }, (_, i) => {
+        const filled = i >= cells - won;
         return (
           <span
             key={i}

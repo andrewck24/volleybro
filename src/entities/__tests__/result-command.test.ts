@@ -1,6 +1,9 @@
 import { EntryType, type MatchResult, type SetResult } from "@/entities/game";
 import {
   applyMatchResult,
+  applyNewSet,
+  isNewSetConfirmed,
+  newSetConfirmation,
   applySetResult,
   isExpectedMatchResult,
   isExpectedSetResult,
@@ -214,5 +217,35 @@ describe("what a command was opened with", () => {
     expect(isExpectedMatchResult(changed, matchResultExpectation(game))).toBe(
       false,
     );
+  });
+});
+
+describe("adding a set", () => {
+  it("asks only about a result or a format the request did not see", () => {
+    const decided = gameOf([at(25, 8), at(25, 9)]);
+    const seen = newSetConfirmation(decided);
+
+    expect(isNewSetConfirmed(decided, seen)).toBe(true);
+    expect(isNewSetConfirmed(decided, undefined)).toBe(false);
+    expect(isNewSetConfirmed(gameOf([at(12, 8)]), undefined)).toBe(true);
+  });
+
+  it("removes the set limit once the added set exceeds the format", () => {
+    const next = applyNewSet(gameOf([at(12, 8)], 1));
+
+    expect(next.info.scoring.setCount).toBeNull();
+  });
+
+  it("clears a chosen match result and keeps its sets as ended", () => {
+    const game = gameOf(
+      [at(12, 8, { result: by("home", "match") })],
+      3,
+      by("draw", "manual"),
+    );
+
+    const next = applyNewSet(game);
+
+    expect(next.result).toBeNull();
+    expect(winners(next)).toEqual(["home:set"]);
   });
 });

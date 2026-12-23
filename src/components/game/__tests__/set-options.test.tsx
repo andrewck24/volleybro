@@ -71,8 +71,14 @@ const homeServe = () => dialog().getByRole("radio", { name: "我方先發球" })
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const openNewSet = async (user: User) =>
-  user.click(await screen.findByRole("button", { name: "新增一局" }));
+const openNewSet = async (user: User) => {
+  await user.click(await screen.findByRole("button", { name: "新增一局" }));
+  const asked = screen.queryByRole("alertdialog");
+  if (asked)
+    await user.click(
+      within(asked).getByRole("button", { name: /^新增第 \d+ 局$/ }),
+    );
+};
 
 const openFirstSet = async (user: User) => {
   await user.click(screen.getByRole("button", { name: /第 1 局/ }));

@@ -262,3 +262,43 @@ describe("the recording page", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("adding a set", () => {
+  it("asks again when another device decided the match meanwhile", async () => {
+    const posts: unknown[] = [];
+    const theirs = createScoredGame(
+      createScoredSet(25, 8, { win: true }),
+      createScoredSet(25, 9, { win: true }),
+    );
+    server.use(
+      http.post("/api/games/game-1/sets", async ({ request }) => {
+        posts.push(
+          ((await request.json()) as { confirmed: unknown }).confirmed,
+        );
+        return HttpResponse.json(
+          { code: "CONFLICT", reason: "RESULT_CHANGED", current: null },
+          { status: 409 },
+        );
+      }),
+    );
+    const { user } = await openSetsList(
+      createScoredGame(
+        createScoredSet(25, 8, { win: true }),
+        createScoredSet(12, 9),
+      ),
+    );
+    await press(user, "新增一局");
+    await user.click(
+      confirmation().getByRole("button", { name: "新增第 3 局" }),
+    );
+    server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
+    await press(user, "開始新一局");
+
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "比賽已經分出勝負（2：0），還要新增第 3 局嗎？",
+      }),
+    ).toBeVisible();
+    expect(posts).toEqual([{ setCount: 3, result: null }]);
+  });
+});

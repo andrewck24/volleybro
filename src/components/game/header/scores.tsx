@@ -30,7 +30,7 @@ export const Scores = ({
     ? deriveSetsWon(game.sets)
     : { home: 0, away: 0 };
   const setCount = game ? setCountOf(game.info.scoring.setCount) : null;
-  const setsNeeded = setCount === null ? 0 : setsToWin(setCount);
+  const setsNeeded = setCount === null ? null : setsToWin(setCount);
 
   const { home: homeName, away: awayName } = getTeamNames(game);
 

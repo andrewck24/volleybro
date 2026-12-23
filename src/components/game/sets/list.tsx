@@ -78,7 +78,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
       <NewSetButton
         game={game}
         icon={<RiAddLine />}
-        onClick={() => handleOptionsOpen(game!.sets.length)}
+        onStart={() => handleOptionsOpen(game!.sets.length)}
       >
         新增一局
       </NewSetButton>

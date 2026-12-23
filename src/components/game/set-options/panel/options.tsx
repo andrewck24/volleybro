@@ -1,5 +1,6 @@
 "use client";
 import { PanelContent } from "@/components/custom/panel";
+import { NewSetQuestionDialog } from "@/components/game/new-set-question";
 import {
   LiberoReplaceDialog,
   LiberoReplaceTrigger,
@@ -25,10 +26,19 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useToast } from "@/components/ui/use-toast";
+import { GameReason } from "@/entities/errors";
+import {
+  newSetConfirmation,
+  type NewSetConfirmation,
+} from "@/entities/result-command";
 import { useGame } from "@/hooks/use-data";
-import { apiClient } from "@/lib/api/api-client";
+import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import { withKnownEntries } from "@/lib/features/game/helpers";
+import {
+  newSetQuestion,
+  type NewSetQuestion,
+} from "@/lib/features/game/helpers/result-command.helper";
 import {
   type GamePlayerView,
   type GameView,
@@ -47,12 +57,16 @@ export const Options = ({
   setIndex,
   newSetTargetScore,
   targetScoreRow,
+  confirmed,
+  onConfirmedChange,
 }: {
   form: UseFormReturn<SetOptionsFormValues>;
   gameId: string;
   setIndex: number;
   newSetTargetScore: number | null;
   targetScoreRow: ReactNode;
+  confirmed: NewSetConfirmation | undefined;
+  onConfirmedChange: (confirmed: NewSetConfirmation) => void;
 }) => {
   const isNewSet = newSetTargetScore !== null;
   const router = useRouter();
@@ -63,8 +77,15 @@ export const Options = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [liberoDialogOpen, setLiberoDialogOpen] = useState(false);
   const members = game?.teams.home.players ?? [];
+  const [changed, setChanged] = useState<{
+    data: SetOptionsFormValues;
+    question: NewSetQuestion;
+  } | null>(null);
 
-  const onSubmit = async (data: SetOptionsFormValues) => {
+  const onSubmit = async (
+    data: SetOptionsFormValues,
+    confirmation = confirmed,
+  ) => {
     setIsSubmitting(true);
     try {
       const result = await apiClient<GameView>(
@@ -75,7 +96,10 @@ export const Options = ({
           body: JSON.stringify({
             lineup: lineups[0],
             options: data,
-            ...(isNewSet && { targetScore: newSetTargetScore }),
+            ...(isNewSet && {
+              targetScore: newSetTargetScore,
+              confirmed: confirmation,
+            }),
           }),
         },
       );
@@ -88,6 +112,18 @@ export const Options = ({
       });
       if (isNewSet) router.push(`/game/${gameId}/sets/${setIndex}/entry`);
     } catch (error) {
+      if (
+        error instanceof ApiClientError &&
+        error.reason === GameReason.RESULT_CHANGED
+      ) {
+        const fresh = await mutate();
+        const question = fresh && newSetQuestion(fresh);
+        if (question) {
+          onConfirmedChange(newSetConfirmation(fresh));
+          setChanged({ data, question });
+          return;
+        }
+      }
       showErrorToast(error, toast);
     } finally {
       setIsSubmitting(false);
@@ -100,7 +136,7 @@ export const Options = ({
         <Dialog open={liberoDialogOpen} onOpenChange={setLiberoDialogOpen}>
           <Form
             form={form}
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={form.handleSubmit((data) => onSubmit(data))}
             className="flex w-full flex-1 flex-col gap-2 overflow-y-hidden"
           >
             <div className="flex w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-scroll">
@@ -118,6 +154,14 @@ export const Options = ({
             </DialogFooter>
           </Form>
           <LiberoReplaceDialog onSuccess={() => setLiberoDialogOpen(false)} />
+          <NewSetQuestionDialog
+            question={changed?.question ?? null}
+            onCancel={() => setChanged(null)}
+            onConfirm={() => {
+              setChanged(null);
+              void onSubmit(changed!.data);
+            }}
+          />
         </Dialog>
       </Card>
     </PanelContent>

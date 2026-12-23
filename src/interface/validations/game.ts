@@ -58,9 +58,26 @@ const TargetScoreSchema = z
   .min(MIN_TARGET_SCORE)
   .max(MAX_TARGET_SCORE);
 
+const MatchWinnerSchema = z.enum(["home", "away", "draw"]);
+
+const ExpectedMatchResultSchema = z
+  .object({
+    winner: MatchWinnerSchema,
+    endedBy: z.enum(["score", "manual"]),
+  })
+  .strict()
+  .nullable();
+
+const SetCountSchema = z.union([
+  z.literal(1),
+  z.literal(3),
+  z.literal(5),
+  z.null(),
+]);
+
 const ScoringSchema = z
   .object({
-    setCount: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+    setCount: SetCountSchema,
     targetScore: TargetScoreSchema,
     decidingSetPoints: TargetScoreSchema,
   })
@@ -126,6 +143,13 @@ export const CreateSetSchema = z
     lineup: LineupSchema,
     options: SetOptionsSchema,
     targetScore: TargetScoreSchema,
+    confirmed: z
+      .object({
+        setCount: z.number().nullable(),
+        result: ExpectedMatchResultSchema,
+      })
+      .strict()
+      .optional(),
   })
   .strict() satisfies z.ZodType<ICreateSetInput["data"]>;
 
@@ -147,7 +171,7 @@ export const ChangeScoringSchema = z
   .object({
     expected: z
       .object({
-        setCount: z.number(),
+        setCount: z.number().nullable(),
         targetScore: z.number().nullable(),
         decidingSetPoints: z.number(),
       })
@@ -157,21 +181,12 @@ export const ChangeScoringSchema = z
   .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
 
 const SetWinnerSchema = z.enum(["home", "away"]);
-const MatchWinnerSchema = z.enum(["home", "away", "draw"]);
 
 const ExpectedSetResultSchema = z
   .object({
     winner: SetWinnerSchema,
     endedBy: z.enum(["score", "set", "match"]),
     replaced: SetWinnerSchema.optional(),
-  })
-  .strict()
-  .nullable();
-
-const ExpectedMatchResultSchema = z
-  .object({
-    winner: MatchWinnerSchema,
-    endedBy: z.enum(["score", "manual"]),
   })
   .strict()
   .nullable();

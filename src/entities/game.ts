@@ -839,29 +839,15 @@ export function planEntryUpserts<
   return "invalid" in result ? result : { set: result.set, steps };
 }
 
-const NEW_SET_REFUSALS = {
-  [GameReason.MATCH_DECIDED]: "A set cannot be added to a decided match",
-  [GameReason.SET_COUNT_REACHED]: "The match format has no further set",
-} as const;
-
-export function newSetRefusal(
-  game: JudgedGame,
-): keyof typeof NEW_SET_REFUSALS | null {
-  if (deriveGameResults(game).result !== null) return GameReason.MATCH_DECIDED;
-  const setCount = setCountOf(game.info.scoring.setCount);
-  return setCount !== null && game.sets.length >= setCount
-    ? GameReason.SET_COUNT_REACHED
-    : null;
-}
-
-export function assertSetCanBeAdded(game: JudgedGame, setIndex: number) {
+export function assertSetCanBeAdded(
+  game: { sets: readonly unknown[] },
+  setIndex: number,
+) {
   if (game.sets.length !== setIndex)
     throw new ValidationError(
       CommonReason.INVALID_INPUT,
       "A set can only be added after the game's last set",
     );
-  const refusal = newSetRefusal(game);
-  if (refusal) throw new ValidationError(refusal, NEW_SET_REFUSALS[refusal]);
 }
 
 export const isSetCountBelowStarted = (

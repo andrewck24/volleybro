@@ -1,14 +1,18 @@
 import type {
   EntryRef,
+  AddSetOptions,
   IGameRepository,
   ScoringChange,
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
   applyMatchResult,
+  applyNewSet,
   applySetResult,
   isExpectedMatchResult,
   isExpectedSetResult,
+  isNewSetConfirmed,
+  newSetConfirmation,
   matchResultExpectation,
   setResultExpectation,
   type MatchResultCommand,
@@ -173,7 +177,7 @@ export class GameRepositoryImpl implements IGameRepository {
   async addSet(
     { gameId, setIndex }: EntryRef,
     set: Set,
-    { clearTeamLineup = false } = {},
+    { clearTeamLineup = false, confirmed }: AddSetOptions = {},
   ): Promise<Game> {
     try {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
@@ -181,8 +185,24 @@ export class GameRepositoryImpl implements IGameRepository {
         const { game, unchanged } = await this.findSnapshot(gameId);
         assertSetCanBeAdded(game, setIndex);
 
+        if (!isNewSetConfirmed(game, confirmed))
+          throw resultChanged(newSetConfirmation(game));
+
+        const next = applyNewSet(game);
         const { matchedCount } = await this.model.updateOne(unchanged, {
-          $push: { sets: doc },
+          $set: {
+            [`sets.${setIndex}`]: doc,
+            ...(next !== game && {
+              "info.scoring.setCount": next.info.scoring.setCount,
+              ...resultWrites(deriveGameResults(next)),
+            }),
+          },
+          ...(next !== game &&
+            setIndex > 0 && {
+              $inc: Object.fromEntries(
+                game.sets.map((_, i) => [`sets.${i}.ver`, 1]),
+              ),
+            }),
           ...(clearTeamLineup && { $unset: { "teams.home.lineup": "" } }),
         });
         return matchedCount === 1;

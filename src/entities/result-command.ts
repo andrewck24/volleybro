@@ -208,3 +208,47 @@ export const matchResultExpectation = (
   const { sets, result } = deriveGameResults(game);
   return { sets, match: result };
 };
+
+export type NewSetConfirmation = {
+  setCount: number | null;
+  result: MatchResult | null;
+};
+
+export const newSetConfirmation = (game: CommandGame): NewSetConfirmation => {
+  const { result } = deriveGameResults(game);
+  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  return { setCount, result: isMatchOver(setCount, result) ? result : null };
+};
+
+export const isFormatExceeded = (game: CommandGame): boolean => {
+  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  return setCount !== null && game.sets.length >= setCount;
+};
+
+export function isNewSetConfirmed(
+  game: CommandGame,
+  confirmed: NewSetConfirmation | undefined,
+): boolean {
+  const current = newSetConfirmation(game);
+  if (current.result && !isSameResult(current.result, confirmed?.result))
+    return false;
+  return !isFormatExceeded(game) || confirmed?.setCount === current.setCount;
+}
+
+export function applyNewSet<G extends CommandGame>(game: G): G {
+  const isHandResult = isEndedByHand(game.result);
+  if (!isHandResult && !isFormatExceeded(game)) return game;
+
+  return withDerivedResults({
+    ...game,
+    info: isFormatExceeded(game)
+      ? { ...game.info, scoring: { ...game.info.scoring, setCount: null } }
+      : game.info,
+    result: null,
+    sets: game.sets.map((set) =>
+      set.result?.endedBy === "match"
+        ? { ...set, result: { ...set.result, endedBy: "set" as const } }
+        : set,
+    ),
+  });
+}
