@@ -35,6 +35,7 @@ const DialogOverlay = ({
   <DialogPrimitive.Backdrop
     forceRender
     data-slot="DialogOverlay"
+    data-testid="dialog-overlay"
     onPointerDown={trackPressUnderPopover}
     className={cn(
       "fixed inset-0 z-50 bg-black/80 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-open:animate-in data-open:fade-in-0",

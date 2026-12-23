@@ -52,7 +52,7 @@ const DrawerContent = ({
   <DrawerPortal>
     <DrawerOverlay />
     <DrawerPrimitive.Viewport
-      data-slot="DrawerViewport"
+      data-testid="drawer-viewport"
       onPointerDown={trackPressUnderPopover}
       className="fixed inset-0 z-50"
     >

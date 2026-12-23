@@ -36,6 +36,18 @@ const PopoverInDrawer = () => (
   </Drawer>
 );
 
+const PopoverInDialog = () => (
+  <Dialog defaultOpen>
+    <DialogContent>
+      <DialogTitle>下層</DialogTitle>
+      <Popover>
+        <PopoverTrigger>開啟上層</PopoverTrigger>
+        <PopoverContent aria-label="上層">日曆</PopoverContent>
+      </Popover>
+    </DialogContent>
+  </Dialog>
+);
+
 const DialogAboveDrawer = () => {
   const [isEditing, setIsEditing] = useState(false);
   return (
@@ -86,18 +98,18 @@ describe("nested layers", () => {
   });
 
   it.each([
-    ["mouse", "[MouseLeft]"],
-    ["touch", "[TouchA]"],
+    ["drawer", "mouse", PopoverInDrawer, "drawer-viewport", "[MouseLeft]"],
+    ["drawer", "touch", PopoverInDrawer, "drawer-viewport", "[TouchA]"],
+    ["dialog", "mouse", PopoverInDialog, "dialog-overlay", "[MouseLeft]"],
+    ["dialog", "touch", PopoverInDialog, "dialog-overlay", "[TouchA]"],
   ])(
-    "closes a popover before the drawer when a %s press lands on the scrim",
-    async (_, keys) => {
+    "closes a popover before the %s when a %s press lands on the scrim",
+    async (_layer, _input, Layers, scrimId, keys) => {
       const user = userEvent.setup();
-      render(<PopoverInDrawer />);
+      render(<Layers />);
       await user.click(await screen.findByRole("button", { name: "開啟上層" }));
       await waitForFocusOn("dialog", "上層");
-      const scrim = screen
-        .getAllByRole("presentation", { hidden: true })
-        .find(({ dataset }) => dataset.slot === "DrawerViewport")!;
+      const scrim = screen.getByTestId(scrimId);
 
       await user.pointer({ keys, target: scrim });
       await expectClosed("dialog", "上層");
@@ -160,6 +172,7 @@ describe("nested layers", () => {
     await waitFor(() => expect(trigger).not.toHaveFocus());
 
     await user.tab();
+    await user.tab({ shift: true });
     expect(screen.getByRole("option", { name: "舉球員" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");

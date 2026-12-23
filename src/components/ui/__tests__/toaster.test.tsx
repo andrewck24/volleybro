@@ -62,7 +62,8 @@ describe("Toaster", () => {
         </Drawer>
       </>,
     );
-    await screen.findByRole("dialog", { name: "抽屜" });
+    const drawer = await screen.findByRole("dialog", { name: "抽屜" });
+    await waitFor(() => expect(drawer).toHaveFocus());
     act(() => void toast({ title: "連線異常", variant: "error" }));
     const message = await screen.findByRole("alertdialog", {
       name: "連線異常",

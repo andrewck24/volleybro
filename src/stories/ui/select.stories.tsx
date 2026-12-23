@@ -22,7 +22,7 @@ type Story = StoryObj<typeof meta>;
 export const States: Story = {
   render: () => (
     <div className="flex flex-col gap-3">
-      <Select>
+      <Select items={OPTIONS}>
         <SelectTrigger className="w-50">
           <SelectValue placeholder="Select..." />
         </SelectTrigger>

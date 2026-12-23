@@ -92,7 +92,9 @@ const SelectContent = ({
       <SelectPrimitive.Popup
         data-slot="SelectContent"
         onKeyDown={(event) => {
-          if (event.key === "Tab") event.preventDefault();
+          if (event.key !== "Tab") return;
+          event.preventDefault();
+          event.preventBaseUIHandler();
         }}
         className={cn(
           "relative min-w-(--anchor-width) overflow-hidden rounded-md bg-popover text-popover-foreground shadow-md outline-hidden data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
