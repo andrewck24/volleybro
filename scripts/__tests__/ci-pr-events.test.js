@@ -186,14 +186,33 @@ function runMetadata(t, eventOverrides, githubState = {}) {
     ...eventOverrides,
     pull_request: {
       node_id: "pr-id",
+      base: { sha: "base-tip" },
       head: { sha: "current-head", ref: "ci/update-workflow" },
       user: { login: "contributor" },
       title: "ci: update workflow",
-      body: "A PR description\n\n## 摘要\n\n工作流程更新。",
+      body: "Reviewed at abc1234.\n\n## 摘要\n\n工作流程更新。",
       ...eventOverrides.pull_request,
     },
   };
   writeFileSync(eventPath, JSON.stringify(event));
+  writeFileSync(
+    join(directory, "git"),
+    `#!/usr/bin/env node
+const args = process.argv.slice(2);
+if (args[0] === "rev-list") {
+  const { pull_request: pr } = JSON.parse(require("node:fs").readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  if (args[1] !== pr.base.sha + ".." + pr.head.sha) process.exit(2);
+  console.log("abc1234000000000000000000000000000000000");
+} else {
+  const run = require("node:child_process").spawnSync("git", args, {
+    env: { ...process.env, PATH: process.env.REAL_PATH },
+    stdio: "inherit",
+  });
+  process.exit(run.status ?? 1);
+}
+`,
+    { mode: 0o755 },
+  );
   writeFileSync(
     join(directory, "gh"),
     `#!/usr/bin/env node
@@ -238,6 +257,7 @@ if (args[1] === "graphql") {
         ...process.env,
         ...env,
         PATH: `${directory}:${process.env.PATH}`,
+        REAL_PATH: process.env.PATH,
         GITHUB_EVENT_PATH: eventPath,
         GITHUB_REPOSITORY: "example/volleybro",
         METADATA_GITHUB_STATE: JSON.stringify(githubState),
@@ -258,6 +278,14 @@ test("PR metadata rejects an invalid title from the event payload", (t) => {
   assert.equal(failures.length, 1);
   assert.equal(failures[0].status, 1);
   assert.match(failures[0].stdout + failures[0].stderr, /type-empty/);
+});
+
+test("PR metadata rejects a description naming no commit of the pull request", (t) => {
+  const failures = runMetadata(t, {
+    pull_request: { body: "Base fedcba9.\n\n## 摘要\n\n工作流程更新。" },
+  });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].stderr, /Name the reviewed commit/);
 });
 
 const retargetedAt = "2026-11-21T12:00:00Z";
