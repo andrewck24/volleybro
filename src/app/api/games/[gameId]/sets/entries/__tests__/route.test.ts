@@ -72,6 +72,35 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
       { params: Promise.resolve({ gameId: VALID_OBJECT_ID }) },
     );
 
+  const rallyBatch = (length: number) =>
+    Array.from({ length }, (_, seq) => rally({ id: `entry-${seq}`, seq }));
+
+  it("accepts an entry batch of 500", async () => {
+    mockRecordEntriesController.mockResolvedValue({});
+
+    const res = await put(rallyBatch(500));
+
+    expect(res.status).toBe(200);
+  });
+
+  it("returns 400 before recording an entry batch of 501", async () => {
+    const consoleSpy = silenceConsoleError();
+    mockRecordEntriesController.mockResolvedValue({});
+
+    try {
+      const res = await put(rallyBatch(501));
+
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        code: "VALIDATION",
+        reason: "INVALID_INPUT",
+      });
+      expect(mockRecordEntriesController).not.toHaveBeenCalled();
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
+
   it("returns 400 for an invalid set index", async () => {
     const consoleSpy = silenceConsoleError();
 
