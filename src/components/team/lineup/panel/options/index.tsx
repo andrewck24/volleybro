@@ -1,4 +1,5 @@
 "use client";
+import { substituteLimit } from "@/lib/features/team/lineup";
 import { PanelContent } from "@/components/custom/panel";
 import {
   LiberoReplaceDialog,
@@ -44,7 +45,7 @@ export const LineupOptions = ({
   const { lineups, status } = useAppSelector((state) => state.lineup);
   const liberoCount = lineups[status.lineupIndex]?.liberos.length ?? 0;
   const substituteCount = lineups[status.lineupIndex]?.substitutes.length ?? 0;
-  const substituteLimit = liberoCount < 2 ? 6 - liberoCount : 6;
+  const limit = substituteLimit(liberoCount);
   const othersCount = others.length;
 
   const handlelineupIndexClick = (index: number) => {
@@ -83,7 +84,7 @@ export const LineupOptions = ({
       </Dialog>
       <div className="flex h-10 w-full items-center px-2 text-lg font-medium text-muted-foreground">
         <span className="flex-1">
-          替補名單 ({substituteCount}/{substituteLimit})
+          替補名單 ({substituteCount}/{limit})
         </span>
         <Button
           variant="link"

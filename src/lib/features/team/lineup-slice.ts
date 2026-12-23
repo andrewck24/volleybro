@@ -1,4 +1,5 @@
 import { Position } from "@/entities/team";
+import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import {
   LineupOptionMode,
   type LineupView,
@@ -99,17 +100,11 @@ const removeEditingPlayer: CaseReducer<ReduxLineupState> = (state) => {
   if (zone == null) return;
   const lineup = state.lineups[lineupIndex];
   if (!lineup) return;
-  if (list === "starting") {
-    lineup.starting[zone - 1] = {
-      ...lineup.starting[zone - 1],
-      id: null,
-    };
-  } else {
-    lineup.liberos.splice(zone - 1, 1);
-    if (lineup.options.liberoReplaceMode > lineup.liberos.length) {
-      lineup.options.liberoReplaceMode--;
-    }
-  }
+  state.lineups[lineupIndex] = withLineupPlayerRemoved(
+    lineup,
+    list === "starting" ? "starting" : "liberos",
+    zone - 1,
+  );
   state.status = {
     ...state.status,
     edited: true,
@@ -162,7 +157,12 @@ const removeSubstitutePlayer: CaseReducer<
   const id = action.payload;
   const lineup = state.lineups[lineupIndex];
   if (!lineup) return;
-  lineup.substitutes = lineup.substitutes.filter((player) => player.id !== id);
+  const index = lineup.substitutes.findIndex((player) => player.id === id);
+  state.lineups[lineupIndex] = withLineupPlayerRemoved(
+    lineup,
+    "substitutes",
+    index,
+  );
   state.status.edited = true;
 };
 

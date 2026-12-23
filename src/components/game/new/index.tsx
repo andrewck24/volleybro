@@ -3,7 +3,7 @@ import {
   MatchDetailsRows,
   TeamNamesRow,
 } from "@/components/game/new/info-form";
-import { RosterRow } from "@/components/game/new/roster";
+import { RosterRow, type RosterDraft } from "@/components/game/new/roster";
 import { ScoringDraftRow } from "@/components/game/settings/scoring";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,6 +18,7 @@ import { useTeam, useTeamPlayers } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
+  matchLineup,
   newGameBody,
   newGameFormDefaults,
   playersInLineup,
@@ -41,9 +42,12 @@ export const NewGameForm = ({
   const { players: teamPlayers, isLoading: isPlayersLoading } =
     useTeamPlayers(teamId);
   const [info, setInfo] = useState(() => newGameFormDefaults());
-  const [lineupIndex, setLineupIndex] = useState(0);
+  const [roster, setRoster] = useState<RosterDraft>({ index: 0 });
   const [isCreating, setIsCreating] = useState(false);
-  const lineup = team?.lineups[lineupIndex];
+  const lineup = matchLineup(
+    roster.lineup ?? team?.lineups[roster.index],
+    teamPlayers,
+  );
   const players = playersInLineup(lineup, teamPlayers);
   const isLoading = isTeamLoading || isPlayersLoading;
   const teamName = team?.name ?? "";
@@ -101,9 +105,9 @@ export const NewGameForm = ({
               />
               <RosterRow
                 lineups={team?.lineups ?? []}
-                lineupIndex={lineupIndex}
-                players={teamPlayers}
-                onChange={setLineupIndex}
+                value={roster}
+                players={teamPlayers ?? []}
+                onChange={setRoster}
               />
             </Section>
             <Section title="比賽規則">

@@ -359,3 +359,146 @@ describe("ActionButton / NewGameForm creation failure", () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 });
+
+describe("editing the roster for this match", () => {
+  const teamPlayers = Array.from({ length: 10 }, (_, index) => ({
+    id: `p${index + 1}`,
+    name: `選手 ${index + 1}`,
+    number: index + 1,
+    status: "Joined",
+  }));
+  const starting = [{ id: "p1", position: "MB" }];
+  const liberos = [{ id: "p2" }, { id: "p3" }];
+  const lineup = {
+    options: { liberoReplaceMode: 2, liberoReplacePosition: "MB" },
+    starting,
+    liberos,
+    substitutes: [{ id: "p4" }],
+  };
+
+  const setLineup = (firstLineup: typeof lineup = lineup) => {
+    server.use(
+      http.get("/api/teams/team-1", () =>
+        HttpResponse.json({ ...team, lineups: [firstLineup, secondLineup] }),
+      ),
+      http.get("/api/teams/team-1/players", () =>
+        HttpResponse.json(teamPlayers),
+      ),
+    );
+  };
+
+  let createBody: unknown;
+
+  beforeEach(() => {
+    createBody = undefined;
+    setLineup();
+    server.use(
+      http.post("/api/games", async ({ request }) => {
+        createBody = await request.json();
+        return HttpResponse.json({ id: "game-1" });
+      }),
+    );
+  });
+
+  const openRoster = async () => {
+    const user = userEvent.setup();
+    render(
+      <SwrIsolation>
+        <ActionButton teamId="team-1" />
+      </SwrIsolation>,
+    );
+    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    const drawer = await screen.findByRole("dialog", { name: "新增比賽" });
+    await openEditor(user, drawer, "出賽名單");
+    return user;
+  };
+
+  it("sends the changed lineup and the same players, leaving the team lineup intact", async () => {
+    const user = await openRoster();
+    for (const player of [1, 2, 4]) {
+      await user.click(
+        screen.getByRole("button", { name: `移除 選手 ${player}` }),
+      );
+    }
+    await user.click(screen.getByRole("button", { name: "加入 選手 5" }));
+    expect(
+      screen.queryByRole("button", { name: "移除 選手 1" }),
+    ).not.toBeInTheDocument();
+    await finish(user);
+    await user.click(screen.getByRole("button", { name: "建立比賽" }));
+    await waitFor(() =>
+      expect(createBody).toMatchObject({
+        teams: {
+          home: {
+            players: [
+              { id: "p3", name: "選手 3", number: 3 },
+              { id: "p5", name: "選手 5", number: 5 },
+            ],
+            lineup: {
+              options: { liberoReplaceMode: 1, liberoReplacePosition: "MB" },
+              starting: [{ id: null, position: "MB" }],
+              liberos: [{ id: "p3" }],
+              substitutes: [{ id: "p5" }],
+            },
+          },
+        },
+      }),
+    );
+    expect(lineup).toMatchObject({
+      starting: [{ id: "p1" }],
+      liberos: [{ id: "p2" }, { id: "p3" }],
+      substitutes: [{ id: "p4" }],
+    });
+  });
+
+  it("keeps the existing substitutes when a libero removal lowers the limit", async () => {
+    const full = {
+      ...lineup,
+      substitutes: teamPlayers.slice(3, 9).map(({ id }) => ({ id })),
+    };
+    setLineup(full);
+    const user = await openRoster();
+    const add = () => screen.getByRole("button", { name: "加入 選手 10" });
+    expect(add()).toBeDisabled();
+    expect(add()).toHaveTextContent("已達替補人數上限");
+    await user.click(screen.getByRole("button", { name: "移除 選手 2" }));
+    expect(add()).toBeDisabled();
+    for (const player of [4, 5, 6, 7, 8, 9]) {
+      expect(
+        screen.getByRole("button", { name: `移除 選手 ${player}` }),
+      ).toBeVisible();
+    }
+
+    await user.click(screen.getByRole("button", { name: "移除 選手 4" }));
+    expect(add()).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "移除 選手 5" }));
+    expect(add()).toBeEnabled();
+  });
+
+  it("switches an untouched lineup directly and asks before dropping local edits", async () => {
+    const user = await openRoster();
+    await user.click(screen.getByRole("radio", { name: "2" }));
+    expect(screen.getByRole("radio", { name: "2" })).toBeChecked();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "1" }));
+    await user.click(screen.getByRole("button", { name: "加入 選手 5" }));
+    await user.click(screen.getByRole("radio", { name: "2" }));
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "要改用陣容配置 2 嗎？",
+    });
+    expect(
+      within(question).getByText("加入和移除的球員會還原。"),
+    ).toBeVisible();
+    await user.click(
+      within(question).getByRole("button", { name: "繼續編輯" }),
+    );
+    expect(screen.getByRole("radio", { name: "1" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "移除 選手 5" })).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: "2" }));
+    await user.click(screen.getByRole("button", { name: "改用此陣容" }));
+    expect(screen.getByRole("radio", { name: "2" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "加入 選手 5" })).toBeVisible();
+  });
+});

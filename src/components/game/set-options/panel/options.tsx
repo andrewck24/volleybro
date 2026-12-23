@@ -1,4 +1,5 @@
 "use client";
+import { substituteLimit } from "@/lib/features/team/lineup";
 import { PanelContent } from "@/components/custom/panel";
 import {
   LiberoReplaceDialog,
@@ -156,13 +157,13 @@ const SubstitutesList = ({ members }: { members: GamePlayerView[] }) => {
   const { lineups } = useAppSelector((state) => state.lineup);
   const liberoCount = lineups[0]?.liberos.length ?? 0;
   const substituteCount = lineups[0]?.substitutes.length;
-  const substituteLimit = liberoCount < 2 ? 6 - liberoCount : 6;
+  const limit = substituteLimit(liberoCount);
 
   return (
     <section className="flex w-full flex-col items-center justify-center gap-2 pb-2">
       <CardHeader className="w-full">
         <CardTitle>
-          替補名單 ({substituteCount}/{substituteLimit})
+          替補名單 ({substituteCount}/{limit})
         </CardTitle>
       </CardHeader>
       <ItemGroup className="w-full">
