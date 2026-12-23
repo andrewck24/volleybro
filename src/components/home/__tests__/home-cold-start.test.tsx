@@ -1,7 +1,6 @@
 import Home from "@/components/home";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/components/ui/use-toast";
 import {
   act,
   fireEvent,
@@ -94,7 +93,6 @@ describe("Home team discovery", () => {
   });
   afterEach(() => {
     window.history.pushState({}, "", "/");
-    act(() => toast({}).dismiss());
   });
 
   it.each(["/api/users", "/api/users/user-1/players"])(

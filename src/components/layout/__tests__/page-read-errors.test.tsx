@@ -14,9 +14,8 @@ import { PlayerInfo } from "@/components/team/players/info";
 import { PlayersList } from "@/components/team/players/list";
 import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/components/ui/use-toast";
 import { makeStore } from "@/lib/redux/store";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
@@ -56,7 +55,6 @@ describe("page read failures", () => {
     mockPathname = "/team";
     localStorage.clear();
   });
-  afterEach(() => act(() => toast({}).dismiss()));
 
   it("keeps the toast when the only retry state is in a hidden tab", async () => {
     mockPathname = "/user";

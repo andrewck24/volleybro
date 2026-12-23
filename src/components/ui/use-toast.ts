@@ -1,93 +1,38 @@
 "use client";
 
 import { Toast } from "@base-ui/react/toast";
-import * as React from "react";
+import type { ReactElement, ReactNode } from "react";
 
 interface ToastOptions {
-  title?: React.ReactNode;
-  description?: React.ReactNode;
+  title?: ReactNode;
+  description?: ReactNode;
   variant?: "default" | "error";
-  action?: React.ReactElement;
-}
-
-interface ToasterToast extends ToastOptions {
-  id: string;
+  action?: ReactElement;
 }
 
 export const toastManager =
   Toast.createToastManager<Pick<ToastOptions, "action">>();
 
-const NO_TOASTS: ToasterToast[] = [];
+const dismiss = (toastId?: string) => toastManager.close(toastId);
 
-const listeners = new Set<() => void>();
-
-let currentToasts = NO_TOASTS;
-
-const setCurrentToasts = (toasts: ToasterToast[]) => {
-  currentToasts = toasts;
-  listeners.forEach((listener) => listener());
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-
-const forget = (toastId: string) =>
-  setCurrentToasts(currentToasts.filter(({ id }) => id !== toastId));
-
-const dismiss = (toastId?: string) => {
-  currentToasts
-    .filter(({ id }) => toastId === undefined || id === toastId)
-    .forEach(({ id }) => {
-      forget(id);
-      toastManager.close(id);
-    });
-};
-
-const toManagerOptions = ({
+function toast({
   title,
   description,
   variant = "default",
   action,
-}: ToastOptions) => ({
-  title,
-  description,
-  type: variant,
-  priority: variant === "error" ? ("high" as const) : ("low" as const),
-  data: { action },
-});
-
-function toast(options: ToastOptions) {
+}: ToastOptions) {
   dismiss();
-  const id: string = toastManager.add({
-    ...toManagerOptions(options),
-    onClose: () => forget(id),
+  const id = toastManager.add({
+    title,
+    description,
+    type: variant,
+    priority: variant === "error" ? "high" : "low",
+    data: { action },
   });
-  setCurrentToasts([{ ...options, id }]);
 
-  const update = (options: ToastOptions) => {
-    toastManager.update(id, toManagerOptions(options));
-    setCurrentToasts(
-      currentToasts.map((current) =>
-        current.id === id ? { ...options, id } : current,
-      ),
-    );
-  };
-
-  return { id, dismiss: () => dismiss(id), update };
+  return { dismiss: () => dismiss(id) };
 }
 
-function useToast() {
-  const toasts = React.useSyncExternalStore(
-    subscribe,
-    () => currentToasts,
-    () => NO_TOASTS,
-  );
-
-  return { toasts, toast, dismiss };
-}
+const useToast = () => ({ toast, dismiss });
 
 export { toast, useToast };

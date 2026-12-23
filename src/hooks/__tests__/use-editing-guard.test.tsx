@@ -3,7 +3,6 @@ import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { Toaster } from "@/components/ui/toaster";
-import { useToast } from "@/components/ui/use-toast";
 import { exhaustPendingWriteRetries } from "@test/support/pending-writes";
 import { act, renderHook, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
@@ -44,11 +43,6 @@ const enterEditing = (entryId: string) => {
 
 beforeEach(() => {
   store = makeStore();
-});
-
-afterEach(() => {
-  const { result } = renderHook(() => useToast());
-  act(() => result.current.dismiss());
 });
 
 describe("useEditingGuard", () => {
