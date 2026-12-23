@@ -98,10 +98,10 @@ function InvitationList({ userId }: { userId?: string }) {
           teamId: joined.teamId,
         });
       }
-      mutate();
     } catch (err) {
       showErrorToast(err, toast);
     } finally {
+      mutate();
       setProcessingId(null);
     }
   };

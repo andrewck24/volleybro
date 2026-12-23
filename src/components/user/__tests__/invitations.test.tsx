@@ -1,4 +1,5 @@
 import { Invitations } from "@/components/user/invitations/index";
+import { Toaster } from "@/components/ui/toaster";
 import { PlayerStatus } from "@/entities/player";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -28,14 +29,17 @@ const invited = [
   },
 ];
 
-function renderInvitations() {
+function renderInvitations(getPlayers = () => invited) {
   server.use(
     http.get("/api/users", () => HttpResponse.json({ id: "user-1" })),
-    http.get("/api/users/user-1/players", () => HttpResponse.json(invited)),
+    http.get("/api/users/user-1/players", () =>
+      HttpResponse.json(getPlayers()),
+    ),
   );
   render(
     <SwrIsolation>
       <Invitations />
+      <Toaster />
     </SwrIsolation>,
   );
 }
@@ -158,3 +162,34 @@ describe("Invitations acceptance", () => {
     );
   });
 });
+
+it.each([
+  ["accept", "接受邀請"],
+  ["reject", "拒絕邀請"],
+])(
+  "refreshes the list after a refused %s and shows the existing error",
+  async (action, label) => {
+    let currentPlayers = invited;
+    server.use(
+      http.patch("/api/players/player-1/invitations", async ({ request }) => {
+        if (((await request.json()) as { action: string }).action !== action) {
+          return new HttpResponse(null, { status: 400 });
+        }
+        currentPlayers = invited.slice(1);
+        return HttpResponse.json(
+          { code: "CONFLICT", reason: "NOT_INVITED" },
+          { status: 409 },
+        );
+      }),
+    );
+
+    renderInvitations(() => currentPlayers);
+    const row = await screen.findByText(LONG_TEAM_NAME);
+    const [button] = screen.getAllByRole("button", { name: new RegExp(label) });
+    await userEvent.click(button!);
+
+    expect(await screen.findByText("這封邀請已失效")).toBeVisible();
+    await waitFor(() => expect(row).not.toBeInTheDocument());
+    expect(screen.getByText("Team team-2")).toBeVisible();
+  },
+);
