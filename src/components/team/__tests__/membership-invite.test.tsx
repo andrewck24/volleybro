@@ -90,6 +90,9 @@ it.each([
   }) => {
     let status: PlayerStatus = initialStatus;
     server.use(
+      http.get("/api/users", () =>
+        HttpResponse.json({ id: "user-1", name: "Alice" }),
+      ),
       http.get("/api/players/player-1", () =>
         HttpResponse.json({
           id: "player-1",
@@ -119,6 +122,8 @@ it.each([
         screen.getByLabelText("電子郵件"),
         "alice@example.com",
       );
+      await userEvent.click(screen.getByRole("button", { name: "搜尋" }));
+      await screen.findByText("Alice");
     }
     await userEvent.click(previousAction);
 

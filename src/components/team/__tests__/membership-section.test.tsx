@@ -4,7 +4,7 @@ import type { PlayerView } from "@/lib/features/team/types";
 import { useTeam } from "@/hooks/use-data";
 import { deferred } from "@test/support/gates";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
@@ -273,5 +273,128 @@ describe("MembershipSection — owner badge", () => {
 
     expect(screen.getByText("管理員")).toBeInTheDocument();
     expect(screen.queryByText("擁有者")).not.toBeInTheDocument();
+  });
+});
+
+describe("MembershipSection — account search", () => {
+  function renderInviteSection() {
+    renderSection({
+      player: { ...basePlayer, status: PlayerStatus.NONE },
+      isCurrentOwner: false,
+      isSelf: false,
+    });
+    return {
+      user: userEvent.setup(),
+      email: screen.getByRole("textbox", { name: "電子郵件" }),
+      invite: screen.getByRole("button", { name: "發送邀請" }),
+    };
+  }
+
+  it.each([
+    [
+      "network failure",
+      HttpResponse.error(),
+      "連線異常",
+      "目前無法完成連線，請稍後再試；若問題持續，請確認網路連線。",
+    ],
+    [
+      "server failure",
+      HttpResponse.json({}, { status: 500 }),
+      "無法查詢這個帳號",
+      "伺服器暫時無法處理，請稍後再試一次。",
+    ],
+    [
+      "expired session",
+      HttpResponse.json({}, { status: 401 }),
+      "登入逾期",
+      "請重新登入",
+    ],
+  ])(
+    "shows a %s inline and keeps invitation unavailable",
+    async (_, response, title, description) => {
+      server.use(http.get("/api/users", () => response));
+      const { user, email, invite } = renderInviteSection();
+
+      await user.type(email, "player@example.com");
+      await user.click(screen.getByRole("button", { name: "搜尋" }));
+
+      expect(await screen.findByText(title)).toBeVisible();
+      expect(screen.getByText(description)).toBeVisible();
+      expect(
+        screen.queryByText(/邀請將以 email 方式發送/),
+      ).not.toBeInTheDocument();
+      expect(invite).toBeDisabled();
+    },
+  );
+
+  it("allows an email invitation only after the search returns 404", async () => {
+    const response = deferred();
+    server.use(
+      http.get("/api/users", async () => {
+        await response.promise;
+        return HttpResponse.json({}, { status: 404 });
+      }),
+    );
+    const { user, email, invite } = renderInviteSection();
+
+    await user.type(email, "player@example.com");
+    expect(invite).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "搜尋" }));
+    expect(invite).toBeDisabled();
+
+    response.release();
+    expect(await screen.findByText(/邀請將以 email 方式發送/)).toBeVisible();
+    expect(invite).toBeEnabled();
+  });
+
+  it("keeps the newer result when an earlier search finishes last", async () => {
+    const earlierStarted = deferred();
+    const earlier = deferred();
+    const earlierResponded = deferred();
+    server.use(
+      http.get("/api/users", async ({ request }) => {
+        if (
+          new URL(request.url).searchParams.get("email") === "first@example.com"
+        ) {
+          earlierStarted.release();
+          await earlier.promise;
+          return HttpResponse.json({}, { status: 404 });
+        }
+        return HttpResponse.json({ id: "user-2", name: "Second Player" });
+      }),
+    );
+    const onResponse = ({ request }: { request: Request }) => {
+      if (
+        new URL(request.url).searchParams.get("email") === "first@example.com"
+      ) {
+        earlierResponded.release();
+      }
+    };
+    server.events.on("response:mocked", onResponse);
+    const { user, email, invite } = renderInviteSection();
+
+    await user.type(email, "first@example.com");
+    await user.click(screen.getByRole("button", { name: "搜尋" }));
+    await earlierStarted.promise;
+    await user.clear(email);
+    await user.type(email, "second@example.com");
+    await user.click(screen.getByRole("button", { name: "搜尋" }));
+
+    try {
+      expect(await screen.findByText("Second Player")).toBeVisible();
+
+      await act(async () => {
+        earlier.release();
+        await earlierResponded.promise;
+      });
+
+      expect(screen.getByText("Second Player")).toBeVisible();
+      expect(
+        screen.queryByText(/邀請將以 email 方式發送/),
+      ).not.toBeInTheDocument();
+      expect(invite).toBeEnabled();
+    } finally {
+      server.events.removeListener("response:mocked", onResponse);
+    }
   });
 });

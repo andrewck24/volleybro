@@ -11,6 +11,7 @@ type ClassKey =
   | "SESSION_EXPIRED"
   | "CONNECTION_ERROR"
   | "SERVER_ERROR"
+  | "ACCOUNT_LOOKUP_SERVER_ERROR"
   | "LATER_SUBSTITUTION_INVALID"
   | "UNKNOWN";
 
@@ -42,6 +43,10 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
   SERVER_ERROR: {
     title: "哎呀，發球掛網！",
     description: "伺服器暫時無法處理你的請求，請稍後再試一次",
+  },
+  ACCOUNT_LOOKUP_SERVER_ERROR: {
+    title: "無法查詢這個帳號",
+    description: "伺服器暫時無法處理，請稍後再試一次。",
   },
   UNKNOWN: {
     title: "發生未預期的錯誤",
