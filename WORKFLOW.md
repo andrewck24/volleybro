@@ -200,15 +200,15 @@ Requests to change the delivery are not unconditional acceptance: implement them
 
 When the developer accepts the PR:
 
-1. Run `pnpm pr:wait <number> --head <reviewed-head>`. It waits for the required checks, and fails on a failed check, a moved head, a conflict or a branch behind its base. Never bypass protection.
-2. Merge with `gh pr merge <number> --merge --match-head-commit <reviewed-head>`, then read back that the PR is merged and its head is an ancestor of `main`. After a direct human merge, start from this read-back.
+1. Run `pnpm pr:wait <number> --head <reviewed-head>`. It waits for the required checks, and fails if one fails, the head moved, or the branch conflicts with or is behind its base. Other failed checks only warn. Never bypass protection.
+2. Merge with `gh pr merge <number> --merge --match-head-commit <reviewed-head>`, then fetch and read back that the PR is merged and its head is an ancestor of `origin/main`. After a direct human merge, start from this read-back.
 3. Mark the issue's checklist items completed, and update related issues with what shipped and what remains.
-4. Fast-forward the local `main` and clean up. The next open pull request is now behind `main`: merge `origin/main` into it and wait again.
+4. Fast-forward the local `main` and clean up. If you have another accepted pull request to merge, it is now behind `main`: merge `origin/main` into it and return to step 1.
 5. If visual history was affected, confirm that the next Blueprint rebuild includes the merge.
 
-**Clean up after every merge or close, without asking again.** When you close a pull request, state the reason in a comment. To keep its branch, name the branch and the reason there. Otherwise remove the pull request's worktree and its local and remote branches; GitHub deletes the remote branch itself only after a merge. This includes pull requests from Dependabot.
+**Clean up after every merge or close, without asking again.** When you close a pull request, state the reason in a comment. To keep its branch, name the branch and the reason there. Otherwise remove the pull request's worktree and its local and remote branches; GitHub deletes the remote branch itself only after a merge.
 
-Delete a branch only when its head is in `main` or equals the head of the closed pull request, which GitHub keeps under `refs/pull/<number>/head`, and no open pull request uses it as its base. Delete a worktree only when it is clean. Keep and report everything else, including what another session owns.
+Delete a branch or worktree only when its head is in `origin/main` or in the closed pull request's head, which GitHub keeps under `refs/pull/<number>/head`. Keep a branch that an open pull request uses, a dirty worktree, and anything another session owns or may be using; report what you kept.
 
 If a human gate sent the Change back or independent review needed more than three rounds, recommend `retro` on the Change sessions. Run it only when the developer invokes it; adopted bounded suggestions may use Fast path and other suggestions become issues.
 
