@@ -3,48 +3,34 @@ title: PWA
 description: Service worker registration and update posture, install and launch appearance, and how the app treats connectivity changes.
 ---
 
-VolleyBro installs as a standalone PWA (`@serwist/turbopack`). These are the boundaries the codebase actually enforces around caching, install appearance, and connectivity.
+VolleyBro installs as a standalone PWA. These are its boundaries around caching, install appearance and connectivity.
 
 ## Current behavior
 
-- The service worker (`src/app/sw.ts`) registers only in production builds — `SerwistProvider`'s `disable` prop is `process.env.NODE_ENV !== "production"` — so nothing here is exercisable in local development.
-- `skipWaiting: true` and `clientsClaim: true` are both set. A new service worker activates as soon as it finishes installing, and it takes control of open clients immediately; the next navigation already runs the new version.
-- `navigationPreload: true` lets the browser start the navigation request in parallel with service worker startup, instead of waiting for the worker to boot before the request can begin.
-- Cold-start speed does not come from caching server data: the service worker's API cache stays network-first and the app stores no team response, only the device-local active team preference (see Membership), so what is shown and written is always the server's answer.
-- Auth routes are excluded from caching with an explicit `NetworkOnly` matcher: `/api/auth/callback/google`, `/api/auth/signin`, `/api/auth/signout`. These carry state (OAuth callback params, CSRF tokens) that must never be served from cache; everything else falls through to `defaultCache`.
-- Regaining connectivity does not reload the page. `SerwistProvider` passes `reloadOnOnline={false}`; reconnect data freshness instead comes from `SWRConfig`'s default `revalidateOnReconnect` (`src/components/layout/swr-provider.tsx` only sets `onError` and never touches this default), so each mounted hook revalidates on its own rather than the whole page reloading.
-- During a tab view transition, the target tab renders immediately, and its pending state clears on the next animation frame once the pathname resolves to that tab.
-- Install and launch appearance is driven by `public/manifest.json` (`display: "standalone"`, `start_url: "/home"`) plus `metadata.appleWebApp` in `src/app/layout.tsx` for iOS.
-- iOS launch screens are generated, not static assets. `src/app/apple-splash/[size]/route.tsx` renders the V mark and the wordmark on brand ground per requested size via `next/og`, drawing the mark from the shared brand paths in `src/components/brand/logo-symbol.tsx`; `src/app/apple-splash/devices.ts` maps each supported iPhone/iPad screen to its expected pixel dimensions, and `layout.tsx` builds `appleWebApp.startupImage` from that same device list so the URL and the supported-size check can never disagree with each other.
-- A splash request for a size the device list does not contain, or a malformed one, gets an empty 404 rather than an image.
-- The splash route's response carries `Cache-Control: public, max-age=31536000, immutable`. `SPLASH_VERSION` in `devices.ts` is a manual version key appended to the URL (`/apple-splash/{width}x{height}?v={SPLASH_VERSION}`) — bumping it is how a rendering change busts the CDN/service-worker/browser cache layers; an iOS home-screen install still caches the splash it saw at install time regardless, which only a remove-and-re-add clears.
-- The status bar is opaque (`statusBarStyle: "default"`), so page content never draws under it. The value is read when the app is added to the Home Screen, so an install made before this keeps `black-translucent` until it is removed and re-added.
-- Each route group colours the status bar through `StatusBarColor` (`src/components/layout/status-bar-color.tsx`) with the surface its header sits on — auth uses the brand primary, the recording screen uses the card surface, and tab, workspace, game overview and set list routes use the page background. The component prepends its own `theme-color` meta resolved from that token, rewrites it when the theme class on `<html>` changes, and removes it on unmount. It also mirrors the token onto the `html` and `body` background, so installs still on `black-translucent` keep their colours.
-- The landing page at `/` renders `StatusBarColor` with the teal `--free-zone` (`src/app/page.tsx`), and sets its own `viewport.themeColor` for first paint, so its status bar follows the in-app theme too.
-- Before hydration, the root `viewport.themeColor` supplies the light and dark `--background` values by system colour scheme; until `StatusBarColor` mounts, a route whose colour differs, or an in-app theme that differs from the system's, can show the wrong colour briefly.
+- The service worker runs only in production builds, so none of its behaviour can be exercised in local development.
+- A new version takes over as soon as it installs; the next navigation already runs it.
+- Server data is not served from cache first: API requests go to the network first, and the only team data the app stores is the device-local active team preference (see Membership).
+- Sign-in, callback and sign-out requests are never cached.
+- Regaining connectivity does not reload the page; each view fetches its data again.
+- A tab switch renders the target tab immediately.
+- The installed app is standalone and opens at `/home`.
+- iOS launch screens show the V mark and the wordmark on the brand ground, generated per supported device size. An installed app keeps the launch screen it saw at install time until it is removed and added again.
 
 ## Status bar and launch surfaces
 
-The standalone PWA uses an opaque status bar (`statusBarStyle: "default"`, APP-0040): page content never draws under it, because iOS 26 and later blur the band below a status bar that content sits under. The status bar takes its colour from `theme-color`, which each route sets through `StatusBarColor` from the surface its header sits on:
+The status bar is opaque (APP-0040): page content never draws under it, because iOS 26 and later blur the band below a status bar that content sits under. Each route colours it from the surface its header sits on, in the theme chosen in the app: the brand primary on auth routes, the card surface on the recording screen, the free-zone teal on the landing page, and the page background elsewhere. An app added to the Home Screen before this keeps the old translucent bar until it is removed and added again.
 
-- Auth routes use `--color-primary` to match their brand ground.
-- The recording screen uses `--color-card` to match its raised header; the declaration lives in its `entry/layout.tsx`.
-- Tab and workspace routes use `--color-background`, and so do the game overview and set list, which declare it in their `page.tsx`: a declaration in `app/game/layout.tsx` would override the one of the recording screen. These routes declare the colour even though it equals the root value: the root `theme-color` can only follow the system colour scheme, not the theme chosen in the app, so it serves first paint alone.
+The body backdrop takes the same colour for those older installs. It is not a surface layer ([Design System — Elevation & Depth](/design-system/elevation-depth)): page content still uses `bg-background` and raised surfaces `bg-card`. Overlay scrims cover the web content viewport and do not recolour the status bar or the backdrop.
 
-`StatusBarColor` resolves the token against the current theme and rewrites `theme-color` when the user switches between light and dark. It also sets `document.body.style.backgroundColor` to the same token, so installs added before APP-0040 and still on `black-translucent` keep their colours. That backdrop is not the source of truth for page or surface backgrounds and does not create a fourth layer: page content still uses `bg-background`, raised surfaces still use `bg-card`, and `accent` remains hover/highlight only.
-
-Overlay scrims do not use the status bar colour or the body backdrop. They use `inset-0` to cover the full web content viewport and leave any iOS-reserved status-bar region to system composition. This avoids a second background side effect whose timing or opacity can drift from the scrim; on affected WebKit versions, DOM content cannot paint beyond the viewport boundary.
-
-The PWA manifest `background_color` must match the brand `--primary` teal (`#10687e`), the same field the iOS launch screens use — Chrome composes the Android splash from this color plus the maskable icon (whose own field is the same teal), so the splash reads as a bare V on brand ground rather than a near-white frame. This does not replace Apple's `apple-touch-startup-image` handling. The executable guard is `src/app/apple-splash/__tests__/manifest.test.ts`. It only colours that launch splash: it is unrelated to the status bar colour each route sets through `StatusBarColor`.
+The manifest `background_color` matches the brand `--primary` teal, the same field as the iOS launch screens, so the Android splash reads as a V on the brand ground.
 
 ## Constraints
 
-- Every route group, the landing included, renders `StatusBarColor`, background included: the root `theme-color` can only follow the system colour scheme, not the theme chosen in the app. A root-level default instance would not work either — React runs a child layout's effect before its parent's, so the root instance would override the route's colour.
-- `StatusBarColor` owns a separate meta rather than editing the viewport's, because Next.js re-renders the viewport metas on client navigation; and it resolves the colour from `<html>`, because `body`'s `transition-colors` reports mid-fade values.
-- The `html`/`body` backdrop follows the Design System's no-fourth-layer rule ([Design System — Elevation & Depth](/design-system/elevation-depth)).
-- A rendering change to the generated splash requires bumping `SPLASH_VERSION` in the same change — otherwise the new rendering is masked by the immutable cache header at every layer that isn't a fresh iOS home-screen add.
-- The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, and the court and recording panel use `touch-action: manipulation` so a quick second tap does not zoom. The base styles turn horizontal overscroll off on `html` and `body` rather than on every element, because turning it off on an inner scroller stops a zoomed page from panning back. The landing stats carousel still contains it, so its swipes stay inside the track.
-- `reloadOnOnline` staying off is app-wide, not route-scoped: the provider mounts exactly once in the root layout, so there is no per-route override point without adding a second provider instance.
+- Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's colour. Before it mounts, the colour follows the system colour scheme, so it can briefly be wrong.
+- A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview and set list declare theirs in their pages.
+- A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
+- The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, a quick second tap on the court and recording panel does not zoom, and a zoomed page can be panned back.
+- Regaining connectivity reloading the page is off for the whole app; there is no per-route override.
 
 ## Known gaps
 
@@ -53,7 +39,7 @@ The PWA manifest `background_color` must match the brand `--primary` teal (`#106
 - Android browsers follow the root limit, so the app pages cannot be zoomed there; this is an accepted exception.
 - The installed app does not follow the system text size yet, so it offers no way to enlarge text.
 - The recording panel and court gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
-- Caching boundaries (`NetworkOnly` on auth routes, `defaultCache` for everything else) are held by the explicit matcher list in `src/app/sw.ts` rather than by a naming convention — a new auth-adjacent route that leaks session state into cache would not be caught automatically.
+- Which requests are never cached is an explicit list in `src/app/sw.ts`, so a new auth route that carries session state would not be caught automatically.
 
 ## Implemented decisions
 
