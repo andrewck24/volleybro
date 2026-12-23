@@ -3,6 +3,7 @@
 import { authClient } from "@/lib/auth-client";
 import { usePendingWriteQueue } from "@/hooks/use-pending-writes";
 import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSWRConfig } from "swr";
 import {
@@ -25,12 +26,24 @@ const User = () => {
   const { forgetRecorder } = usePendingWriteQueue();
   const { clear } = useActiveTeamPreference();
   const { mutate } = useSWRConfig();
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSignOut = async () => {
+    setErrorMessage("");
+    try {
+      const { error } = await authClient.signOut();
+      if (error) throw error;
+    } catch {
+      setErrorMessage(
+        navigator.onLine
+          ? "登出失敗，請再試一次"
+          : "目前沒有網路，連線後才能登出",
+      );
+      return;
+    }
     await mutate(() => true, undefined, { revalidate: false });
     clear();
     forgetRecorder();
-    await authClient.signOut();
     router.push("/auth/sign-in");
   };
 
@@ -38,6 +51,12 @@ const User = () => {
     <>
       <Menu className="w-full" />
       <div className="mt-4 grid w-full px-4">
+        <p
+          role="alert"
+          className={errorMessage ? "mb-2 text-sm text-destructive" : "sr-only"}
+        >
+          {errorMessage}
+        </p>
         <AlertDialog>
           <AlertDialogTrigger render={<Button variant="ghost-destructive" />}>
             登出

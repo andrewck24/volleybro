@@ -6,7 +6,6 @@ import {
 import { makeStore } from "@/lib/redux/store";
 import User from "@/components/user";
 import { useActiveTeamId } from "@/hooks/use-data";
-import { authClient } from "@/lib/auth-client";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -25,10 +24,6 @@ const mockRouterPush = jest.fn();
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
-}));
-
-jest.mock("@/lib/auth-client", () => ({
-  authClient: { signOut: jest.fn() },
 }));
 
 const UserMenu = () => (
@@ -60,7 +55,14 @@ describe("User sign-out", () => {
   beforeEach(() => {
     localStorage.clear();
     mockRouterPush.mockReset();
-    server.use(http.get("/api/users", () => HttpResponse.json(createUser())));
+    server.use(
+      http.get("/api/users", () =>
+        HttpResponse.json(createUser({ id: "user-1" })),
+      ),
+      http.post("/api/auth/sign-out", () =>
+        HttpResponse.json({ success: true }),
+      ),
+    );
   });
 
   it("asks for confirmation and stays signed in when cancelled", async () => {
@@ -83,6 +85,50 @@ describe("User sign-out", () => {
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [true, "登出失敗，請再試一次"],
+    [false, "目前沒有網路，連線後才能登出"],
+  ])(
+    "keeps the active team and recorder when sign-out fails (online=%s)",
+    async (online, message) => {
+      jest.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+      seedActiveTeamPreference("user-1", "team-1");
+      rememberRecorder("user-1");
+      answerTeamRequests({
+        joinedTeamIds: ["team-1"],
+        teams: [createTeam({ id: "team-1" })],
+      });
+      server.use(
+        http.post("/api/auth/sign-out", () =>
+          online
+            ? HttpResponse.json({}, { status: 503 })
+            : HttpResponse.error(),
+        ),
+      );
+
+      render(
+        <SwrIsolation>
+          <UserMenu />
+          <ActiveTeam />
+        </SwrIsolation>,
+      );
+      await waitFor(() =>
+        expect(screen.getByLabelText("active team")).toHaveTextContent(
+          "team-1",
+        ),
+      );
+      await confirmSignOut();
+
+      await waitFor(() =>
+        expect(screen.getByRole("alert")).toHaveTextContent(message),
+      );
+      expect(screen.getByLabelText("active team")).toHaveTextContent("team-1");
+      expect(storedActiveTeamPreference()).not.toBeNull();
+      expect(recalledRecorder()).toBe("user-1");
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    },
+  );
+
   it("clears SWR cache before clearing active-team preference", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     rememberRecorder("user-1");
@@ -102,9 +148,12 @@ describe("User sign-out", () => {
     });
     let atSignOut: unknown = "unset";
     let atNavigation: unknown = "unset";
-    (authClient.signOut as jest.Mock).mockImplementation(async () => {
-      atSignOut = storedActiveTeamPreference();
-    });
+    server.use(
+      http.post("/api/auth/sign-out", () => {
+        atSignOut = storedActiveTeamPreference();
+        return HttpResponse.json({ success: true });
+      }),
+    );
     mockRouterPush.mockImplementation(() => {
       atNavigation = storedActiveTeamPreference();
     });
@@ -118,7 +167,11 @@ describe("User sign-out", () => {
 
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
     expect(cacheAtPreferenceClear?.data).toBeUndefined();
-    expect(atSignOut).toBeNull();
+    expect(atSignOut).toEqual({
+      version: 1,
+      userId: "user-1",
+      teamId: "team-1",
+    });
     expect(atNavigation).toBeNull();
     expect(recalledRecorder()).toBeUndefined();
   });
@@ -130,7 +183,14 @@ describe("User sign-out", () => {
       teams: [createTeam({ id: "team-1" }), createTeam({ id: "team-2" })],
     });
     const signOut = deferred();
-    (authClient.signOut as jest.Mock).mockImplementation(() => signOut.promise);
+    const signingOut = deferred();
+    server.use(
+      http.post("/api/auth/sign-out", async () => {
+        signingOut.release();
+        await signOut.promise;
+        return HttpResponse.json({ success: true });
+      }),
+    );
     render(
       <SwrIsolation>
         <UserMenu />
@@ -143,10 +203,8 @@ describe("User sign-out", () => {
     const setItem = jest.spyOn(Storage.prototype, "setItem");
 
     await confirmSignOut();
-    await waitFor(() => expect(authClient.signOut).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.getByLabelText("active team")).toBeEmptyDOMElement(),
-    );
+    await signingOut.promise;
+    expect(screen.getByLabelText("active team")).toHaveTextContent("team-1");
     signOut.release();
 
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
