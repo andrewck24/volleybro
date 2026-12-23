@@ -7,7 +7,7 @@ export const SIZES = {
 
 export type SizeName = keyof typeof SIZES;
 
-const SIZE_NAMES = Object.keys(SIZES) as SizeName[];
+export const SIZE_NAMES = Object.keys(SIZES) as SizeName[];
 
 export type CaptureRun = {
   commit: string;
@@ -23,13 +23,13 @@ export type ScreenPair = {
   after: Record<SizeName, Buffer>;
 };
 
-export const PAGE_BUDGET_BYTES = 25 * 1024 * 1024;
+const PAGE_BUDGET_BYTES = 25 * 1024 * 1024;
 
 export function pageSizeRefusal(page: string): string | null {
   const bytes = Buffer.byteLength(page);
   if (bytes <= PAGE_BUDGET_BYTES) return null;
   const mib = (count: number) => `${(count / 1024 / 1024).toFixed(1)} MiB`;
-  return `the page is ${mib(bytes)}, over the ${mib(PAGE_BUDGET_BYTES)} limit: capture before and after again with fewer --screen`;
+  return `the page is ${mib(bytes)}, over this repository's ${mib(PAGE_BUDGET_BYTES)} budget: capture before and after again with fewer --screen`;
 }
 
 const hasEverySize = ({ sizes, screens }: CaptureRun) =>
@@ -140,10 +140,12 @@ ${choices
   .join("\n")}
 </fieldset>`;
 
+const SPLIT_GAP = 16;
+
 const STYLE = `
 :root { color-scheme: light dark; --caption: 28px; }
 html { scroll-padding-top: 72px; }
-body { margin: 0 auto; max-width: 1280px; padding: 0 16px 16px; font-family: system-ui, sans-serif; background: Canvas; color: CanvasText; }
+body { margin: 0 auto; max-width: ${SIZES.desktop.width}px; padding: 0 16px 16px; font-family: system-ui, sans-serif; background: Canvas; color: CanvasText; }
 h1 { font-size: 1.25rem; }
 h2 { font-size: 1rem; }
 h2, code { overflow-wrap: anywhere; }
@@ -155,7 +157,7 @@ input[type="radio"] { margin: 0; }
 label:has(:checked) { border: 2px solid Highlight; font-weight: 700; }
 label:has(:focus-visible), input[type="range"]:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
 .mobile, .desktop { margin-inline: auto; }
-.mobile { max-width: 390px; }
+.mobile { max-width: ${SIZES.mobile.width}px; }
 .desktop { display: none; }
 body:has(#desktop:checked) .desktop { display: block; }
 body:has(#desktop:checked) .mobile { display: none; }
@@ -168,8 +170,8 @@ img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
 .handle { position: absolute; top: var(--caption); bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
 .handle::after { content: "\\2194"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #e0245e; color: #fff; font-size: 20px; }
 input[type="range"] { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
-body:has(#split:checked) .mobile { max-width: 796px; }
-body:has(#split:checked) .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; touch-action: auto; user-select: auto; -webkit-user-select: auto; cursor: auto; }
+body:has(#split:checked) .mobile { max-width: ${2 * SIZES.mobile.width + SPLIT_GAP}px; }
+body:has(#split:checked) .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${SPLIT_GAP}px; touch-action: auto; user-select: auto; -webkit-user-select: auto; cursor: auto; }
 body:has(#split:checked) figure { grid-area: auto; }
 body:has(#split:checked) figcaption { text-align: left; }
 body:has(#split:checked) .after img { clip-path: none; }
@@ -177,34 +179,39 @@ body:has(#split:checked) :is(.handle, input[type="range"]) { display: none; }
 @media (max-width: 800px) {
   body:has(#split:checked) .desktop .compare { grid-template-columns: minmax(0, 1fr); }
 }
-@media (scripting: none) {
-  .handle::after, input[type="range"] { display: none; }
-  .compare { cursor: auto; }
-}
+html:not(.scripted) .handle::after, html:not(.scripted) input[type="range"] { display: none; }
+html:not(.scripted) .compare { cursor: auto; }
 `;
 
 const SCRIPT = `
+document.documentElement.classList.add("scripted");
 for (const compare of document.querySelectorAll(".compare")) {
   const slider = compare.nextElementSibling;
-  const move = () => compare.style.setProperty("--split", slider.value + "%");
-  const drag = (event) => {
-    if (document.getElementById("split").checked) return;
+  const handleInput = () => compare.style.setProperty("--split", slider.value + "%");
+  const moveTo = (clientX) => {
     const { left, width } = compare.getBoundingClientRect();
-    slider.value = Math.round(((event.clientX - left) / width) * 100);
-    move();
+    slider.value = Math.round(((clientX - left) / width) * 100);
+    handleInput();
   };
+  let start;
   compare.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || document.getElementById("split").checked) return;
     compare.setPointerCapture(event.pointerId);
-    if (event.pointerType === "mouse") drag(event);
+    start = { x: event.clientX, y: event.clientY, dragging: event.pointerType === "mouse" };
+    if (start.dragging) moveTo(event.clientX);
   });
-  for (const type of ["pointermove", "pointerup"]) {
-    compare.addEventListener(type, (event) => {
-      if (compare.hasPointerCapture(event.pointerId)) drag(event);
-    });
-  }
-  slider.addEventListener("input", move);
-  move();
+  const handlePointer = (event) => {
+    if (!compare.hasPointerCapture(event.pointerId)) return;
+    const x = Math.abs(event.clientX - start.x);
+    const y = Math.abs(event.clientY - start.y);
+    const isTap = event.type === "pointerup" && x < 8 && y < 8;
+    start.dragging ||= x >= 8 && x > y;
+    if (start.dragging || isTap) moveTo(event.clientX);
+  };
+  compare.addEventListener("pointermove", handlePointer);
+  compare.addEventListener("pointerup", handlePointer);
+  slider.addEventListener("input", handleInput);
+  handleInput();
 }
 `;
 

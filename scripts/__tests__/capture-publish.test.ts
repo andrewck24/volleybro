@@ -10,7 +10,6 @@ import {
   publishRefusal,
   comparisonPage,
   pageSizeRefusal,
-  PAGE_BUDGET_BYTES,
   SIZES,
   type CaptureRun,
 } from "../capture/publish.ts";
@@ -121,11 +120,12 @@ test("publishing is refused when the two runs have different sizes", () => {
   assert.match(publishRefusal({ ...publishable, after }) ?? "", /sizes differ/);
 });
 
-test("a page over the size limit is refused with both sizes and a remedy", () => {
-  assert.equal(pageSizeRefusal("a".repeat(PAGE_BUDGET_BYTES)), null);
+test("a page over this repository's 25 MiB budget is refused with a remedy", () => {
+  const budget = 25 * 1024 * 1024;
+  assert.equal(pageSizeRefusal("a".repeat(budget)), null);
   assert.match(
-    pageSizeRefusal("a".repeat(PAGE_BUDGET_BYTES - 1) + "é") ?? "",
-    /MiB.*over the .*MiB.*fewer --screen/,
+    pageSizeRefusal("a".repeat(budget - 1) + "é") ?? "",
+    /over this repository's 25\.0 MiB budget.*fewer --screen/,
   );
 });
 
@@ -184,7 +184,7 @@ async function withPages(
         return { route, before: shot, after: shot };
       });
       const context = await browser.newContext({
-        viewport: { width: 390, height: 844 },
+        viewport: SIZES.mobile,
         ...options,
       });
       const page = await context.newPage();
@@ -224,6 +224,12 @@ test(
     withPages({ javaScriptEnabled: false }, async (page) => {
       assert.ok(await radio(page, "View", "Curtain").isChecked());
       assert.ok(await radio(page, "Size", "Mobile").isChecked());
+      assert.equal(await page.locator("role=slider").count(), 0);
+      assert.ok(
+        await page.evaluate(() =>
+          [...document.images].every((img) => img.naturalWidth > 1),
+        ),
+      );
       for (const view of ["Curtain", "Split"]) {
         await radio(page, "View", view).check();
         for (const size of ["Mobile", "Desktop"]) {
@@ -283,6 +289,41 @@ test(
       const toolbar = await page.locator("role=toolbar").boundingBox();
       assert.equal(toolbar?.y, 0);
       assert.ok(toolbar.height < 70, "the toolbar wraps at 390px");
+    }),
+);
+
+test(
+  "a touch scroll over an image leaves the divider and a sideways swipe moves it",
+  { skip: skipBrowser },
+  () =>
+    withPages({ hasTouch: true }, async (page, engine) => {
+      if (engine !== "chromium") return;
+      const session = await page.context().newCDPSession(page);
+      const image = await box(page, "After, mobile: /home");
+      const swipe = async (dx: number, dy: number) => {
+        const x = image.x + image.width * 0.75;
+        const y = image.y + 500;
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y }],
+        });
+        for (let step = 1; step <= 10; step += 1) {
+          await session.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x: x + (dx * step) / 10, y: y + (dy * step) / 10 }],
+          });
+        }
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      };
+      const slider = page.locator("role=slider").first();
+      await swipe(-30, -300);
+      assert.equal(await slider.inputValue(), "50");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await swipe(-image.width / 2, 0);
+      assert.equal(await slider.inputValue(), "25");
     }),
 );
 

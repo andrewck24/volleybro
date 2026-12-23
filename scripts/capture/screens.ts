@@ -2,7 +2,12 @@ import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { SIZES, type CaptureRun, type SizeName } from "./publish.ts";
+import {
+  SIZE_NAMES,
+  SIZES,
+  type CaptureRun,
+  type SizeName,
+} from "./publish.ts";
 
 export async function captureScreens({
   page,
@@ -25,7 +30,7 @@ export async function captureScreens({
       .toLowerCase();
     const number = String(index + 1).padStart(2, "0");
     const images = {} as Record<SizeName, string>;
-    for (const size of Object.keys(SIZES) as SizeName[]) {
+    for (const size of SIZE_NAMES) {
       await page.setViewportSize(SIZES[size]);
       await page.goto(base + screen, { waitUntil: "networkidle" });
       const landed = new URL(page.url()).pathname;
