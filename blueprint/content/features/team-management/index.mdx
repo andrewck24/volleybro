@@ -17,7 +17,7 @@ export const details = {
   },
   roles: {
     title: "Roles & Permissions",
-    body: "Three roles gate what a member can do, ranked OWNER above ADMIN above MEMBER. The owner and admins manage the roster — inviting, changing roles and removing players; a regular member only participates. See Roles for who may manage whom.",
+    body: "A member is an ADMIN or a MEMBER, and the team names one admin as its owner. The owner and admins manage the roster — inviting, changing roles and removing players; a regular member only participates. See Roles for who may manage whom.",
   },
   lineup: {
     title: "Lineup Configuration",
@@ -29,11 +29,22 @@ export const details = {
   },
 };
 
-Team management covers the full lifecycle from creating a team to fielding a lineup. Click a node for detail. See [Membership](/features/team-management/membership) for the three kinds of player and how invitations reach an account, and [Roles](/features/team-management/roles) for the OWNER / ADMIN / MEMBER hierarchy and who may manage whom.
+Team management covers the full lifecycle from creating a team to fielding a lineup. Click a node for detail. See [Membership](/features/team-management/membership) for the three kinds of player and how invitations reach an account, and [Roles](/features/team-management/roles) for the ADMIN / MEMBER roles, the owner and who may manage whom.
 
 The 關於 (About) tab shows the full team name under 隊伍資訊 (Team information).
 
 <InteractiveFlowchart source={source} details={details} />
+
+## Dialogs
+
+Editing from a team page opens a dialog over the page, at its own URL; opening or reloading that URL shows a full page instead, and the dialog's expand button goes there. Closing with unsaved changes asks first, and the browser's back never returns to a saved team or player form. A new `@modal` intercepting route outside `/team` needs the slot's catch-all widened, or the dialog stays on screen after navigating away.
+
+## Known gaps
+
+- An unmatched `/team/*` URL renders an empty tabs page instead of not-found.
+- After expanding an edit and saving it on the full page, history holds the result page twice, so back visits the same page once.
+- After removing a member, back lands on the removed player's page, which reports the player as not found.
+- On a full page reached by expanding, the player edit page's permission-gated section appears a second or two late.
 
 ## Status
 
@@ -41,7 +52,7 @@ The 關於 (About) tab shows the full team name under 隊伍資訊 (Team informa
 | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | Create team, edit info                                                                                    | <StatusBadge status="shipped" /> |
 | Member add / edit / remove, user search, invite / accept / decline                                        | <StatusBadge status="shipped" /> |
-| Roles (OWNER / ADMIN / MEMBER), lineups, team switching                                                   | <StatusBadge status="shipped" /> |
+| Roles (ADMIN / MEMBER) and the owner, lineups, team switching                                             | <StatusBadge status="shipped" /> |
 | Team entry-point UX                                                                                       | <StatusBadge status="planned" /> |
 | Lineup: officials roster & captain attribute                                                              | <StatusBadge status="planned" /> |
 | Delete / disband team                                                                                     | <StatusBadge status="planned" /> |

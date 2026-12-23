@@ -279,6 +279,19 @@ All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them fr
 
 The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar. The recording page's summary drawer expands to 85% of that height, so the score stays in view above it. Centred dialogs keep 16px of footer padding. Full-height dialogs and bottom drawers reserve any additional space the bottom safe area requires beyond the existing spacing of the body or footer.
 
+### Surfaces and stacking
+
+| Situation                                                     | Surface                                    |
+| ------------------------------------------------------------- | ------------------------------------------ |
+| A decision to confirm, or a notice that blocks                | `AlertDialog`                              |
+| A form, or a sheet of statistics or settings                  | `Dialog`                                   |
+| One setting of a sheet                                        | Setting editor, a `Dialog` above the sheet |
+| Team switcher, theme picker, new game and the rally summaries | Bottom `Drawer`                            |
+| A choice for one field, or a short status detail              | `Select` or `Popover`                      |
+| The outcome of an action                                      | Toast                                      |
+
+Modal surfaces stack in the order they open, and closing one uncovers the one beneath: a setting editor above its sheet and its question above the editor, the rally edit dialog above the summary it was opened from, and a discard confirmation above its form. A popover or select opens above the dialog that holds it, the expanded recording summary covers the recording controls, and a toast sits above everything.
+
 ### Flat content
 
 Only layers above content are elevated: Dialog, Drawer and Sheet, Popover, Select and Menu content, Toast, the mobile floating nav and its action button, the Landing floating header, the sign-in sheet and glass controls. Everything in content casts no shadow: Button, Item, Card, Badge, the SegmentedPicker thumb, Input, the Select trigger and the recording move buttons. Landing objects keep their own shadows.
@@ -355,7 +368,7 @@ Glass belongs only to floating header, back and close controls; other icon actio
 - **Form** (`Dialog`): the page header's three areas, close leading and the title centred, with the primary action in `DialogFooter`.
 - **Setting editor** (`Dialog` above the sheet that holds its row): one setting, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked.
 
-The [Overlays Feature](blueprint/content/features/platform/design-system/overlays/index.mdx) documents how each kind opens and closes.
+A dialog that carries an action closes only after the action succeeds. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header.
 
 ### Item-first data surfaces
 
