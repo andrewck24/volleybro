@@ -17,7 +17,6 @@ import {
   type Game,
   type GameResults,
   type GameSummary,
-  type MatchScoring,
   type Set,
   assertSetCanBeAdded,
   assertSetCountAllowed,
@@ -35,10 +34,17 @@ import {
   toGame,
   toGameDoc,
   mapSetRead,
+  toGameSummary,
   toLineupWrite,
   type RawGame,
+  type RawSummary,
   type RawSet,
 } from "@/infrastructure/db/repositories/game.mapping.mongo";
+import {
+  atVer,
+  unchangedSince,
+  type VersionedGame,
+} from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
 import { type Lineup } from "@/entities/team";
 import { OBJECT_ID_RE } from "@/lib/api/guards";
@@ -52,31 +58,13 @@ const toRawEntry = (entry: Entry) =>
 
 const MAX_ATTEMPTS = 5;
 
-const atVer = (path: string, ver: number) => ({
-  [`${path}.ver`]: ver ? ver : { $not: { $gt: 0 } },
-});
+type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
 
-type RawSnapshot = {
-  _id: mongoose.Types.ObjectId;
-  info?: { scoring?: Partial<MatchScoring> };
-  sets?: RawSet[];
-};
-
-const unchangedSince = ({ _id, info, sets = [] }: RawSnapshot) => ({
-  _id,
-  sets: { $size: sets.length },
-  "info.scoring.setCount": info?.scoring?.setCount ?? null,
-  "info.scoring.targetScore": info?.scoring?.targetScore ?? null,
-  "info.scoring.decidingSetPoints": info?.scoring?.decidingSetPoints ?? null,
-  ...Object.assign(
-    {},
-    ...sets.map(({ ver }, i) => atVer(`sets.${i}`, ver ?? 0)),
+const resultWrites = ({ sets, result }: GameResults) => ({
+  result,
+  ...Object.fromEntries(
+    sets.map((setResult, i) => [`sets.${i}.result`, setResult]),
   ),
-});
-
-const resultWrites = ({ sets, win }: GameResults) => ({
-  win,
-  ...Object.fromEntries(sets.map((setWin, i) => [`sets.${i}.win`, setWin])),
 });
 
 const isSameScoring = (
@@ -466,72 +454,31 @@ export class GameRepositoryImpl implements IGameRepository {
       }
 
       const results = await this.model
-        .aggregate<GameSummary>([
+        .aggregate<RawSummary>([
           { $match: matchFilter },
           { $sort: { _id: -1 } },
           { $limit: limit + 1 },
           {
             $addFields: {
-              setLastRallies: {
+              sets: {
                 $map: {
                   input: "$sets",
                   as: "set",
                   in: {
-                    $let: {
-                      vars: {
-                        rallies: {
+                    result: "$$set.result",
+                    win: "$$set.win",
+                    lastRally: {
+                      $arrayElemAt: [
+                        {
                           $filter: {
                             input: "$$set.entries",
                             as: "entry",
                             cond: { $eq: ["$$entry.type", EntryType.RALLY] },
                           },
                         },
-                      },
-                      in: { $arrayElemAt: ["$$rallies", -1] },
+                        -1,
+                      ],
                     },
-                  },
-                },
-              },
-              setResults: {
-                $map: {
-                  input: "$sets",
-                  as: "set",
-                  in: "$$set.win",
-                },
-              },
-            },
-          },
-          {
-            $addFields: {
-              "teams.home.scores": {
-                $map: {
-                  input: "$setLastRallies",
-                  as: "lastRally",
-                  in: "$$lastRally.home.score",
-                },
-              },
-              "teams.away.scores": {
-                $map: {
-                  input: "$setLastRallies",
-                  as: "lastRally",
-                  in: "$$lastRally.away.score",
-                },
-              },
-              "teams.home.sets": {
-                $size: {
-                  $filter: {
-                    input: "$setResults",
-                    as: "win",
-                    cond: { $eq: ["$$win", true] },
-                  },
-                },
-              },
-              "teams.away.sets": {
-                $size: {
-                  $filter: {
-                    input: "$setResults",
-                    as: "win",
-                    cond: { $eq: ["$$win", false] },
                   },
                 },
               },
@@ -539,24 +486,26 @@ export class GameRepositoryImpl implements IGameRepository {
           },
           {
             $project: {
-              id: { $toString: "$_id" },
+              result: 1,
               win: 1,
               info: 1,
-              "teams.home.id": { $toString: "$teams.home._id" },
+              "sets.result": 1,
+              "sets.win": 1,
+              "sets.lastRally.home.score": 1,
+              "sets.lastRally.away.score": 1,
+              "teams.home._id": 1,
               "teams.home.name": 1,
-              "teams.home.sets": 1,
-              "teams.home.scores": 1,
-              "teams.away.id": { $toString: "$teams.away._id" },
+              "teams.away._id": 1,
               "teams.away.name": 1,
-              "teams.away.sets": 1,
-              "teams.away.scores": 1,
             },
           },
         ])
         .exec();
 
       const hasMore = results.length > limit;
-      const data = hasMore ? results.slice(0, limit) : results;
+      const data = (hasMore ? results.slice(0, limit) : results).map(
+        toGameSummary,
+      );
 
       return {
         data,

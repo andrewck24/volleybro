@@ -114,7 +114,7 @@ function Match({ match, ref, ...props }: MatchProps) {
       <Link href={`/game/${match.id}`}>
         <ItemHeader className="flex w-full flex-row items-center justify-center gap-2">
           <span className="flex-1">{match.info.name || "Regular Game"}</span>
-          <MatchResultBadge win={match.win} />
+          <MatchResultBadge result={match.result} />
           <span>
             {match.info.time?.date
               ? format(new Date(match.info.time.date), "MMM. dd")
@@ -134,11 +134,16 @@ function Match({ match, ref, ...props }: MatchProps) {
   );
 }
 
-function MatchResultBadge({ win }: { win: boolean | null }) {
-  if (win === null) return <Badge variant="secondary">進行中</Badge>;
-  return (
-    <Badge variant={win ? "default" : "away"}>{win ? "獲勝" : "落敗"}</Badge>
-  );
+const RESULT_BADGES = {
+  home: { variant: "default", label: "獲勝" },
+  away: { variant: "away", label: "落敗" },
+  draw: { variant: "secondary", label: "和局" },
+} as const;
+
+function MatchResultBadge({ result }: { result: GameSummaryView["result"] }) {
+  if (result === null) return <Badge variant="secondary">進行中</Badge>;
+  const { variant, label } = RESULT_BADGES[result.winner];
+  return <Badge variant={variant}>{label}</Badge>;
 }
 
 function TeamInfo({

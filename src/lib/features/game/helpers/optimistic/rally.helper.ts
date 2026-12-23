@@ -37,7 +37,7 @@ export const applyEntry = (
   const { results } = unsaved;
   return {
     ...game,
-    sets: sets.map((set, i) => ({ ...set, win: results.sets[i]! })),
-    win: results.win,
+    sets: sets.map((set, i) => ({ ...set, result: results.sets[i]! })),
+    result: results.result,
   };
 };

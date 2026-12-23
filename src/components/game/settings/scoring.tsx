@@ -32,7 +32,9 @@ const describe = (scoring: Scoring) => {
   return [
     formatOf(scoring)?.name ?? `${setCount} 局`,
     `每局 ${targetScore ?? NEW_MATCH_SCORING.targetScore} 分`,
-    ...(setCount > 1 ? [`決勝局 ${decidingSetPoints} 分`] : []),
+    ...(setCount !== null && setCount > 1
+      ? [`決勝局 ${decidingSetPoints} 分`]
+      : []),
   ].join(" · ");
 };
 

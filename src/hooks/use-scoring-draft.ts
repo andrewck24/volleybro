@@ -17,8 +17,11 @@ export const MATCH_FORMATS: {
   { setCount: 1, name: "單局", rule: "只打一局，沒有決勝局。" },
 ];
 
-export const formatOf = ({ setCount }: { setCount: number | undefined }) =>
-  MATCH_FORMATS.find((format) => format.setCount === setCount);
+export const formatOf = ({
+  setCount,
+}: {
+  setCount: number | null | undefined;
+}) => MATCH_FORMATS.find((format) => format.setCount === setCount);
 
 export const useScoringDraft = (initial: Scoring) => {
   const [setCount, setSetCount] = useState(formatOf(initial)?.setCount);

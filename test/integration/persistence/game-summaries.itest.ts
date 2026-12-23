@@ -28,7 +28,7 @@ const rally = (seq: number, home: number, away: number) =>
 
 const createGame = (teamId: string, name: string) =>
   games().create({
-    win: false,
+    result: null,
     teamId,
     info: {
       name,
@@ -58,7 +58,7 @@ describe("game summaries", () => {
     for (const [setIndex, [home, away]] of finals.entries()) {
       const ref = { gameId: game.id, setIndex };
       await games().addSet(ref, {
-        win: null,
+        result: null,
         targetScore: 25,
         startingLineups: lineups,
         lineups,

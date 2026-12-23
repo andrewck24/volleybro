@@ -17,6 +17,7 @@ import {
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { byScore } from "@test/support/fixtures/results";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
@@ -30,7 +31,7 @@ const withTarget = (
 ) => ({
   ...game,
   sets: game.sets.map((set, i) =>
-    i === setIndex ? { ...set, targetScore, win } : set,
+    i === setIndex ? { ...set, targetScore, result: byScore(win) } : set,
   ),
 });
 
@@ -516,10 +517,10 @@ describe("the target score of other sets", () => {
         createScoredSet(21, 10, { targetScore: 21, win: true }),
         createScoredSet(25, 10, { win: true }),
       ),
-      win: true,
+      result: byScore(true),
     } as ScoredGame;
     const puts = answerTarget(() =>
-      HttpResponse.json({ ...withTarget(decided, 0, 25, null), win: null }),
+      HttpResponse.json({ ...withTarget(decided, 0, 25, null), result: null }),
     );
     const { user } = await openSetsList(decided);
 
@@ -608,9 +609,11 @@ const withFormat = (
   scoring: Scoring,
   win: boolean | null = null,
 ) =>
-  ({ ...game, win, info: { ...game.info, scoring } }) as unknown as ReturnType<
-    typeof createScoredGame
-  >;
+  ({
+    ...game,
+    result: byScore(win),
+    info: { ...game.info, scoring },
+  }) as unknown as ReturnType<typeof createScoredGame>;
 
 const answerScoring = (...responders: (() => Response)[]) => {
   const puts: { expected: Scoring; requested: Scoring }[] = [];

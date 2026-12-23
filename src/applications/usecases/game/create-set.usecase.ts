@@ -61,7 +61,7 @@ export class CreateSetUseCase implements ICreateSetUseCase {
     return this.gameRepository.addSet(
       params,
       {
-        win: null,
+        result: null,
         targetScore: data.targetScore,
         startingLineups,
         lineups,

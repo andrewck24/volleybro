@@ -38,18 +38,18 @@ describe("PUT /api/games/:id/scoring", () => {
   it("decides and reopens the match as the set count changes", async () => {
     await change(bestOf(3), bestOf(5));
     await playSets(seeded, [25, 20], [20, 25], [25, 20]);
-    expect((await storedGame(seeded)).win).toBeNull();
+    expect((await storedGame(seeded)).result).toBeNull();
 
     const res = await change(bestOf(5), bestOf(3));
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({
-      win: true,
+      result: { winner: "home" },
       info: { scoring: bestOf(3) },
     });
-    expect((await storedGame(seeded)).win).toBe(true);
+    expect((await storedGame(seeded)).result?.winner).toBe("home");
 
     expect((await change(bestOf(3), bestOf(5))).status).toBe(200);
-    expect((await storedGame(seeded)).win).toBeNull();
+    expect((await storedGame(seeded)).result).toBeNull();
   });
 
   it("leaves the targets, results and entries of existing sets as they are", async () => {
@@ -68,9 +68,9 @@ describe("PUT /api/games/:id/scoring", () => {
   it("changes the format of a match without sets", async () => {
     expect((await change(bestOf(3), bestOf(1))).status).toBe(200);
 
-    const { info, win } = await storedGame(seeded);
+    const { info, result } = await storedGame(seeded);
     expect(info.scoring.setCount).toBe(1);
-    expect(win).toBeNull();
+    expect(result).toBeNull();
   });
 
   it("refuses a format below the number of started sets", async () => {

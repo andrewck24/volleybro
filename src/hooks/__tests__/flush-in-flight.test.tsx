@@ -31,9 +31,9 @@ const storedRally = (id: string, seq: number) => ({
 const serverGame = () =>
   ({
     id: "game-1",
-    win: null,
+    result: null,
     info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
-    sets: [{ win: null, entries: [storedRally("s0", 0)] }],
+    sets: [{ result: null, entries: [storedRally("s0", 0)] }],
   }) as unknown as GameView;
 
 let store: AppStore;

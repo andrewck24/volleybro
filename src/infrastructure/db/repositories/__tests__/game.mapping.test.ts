@@ -142,6 +142,25 @@ describe("game document mapping", () => {
     expect(substitution.players).toEqual({ in: inHexId, out: null });
   });
 
+  it.each([
+    ["a result saved only as win", { win: false }, "away"],
+    ["no result at all", {}, undefined],
+    [
+      "a result saved over an older win",
+      { result: null, win: true },
+      undefined,
+    ],
+  ])("toGame reads %s", (_label, stored, winner) => {
+    const game = toGame({
+      _id: new Types.ObjectId(),
+      teamId: new Types.ObjectId(),
+      ...stored,
+    });
+
+    expect(game.result?.winner).toBe(winner);
+    expect(game).not.toHaveProperty("win");
+  });
+
   describe("an entry's recorder on read", () => {
     const storedGame = (entry: Record<string, unknown>) =>
       ({

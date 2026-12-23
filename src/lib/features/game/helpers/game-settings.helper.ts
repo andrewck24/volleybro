@@ -1,7 +1,11 @@
 import {
   deriveGameResults,
   deriveSetsWon,
+  isSameResult,
   upsertEntries,
+  type MatchResult,
+  type MatchWinner,
+  type SetResult,
 } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import type { GameView } from "@/lib/features/game/types";
@@ -10,8 +14,8 @@ const withResults = (game: GameView): GameView => {
   const results = deriveGameResults(game);
   return {
     ...game,
-    win: results.win,
-    sets: game.sets.map((set, i) => ({ ...set, win: results.sets[i]! })),
+    result: results.result,
+    sets: game.sets.map((set, i) => ({ ...set, result: results.sets[i]! })),
   };
 };
 
@@ -26,7 +30,7 @@ export const withTargetScore = (
   });
 
 export type Scoring = {
-  setCount: number;
+  setCount: number | null;
   targetScore: number | null;
   decidingSetPoints: number;
 };
@@ -68,13 +72,11 @@ export const withKnownEntries = (
   return hasNewerEntries ? withResults({ ...saved, sets }) : saved;
 };
 
-export type Winner = "home" | "away" | null;
-
 export type ResultCard = {
   label: string;
   home: number;
   away: number;
-  winner: Winner;
+  winner: MatchWinner | null;
 };
 
 export type ResultChange = {
@@ -83,17 +85,14 @@ export type ResultChange = {
   note: string;
 };
 
-const winnerOf = (win: boolean | null): Winner =>
-  win === null ? null : win ? "home" : "away";
-
 export const getSetScores = (game: GameView, setIndex: number) => {
   const entries = game.sets[setIndex]?.entries;
   return getPreviousScores(entries, entries?.length ?? 0);
 };
 
 const actionOf = (
-  before: boolean | null,
-  after: boolean | null,
+  before: SetResult | MatchResult | null,
+  after: SetResult | MatchResult | null,
   subject: string,
   changed: string,
 ) =>
@@ -109,10 +108,10 @@ export const describeResultChange = (
 ): ResultChange | null => {
   const from = deriveGameResults(before);
   const to = deriveGameResults(after);
-  const changedSets = to.sets.flatMap((win, i) =>
-    win === from.sets[i] ? [] : [i],
+  const changedSets = to.sets.flatMap((result, i) =>
+    isSameResult(result, from.sets[i]) ? [] : [i],
   );
-  const isMatchChanged = from.win !== to.win;
+  const isMatchChanged = !isSameResult(from.result, to.result);
   const [firstChanged] = changedSets;
   if (firstChanged === undefined && !isMatchChanged) return null;
 
@@ -130,7 +129,7 @@ export const describeResultChange = (
   );
   if (isMatchChanged)
     notes.add(
-      to.win === null ? "整場比賽會恢復進行中。" : "已記錄的球都會保留。",
+      to.result === null ? "整場比賽會恢復進行中。" : "已記錄的球都會保留。",
     );
   else if (isTallyChanged)
     notes.add(
@@ -139,7 +138,7 @@ export const describeResultChange = (
 
   return {
     action: isMatchChanged
-      ? actionOf(from.win, to.win, "比賽", "比賽")
+      ? actionOf(from.result, to.result, "比賽", "比賽")
       : actionOf(
           from.sets[firstChanged!]!,
           to.sets[firstChanged!]!,
@@ -150,10 +149,16 @@ export const describeResultChange = (
       ...changedSets.map((i) => ({
         label: `第 ${i + 1} 局`,
         ...getSetScores(after, i),
-        winner: winnerOf(to.sets[i]!),
+        winner: to.sets[i]?.winner ?? null,
       })),
       ...(isMatchChanged
-        ? [{ label: "局數", ...setsAfter, winner: winnerOf(to.win) }]
+        ? [
+            {
+              label: "局數",
+              ...setsAfter,
+              winner: to.result?.winner ?? null,
+            },
+          ]
         : []),
     ],
     note: [...notes].join(""),

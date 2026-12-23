@@ -35,7 +35,7 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
 
   const set = game?.sets[setIndex];
   const noSessionSignalYet = sessionConfirmed === undefined;
-  const coldStartUnconfirmed = noSessionSignalYet && set?.win === null;
+  const coldStartUnconfirmed = noSessionSignalYet && set?.result === null;
 
   const attempting =
     retrying || (noSessionSignalYet && hasScheduledAttemptForSet);

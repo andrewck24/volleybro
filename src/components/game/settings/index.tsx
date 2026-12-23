@@ -2,7 +2,7 @@
 import { ScoringRow } from "@/components/game/settings/scoring";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
 import { ItemGroup } from "@/components/ui/item";
-import { isSetFinished } from "@/entities/game";
+import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { getSetScores } from "@/lib/features/game/helpers";
 import type { ReactNode } from "react";
@@ -21,7 +21,12 @@ export const GameSettings = ({
   if (!game || !set) return null;
 
   const { home, away } = getSetScores(game, setIndex);
-  const status = !isSetFinished(set) ? "進行中" : home > away ? "獲勝" : "落敗";
+  const result = deriveGameResults(game).sets[setIndex];
+  const status = !result
+    ? "進行中"
+    : result.winner === "home"
+      ? "獲勝"
+      : "落敗";
 
   return (
     <>
