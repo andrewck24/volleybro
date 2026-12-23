@@ -12,6 +12,10 @@
 
 ### Fixed
 
+#### Game
+
+- Keep the new game open when a press outside closes its date picker.
+
 #### Record
 
 - Scroll the expanded rally list right after pulling it up on the recording page.
