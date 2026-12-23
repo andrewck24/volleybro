@@ -119,7 +119,7 @@ Sending never waits on the network. The rally is applied optimistically to the S
   <img src="docs/diagrams/rally-write.svg" alt="Write path: send updates the SWR cache optimistically and enqueues the rally; the pending-writes queue flushes batches through the route handler, controller, RecordEntries use case, and game repository to MongoDB, and the response is applied back to the cache" width="800">
 </p>
 
-Set and match completion are **derived, never entered by hand** — after each write, the server folds the append-only entry list to decide whether a set is still in progress, at set point, or won (25 points with a two-point lead; 15 in a deciding set), and records the result. Nothing has to be manually closed out.
+Set and match completion are **derived, never entered by hand** — after each write, the server folds the append-only entry list to decide whether a set is still in progress, at set point, or won (the set's own target score, 25 by default and 15 in a deciding set, with a two-point lead), and records the result. Nothing has to be manually closed out.
 
 ### Sync & Live View (Planned)
 

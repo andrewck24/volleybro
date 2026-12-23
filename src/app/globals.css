@@ -204,7 +204,11 @@
   }
 
   * {
-    @apply overscroll-x-none border-border outline-ring/50;
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    @apply overscroll-x-none;
   }
   body {
     @apply h-lvh w-screen max-w-full overflow-y-scroll overscroll-y-contain bg-background text-foreground transition-colors select-none;

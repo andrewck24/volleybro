@@ -23,7 +23,7 @@ export function PlayersList({ teamId }: PlayersListProps) {
   const { players, isLoading, error, mutate } = useTeamPlayers(teamId);
 
   if (isLoading) return <PlayersListSkeleton />;
-  if (error) return <ServerErrorState onRetry={() => mutate()} />;
+  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
 
   if (!players || players.length === 0) {
     return (

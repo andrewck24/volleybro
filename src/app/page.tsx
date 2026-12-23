@@ -3,6 +3,8 @@ import { StatusBarColor } from "@/components/layout/status-bar-color";
 import type { Viewport } from "next";
 
 export const viewport: Viewport = {
+  maximumScale: 5,
+  userScalable: true,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#10687e" },
     { media: "(prefers-color-scheme: dark)", color: "#0a2f38" },

@@ -688,11 +688,14 @@ type JudgedGame = {
   sets: readonly JudgedSet[];
 };
 
+export const setsToWin = (setCount: number): number =>
+  Math.floor(setCount / 2) + 1;
+
 export function deriveGameResults(game: JudgedGame): GameResults {
-  const { setCount } = game.info.scoring;
   const sets = game.sets.map(deriveSetResult);
   const { home, away } = tallySets(sets);
-  const isDecided = home > setCount / 2 || away > setCount / 2;
+  const isDecided =
+    Math.max(home, away) >= setsToWin(game.info.scoring.setCount);
 
   return { sets, win: isDecided ? home > away : null };
 }
@@ -702,7 +705,9 @@ const NEW_SET_REFUSALS = {
   [GameReason.SET_COUNT_REACHED]: "The match format has no further set",
 } as const;
 
-function newSetRefusal(game: JudgedGame): keyof typeof NEW_SET_REFUSALS | null {
+export function newSetRefusal(
+  game: JudgedGame,
+): keyof typeof NEW_SET_REFUSALS | null {
   if (deriveGameResults(game).win !== null) return GameReason.MATCH_DECIDED;
   return game.sets.length >= game.info.scoring.setCount
     ? GameReason.SET_COUNT_REACHED
@@ -719,8 +724,13 @@ export function assertSetCanBeAdded(game: JudgedGame, setIndex: number) {
   if (refusal) throw new ValidationError(refusal, NEW_SET_REFUSALS[refusal]);
 }
 
+export const isSetCountBelowStarted = (
+  setCount: number,
+  startedSets: number,
+): boolean => setCount < startedSets;
+
 export function assertSetCountAllowed(setCount: number, startedSets: number) {
-  if (setCount < startedSets)
+  if (isSetCountBelowStarted(setCount, startedSets))
     throw new ValidationError(
       GameReason.SET_COUNT_BELOW_STARTED,
       "More sets have started than the format allows",

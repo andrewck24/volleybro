@@ -112,7 +112,7 @@ Status carries coarse progress and the label carries who holds the ball (ADR-006
 | Apply with `ready-for-agent`    | `ready-for-agent` removed             | In progress | developer |
 | G2 waits for the developer      | `ready-for-human`                     | In review   | agent     |
 
-A developer-owned row follows the consent rule above. A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. The developer decides when to swap `ready-for-human` back to `ready-for-agent` so work can resume from In progress.
+A developer-owned row follows the consent rule above. A run that needs the developer — credentials, a judgement call, a manual test on a device — keeps its status, because the work done so far is what the status carries. The developer decides when to swap `ready-for-human` back to `ready-for-agent` so work can resume from In progress; completing Apply never does it.
 
 ## Lifecycle
 
@@ -126,7 +126,7 @@ Every Change has a stable kebab-case slug and each batch has one integration bra
 4. Attach a Claude artifact to the execution issue when the plan needs diagrams, variants or images. Cite the sources actually consulted on the issue, naming what each supports and how strong it is. Include the strongest dissenting source when one exists.
 5. Invoke `plan-tickets` (the agent entry point for `to-tickets`) for every Change, including each Change a Mapped Change yields. It writes the slice checklist on the execution issue, none when the Change fits one session, and sets the final estimate per `docs/agents/issue-tracker.md`.
 6. Run one pre-G1 plan review before asking for acceptance: a single fresh-context agent capable of checking scope, conflicts and verifiable acceptance criteria reads the spec and the slice checklist once and returns at most 5 findings, each tagged `cut`, `simplify`, `add` or `conflict`. It checks, in priority order: (1) conflicts with ADRs, Features, glossary terms, in-flight issues and branches, and between the Change's own slices; (2) missed reach — callers, tests, data and docs; (3) leanness, as `CODING_STANDARDS.md` defines it; (4) never-cut items — trust-boundary validation, data loss, security and accessibility; (5) acceptance criteria that can be verified. The review does not rewrite the draft and does not loop to a fixed point; the developer decides at G1 which findings to adopt.
-7. The developer accepts G1 (Intake); the issue's timeline is the record. Passing a tool check, answering individual questions or saving a draft is not G1 acceptance.
+7. The developer accepts G1 (Intake), never by answering individual questions; the issue's timeline is the record.
 
 G1 accepts the spec and the slice checklist together: the design, scope, batch boundaries, acceptance criteria and slices. It authorizes implementation through the next G2; it does not authorize platform activation.
 
@@ -138,7 +138,7 @@ G1 accepts the spec and the slice checklist together: the design, scope, batch b
 
 Commit bodies own the slice-to-commit mapping and retain it through rebases. For work committed before this contract existed, preserve valid history and explain bootstrap deviations and slice evidence in the PR; do not rewrite history solely to manufacture compliance.
 
-For auth, session, production-gate or secrets work in any delivery mode, settle scope, risks and acceptance criteria before implementation: a Change through the pre-G1 review, Fast path through the intake confirmation (Fast path item 2). The security review of the diff happens at the Pre-PR gate.
+For auth, session, production-gate or secrets work in any delivery mode, settle scope, risks and acceptance criteria before implementation: a Change through the pre-G1 review, Fast path through the intake confirmation. The security review of the diff happens at the Pre-PR gate.
 
 Fix implementation defects inside Apply. Sweep all affected identifiers, prose, tests and criteria when a term is redefined. Deleting files beyond accepted scope remains a judgement for the human gate: list paths and rationale, and preserve them pending authorization.
 
@@ -186,29 +186,35 @@ The GitHub PR is the primary and complete G2 entry point. Its body links the exe
 
 When a PR changes a shared component — anything under `src/components/ui/` or `src/components/custom/`, or a global token — its body lists every caller and attaches a Before and an After screenshot at 390px for each distinct screen that renders it: run `pnpm capture --label before` on `main` and `pnpm capture --label after` on the branch, with the same game and screens. Both are required; a PR with only After screenshots is incomplete. `pnpm capture --publish <PR>` publishes the two runs as one artifact on the PR, and the artifact replaces attached screenshots for the screens it covers: those reachable by URL, in the light theme. Attach every other piece of evidence to the PR body. The repository is public, so publish or attach test-team data only, no screen that shows an account or an invitation, and look at every image before publishing. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the remaining screens as not captured.
 
+When the developer needs to test the app before accepting a PR, deploy the PR head to `volleybro-test` as [`docs/release-runbook.md`](docs/release-runbook.md#test-project-deployment) describes, and give the developer the URL, the head and the steps to test. Do not hand out a per-PR Vercel preview of the app. Storybook and Blueprint keep their own previews.
+
 Keep verification results in the existing `Evidence` section and reversibility (`Door`) and impact scope (`Blast Radius`) in `Merge Danger`. The PR also names the reviewed head and base, acceptance target, exclusions, separate Standards and Spec conclusions, and every blocking disposition. The reviewed head is the last review round's commit; if a later commit requires no re-review (for example, metadata), also record the final head and explain the difference and exemption.
 
 The PR's review section records rounds, review wall time, rework root causes, meaningful finding count, and token/cost measurements. Mark missing values explicitly. Developer-estimated human active minutes are `unknown` when unavailable; never infer them from timestamps.
 
-Record the PR identity, those revisions, and verification evidence in the PR and execution issue. Recheck native CI and branch protection for that exact head before asking for G2. After reviewing the PR, the developer explicitly instructs the owning Agent in the conversation to merge and clean up; that instruction accepts and authorizes the identified reviewed revision. A direct human GitHub Merge also constitutes acceptance. No special `LGTM` syntax, candidate comment, event receiver, bot receipt or background polling is required.
+Record the PR identity, those revisions, and verification evidence in the PR and execution issue. Recheck native CI and branch protection for that exact head before asking for G2. The developer accepts G2 by telling the agent in the conversation to merge the reviewed revision, or by merging it on GitHub; no special syntax is needed.
 
 Requests to change the delivery are not unconditional acceptance: implement them, amend same-branch knowledge and rerun affected verification and apply the Pre-PR re-review scope before returning to G2. A changed head or material change to the reviewed base context invalidates earlier acceptance. No substantive delivery code or specification is amended after acceptance before merging.
 
 ### 5. Merge, reconcile and clean up
 
-On explicit authorization, use native GitHub/Git commands to read back the repository, PR base/head, latest exact-head required checks and native merge readiness (`CLEAN` or `UNSTABLE` with passing required checks). Stop for failed or pending required evidence or a changed reviewed revision; never bypass protection. `pnpm pr:wait <number> --head <reviewed-head>` waits for that evidence, reports non-required checks, and fails closed on a failed required check, moved head, conflict or a branch behind its base. Once one pull request merges, the next is behind `main`, so merge `origin/main` into it and wait again. Merge with `gh pr merge <number> --merge --match-head-commit <reviewed-head>` (Branch and commit strategy). Read back the merged PR, merge actor/SHA and ancestry before updating the tracker or cleaning resources. Direct human merging can be reconciled on the Agent's next start/resume without a background receiver.
+When the developer accepts the PR:
 
-The repository enables GitHub's automatic remote branch deletion after merge. Read back `delete_branch_on_merge` and the actual remote branch state; a deleted remote ref is expected and does not invalidate native merged-PR evidence. Do not recreate the ref or repeat remote deletion. If the ref remains, inspect protection and active use before deleting it. Use native PR head/merge SHAs and local Git objects for ancestry, rather than requiring the deleted ref.
+1. Run `pnpm pr:wait <number> --head <reviewed-head>`. It waits for the required checks, and fails if one fails, the head moved, or the branch conflicts with or is behind its base. Other failed checks only warn. Never bypass protection.
+2. Merge with `gh pr merge <number> --merge --match-head-commit <reviewed-head>`, then fetch and read back that the PR is merged and its head is an ancestor of `origin/main`. After a direct human merge, start from this read-back.
+3. Mark the issue's checklist items completed, and update related issues with what shipped and what remains.
+4. Fast-forward the local `main` and clean up. If you have another accepted pull request to merge, it is now behind `main`: merge `origin/main` into it and return to step 1.
+5. If visual history was affected, confirm that the next Blueprint rebuild includes the merge.
 
-Before local cleanup, independently confirm ownership from this chat's attached artifacts or explicit target authorization, the checkout's branch/HEAD and clean state, and that its commits are included in the verified merge. Remote deletion does not authorize local deletion. Preserve dirty, unrelated, shared or ownership-unknown worktrees and branches; report what remains.
+**Clean up after every merge or close, without asking again.** When you close a pull request, state the reason in a comment. To keep its branch, name the branch and the reason there. Otherwise remove the pull request's worktree and its local and remote branches; GitHub deletes the remote branch itself only after a merge.
 
-After merge, mark the issue's checklist items completed and update affected parent/related issues with what shipped and what remains. Merge performs no second knowledge-sync PR. From outside the owned worktree, fetch, fast-forward the local integration branch, remove only a clean owned worktree, then delete its merged local branch. Preserve dirty, unrelated or shared worktrees. Confirm the next Blueprint rebuild includes the landing revision when visual history was affected; accepted historical contents remain unchanged.
+Delete a branch or worktree only when its head is in `origin/main` or in the closed pull request's head, which GitHub keeps under `refs/pull/<number>/head`. Keep a branch that an open pull request uses, a dirty worktree, and anything another session owns or may be using; report what you kept.
 
 If a human gate sent the Change back or independent review needed more than three rounds, recommend `retro` on the Change sessions. Run it only when the developer invokes it; adopted bounded suggestions may use Fast path and other suggestions become issues.
 
 ## Implementation-slice contract
 
-Canonical execution data is the slice checklist on the Change's execution issue, the single source of slice status; `docs/agents/issue-tracker.md` owns its schema. A Change that fits one session has no slices. Each slice delivers a narrow complete behavior across its affected layers, is independently verifiable, and fits a fresh context window; splitting by file or layer alone is not sufficient. A slice is `completed` only after its code merges. Runtime states such as `claimed`, `running`, executor identity, and retry count never go in the checklist.
+Canonical execution data is the slice checklist on the Change's execution issue, the single source of slice status; `docs/agents/issue-tracker.md` owns its schema. A Change that fits one session has no slices. Each slice delivers a narrow complete behavior across its affected layers, is independently verifiable, and fits a fresh context window; splitting by file or layer alone is not sufficient.
 
 The root agent owns ticket granularity and may merge, split or reorder slices during Apply, updating the checklist without another human gate while preserving the G1 contract and completed evidence. A change to accepted scope, architecture or acceptance scenarios still requires Ingest. Slices are implementation units, not automatically separate releasable shards or pull requests. Wide mechanical refactors may use the playbook's expand–contract sequence; inseparable slices share the batch branch and a final integrate-and-verify slice.
 
@@ -222,22 +228,18 @@ A Change targets soft limits before it needs splitting: at most 5 slices and at 
 
 A Change is either a **structure** change (a behavior-preserving refactor, whose acceptance is the existing test suite plus a dependency-direction check) or a **behavior** change, never both.
 
-A **Mapped Change** starts as a `wayfinder` map of decision tickets. Each Change the map yields is specified, ticketed and accepted on its own, like any Change.
-
-A shard belongs to a single Change. A Change whose one accepted specification and G1 need several independently releasable delivery batches is delivered in shards: the specification covers the shared design, shard list, order, per-batch verification and completion criteria, and every acceptance scenario names its proving shard. Each independently releasable shard has a `<prefix>/<slug>-s<N>` branch, pull request and G2, the first included. Inseparable proposed shards form one delivery shard and share its branch and pull request; internal slices may still track their execution. A single GitHub tracking issue owns the shared Change and its slice checklist. Shards do not create separate slugs, specifications, G1s or repeated decision records.
+A Change whose one accepted specification and G1 need several independently releasable delivery batches is delivered in shards. The specification covers the shared design, shard list, order, per-batch verification and completion criteria, and every acceptance scenario names its proving shard. One GitHub issue owns the Change and its slice checklist; a shard adds no slug, specification, G1 or decision record of its own. Each shard, the first included, has a `<prefix>/<slug>-s<N>` branch, pull request and G2. Proposed shards that cannot be released separately become one shard.
 
 ### Fast path
 
-Fast path sits beside Change and Mapped Change for work that fits in one session. Urgency alone grants no exemption from Change gates. `hotfix/*` remains a separate route for an isolated production repair, not a Fast-path synonym.
+[Intake](#intake) decides when work is a Fast path and when it becomes a Change; exceeding the size targets under [Change scope](#change-scope) prompts the same assessment. Urgency alone grants no exemption from Change gates. `hotfix/*` remains a separate route for an isolated production repair, not a Fast-path synonym.
 
-1. Eligibility follows size, not fix type, semantic version impact or whether a decision is involved. A change may qualify whether it restores existing behavior, changes behavior, updates docs or configuration, or changes dependencies (including a major pnpm upgrade). Work exceeding the Change soft size targets needs a delivery-boundary assessment; work too large or foggy for one spec uses Mapped Change, while independent goals use separate Changes.
-2. The agent proposes Fast path during intake; the developer confirms it once — on the tracker issue when the work came from one, or in the session when it did not. For auth, session, production-gate or secrets work the confirmation lists the risks. The GitHub issue description is the spec; work that has no issue, including a bug fix under item 8, uses its pull request body.
-3. Kept: run the Pre-PR gate against that spec. Keep migration verification when applicable. Bug work also keeps a regression demonstrating failure before repair and success after it.
-4. Skipped: `plan-spec` and `plan-tickets`, G1 and slices. Assess and update affected current knowledge on the same branch before review; unchanged pages need no edit.
-5. The only human gate is the pull request: its body names Fast path and carries a short verification summary; the developer explicitly authorizes exact-revision merge and cleanup in the conversation after reviewing the PR; direct human merging is acceptance.
-6. Upgrade to a Change — plan it, pass the pre-G1 review and G1 — when the work grows beyond one session, and estimate it again per `docs/agents/issue-tracker.md`. A decision record, including editing its `decision` body or setting `supersededBy`, takes the mode its size calls for. Editing a `decision` body is therefore no reason on its own to upgrade. A new decision must be stated explicitly by the developer, on the issue or in the session, before implementation; the pull request body names any decision it supersedes.
-7. A Fast-path commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not; either way it omits `Implements`, and the body states what triggered the work.
-8. A bug found while working on something else is fixed through its own Fast-path pull request rather than parked, unless the fix needs a developer judgement. A choice that follows established practice — atomic or idempotent writes, a retryable failure order, Clean Architecture layering, matching the existing pattern — needs no confirmation; the pull request names the practice. Such a fix's pull request is the Fast-path confirmation: the issue or pull request body is its spec, and the fix goes no further than that bug. A bug in auth, session, production-gate or secrets work is the exception: its risks are confirmed first, as item 2 requires.
+1. The developer confirms Fast path once at intake, on the tracker issue, or in the session when there is no issue. For auth, session, production-gate or secrets work the confirmation lists the risks.
+2. Skip `plan-spec`, `plan-tickets`, G1 and slices. Keep the Pre-PR gate, and migration verification when applicable. A bug fix keeps a regression test that fails before the repair and passes after it.
+3. G2 is the only human gate. The pull request body names Fast path and carries a short verification summary.
+4. A decision record, including editing its `decision` body or setting `supersededBy`, takes the mode its size calls for. The developer states a new decision explicitly, on the issue or in the session, before implementation; the pull request body names any decision it supersedes.
+5. A commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not. It omits `Implements`, and its body states what triggered the work.
+6. A bug found while working on something else gets its own Fast-path pull request, which goes no further than that bug. It needs the item 1 confirmation only when the fix needs the developer's judgement, or touches auth, session, production-gate or secrets work. A choice that follows established practice, such as atomic or idempotent writes, a retryable failure order, Clean Architecture layering or the existing pattern, needs no judgement; the pull request names the practice.
 
 ## Decision-record contract
 
@@ -259,7 +261,7 @@ Merge a Change into `main` with a merge commit. Squashing collapses the per-slic
 
 The developer invokes Apply directly after the developer accepts G1. Resume from the execution issue, its project status, repository artifacts, git state and verification evidence.
 
-Move the issue to In progress using the status table under [Intake](#intake). An agent removes or restores `ready-for-agent` only on the developer's consent. Completing Apply never restores it automatically.
+Move the issue to In progress using the status table under [Intake](#intake).
 
 ## Workpad and handoff
 

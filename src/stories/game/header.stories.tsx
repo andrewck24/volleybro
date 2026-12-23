@@ -90,7 +90,8 @@ const meta = {
   tags: ["autodocs"],
   args: {
     gameId,
-    handleOptionOpen: fn(),
+    onStatsOpen: fn(),
+    onSettingsOpen: fn(),
   },
   decorators: [
     (Story) => (
@@ -118,6 +119,10 @@ export const Width375: Story = {
 
 export const Width320: Story = {
   globals: { viewport: { value: "mobile320", isRotated: false } },
+};
+
+export const WithTip: Story = {
+  args: { tip: { isOpen: true, dismiss: fn(), end: fn() } },
 };
 
 const pendingRally = {

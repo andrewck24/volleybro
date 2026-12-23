@@ -1,5 +1,6 @@
 import { MembershipSection } from "@/components/team/players/membership-section";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
+import type { PlayerView } from "@/lib/features/team/types";
 import { useTeam } from "@/hooks/use-data";
 import { deferred } from "@test/support/gates";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
@@ -23,7 +24,7 @@ const basePlayer = {
 };
 
 function renderSection(props: {
-  player?: typeof basePlayer;
+  player?: PlayerView;
   ownerPlayerId?: string;
   isCurrentOwner: boolean;
   isSelf: boolean;
@@ -182,23 +183,53 @@ describe("MembershipSection — transfer target", () => {
   const transferEntry = () =>
     screen.getByRole("button", { name: /移轉所有權給此球員/ });
 
-  it("disables transfer to a member and says to promote them first", () => {
-    renderSection({ isCurrentOwner: true, isSelf: false });
+  it.each([PlayerRole.MEMBER, PlayerRole.ADMIN])(
+    "enables transfer to a joined player with role %s",
+    (role) => {
+      renderSection({
+        player: { ...basePlayer, role },
+        isCurrentOwner: true,
+        isSelf: false,
+      });
 
-    expect(transferEntry()).toBeDisabled();
-    expect(transferEntry()).toHaveAccessibleDescription(
-      "請先將其設為管理員，才能移轉擁有權",
-    );
+      expect(transferEntry()).toBeEnabled();
+    },
+  );
+
+  it.each([
+    [
+      "an invited member",
+      { ...basePlayer, status: PlayerStatus.INVITED, email: "a@example.com" },
+    ],
+    [
+      "an invited admin",
+      {
+        ...basePlayer,
+        status: PlayerStatus.INVITED,
+        email: "a@example.com",
+        role: PlayerRole.ADMIN,
+      },
+    ],
+    [
+      "an unlinked player",
+      { ...basePlayer, status: PlayerStatus.NONE, role: undefined },
+    ],
+  ])("does not offer transfer to %s", (_case, player) => {
+    renderSection({ player, isCurrentOwner: true, isSelf: false });
+
+    expect(
+      screen.queryByRole("button", { name: /移轉所有權給此球員/ }),
+    ).not.toBeInTheDocument();
   });
 
-  it("enables transfer to an admin", () => {
-    renderSection({
-      player: { ...basePlayer, role: PlayerRole.ADMIN },
-      isCurrentOwner: true,
-      isSelf: false,
-    });
+  it("says before the transfer who becomes the owner and what each side keeps", async () => {
+    renderSection({ isCurrentOwner: true, isSelf: false });
 
-    expect(transferEntry()).toBeEnabled();
+    await userEvent.click(transferEntry());
+
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleDescription(
+      "移轉後，Alice 將成為擁有者並取得管理員權限；你仍保有管理員身分。",
+    );
   });
 
   it.each([
