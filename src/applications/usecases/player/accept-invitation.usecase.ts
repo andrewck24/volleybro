@@ -56,7 +56,11 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
       );
     }
 
-    const joined = await this.playerRepository.joinIfInvited(playerId, userId);
+    const joined = await this.playerRepository.updateIf(
+      playerId,
+      { status: PlayerStatus.INVITED, userId },
+      { status: PlayerStatus.JOINED, email: undefined },
+    );
 
     if (!joined) {
       throw new ConflictError(

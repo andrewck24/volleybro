@@ -29,7 +29,7 @@ describe("AcceptInvitationUseCase", () => {
 
   it("should return the invitation it read, so callers know the team", async () => {
     mockPlayerRepository.findById.mockResolvedValue(invitedPlayer);
-    mockPlayerRepository.joinIfInvited.mockResolvedValue(
+    mockPlayerRepository.updateIf.mockResolvedValue(
       createPlayer({ name: "test", number: undefined, position: undefined }),
     );
 

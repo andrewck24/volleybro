@@ -11,7 +11,7 @@ import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-tea
 import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { LinkPendingInvitationsUseCase } from "@/applications/usecases/user/link-pending-invitations.usecase";
 import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories/player.repository.mongo";
-import { PlayerReason } from "@/entities/errors";
+import { CommonReason, PlayerReason } from "@/entities/errors";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
@@ -58,6 +58,23 @@ describe("player writes leave the roster readable", () => {
       userId,
       role: PlayerRole.ADMIN,
     });
+
+  it.each(["status", "userId"] as const)(
+    "rejects a conditional write with an undefined %s expectation",
+    async (field) => {
+      const invitee = await invite(oid());
+
+      await expect(
+        players().updateIf(
+          invitee.id,
+          { [field]: undefined },
+          { name: "Changed" },
+        ),
+      ).rejects.toMatchObject({ reason: CommonReason.INVALID_INPUT });
+
+      expect(await players().findById(invitee.id)).toEqual(invitee);
+    },
+  );
 
   it("joins the invitee with the role the invitation offered", async () => {
     const userId = oid();

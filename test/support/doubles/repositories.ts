@@ -13,7 +13,7 @@ export function createMockPlayerRepository(): jest.Mocked<IPlayerRepository> {
     create: jest.fn(),
     update: jest.fn(),
     updateRoleIf: jest.fn(),
-    joinIfInvited: jest.fn(),
+    updateIf: jest.fn(),
     delete: jest.fn(),
     findByTeamIdAndUserId: jest.fn(),
     linkUserToInvitations: jest.fn(),

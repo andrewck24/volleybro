@@ -1,9 +1,13 @@
-import { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
+import type {
+  IPlayerRepository,
+  PlayerUpdateExpectation,
+} from "@/applications/repositories/player.repository.interface";
 import {
   ConflictError,
   NotFoundError,
   CommonReason,
   PlayerReason,
+  ValidationError,
 } from "@/entities/errors";
 import {
   NewPlayer,
@@ -175,16 +179,27 @@ export class PlayerRepositoryImpl implements IPlayerRepository {
     }
   }
 
-  async joinIfInvited(id: string, userId: string): Promise<Player | null> {
+  async updateIf(
+    id: string,
+    expected: PlayerUpdateExpectation,
+    updates: Partial<PlayerFields>,
+  ): Promise<Player | null> {
+    if (Object.values(expected).includes(undefined)) {
+      throw new ValidationError(
+        CommonReason.INVALID_INPUT,
+        "Expected player fields must have defined values",
+      );
+    }
+
     try {
       const updated = await PlayerModel.findOneAndUpdate(
-        { _id: id, status: PlayerStatus.INVITED, userId },
-        toPlayerUpdateOps({ status: PlayerStatus.JOINED, email: undefined }),
+        { ...expected, _id: id },
+        toPlayerUpdateOps(updates),
         { returnDocument: "after" },
       ).exec();
       return updated ? fromDocument(updated) : null;
     } catch (error) {
-      throw translateRepositoryError(error);
+      throw await translatePlayerWriteError(error);
     }
   }
 
