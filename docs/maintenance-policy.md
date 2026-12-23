@@ -69,7 +69,7 @@ Put reconciliation scripts under `scripts/migrations/` with a dry run by default
 
 The legacy account migration converted seven development records and removed one duplicate on 2026-08-30. Production held no records. The team owner migration updated six development teams and seven production teams on 2026-10-28 before 0.19.0. It audited teams, backfilled `ownerPlayerId`, demoted the owner to ADMIN and dropped `teamId_1_owner_unique`. Old and new versions expected incompatible ownership schemas, so the deploy followed immediately. Both migrations started with a dry run. The team migration's post-deploy `--apply` found no work.
 
-The target score backfill for 0.20.0 was never run. On 2026-12-23 production held one match without target scores, in progress with two rallies. The app reads such a match with the default target of 25, and its started set takes a target when someone sets one.
+The target score backfill for 0.20.0 was never run, because the app handles the missing value: a new set starts at the match's usual target, and a started set does not end until someone sets its target. On 2026-12-23 production held one match without target scores, in progress with two rallies. The test database keeps 23 sets without one.
 
 ## TypeScript dual toolchain
 
