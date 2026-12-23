@@ -14,6 +14,7 @@ import { GameOptionsSummary } from "@/components/game/options/summary";
 import { GamePanel } from "@/components/game/panel";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
 import { SetOptions } from "@/components/game/set-options";
+import { MatchResultDialog } from "@/components/game/settings/result-dialog";
 import { StatsForOneSet } from "@/components/game/stats";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import {
@@ -26,6 +27,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
@@ -34,6 +36,7 @@ import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { useScoreTip } from "@/hooks/use-score-tip";
 import { gameActions } from "@/lib/features/game/game-slice";
+import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
@@ -206,6 +209,8 @@ const Interval = ({
   const loadSetLineup = useLoadSetLineup(gameId);
   const nextSetIndex = game?.sets.length ?? setIndex + 1;
   const [newSetIndex, setNewSetIndex] = useState(nextSetIndex);
+  const [isMatchEnding, setIsMatchEnding] = useState(false);
+  const isMatchOpen = !!game && !matchStateOf(game).isOver;
 
   const handleNewSetOpen = () => {
     loadSetLineup(nextSetIndex);
@@ -226,7 +231,7 @@ const Interval = ({
         type="single"
         defaultValue="stats"
         collapsible
-        className="w-full pb-[calc(env(safe-area-inset-bottom)+5.5rem)]"
+        className="w-full pb-[calc(env(safe-area-inset-bottom)+9rem)]"
       >
         <AccordionItem value="stats" className="w-full bg-card">
           <AccordionTrigger className="w-full p-4">數據統計</AccordionTrigger>
@@ -241,7 +246,7 @@ const Interval = ({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
+      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] flex w-full flex-col gap-2 px-4">
         <Dialog>
           <DialogTrigger
             render={
@@ -256,6 +261,21 @@ const Interval = ({
           </DialogTrigger>
           <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>
+        {isMatchOpen && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full text-destructive-text"
+            onClick={() => setIsMatchEnding(true)}
+          >
+            結束比賽
+          </Button>
+        )}
+        <MatchResultDialog
+          gameId={gameId}
+          open={isMatchEnding}
+          onOpenChange={setIsMatchEnding}
+        />
       </div>
     </>
   );

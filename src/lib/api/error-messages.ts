@@ -172,6 +172,10 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "賽制剛被變更",
     description: "請確認目前的賽制後再儲存",
   },
+  RESULT_CHANGED: {
+    title: "結果剛被變更",
+    description: "請確認目前的結果後再儲存",
+  },
   SET_COUNT_BELOW_STARTED: {
     title: "已開始的局數超過這個賽制",
     description: "請選擇局數足夠的賽制",

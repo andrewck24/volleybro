@@ -15,6 +15,7 @@ import {
   getTeamNames,
   withTargetScore,
 } from "@/lib/features/game/helpers";
+import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
 import type { GameView } from "@/lib/features/game/types";
 import { useRef } from "react";
 
@@ -173,7 +174,8 @@ const endingOf = (game: GameView, setIndex: number, targetScore: number) => {
   const { home, away } = getSetScores(game, setIndex);
   const teams = getTeamNames(game);
   const ending = `目前比分 ${home}：${away}。改成 ${targetScore} 分後，這一局會立即結束，由${teams[result.winner]}獲勝。`;
-  return before.result === null && after.result !== null
-    ? `${ending}整場比賽也會結束。`
-    : ending;
+  const isMatchEnding =
+    !matchStateOf(game).isOver &&
+    matchStateOf(withTargetScore(game, setIndex, targetScore)).isOver;
+  return isMatchEnding ? `${ending}整場比賽也會結束。` : ending;
 };

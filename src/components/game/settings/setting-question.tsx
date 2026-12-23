@@ -71,7 +71,7 @@ export const SettingQuestion = <T,>({
   );
 };
 
-const ResultQuestion = ({
+export const ResultQuestion = ({
   change,
   teams,
   onConfirm,
@@ -96,7 +96,7 @@ const ResultQuestion = ({
   </Question>
 );
 
-const ConflictQuestion = ({
+export const ConflictQuestion = ({
   setting,
   current,
   requested,

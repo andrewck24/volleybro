@@ -1,0 +1,264 @@
+import type { MatchResult, SetResult } from "@/entities/game";
+import {
+  createScoredGame,
+  createScoredSet,
+  type ScoredGame,
+} from "@test/support/fixtures/scored-game";
+import { server } from "@test/support/msw/server";
+import {
+  openRecordingPage,
+  openSetsList,
+} from "@test/support/react/open-game-page";
+import { screen, waitFor, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const ended = (
+  set: ReturnType<typeof createScoredSet>,
+  winner: SetResult["winner"],
+  endedBy: SetResult["endedBy"] = "set",
+) => ({ ...set, result: { winner, endedBy } });
+
+const withMatch = (game: ScoredGame, result: MatchResult | null) => ({
+  ...game,
+  result,
+});
+
+const capture = (path: string, respond: () => Response) => {
+  const puts: { expected: unknown; requested: unknown }[] = [];
+  server.use(
+    http.put(`/api/games/game-1${path}`, async ({ request }) => {
+      puts.push((await request.json()) as (typeof puts)[number]);
+      return respond();
+    }),
+  );
+  return puts;
+};
+
+const done = () => screen.getByRole("button", { name: "完成" });
+const confirmation = () => within(screen.getByRole("alertdialog"));
+const press = (user: User, name: string | RegExp) =>
+  user.click(screen.getByRole("button", { name }));
+
+const openSettingsRow = async (user: User, row: RegExp) => {
+  await press(user, "賽事資訊與設定");
+  await user.click(await screen.findByRole("button", { name: row }));
+};
+
+beforeEach(() => localStorage.clear());
+
+describe("ending a set", () => {
+  it("preselects the leader, previews the choice and confirms before saving", async () => {
+    const game = createScoredGame(createScoredSet(20, 15));
+    const puts = capture("/sets/result", () =>
+      HttpResponse.json(
+        createScoredGame(ended(createScoredSet(20, 15), "home")),
+      ),
+    );
+    const { user } = await openRecordingPage(game);
+    await openSettingsRow(user, /^結束本局/);
+
+    const opened = within(screen.getByRole("dialog", { name: "結束本局" }));
+    expect(opened.getByRole("button", { name: "獲勝" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(opened.getByRole("status")).toHaveTextContent("預覽，尚未儲存");
+    await user.click(done());
+    expect(confirmation().getByText("儲存並結束第 1 局？")).toBeVisible();
+    expect(puts).toHaveLength(0);
+    await user.click(
+      confirmation().getByRole("button", { name: "結束第 1 局" }),
+    );
+
+    await waitFor(() =>
+      expect(puts).toEqual([
+        { expected: { set: null, match: null }, requested: "home" },
+      ]),
+    );
+  });
+
+  it("preselects nothing and keeps 完成 disabled when the score is level", async () => {
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(12, 12)),
+    );
+    await openSettingsRow(user, /^結束本局/);
+
+    expect(done()).toBeDisabled();
+    expect(screen.getByText("比分相同，請選擇勝負。")).toBeVisible();
+    await press(user, "落敗");
+    expect(done()).toBeEnabled();
+  });
+
+  it("asks before undoing and sends the empty result", async () => {
+    const game = createScoredGame(ended(createScoredSet(12, 8), "home"));
+    const puts = capture("/sets/result", () =>
+      HttpResponse.json(createScoredGame(createScoredSet(12, 8))),
+    );
+    const { user } = await openRecordingPage(game);
+    await openSettingsRow(user, /^本局結果/);
+
+    await press(user, "恢復本局");
+    expect(puts).toHaveLength(0);
+    await user.click(
+      confirmation().getByRole("button", { name: "恢復第 1 局" }),
+    );
+
+    await waitFor(() =>
+      expect(puts.map((put) => put.requested)).toEqual([null]),
+    );
+  });
+
+  it("asks again with the current result when another device changed it", async () => {
+    const theirs = createScoredGame(ended(createScoredSet(20, 15), "away"));
+    const puts = capture("/sets/result", () =>
+      puts.length === 1
+        ? HttpResponse.json(
+            {
+              code: "CONFLICT",
+              reason: "RESULT_CHANGED",
+              current: {
+                set: { winner: "away", endedBy: "set" },
+                match: null,
+              },
+            },
+            { status: 409 },
+          )
+        : HttpResponse.json(theirs),
+    );
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(20, 15)),
+    );
+    await openSettingsRow(user, /^結束本局/);
+    server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
+    await user.click(done());
+    await user.click(
+      confirmation().getByRole("button", { name: "結束第 1 局" }),
+    );
+
+    expect(await screen.findByText("本局結果剛被其他人變更")).toBeVisible();
+    expect(
+      screen.getByText("目前是「落敗（手動）」。要改成你選的「獲勝」嗎？"),
+    ).toBeVisible();
+  });
+});
+
+describe("ending a match", () => {
+  const game = () =>
+    createScoredGame(
+      createScoredSet(25, 20, { win: true }),
+      createScoredSet(20, 15),
+      createScoredSet(9, 9),
+    );
+
+  it("lists every unfinished set and waits for all of them", async () => {
+    const puts = capture("/result", () => HttpResponse.json(game()));
+    const { user } = await openSetsList(game());
+    await press(user, "結束比賽");
+
+    const opened = within(screen.getByRole("dialog", { name: "結束比賽" }));
+    const second = within(opened.getByRole("group", { name: "第 2 局勝負" }));
+    const third = within(opened.getByRole("group", { name: "第 3 局勝負" }));
+    expect(second.getByRole("button", { name: "獲勝" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(done()).toBeDisabled();
+
+    await user.click(third.getByRole("button", { name: "落敗" }));
+    const match = within(opened.getByRole("group", { name: "比賽勝負" }));
+    expect(match.getByRole("button", { name: "獲勝" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    await waitFor(() =>
+      expect(puts.map((put) => put.requested)).toEqual([
+        {
+          winner: "home",
+          sets: [
+            { setIndex: 1, winner: "home" },
+            { setIndex: 2, winner: "away" },
+          ],
+        },
+      ]),
+    );
+  });
+
+  it("says nothing was saved and keeps the choices without a connection", async () => {
+    capture("/result", () => HttpResponse.error());
+    const { user } = await openSetsList(game());
+    await press(user, "結束比賽");
+    const third = within(screen.getByRole("group", { name: "第 3 局勝負" }));
+    await user.click(third.getByRole("button", { name: "落敗" }));
+    await press(user, "和局");
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    expect(await screen.findAllByText(/結果尚未儲存/)).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: "和局" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("undoes a match ended by hand after asking", async () => {
+    const over = withMatch(
+      createScoredGame(
+        ended(createScoredSet(20, 15), "home", "match"),
+        createScoredSet(0, 0),
+      ),
+      { winner: "draw", endedBy: "manual" },
+    );
+    const puts = capture("/result", () => HttpResponse.json(over));
+    const { user } = await openSetsList(over);
+    await press(user, "恢復比賽");
+
+    const opened = within(screen.getByRole("dialog", { name: "比賽結果" }));
+    expect(
+      opened.getByText(
+        "比賽會回到進行中，第 1 局也會一起恢復，從原本的比分繼續。",
+      ),
+    ).toBeVisible();
+    await user.click(opened.getByRole("button", { name: "恢復比賽" }));
+    await user.click(confirmation().getByRole("button", { name: "恢復比賽" }));
+
+    await waitFor(() =>
+      expect(puts.map((put) => put.requested)).toEqual([null]),
+    );
+  });
+});
+
+describe("the recording page", () => {
+  it("leaves recording for a set ended by hand", async () => {
+    await openRecordingPage(
+      createScoredGame(ended(createScoredSet(12, 8), "home")),
+    );
+
+    expect(screen.queryByTestId("recording-controls")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("leaves recording for a match ended by hand", async () => {
+    await openRecordingPage(
+      withMatch(createScoredGame(createScoredSet(3, 1)), {
+        winner: "draw",
+        endedBy: "manual",
+      }),
+    );
+
+    expect(screen.queryByTestId("recording-controls")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "結束比賽" }),
+    ).not.toBeInTheDocument();
+  });
+});

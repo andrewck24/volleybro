@@ -448,7 +448,7 @@ export const toScoredSet = ({
 
 const WINNING_LEAD = 2;
 
-function scoreResult({
+export function scoreResult({
   lastScore,
   targetScore,
   result,
@@ -514,6 +514,11 @@ function countMatch(
     return null;
   return { winner: leaderOf(won), endedBy: "score" };
 }
+
+export const isMatchOver = (
+  setCount: number | null,
+  result: MatchResult | null | undefined,
+): boolean => isEndedByHand(result) || (setCount !== null && !!result);
 
 export type ScoredGame = {
   setCount: number | null | undefined;

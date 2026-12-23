@@ -1,0 +1,210 @@
+import {
+  DEFAULT_SET_COUNT,
+  deriveGameResults,
+  isEndedByHand,
+  isMatchOver,
+  isSameResult,
+  scoreResult,
+  toScoredSet,
+  type MatchResult,
+  type MatchWinner,
+  type SetResult,
+  type SetWinner,
+} from "@/entities/game";
+
+type CommandSet = {
+  result?: SetResult | null;
+  targetScore?: number;
+  entries?: Parameters<typeof toScoredSet>[0]["entries"];
+};
+
+type CommandGame = {
+  result?: MatchResult | null;
+  info: { scoring: { setCount?: number | null } };
+  sets: readonly CommandSet[];
+};
+
+export type SetResultRequest = SetWinner | null;
+
+export type SetResultExpectation = {
+  set: SetResult | null;
+  match: MatchResult | null;
+};
+
+export type MatchResultRequest = {
+  winner: MatchWinner;
+  sets: { setIndex: number; winner: SetWinner }[];
+} | null;
+
+export type MatchResultExpectation = {
+  sets: (SetResult | null)[];
+  match: MatchResult | null;
+};
+
+export type SetResultCommand = {
+  expected: SetResultExpectation;
+  requested: SetResultRequest;
+};
+
+export type MatchResultCommand = {
+  expected: MatchResultExpectation;
+  requested: MatchResultRequest;
+};
+
+const handResult = (result: MatchResult | null | undefined) =>
+  result && isEndedByHand(result) ? result : null;
+
+export const withDerivedResults = <G extends CommandGame>(game: G): G => {
+  const { sets, result } = deriveGameResults(game);
+  return {
+    ...game,
+    result,
+    sets: game.sets.map((set, i) => ({ ...set, result: sets[i]! })),
+  };
+};
+
+const withSet = <G extends CommandGame>(
+  game: G,
+  setIndex: number,
+  set: CommandSet,
+): G => ({
+  ...game,
+  sets: game.sets.map((s, i) => (i === setIndex ? set : s)),
+});
+
+function chosenResult(
+  set: CommandSet,
+  winner: SetWinner,
+  current: SetResult | null,
+): SetResult {
+  const replaced =
+    set.targetScore === undefined
+      ? scoreResult(toScoredSet(set))?.winner
+      : undefined;
+  return {
+    winner,
+    endedBy: current?.endedBy === "match" ? "match" : "set",
+    ...(replaced && { replaced }),
+  };
+}
+
+const restored = <S extends CommandSet>(set: S): S => ({
+  ...set,
+  result: scoreResult(toScoredSet(set)),
+});
+
+export function applySetResult<G extends CommandGame>(
+  game: G,
+  setIndex: number,
+  requested: SetResultRequest,
+): G {
+  const set = game.sets[setIndex]!;
+  const current = deriveGameResults(game).sets[setIndex] ?? null;
+
+  if (requested !== null) {
+    if (current?.winner === requested) return game;
+    return withDerivedResults(
+      withSet(game, setIndex, {
+        ...set,
+        result: chosenResult(set, requested, current),
+      }),
+    );
+  }
+
+  if (!isEndedByHand(current)) return game;
+  const undone = restored(set);
+  const next = withSet(game, setIndex, undone);
+  if (undone.result || !isEndedByHand(game.result))
+    return withDerivedResults(next);
+
+  return withDerivedResults({
+    ...next,
+    result: null,
+    sets: next.sets.map((s) =>
+      s.result?.endedBy === "match"
+        ? { ...s, result: { ...s.result, endedBy: "set" as const } }
+        : s,
+    ),
+  });
+}
+
+export function applyMatchResult<G extends CommandGame>(
+  game: G,
+  requested: MatchResultRequest,
+): G {
+  if (requested === null) {
+    const isUndoable =
+      isEndedByHand(game.result) ||
+      game.sets.some((set) => set.result?.endedBy === "match");
+    if (!isUndoable) return game;
+    return withDerivedResults({
+      ...game,
+      result: null,
+      sets: game.sets.map((set) =>
+        set.result?.endedBy === "match" ? restored(set) : set,
+      ),
+    });
+  }
+
+  const current = deriveGameResults(game);
+  let next = game;
+  for (const { setIndex, winner } of requested.sets) {
+    const set = game.sets[setIndex];
+    const result = current.sets[setIndex] ?? null;
+    if (!set || result?.winner === winner) continue;
+    next = withSet(next, setIndex, {
+      ...set,
+      result: { ...chosenResult(set, winner, result), endedBy: "match" },
+    });
+  }
+
+  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  const isMatchKept =
+    isMatchOver(setCount, current.result) &&
+    current.result?.winner === requested.winner;
+  if (isMatchKept) return next === game ? game : withDerivedResults(next);
+
+  return withDerivedResults({
+    ...next,
+    result: { winner: requested.winner, endedBy: "manual" },
+  });
+}
+
+export function isExpectedSetResult(
+  game: CommandGame,
+  setIndex: number,
+  expected: SetResultExpectation,
+): boolean {
+  const current = deriveGameResults(game);
+  return (
+    isSameResult(current.sets[setIndex], expected.set) &&
+    isSameResult(handResult(current.result), handResult(expected.match))
+  );
+}
+
+export function isExpectedMatchResult(
+  game: CommandGame,
+  expected: MatchResultExpectation,
+): boolean {
+  const current = deriveGameResults(game);
+  return (
+    isSameResult(current.result, expected.match) &&
+    current.sets.length === expected.sets.length &&
+    current.sets.every((set, i) => isSameResult(set, expected.sets[i]))
+  );
+}
+
+export const setResultExpectation = (
+  game: CommandGame,
+  setIndex: number,
+): SetResultExpectation => {
+  const { sets, result } = deriveGameResults(game);
+  return { set: sets[setIndex] ?? null, match: result };
+};
+
+export const matchResultExpectation = (
+  game: CommandGame,
+): MatchResultExpectation => {
+  const { sets, result } = deriveGameResults(game);
+  return { sets, match: result };
+};

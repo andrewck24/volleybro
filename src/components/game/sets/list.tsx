@@ -3,6 +3,7 @@ import { Figure } from "@/components/custom/stats/figures";
 import { NewSetButton } from "@/components/game/new-set-button";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
+import { MatchResultDialog } from "@/components/game/settings/result-dialog";
 import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
 import {
   Accordion,
@@ -12,12 +13,18 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { getPreviousRally, isSetFinished } from "@/entities/game";
+import {
+  getPreviousRally,
+  isEndedByHand,
+  isSetFinished,
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { gameActions } from "@/lib/features/game/game-slice";
+import { matchStateOf } from "@/lib/features/game/helpers/result-command.helper";
 import type { SetView } from "@/lib/features/game/types";
 import { useAppDispatch } from "@/lib/redux/hooks";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -35,6 +42,9 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
   const [isNewSet, setIsNewSet] = useState<boolean>(false);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
+  const [matchResultOpen, setMatchResultOpen] = useState<boolean>(false);
+  const match = game && matchStateOf(game);
+  const isEndedMatch = isEndedByHand(match?.result);
 
   const handleOptionsOpen = (setIndex: number) => {
     loadSetLineup(setIndex);
@@ -61,6 +71,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
             setIndex={index}
             handleOptionsOpen={handleOptionsOpen}
             handleEditOpen={handleEditOpen}
+            isMatchHandEnded={isEndedMatch}
           />
         ))}
       </Accordion>
@@ -71,6 +82,21 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
       >
         新增一局
       </NewSetButton>
+      {match && (!match.isOver || isEndedMatch) && (
+        <Button
+          variant="outline"
+          size="lg"
+          className={cn(!isEndedMatch && "text-destructive-text")}
+          onClick={() => setMatchResultOpen(true)}
+        >
+          {isEndedMatch ? "恢復比賽" : "結束比賽"}
+        </Button>
+      )}
+      <MatchResultDialog
+        gameId={gameId}
+        open={matchResultOpen}
+        onOpenChange={setMatchResultOpen}
+      />
       <Dialog open={optionsOpen} onOpenChange={setOptionsOpen}>
         <SetOptions gameId={gameId} setIndex={setIndex} isNewSet={isNewSet} />
       </Dialog>
@@ -91,7 +117,9 @@ const SetItem = ({
   setIndex,
   handleOptionsOpen,
   handleEditOpen,
+  isMatchHandEnded,
 }: {
+  isMatchHandEnded: boolean;
   gameId: string;
   set: SetView;
   setIndex: number;
@@ -100,7 +128,7 @@ const SetItem = ({
 }) => {
   const router = useRouter();
   const rally = getPreviousRally(set.entries, set.entries.length);
-  const isFinished = isSetFinished(set);
+  const isFinished = isSetFinished(set) || isMatchHandEnded;
 
   return (
     <AccordionItem

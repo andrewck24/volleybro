@@ -7,24 +7,16 @@ import {
   type MatchWinner,
   type SetResult,
 } from "@/entities/game";
+import { withDerivedResults } from "@/entities/result-command";
 import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import type { GameView } from "@/lib/features/game/types";
-
-const withResults = (game: GameView): GameView => {
-  const results = deriveGameResults(game);
-  return {
-    ...game,
-    result: results.result,
-    sets: game.sets.map((set, i) => ({ ...set, result: results.sets[i]! })),
-  };
-};
 
 export const withTargetScore = (
   game: GameView,
   setIndex: number,
   targetScore: number,
 ): GameView =>
-  withResults({
+  withDerivedResults({
     ...game,
     sets: game.sets.with(setIndex, { ...game.sets[setIndex]!, targetScore }),
   });
@@ -44,7 +36,7 @@ export const withScoring = (
   game: GameView,
   { targetScore, ...scoring }: Scoring,
 ): GameView =>
-  withResults({
+  withDerivedResults({
     ...game,
     info: {
       ...game.info,
@@ -69,7 +61,7 @@ export const withKnownEntries = (
     return newer.length > 0 ? upsertEntries(set, newer).set : set;
   });
   const hasNewerEntries = sets.some((set, i) => set !== saved.sets[i]);
-  return hasNewerEntries ? withResults({ ...saved, sets }) : saved;
+  return hasNewerEntries ? withDerivedResults({ ...saved, sets }) : saved;
 };
 
 export type ResultCard = {

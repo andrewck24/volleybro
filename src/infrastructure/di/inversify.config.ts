@@ -20,7 +20,9 @@ import { AuthorizationService } from "@/infrastructure/services/auth/authorizati
 import { MongooseTransactionRunner } from "@/infrastructure/db/transaction-runner.mongo";
 import { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 
+import { ChangeMatchResultUseCase } from "@/applications/usecases/game/change-match-result.usecase";
 import { ChangeScoringUseCase } from "@/applications/usecases/game/change-scoring.usecase";
+import { ChangeSetResultUseCase } from "@/applications/usecases/game/change-set-result.usecase";
 import { ChangeTargetScoreUseCase } from "@/applications/usecases/game/change-target-score.usecase";
 import { CreateGameUseCase } from "@/applications/usecases/game/create-game.usecase";
 import { CreateSetUseCase } from "@/applications/usecases/game/create-set.usecase";
@@ -98,6 +100,12 @@ container
   .to(FindGameSummariesUseCase);
 container.bind<CreateSetUseCase>(TYPES.CreateSetUseCase).to(CreateSetUseCase);
 container.bind<UpdateSetUseCase>(TYPES.UpdateSetUseCase).to(UpdateSetUseCase);
+container
+  .bind<ChangeMatchResultUseCase>(TYPES.ChangeMatchResultUseCase)
+  .to(ChangeMatchResultUseCase);
+container
+  .bind<ChangeSetResultUseCase>(TYPES.ChangeSetResultUseCase)
+  .to(ChangeSetResultUseCase);
 container
   .bind<ChangeScoringUseCase>(TYPES.ChangeScoringUseCase)
   .to(ChangeScoringUseCase);

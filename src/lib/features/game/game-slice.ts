@@ -4,6 +4,7 @@ import {
   deriveServingStatus,
   deriveSetPhase,
   deriveSetStats,
+  isEndedByHand,
 } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers";
 import type {
@@ -77,7 +78,7 @@ const initialize: CaseReducer<
     scores: getPreviousScores(set?.entries, entryIndex),
     entryIndex,
     isServing,
-    isSetInProgress,
+    isSetInProgress: isSetInProgress && !isEndedByHand(game.result),
     isSetPoint,
     panel: generalPanel,
     stats,

@@ -5,6 +5,10 @@ import type {
   RequestedScoring,
   Set,
 } from "@/entities/game";
+import type {
+  MatchResultCommand,
+  SetResultCommand,
+} from "@/entities/result-command";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
@@ -45,6 +49,8 @@ export interface IGameRepository {
     change: SettingChange<number>,
   ): Promise<Game>;
   changeScoring(gameId: string, change: ScoringChange): Promise<Game>;
+  changeSetResult(ref: EntryRef, command: SetResultCommand): Promise<Game>;
+  changeMatchResult(gameId: string, command: MatchResultCommand): Promise<Game>;
   findGameSummaries(
     teamId: string,
     options?: { lastId?: string; limit?: number },

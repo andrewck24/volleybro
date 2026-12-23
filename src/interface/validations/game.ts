@@ -1,4 +1,6 @@
 import type { ICreateGameInput } from "@/applications/usecases/game/create-game.usecase";
+import type { IChangeMatchResultInput } from "@/applications/usecases/game/change-match-result.usecase";
+import type { IChangeSetResultInput } from "@/applications/usecases/game/change-set-result.usecase";
 import type { IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
 import type { IChangeTargetScoreInput } from "@/applications/usecases/game/change-target-score.usecase";
 import type { ICreateSetInput } from "@/applications/usecases/game/create-set.usecase";
@@ -154,6 +156,67 @@ export const ChangeScoringSchema = z
   })
   .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
 
+const SetWinnerSchema = z.enum(["home", "away"]);
+const MatchWinnerSchema = z.enum(["home", "away", "draw"]);
+
+const ExpectedSetResultSchema = z
+  .object({
+    winner: SetWinnerSchema,
+    endedBy: z.enum(["score", "set", "match"]),
+    replaced: SetWinnerSchema.optional(),
+  })
+  .strict()
+  .nullable();
+
+const ExpectedMatchResultSchema = z
+  .object({
+    winner: MatchWinnerSchema,
+    endedBy: z.enum(["score", "manual"]),
+  })
+  .strict()
+  .nullable();
+
+const MAX_SET_INDEX = 99;
+
+export const ChangeSetResultSchema = z
+  .object({
+    expected: z
+      .object({
+        set: ExpectedSetResultSchema,
+        match: ExpectedMatchResultSchema,
+      })
+      .strict(),
+    requested: SetWinnerSchema.nullable(),
+  })
+  .strict() satisfies z.ZodType<IChangeSetResultInput["data"]>;
+
+export const ChangeMatchResultSchema = z
+  .object({
+    expected: z
+      .object({
+        sets: z.array(ExpectedSetResultSchema).max(MAX_SET_INDEX + 1),
+        match: ExpectedMatchResultSchema,
+      })
+      .strict(),
+    requested: z
+      .object({
+        winner: MatchWinnerSchema,
+        sets: z
+          .array(
+            z
+              .object({
+                setIndex: z.number().int().min(0).max(MAX_SET_INDEX),
+                winner: SetWinnerSchema,
+              })
+              .strict(),
+          )
+          .max(MAX_SET_INDEX + 1),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict() satisfies z.ZodType<IChangeMatchResultInput["data"]>;
+
 const RallyDetailSchema = z
   .object({
     score: z.number(),
@@ -221,5 +284,5 @@ export const GameSummariesQuerySchema = z.object({
 });
 
 export const SetIndexQuerySchema = z.object({
-  si: queryNonNegativeInt.pipe(z.number().max(99)).default(0),
+  si: queryNonNegativeInt.pipe(z.number().max(MAX_SET_INDEX)).default(0),
 });

@@ -5,6 +5,16 @@ import type {
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
+  applyMatchResult,
+  applySetResult,
+  isExpectedMatchResult,
+  isExpectedSetResult,
+  matchResultExpectation,
+  setResultExpectation,
+  type MatchResultCommand,
+  type SetResultCommand,
+} from "@/entities/result-command";
+import {
   ConflictError,
   NotFoundError,
   ValidationError,
@@ -97,6 +107,14 @@ function requireFound<T>(
     ? new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found")
     : new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
 }
+
+const resultChanged = (current: unknown) =>
+  new ConflictError(
+    GameReason.RESULT_CHANGED,
+    "The result is no longer the expected one",
+    undefined,
+    current,
+  );
 
 export class GameRepositoryImpl implements IGameRepository {
   private readonly model = GameModel;
@@ -359,9 +377,11 @@ export class GameRepositoryImpl implements IGameRepository {
               ...change.values,
               ...resultWrites(deriveGameResults(change.game)),
             },
-            $inc: Object.fromEntries(
-              change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
-            ),
+            ...(change.setIndexes.length > 0 && {
+              $inc: Object.fromEntries(
+                change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
+              ),
+            }),
           },
           { projection: { _id: 1 } },
         )
@@ -434,6 +454,44 @@ export class GameRepositoryImpl implements IGameRepository {
           },
           setIndexes: [...game.sets.keys()],
         };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeSetResult(
+    { gameId, setIndex }: EntryRef,
+    { expected, requested }: SetResultCommand,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        requireFound(game.sets[setIndex], "set");
+
+        const next = applySetResult(game, setIndex, requested);
+        if (next === game) return null;
+        if (!isExpectedSetResult(game, setIndex, expected))
+          throw resultChanged(setResultExpectation(game, setIndex));
+
+        return { game: next, values: {}, setIndexes: [...game.sets.keys()] };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeMatchResult(
+    gameId: string,
+    { expected, requested }: MatchResultCommand,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const next = applyMatchResult(game, requested);
+        if (next === game) return null;
+        if (!isExpectedMatchResult(game, expected))
+          throw resultChanged(matchResultExpectation(game));
+
+        return { game: next, values: {}, setIndexes: [...game.sets.keys()] };
       });
     } catch (error) {
       throw translateRepositoryError(error);
