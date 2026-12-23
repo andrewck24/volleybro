@@ -16,7 +16,6 @@ import {
 } from "@/entities/game";
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
 import { LineupSchema } from "@/interface/validations/team";
-import { MAX_ENTRY_BATCH_SIZE } from "@/lib/features/game/entry-batch";
 import { scoringMoves } from "@/lib/scoring-moves";
 import { z } from "zod";
 
@@ -203,6 +202,8 @@ const SubstitutionEntrySchema = z
       .strict(),
   })
   .strict();
+
+const MAX_ENTRY_BATCH_SIZE = 500;
 
 export const RecordEntriesSchema = z
   .array(

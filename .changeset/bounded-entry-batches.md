@@ -6,4 +6,4 @@
 
 #### Record
 
-- Sync long offline sets without sending oversized entry requests.
+- Reject requests with more than 500 recording entries before writing any of them.

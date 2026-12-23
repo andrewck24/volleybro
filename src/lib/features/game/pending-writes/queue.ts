@@ -1,9 +1,7 @@
 import type { EntryType } from "@/entities/game";
 import { toWriteError } from "@/lib/features/game/actions/flush-pending-writes";
-import { MAX_ENTRY_BATCH_SIZE } from "@/lib/features/game/entry-batch";
 import {
   isQueuedBy,
-  isRejectedWrite,
   writeKey,
   writesToSend,
 } from "@/lib/features/game/pending-writes";
@@ -41,8 +39,6 @@ type FlushFailedPayload = Parameters<
   typeof pendingWritesActions.flushFailed
 >[0];
 export type FlushResult = { ok: true } | { ok: false; error: unknown };
-
-const MAX_FLUSH_BATCH_SIZE = MAX_ENTRY_BATCH_SIZE - 1;
 
 export function createPendingWriteQueue({
   store,
@@ -112,7 +108,6 @@ export function createPendingWriteQueue({
 
   async function runFlush(game: GameScope): Promise<FlushResult> {
     const { gameId } = game;
-    const recorderAtStart = currentRecorder;
     const bySetIndex = new Map<number, PendingEntry[]>();
     for (const p of writesFor(game)) {
       const items = bySetIndex.get(p.setIndex) ?? [];
@@ -134,40 +129,29 @@ export function createPendingWriteQueue({
         );
         continue;
       }
-      for (let start = 0; start < items.length; start += MAX_FLUSH_BATCH_SIZE) {
-        if (currentRecorder !== recorderAtStart) break;
-        const end = start + MAX_FLUSH_BATCH_SIZE;
-        const batch = items.slice(start, end);
-        const keys = batch.map((p) => writeKey(p.entry));
-        const result = await transport.send(
-          gameId,
+      const keys = items.map((p) => writeKey(p.entry));
+      const result = await transport.send(
+        gameId,
+        si,
+        items.map((p) => p.entry),
+      );
+      if (result.ok) {
+        succeededKeys.push(...keys);
+        applySuccess(
+          game,
           si,
-          batch.map((p) => p.entry),
+          result.value.entries,
+          result.value.setCompletionConfirmed,
         );
-        if (result.ok) {
-          succeededKeys.push(...keys);
-          applySuccess(
-            game,
-            si,
-            result.value.entries,
-            result.value.setCompletionConfirmed,
-          );
-          continue;
-        }
-
-        const lastError = toWriteError(result.error);
+      } else {
         failures.push({
           payload: {
             keys,
             retryable: result.retryable,
-            lastError,
+            lastError: toWriteError(result.error),
           },
           error: result.error,
         });
-        if (!isRejectedWrite({ lastError }) || batch.some((p) => !p.isEdit)) {
-          blockedKeys.push(...items.slice(end).map((p) => writeKey(p.entry)));
-          break;
-        }
       }
     }
 
