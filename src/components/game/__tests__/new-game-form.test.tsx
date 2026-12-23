@@ -92,6 +92,24 @@ describe("ActionButton / NewGameForm home team name", () => {
     await waitFor(() => expect(createBody?.teams.home.name).toBe("測試隊伍"));
   });
 
+  it("moves between its steps without a page transition, which would slide the page over the dialog", async () => {
+    const startViewTransition = jest.fn((update: () => void) => update());
+    Object.assign(document, { startViewTransition });
+    try {
+      const { user, dialog } = await openDialog();
+
+      await user.click(await within(dialog).findByText("編輯資訊"));
+      await user.click(within(dialog).getByRole("button", { name: "返回" }));
+
+      expect(
+        await within(dialog).findByText("新增賽事紀錄"),
+      ).toBeInTheDocument();
+      expect(startViewTransition).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, "startViewTransition");
+    }
+  });
+
   it("keeps a home team name the user typed", async () => {
     const { user, dialog } = await openDialog();
 
