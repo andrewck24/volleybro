@@ -59,7 +59,7 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
     if (game) dispatch(gameActions.initialize({ game, setIndex }));
   }, [setIndex, game, dispatch]);
 
-  if (error) return <ServerErrorState onRetry={() => mutate()} />;
+  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
   if (isLoading || !isInitialized) return <GameSkeleton />;
 
   return <RecordingPage gameId={gameId} setIndex={setIndex} />;

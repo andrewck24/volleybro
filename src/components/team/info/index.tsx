@@ -16,7 +16,7 @@ import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
+import { canManageTeam, narrowPlayer, PlayerStatus } from "@/entities/player";
 import { useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
@@ -47,12 +47,18 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveError, setLeaveError] = useState<ErrorMessage | null>(null);
 
-  if (isTeamLoading || isPlayersLoading || isUserLoading)
+  if (
+    !teamError &&
+    !playersError &&
+    (isTeamLoading || isPlayersLoading || isUserLoading)
+  )
     return <TeamInfoSkeleton />;
 
   if (teamError || playersError || !team || !players)
     return (
       <ServerErrorState
+        error={teamError}
+        additionalError={playersError}
         onRetry={() => {
           mutateTeam();
           mutate();
@@ -67,9 +73,8 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   const currentUserPlayer = players?.find((p) => p.userId === user?.id);
   const isOwner =
     !!currentUserPlayer && currentUserPlayer.id === team.ownerPlayerId;
-  const isAdmin = currentUserPlayer
-    ? isOwner || currentUserPlayer.role === PlayerRole.ADMIN
-    : false;
+  const isAdmin =
+    !!currentUserPlayer && canManageTeam(narrowPlayer(currentUserPlayer));
   const isJoined = currentUserPlayer?.status === PlayerStatus.JOINED;
 
   const handleLeaveTeam = async () => {

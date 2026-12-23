@@ -182,67 +182,47 @@ export function MembershipSection({
       {isJoined && !isOwnerPlayer && isCurrentOwner && (
         <>
           <Separator />
-          <div className="space-y-2">
-            {player.role === PlayerRole.ADMIN ? (
-              <AlertDialog
-                open={transferOpen}
-                onOpenChange={(open) => {
-                  setTransferOpen(open);
-                  if (!open) setTransferError(null);
-                }}
+          <AlertDialog
+            open={transferOpen}
+            onOpenChange={(open) => {
+              setTransferOpen(open);
+              if (!open) setTransferError(null);
+            }}
+          >
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost-destructive"
+                className="w-full"
+                disabled={isTransferring}
               >
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="ghost-destructive"
-                    className="w-full"
-                    disabled={isTransferring}
-                  >
-                    移轉所有權給此球員
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      確定要將隊伍所有權移轉給 {player.name} 嗎？
-                    </AlertDialogTitle>
-                  </AlertDialogHeader>
-                  <AlertDialogBody>
-                    <AlertDialogDescription>
-                      移轉後 {player.name} 將成為新擁有者，你仍保有管理員身分。
-                    </AlertDialogDescription>
-                  </AlertDialogBody>
-                  {transferError && <ErrorNotice message={transferError} />}
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>取消</AlertDialogCancel>
-                    <Button
-                      variant="outline-destructive"
-                      onClick={handleTransferOwnership}
-                      loading={isTransferring}
-                    >
-                      確認移轉
-                    </Button>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            ) : (
-              <>
+                移轉所有權給此球員
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  確定要將隊伍所有權移轉給 {player.name} 嗎？
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  移轉後，{player.name}{" "}
+                  將成為擁有者並取得管理員權限；你仍保有管理員身分。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              {transferError && <ErrorNotice message={transferError} />}
+              <AlertDialogFooter>
+                <AlertDialogCancel>取消</AlertDialogCancel>
                 <Button
-                  variant="ghost"
-                  className="w-full"
-                  disabled
-                  aria-describedby="transfer-requires-admin"
+                  variant="outline-destructive"
+                  onClick={handleTransferOwnership}
+                  loading={isTransferring}
                 >
-                  移轉所有權給此球員
+                  確認移轉
                 </Button>
-                <p
-                  id="transfer-requires-admin"
-                  className="text-sm text-muted-foreground"
-                >
-                  請先將其設為管理員，才能移轉擁有權
-                </p>
-              </>
-            )}
-          </div>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </>

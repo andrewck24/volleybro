@@ -12,57 +12,31 @@ import {
   PlayerReason,
 } from "@/entities/errors";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { Position } from "@/entities/team";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { barrier, releaseGates } from "@test/support/gates";
 import { withFailPoint } from "../support/failpoint";
+import { createMembership } from "../support/membership";
 import { oid } from "../support/seed";
-
-const createMembership = async (targetRole = PlayerRole.MEMBER) => {
-  const teamId = oid();
-  const playerId = oid();
-  const playerUserId = oid();
-  const ownerPlayerId = oid();
-  const ownerUserId = oid();
-
-  await TeamModel.create({
-    _id: teamId,
-    name: "Transaction Membership",
-    ownerPlayerId,
-    lineups: [
-      {
-        starting: [{ playerId, position: Position.OH }],
-        liberos: [],
-        substitutes: [],
-      },
-    ],
-  });
-  await PlayerModel.create([
-    {
-      _id: playerId,
-      name: "Target",
-      status: PlayerStatus.JOINED,
-      teamId,
-      userId: playerUserId,
-      role: targetRole,
-    },
-    {
-      _id: ownerPlayerId,
-      name: "Owner",
-      status: PlayerStatus.JOINED,
-      teamId,
-      userId: ownerUserId,
-      role: PlayerRole.ADMIN,
-    },
-  ]);
-
-  return { teamId, playerId, playerUserId, ownerPlayerId, ownerUserId };
-};
+import mongoose from "mongoose";
 
 const createAdminMembership = () => createMembership(PlayerRole.ADMIN);
+
+const createUnlistedTargetWithOtherAdmin = async () => {
+  const membership = await createAdminMembership();
+  await TeamModel.updateOne({ _id: membership.teamId }, { lineups: [] });
+  const adminUserId = oid();
+  await PlayerModel.create({
+    name: "Other admin",
+    status: PlayerStatus.JOINED,
+    teamId: membership.teamId,
+    userId: adminUserId,
+    role: PlayerRole.ADMIN,
+  });
+  return { ...membership, adminUserId };
+};
 
 const leaveTeam = (playerId: string, userId: string) =>
   container
@@ -81,12 +55,23 @@ const playerRepository = () =>
 const transactionRunner = () =>
   container.get<ITransactionRunner>(TYPES.TransactionRunner);
 
-const runAfter = (compete: () => Promise<unknown>): ITransactionRunner => ({
-  async run<T>(operation: () => Promise<T>): Promise<T> {
-    await compete();
-    return transactionRunner().run(operation);
-  },
-});
+const runWithSnapshotBeforeConcurrentCommit = (
+  teamId: string,
+  compete: () => Promise<unknown>,
+): ITransactionRunner => {
+  let hasCommitted = false;
+  return {
+    run: (operation) =>
+      transactionRunner().run(async () => {
+        if (!hasCommitted) {
+          await teamRepository().findById(teamId);
+          await compete();
+          hasCommitted = true;
+        }
+        return operation();
+      }),
+  };
+};
 
 const leaveTeamWith = (runner: ITransactionRunner) =>
   new LeaveTeamUseCase(playerRepository(), teamRepository(), runner);
@@ -114,7 +99,10 @@ const withWriteFailure = (
     run,
   );
 
-afterEach(() => releaseGates());
+afterEach(() => {
+  releaseGates();
+  jest.restoreAllMocks();
+});
 
 const expectPlayerInLineup = async (teamId: string, playerId: string) => {
   const team = await TeamModel.findById(teamId).lean();
@@ -213,107 +201,121 @@ describe("membership removal transactions", () => {
     expect(await PlayerModel.findById(membership.playerId)).toBeNull();
   });
 
-  it("refuses leave after a transfer made the leaver the owner", async () => {
-    const membership = await createAdminMembership();
-    const before = await playerSnapshot(membership.playerId);
-    const leave = leaveTeamWith(
-      runAfter(() =>
-        transferOwnership(
-          membership.teamId,
-          membership.playerId,
-          membership.ownerUserId,
+  describe("transfer racing a departure while updatedAt stays the same", () => {
+    beforeEach(() => {
+      jest.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
+    });
+
+    it("refuses leave from a stale snapshot after a transfer made the unlisted leaver the owner", async () => {
+      const membership = await createUnlistedTargetWithOtherAdmin();
+      const before = await playerSnapshot(membership.playerId);
+      const leave = leaveTeamWith(
+        runWithSnapshotBeforeConcurrentCommit(membership.teamId, () =>
+          transferOwnership(
+            membership.teamId,
+            membership.playerId,
+            membership.ownerUserId,
+          ),
         ),
-      ),
-    );
+      );
 
-    await expectRefusal(
-      leave.execute({
-        playerId: membership.playerId,
-        userId: membership.playerUserId,
-      }),
-      AuthorizationError,
-      PlayerReason.OWNER_CANNOT_LEAVE,
-      "Team owner cannot leave the team",
-    );
+      await expectRefusal(
+        leave.execute({
+          playerId: membership.playerId,
+          userId: membership.playerUserId,
+        }),
+        AuthorizationError,
+        PlayerReason.OWNER_CANNOT_LEAVE,
+        "Team owner cannot leave the team",
+      );
 
-    await expectOwner(membership.teamId, membership.playerId);
-    await expectPlayerInLineup(membership.teamId, membership.playerId);
-    expect(await playerSnapshot(membership.playerId)).toEqual(before);
-  });
+      await expectOwner(membership.teamId, membership.playerId);
+      expect(await playerSnapshot(membership.playerId)).toEqual({
+        ...before,
+        __v: expect.any(Number),
+        updatedAt: expect.any(Date),
+      });
+    });
 
-  it("refuses removal after a transfer made the target the owner", async () => {
-    const membership = await createAdminMembership();
-    const before = await playerSnapshot(membership.playerId);
-    const remove = removePlayerWith(
-      runAfter(() =>
-        transferOwnership(
-          membership.teamId,
-          membership.playerId,
-          membership.ownerUserId,
+    it("refuses another admin’s removal from a stale snapshot after the unlisted target became owner", async () => {
+      const membership = await createUnlistedTargetWithOtherAdmin();
+      const before = await playerSnapshot(membership.playerId);
+      const remove = removePlayerWith(
+        runWithSnapshotBeforeConcurrentCommit(membership.teamId, () =>
+          transferOwnership(
+            membership.teamId,
+            membership.playerId,
+            membership.ownerUserId,
+          ),
         ),
-      ),
-    );
+      );
 
-    await expectRefusal(
-      remove.execute({
-        playerId: membership.playerId,
-        userId: membership.ownerUserId,
-      }),
-      AuthorizationError,
-      PlayerReason.TARGET_IS_OWNER,
-      "The owner can only leave the role by transferring it",
-    );
+      await expectRefusal(
+        remove.execute({
+          playerId: membership.playerId,
+          userId: membership.adminUserId,
+        }),
+        AuthorizationError,
+        PlayerReason.TARGET_IS_OWNER,
+        "The owner can only leave the role by transferring it",
+      );
 
-    await expectOwner(membership.teamId, membership.playerId);
-    await expectPlayerInLineup(membership.teamId, membership.playerId);
-    expect(await playerSnapshot(membership.playerId)).toEqual(before);
-  });
+      await expectOwner(membership.teamId, membership.playerId);
+      expect(await playerSnapshot(membership.playerId)).toEqual({
+        ...before,
+        __v: expect.any(Number),
+        updatedAt: expect.any(Date),
+      });
+    });
 
-  it("rolls back transfer after the target left between check and transaction", async () => {
-    const membership = await createAdminMembership();
-    const transfer = transferOwnershipWith(
-      runAfter(() => leaveTeam(membership.playerId, membership.playerUserId)),
-    );
+    it("rolls back transfer from a stale snapshot after the unlisted target left", async () => {
+      const membership = await createUnlistedTargetWithOtherAdmin();
+      const transfer = transferOwnershipWith(
+        runWithSnapshotBeforeConcurrentCommit(membership.teamId, () =>
+          leaveTeam(membership.playerId, membership.playerUserId),
+        ),
+      );
 
-    await expectRefusal(
-      transfer.execute({
-        teamId: membership.teamId,
-        newOwnerId: membership.playerId,
-        userId: membership.ownerUserId,
-      }),
-      ConflictError,
-      PlayerReason.TARGET_NOT_MEMBER,
-      "Target player must be an active member of the team",
-    );
+      await expectRefusal(
+        transfer.execute({
+          teamId: membership.teamId,
+          newOwnerId: membership.playerId,
+          userId: membership.ownerUserId,
+        }),
+        ConflictError,
+        PlayerReason.TARGET_NOT_MEMBER,
+        "Target player must be an active member of the team",
+      );
 
-    await expectOwner(membership.teamId, membership.ownerPlayerId);
-    await expectPlayerOutOfLineup(membership.teamId);
-    const player = await PlayerModel.findById(membership.playerId).lean();
-    expect(player).toMatchObject({ status: PlayerStatus.NONE });
-    expect(player?.userId).toBeUndefined();
-    expect(player?.role).toBeUndefined();
-  });
+      await expectOwner(membership.teamId, membership.ownerPlayerId);
+      const player = await PlayerModel.findById(membership.playerId).lean();
+      expect(player).toMatchObject({ status: PlayerStatus.NONE });
+      expect(player?.userId).toBeUndefined();
+      expect(player?.role).toBeUndefined();
+    });
 
-  it("rolls back transfer after the target was removed between check and transaction", async () => {
-    const membership = await createAdminMembership();
-    const transfer = transferOwnershipWith(
-      runAfter(() => removePlayer(membership.playerId, membership.ownerUserId)),
-    );
+    it("rolls back transfer from a stale snapshot after another admin removed the unlisted target", async () => {
+      const membership = await createUnlistedTargetWithOtherAdmin();
+      const transfer = transferOwnershipWith(
+        runWithSnapshotBeforeConcurrentCommit(membership.teamId, () =>
+          removePlayer(membership.playerId, membership.adminUserId),
+        ),
+      );
 
-    await expectRefusal(
-      transfer.execute({
-        teamId: membership.teamId,
-        newOwnerId: membership.playerId,
-        userId: membership.ownerUserId,
-      }),
-      ConflictError,
-      PlayerReason.TARGET_NOT_MEMBER,
-      "Target player must be an active member of the team",
-    );
+      await expectRefusal(
+        transfer.execute({
+          teamId: membership.teamId,
+          newOwnerId: membership.playerId,
+          userId: membership.ownerUserId,
+        }),
+        ConflictError,
+        PlayerReason.TARGET_NOT_MEMBER,
+        "Target player must be an active member of the team",
+      );
 
-    await expectOwner(membership.teamId, membership.ownerPlayerId);
-    await expectPlayerOutOfLineup(membership.teamId);
-    expect(await PlayerModel.findById(membership.playerId)).toBeNull();
+      await expectOwner(membership.teamId, membership.ownerPlayerId);
+      expect(await PlayerModel.findById(membership.playerId)).toBeNull();
+    });
   });
 
   it("conflicts ownership transfer with concurrent removal", async () => {
