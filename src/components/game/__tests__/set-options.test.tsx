@@ -241,7 +241,10 @@ describe("SetOptions dialog", () => {
       isEdit: false,
       open: openNewSet,
       submit: "開始新一局",
-      answer: createScoredGame(scoredSet, createScoredSet(0, 0)),
+      answer: createScoredGame(scoredSet, {
+        ...createScoredSet(0, 0),
+        entries: [],
+      }),
     },
   ])(
     "keeps $written written while $action",
@@ -255,7 +258,7 @@ describe("SetOptions dialog", () => {
       );
       answerEntries(() => HttpResponse.json({ entries: [entry] }));
       const { user, store } = await openSetsList(createScoredGame(scoredSet));
-      const firstSet = () =>
+      const firstSetRow = () =>
         screen.getByRole("button", { name: /第 1 局/, hidden: true });
       await open(user);
       const submitButton = screen.getByRole("button", { name: submit });
@@ -275,11 +278,11 @@ describe("SetOptions dialog", () => {
       await waitFor(() =>
         expect(store.getState().pendingWrites.pending).toHaveLength(0),
       );
-      expect(firstSet()).toHaveTextContent("14第 1 局9");
+      expect(firstSetRow()).toHaveTextContent("14第 1 局9");
       answered.release();
 
       await waitFor(() => expect(submitButton).toBeEnabled());
-      expect(firstSet()).toHaveTextContent("14第 1 局9");
+      expect(firstSetRow()).toHaveTextContent("14第 1 局9");
     },
   );
 });
