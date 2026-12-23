@@ -3,6 +3,7 @@ import type { ITeamRepository } from "@/applications/repositories/team.repositor
 import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 import {
   AuthorizationError,
+  ConflictError,
   NotFoundError,
   CommonReason,
   PlayerReason,
@@ -83,12 +84,22 @@ export class LeaveTeamUseCase implements ILeaveTeamUseCase {
         );
       }
 
-      await this.playerRepository.update(playerId, {
-        status: PlayerStatus.NONE,
-        userId: undefined,
-        email: undefined,
-        role: undefined,
-      });
+      const updated = await this.playerRepository.updateIf(
+        playerId,
+        { status: PlayerStatus.JOINED, userId },
+        {
+          status: PlayerStatus.NONE,
+          userId: undefined,
+          email: undefined,
+          role: undefined,
+        },
+      );
+      if (!updated) {
+        throw new ConflictError(
+          PlayerReason.MEMBERSHIP_CHANGED,
+          "The player's membership changed before leaving",
+        );
+      }
     });
 
     return { success: true };

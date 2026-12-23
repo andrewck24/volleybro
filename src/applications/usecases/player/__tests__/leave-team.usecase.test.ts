@@ -47,7 +47,7 @@ describe("LeaveTeamUseCase", () => {
       });
 
       mockPlayerRepository.findById.mockResolvedValue(player);
-      mockPlayerRepository.update.mockResolvedValue(
+      mockPlayerRepository.updateIf.mockResolvedValue(
         createUnlinkedPlayer({ id: "player_123", teamId: "team_789" }),
       );
       mockTeamRepository.removeNonOwnerFromLineups.mockResolvedValue(true);
@@ -103,7 +103,7 @@ describe("LeaveTeamUseCase", () => {
       ).rejects.toBeInstanceOf(AuthorizationError);
     });
 
-    it("propagates when the player disappears during update", async () => {
+    it("returns a conflict when the player disappears during update", async () => {
       const player = createPlayer({
         id: "player_123",
         teamId: "team_789",
@@ -112,13 +112,14 @@ describe("LeaveTeamUseCase", () => {
       });
 
       mockPlayerRepository.findById.mockResolvedValue(player);
-      mockPlayerRepository.update.mockRejectedValue(
-        new NotFoundError(PlayerReason.PLAYER_NOT_FOUND, "Player not found"),
-      );
+      mockPlayerRepository.updateIf.mockResolvedValue(null);
 
       await expect(
         useCase.execute({ playerId: "player_123", userId: "user_456" }),
-      ).rejects.toBeInstanceOf(NotFoundError);
+      ).rejects.toMatchObject({
+        httpStatus: 409,
+        reason: PlayerReason.MEMBERSHIP_CHANGED,
+      });
     });
   });
 });
