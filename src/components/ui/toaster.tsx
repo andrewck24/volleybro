@@ -1,35 +1,48 @@
 "use client";
 
-import { useToast } from "@/components/ui/use-toast";
+import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+
 import {
   Toast,
   ToastClose,
   ToastDescription,
-  ToastProvider,
   ToastTitle,
   ToastViewport,
 } from "@/components/ui/toast";
+import { toastManager } from "@/components/ui/use-toast";
+
+const ToastList = () => {
+  const { toasts } = ToastPrimitive.useToastManager<{
+    action?: React.ReactElement;
+  }>();
+
+  return toasts.map((toast, index) => (
+    <Toast
+      key={toast.id}
+      toast={toast}
+      variant={toast.type === "error" ? "error" : "default"}
+      hidden={index > 0}
+    >
+      <div className="grid gap-1">
+        {toast.title && <ToastTitle>{toast.title}</ToastTitle>}
+        {toast.description && (
+          <ToastDescription>{toast.description}</ToastDescription>
+        )}
+      </div>
+      {toast.data?.action}
+      <ToastClose />
+    </Toast>
+  ));
+};
 
 export function Toaster() {
-  const { toasts } = useToast();
-
   return (
-    <ToastProvider>
-      {toasts.map(function ({ id, title, description, action, ...props }) {
-        return (
-          <Toast key={id} {...props}>
-            <div className="grid gap-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
-              {description && (
-                <ToastDescription>{description}</ToastDescription>
-              )}
-            </div>
-            {action}
-            <ToastClose />
-          </Toast>
-        );
-      })}
-      <ToastViewport />
-    </ToastProvider>
+    <ToastPrimitive.Provider toastManager={toastManager}>
+      <ToastPrimitive.Portal>
+        <ToastViewport>
+          <ToastList />
+        </ToastViewport>
+      </ToastPrimitive.Portal>
+    </ToastPrimitive.Provider>
   );
 }

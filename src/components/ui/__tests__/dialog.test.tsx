@@ -140,7 +140,7 @@ describe("header", () => {
     expect(close).toHaveAttribute("type", "button");
 
     await user.click(close);
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   it("renders a leading control in place of the close button", () => {

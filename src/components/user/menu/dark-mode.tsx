@@ -35,18 +35,20 @@ export const DarkMode = () => {
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        <Item asChild variant="muted">
-          <button type="button">
-            <ItemMedia>
-              <RiMoonLine />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle>深色模式</ItemTitle>
-            </ItemContent>
-          </button>
-        </Item>
-      </DrawerTrigger>
+      <DrawerTrigger
+        render={
+          <Item asChild variant="muted">
+            <button type="button">
+              <ItemMedia>
+                <RiMoonLine />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle>深色模式</ItemTitle>
+              </ItemContent>
+            </button>
+          </Item>
+        }
+      />
       <DrawerContent className="mx-auto max-w-page">
         <DrawerHandle />
         <DrawerHeader className="px-(--page-gutter) text-left">
@@ -72,9 +74,7 @@ export const DarkMode = () => {
           ))}
         </div>
         <DrawerFooter className="px-(--page-gutter) pb-4">
-          <DrawerClose asChild>
-            <Button variant="outline">取消</Button>
-          </DrawerClose>
+          <DrawerClose render={<Button variant="outline" />}>取消</DrawerClose>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

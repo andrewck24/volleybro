@@ -73,7 +73,7 @@ describe("CreateForm", () => {
     expect(
       screen.getAllByText(ERROR_MESSAGES.SERVER_ERROR.description),
     ).toHaveLength(1);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("replaces with the new player's page on success", async () => {
@@ -103,6 +103,29 @@ describe("CreateForm", () => {
     );
 
     expect(await screen.findByText("角色")).toBeInTheDocument();
+  });
+
+  it("shows the label of the chosen position and role", async () => {
+    render(
+      <SwrIsolation>
+        <CreateForm teamId={TEAM_ID} />
+      </SwrIsolation>,
+    );
+    await pasteIntoField(
+      await screen.findByPlaceholderText("user@example.com"),
+      "invitee@example.com",
+    );
+    const position = screen.getByRole("combobox", { name: "位置" });
+    const role = await screen.findByRole("combobox", { name: "角色" });
+    expect(position).toHaveTextContent("無");
+    expect(role).toHaveTextContent("一般成員");
+
+    await userEvent.click(position);
+    await userEvent.click(
+      await screen.findByRole("option", { name: "舉球員 (S)" }),
+    );
+
+    await waitFor(() => expect(position).toHaveTextContent("舉球員 (S)"));
   });
 
   it("submits no role when no email was filled in", async () => {

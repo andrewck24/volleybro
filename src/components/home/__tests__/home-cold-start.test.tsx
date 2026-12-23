@@ -1,13 +1,13 @@
 import Home from "@/components/home";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/components/ui/use-toast";
 import {
   act,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 
 import { http, HttpResponse } from "msw";
@@ -48,7 +48,7 @@ describe("Home on a cold start with an active team preference", () => {
     await waitFor(() => expect(arrived).toContain("/api/games?ti=team-2"));
     expect(answered).toContain("/api/teams/team-gone");
     expect(arrived).not.toContain("/api/games?ti=team-gone");
-    expect(screen.queryAllByRole("status")).toHaveLength(0);
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
   it("S4 (Home): another user who belongs to the preferred team is not shown its games before the user answers", async () => {
@@ -81,7 +81,10 @@ const serverError = () =>
 const settleToasts = () =>
   act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
 
-const serverErrorTitles = () => screen.queryAllByText("哎呀，發球掛網！");
+const serverErrorTitles = () =>
+  screen
+    .queryAllByRole("alert")
+    .filter((alert) => within(alert).queryByText("哎呀，發球掛網！"));
 
 describe("Home team discovery", () => {
   beforeEach(() => {
@@ -90,7 +93,6 @@ describe("Home team discovery", () => {
   });
   afterEach(() => {
     window.history.pushState({}, "", "/");
-    act(() => toast({}).dismiss());
   });
 
   it.each(["/api/users", "/api/users/user-1/players"])(
@@ -187,7 +189,9 @@ describe("Home team discovery", () => {
 
     fireEvent(window, new Event("online"));
 
-    expect(await screen.findByText("哎呀，發球掛網！")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "哎呀，發球掛網！",
+    );
     expect(serverErrorTitles()).toHaveLength(1);
   });
 

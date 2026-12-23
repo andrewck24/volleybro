@@ -24,9 +24,5 @@ allowBuilds:
   unrs-resolver: true
   workerd: true
 
-patchedDependencies:
-  # vaul 1.1.2 does not pass `modal` to the Radix dialog root; remove once a vaul release contains emilkowalski/vaul#580.
-  vaul@1.1.2: patches/vaul@1.1.2.patch
-
 minimumReleaseAgeExclude:
   - cf@1.3.0

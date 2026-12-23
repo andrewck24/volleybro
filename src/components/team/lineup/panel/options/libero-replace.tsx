@@ -48,6 +48,8 @@ import {
   RiQuestionLine,
 } from "react-icons/ri";
 
+const REPLACE_MODE_LABELS = { 0: "手動替換", 1: "自動替換" };
+
 export const LiberoReplaceTrigger = () => {
   const { liberoReplaceMode, liberoReplacePosition, hasPairedReplacePosition } =
     useReplacePosition();
@@ -67,20 +69,22 @@ export const LiberoReplaceTrigger = () => {
           </AlertDescription>
         </Alert>
       )}
-      <DialogTrigger asChild>
-        <Item asChild variant="outline">
-          <button type="button">
-            <ItemTitle>替換模式</ItemTitle>
-            <ItemContent className="text-primary-text">
-              {liberoReplaceMode === 0 ? "手動替換" : "自動替換"}{" "}
-              {liberoReplaceMode ? liberoReplacePosition : ""}
-            </ItemContent>
-            <ItemActions>
-              <RiArrowRightWideLine className="size-6" />
-            </ItemActions>
-          </button>
-        </Item>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Item asChild variant="outline">
+            <button type="button">
+              <ItemTitle>替換模式</ItemTitle>
+              <ItemContent className="text-primary-text">
+                {REPLACE_MODE_LABELS[liberoReplaceMode === 0 ? 0 : 1]}{" "}
+                {liberoReplaceMode ? liberoReplacePosition : ""}
+              </ItemContent>
+              <ItemActions>
+                <RiArrowRightWideLine className="size-6" />
+              </ItemActions>
+            </button>
+          </Item>
+        }
+      />
       {liberoReplaceMode === 0 ? (
         <Alert>
           <RiQuestionLine />
@@ -165,8 +169,9 @@ export const LiberoReplaceDialog = ({
               <FormItem>
                 <FormLabel>替換模式</FormLabel>
                 <Select
+                  items={REPLACE_MODE_LABELS}
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -174,8 +179,8 @@ export const LiberoReplaceDialog = ({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="0">手動替換</SelectItem>
-                    <SelectItem value="1">自動替換</SelectItem>
+                    <SelectItem value="0">{REPLACE_MODE_LABELS[0]}</SelectItem>
+                    <SelectItem value="1">{REPLACE_MODE_LABELS[1]}</SelectItem>
                   </SelectContent>
                 </Select>
               </FormItem>
@@ -187,10 +192,7 @@ export const LiberoReplaceDialog = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>替換對象</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
+                <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="選擇替換對象" />

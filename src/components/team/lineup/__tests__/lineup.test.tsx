@@ -1,5 +1,4 @@
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/components/ui/use-toast";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import Lineup from "@/components/team/lineup";
 import { Position } from "@/entities/team";
@@ -101,8 +100,6 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
 });
 
 describe("recovering a refused team lineup save", () => {
-  afterEach(() => act(() => toast({}).dismiss()));
-
   it.each(["refresh", "failed refresh", "cancel", "switch team"] as const)(
     "preserves the rotated draft on %s",
     async (action) => {
@@ -244,7 +241,7 @@ describe("recovering a refused team lineup save", () => {
           expect(rosterReads).toBe(1);
         }
         await user.click(within(dialog).getByRole("button", { name: "取消" }));
-        expect(dialog).not.toBeInTheDocument();
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
         await user.click(save);
         expect(
           await screen.findByRole("alertdialog", { name: "球員名單已變動" }),

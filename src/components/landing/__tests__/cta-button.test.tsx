@@ -1,5 +1,5 @@
 import { CTAButton } from "@/components/landing/cta-button";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import {
@@ -99,9 +99,11 @@ describe("CTAButton", () => {
       expect(dialog).toHaveTextContent("點擊下方的分享");
       expect(dialog).toHaveTextContent("加入主畫面");
       expect(within(dialog).getAllByRole("button")).toHaveLength(1);
-      expect(
-        within(dialog).getByRole("button", { name: "完成" }),
-      ).toHaveFocus();
+      await waitFor(() =>
+        expect(
+          within(dialog).getByRole("button", { name: "完成" }),
+        ).toHaveFocus(),
+      );
 
       await user.click(screen.getByRole("button", { name: "完成" }));
 

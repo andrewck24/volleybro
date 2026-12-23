@@ -366,14 +366,14 @@ test("app source and dependency patches outside known-unrelated paths affect the
       "src/components/x.tsx": "x",
       "src/lib/__tests__/x.test.ts": "x",
       "src/applications/usecases/game/update-set.usecase.ts": "x",
-      "patches/vaul@1.1.2.patch": "x",
+      "patches/dependency@1.0.0.patch": "x",
       "pnpm-lock.yaml": "x",
       "pnpm-workspace.yaml": "x",
     },
   );
   assert.deepEqual(result.unclassifiedPaths, []);
   assert.deepEqual(result.contractPaths, [
-    "patches/vaul@1.1.2.patch",
+    "patches/dependency@1.0.0.patch",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
     "src/app/sw.ts",

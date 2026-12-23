@@ -2,7 +2,14 @@ import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import type { GameView } from "@/lib/features/game/types";
 import { makeStore } from "@/lib/redux/store";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
@@ -41,10 +48,10 @@ const leaveAlert = () =>
 describe("UnconfirmedSetDialog dismissal", () => {
   beforeEach(() => push.mockClear());
 
-  it("focuses itself on open and offers retry as its only button", () => {
+  it("focuses itself on open and offers retry as its only button", async () => {
     renderDialog();
 
-    expect(unsavedAlert()).toHaveFocus();
+    await waitFor(() => expect(unsavedAlert()).toHaveFocus());
     expect(
       within(unsavedAlert())
         .getAllByRole("button")

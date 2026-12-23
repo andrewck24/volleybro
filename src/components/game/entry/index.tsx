@@ -262,6 +262,7 @@ export const EntryRow = ({
       </Header>
       <div
         data-testid="entry-row-expanded"
+        data-base-ui-swipe-ignore="x"
         data-open={expanded}
         inert={!expanded}
         className="grid transition-[grid-template-rows] duration-200 ease-out"

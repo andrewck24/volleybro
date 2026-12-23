@@ -24,7 +24,12 @@ export function RoleSelect({
   placeholder = "選擇角色",
 }: RoleSelectProps) {
   return (
-    <Select value={value} onValueChange={onChange} disabled={disabled}>
+    <Select
+      items={ROLE_LABELS}
+      value={value}
+      onValueChange={(role) => role && onChange(role)}
+      disabled={disabled}
+    >
       <SelectTrigger className="w-full">
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

@@ -123,5 +123,5 @@ it("shows the global error toast when a regular team request fails", async () =>
       ),
   });
 
-  expect(await screen.findByRole("status")).toBeVisible();
+  expect(await screen.findByRole("alert")).toBeVisible();
 });

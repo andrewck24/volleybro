@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0093",
+  "title": "UI primitives are built on Base UI",
+  "capabilities": ["platform/design-system/overlays"],
+  "decision": "The components in src/components/ui move to @base-ui/react in two steps. Dialog, AlertDialog, Drawer, Popover, Select and Toast move together in the first, and vaul, its patch and their Radix packages are removed. Accordion, Tabs, RadioGroup, Avatar, Label, Separator and Slot stay on Radix until they follow in a second step. Our components keep their names and slots. A trigger or close button that needs another element uses Base UI's render prop, and no adapter keeps asChild alive on the six. They ship with the page and are not loaded lazily. The rally drawer uses Base UI's Drawer directly, because it is never closed, has two snap points and leaves the page beneath usable.",
+  "context": "vaul, which every drawer used, is unmaintained and needed a patch. Moving only the drawers to Base UI broke Esc: each library orders Esc and outside presses only among its own layers, so with a Radix popover or dialog above a Base UI drawer one press closed both layers. This was reproduced in Chromium and WebKit with the date popover in the new-game drawer and with the rally edit dialog above a finished set's rally list. With all of them on one library, one Esc closes one layer in both browsers. The primitives that open no layer do not take part in that order, so they work beside Base UI in the meantime.",
+  "alternatives": [
+    {
+      "option": "Move only the drawers to Base UI",
+      "reason": "One Esc then closes the drawer together with the layer above it."
+    },
+    {
+      "option": "Keep vaul with its patch",
+      "reason": "It is unmaintained, and its rewrite is not merged."
+    },
+    {
+      "option": "Move every Radix component in one step",
+      "reason": "The rest have no defect to fix, and the change would be too large to review."
+    },
+    {
+      "option": "Keep asChild through an adapter over render",
+      "reason": "Every reader would have to learn both conventions."
+    },
+    {
+      "option": "Load the drawers and dialogs lazily",
+      "reason": "A first open would wait on the network at the side of a court."
+    }
+  ],
+  "consequences": [
+    "In the production build, the JavaScript of a page grows by at most 37.7 KB gzip.",
+    "Until the second step, both libraries are installed.",
+    "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath."
+  ],
+  "revisitTriggers": [
+    "Base UI stops being maintained, or a major version changes how layers nest.",
+    "A page's JavaScript becomes too large and the overlay code is a large part of it.",
+    "A primitive the app needs is missing from Base UI."
+  ],
+  "originChange": "overlays-on-base-ui"
+}

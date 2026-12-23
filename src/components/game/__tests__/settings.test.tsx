@@ -103,7 +103,8 @@ describe("editing a set's target score", () => {
     await waitFor(() => expect(editor(1)).not.toBeInTheDocument());
     expect(puts).toEqual([{ si: "1", body: { expected: 25, requested: 21 } }]);
     expect(await targetRow()).toHaveAccessibleName("目標分數 21 分");
-    expect(await targetRow()).toHaveFocus();
+    const row = await targetRow();
+    await waitFor(() => expect(row).toHaveFocus());
     expect(within(settings()).getByText("已儲存")).toBeInTheDocument();
 
     await user.click(await targetRow());
@@ -192,9 +193,32 @@ describe("editing a set's target score", () => {
     expect(
       await screen.findByRole("button", { name: "新的一局" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "賽事資訊與設定" }),
-    ).toHaveFocus();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "賽事資訊與設定" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("closes only the question on Escape and keeps the input", async () => {
+    const game = createScoredGame(createScoredSet(23, 10));
+    const puts = answerTarget(() =>
+      HttpResponse.json(withTarget(game, 0, 21, true)),
+    );
+    const { user } = await openRecordingPage(game);
+    await openEditor(user);
+    await typeCustom(user, "21");
+    await user.click(done());
+    await screen.findByRole("alertdialog", { name: "儲存並結束第 1 局？" });
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
+    await waitFor(() => expect(done()).toHaveFocus());
+    expect(puts).toHaveLength(0);
   });
 
   it("reopens a finished set from the interval and confirms its second ending again", async () => {
@@ -389,7 +413,7 @@ describe("editing a set's target score", () => {
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "結束第 1 局" }));
 
-    expect(await screen.findByText("連線異常")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
     await waitFor(() => expect(done()).toHaveFocus());
   });
 
@@ -403,7 +427,7 @@ describe("editing a set's target score", () => {
 
     await user.click(done());
 
-    expect(await screen.findByText("連線異常")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
     expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
     await waitFor(() => expect(done()).toBeEnabled());
   });
@@ -425,7 +449,7 @@ describe("editing a set's target score", () => {
     answered.release();
 
     await waitFor(() => expect(done()).toBeEnabled());
-    expect(screen.getByText("連線異常")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("連線異常");
     expect(screen.getByLabelText("目標分數自訂分數")).toHaveFocus();
   });
 

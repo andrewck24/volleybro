@@ -39,8 +39,8 @@ const User = () => {
       <Menu className="w-full" />
       <div className="mt-4 grid w-full px-4">
         <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost-destructive">登出</Button>
+          <AlertDialogTrigger render={<Button variant="ghost-destructive" />}>
+            登出
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>

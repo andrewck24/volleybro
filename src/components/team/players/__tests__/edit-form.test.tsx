@@ -80,7 +80,7 @@ describe("EditForm", () => {
     expect(
       screen.getAllByText(ERROR_MESSAGES.SERVER_ERROR.description),
     ).toHaveLength(1);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("calls onSuccess and does not push when onSuccess is provided", async () => {

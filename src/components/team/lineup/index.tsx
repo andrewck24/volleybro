@@ -222,12 +222,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
           if (!open) closeStaleLineup();
         }}
       >
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            saveButton.current?.focus();
-          }}
-        >
+        <AlertDialogContent finalFocus={saveButton}>
           <AlertDialogHeader>
             <AlertDialogTitle>球員名單已變動</AlertDialogTitle>
           </AlertDialogHeader>

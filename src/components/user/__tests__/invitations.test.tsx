@@ -80,8 +80,8 @@ describe("Invitations processingId state", () => {
     expect(within(dialog).getByText(LONG_TEAM_NAME)).toBeVisible();
 
     await user.keyboard("{Escape}");
-    expect(dialog).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("does not render a link covering the invitation row", async () => {
@@ -188,7 +188,9 @@ it.each([
     const [button] = screen.getAllByRole("button", { name: new RegExp(label) });
     await userEvent.click(button!);
 
-    expect(await screen.findByText("這封邀請已失效")).toBeVisible();
+    expect(
+      await screen.findByRole("alertdialog", { name: "這封邀請已失效" }),
+    ).toBeVisible();
     await waitFor(() => expect(row).not.toBeInTheDocument());
     expect(screen.getByText("Team team-2")).toBeVisible();
   },

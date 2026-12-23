@@ -122,7 +122,7 @@ describe("EditDialogContainer", () => {
     expect(duringExpand.defaultPrevented).toBe(false);
   });
 
-  it("links dialog to an srOnly description (no Radix Missing Description warning)", () => {
+  it("links dialog to an srOnly description", () => {
     render(
       <EditDialogContainer
         title="編輯球隊"

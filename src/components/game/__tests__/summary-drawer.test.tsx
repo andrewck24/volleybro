@@ -70,6 +70,28 @@ const baseProps = {
   players,
 };
 
+const mousePointerEvent = (type: string, buttons: number) =>
+  Object.assign(
+    new MouseEvent(type, { bubbles: true, cancelable: true, buttons }),
+    { pointerType: "mouse", pointerId: 1, isPrimary: true },
+  );
+
+const clickFollowingPointerCapture = (element: Element) => {
+  const capture = jest
+    .spyOn(HTMLElement.prototype, "setPointerCapture")
+    .mockImplementation();
+  const { elementFromPoint } = document;
+  document.elementFromPoint = () => element;
+
+  fireEvent(element, mousePointerEvent("pointerdown", 1));
+  const clicked = (capture.mock.contexts.at(-1) as Element) ?? element;
+  fireEvent(clicked, mousePointerEvent("pointerup", 0));
+  fireEvent.click(clicked);
+
+  document.elementFromPoint = elementFromPoint;
+  capture.mockRestore();
+};
+
 describe("SummaryDrawerCard structure", () => {
   it("lets Tab leave the collapsed drawer for the recording controls", async () => {
     const user = userEvent.setup();
@@ -285,6 +307,53 @@ describe("SummaryDrawerCard handle / expansion", () => {
     expect(rows[0]).toHaveAttribute("data-expanded", "false");
     expect(rows[1]).toHaveAttribute("data-expanded", "true");
   });
+
+  it("leaves the collapsed drawer as it is on Escape", async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />,
+    );
+
+    await user.keyboard("{Escape}");
+
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "逐球紀錄" })).toBeVisible();
+  });
+});
+
+describe("SummaryDrawerCard scrolling after a pull down", () => {
+  const touchList = () => {
+    render(<SummaryDrawerCard {...baseProps} state="expanded" />);
+    const row = screen.getAllByTestId("summary-drawer-row")[0]!;
+    const list = screen.getByTestId("summary-drawer-list");
+    const at = (clientY: number) => ({ touches: [{ clientY }] });
+    return {
+      list,
+      start: (y: number) => fireEvent.touchStart(row, at(y)),
+      move: (y: number) => fireEvent.touchMove(row, at(y)),
+    };
+  };
+
+  it("scrolls the list with a finger that pulls down and then moves up", () => {
+    const { list, start, move } = touchList();
+
+    start(300);
+    move(310);
+    expect(list.scrollTop).toBe(0);
+
+    move(180);
+    expect(list.scrollTop).toBe(120);
+  });
+
+  it("leaves a touch that only moves up to the browser", () => {
+    const { list, start, move } = touchList();
+
+    start(300);
+    move(180);
+
+    expect(list.scrollTop).toBe(0);
+  });
 });
 
 describe("SummaryDrawerCard recorder and editor lines", () => {
@@ -320,6 +389,14 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
     expect(row).not.toHaveTextContent("編輯 ·");
   });
 
+  it("closes the row when its recorder line is clicked with a mouse", async () => {
+    const row = await expandRow(makeEntry(1, "p1", { recordedBy: "rec-1" }));
+
+    clickFollowingPointerCapture(within(row).getByText(/記錄員甲/));
+
+    expect(row).toHaveAttribute("data-expanded", "false");
+  });
+
   it("adds an editor line when the entry was edited", async () => {
     const row = await expandRow(
       makeEntry(1, "p1", {
@@ -347,7 +424,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 });
 
 describe("SummaryDrawerCard backdrop overlay", () => {
-  it("shows the app scrim while vaul modal mode is disabled", async () => {
+  it("shows the app scrim while the drawer itself stays non-modal", async () => {
     const onToggle = jest.fn();
     document.body.style.pointerEvents = "";
     render(
@@ -383,6 +460,23 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
     await user.click(await screen.findByTestId("preview-trigger"));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("submits when the Preview bar is clicked with a mouse, whose click follows the captured pointer", async () => {
+    const onSubmit = jest.fn();
+    render(
+      <SummaryDrawerCard
+        {...baseProps}
+        state="idle"
+        preview={makePreview({ isEditing: true, isComplete: true })}
+        onSubmit={onSubmit}
+      />,
+    );
+    const bar = await screen.findByTestId("preview-trigger");
+
+    clickFollowingPointerCapture(bar);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("tapping the Preview bar while editing and incomplete does nothing", async () => {
