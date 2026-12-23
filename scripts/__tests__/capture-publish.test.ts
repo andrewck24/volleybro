@@ -305,6 +305,11 @@ test(
         const target = await label.boundingBox();
         assert.ok(target && target.width >= 44 && target.height >= 44);
       }
+      const toolbar = await page.locator("role=toolbar").boundingBox();
+      const padding = await page.evaluate(() =>
+        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+      );
+      assert.ok(toolbar && padding >= toolbar.height);
     }),
 );
 

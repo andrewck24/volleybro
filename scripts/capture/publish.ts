@@ -111,7 +111,7 @@ function renderSize(
   const { width, height } = SIZES[size];
   const figure = (label: "Before" | "After", png: Buffer) =>
     `<figure class="${label.toLowerCase()}">
-<figcaption><span class="side">${label} · ${revs[label]}</span><span>${width}×${height}</span></figcaption>
+<figcaption aria-hidden="true"><span class="side">${label} · ${revs[label]}</span><span>${width}×${height}</span></figcaption>
 <img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${size}: ${route}" draggable="false">
 </figure>`;
   return `<div class="${size}">
@@ -191,16 +191,16 @@ for (const compare of document.querySelectorAll(".compare")) {
   compare.addEventListener("pointerdown", (event) => {
     if (event.button !== 0 || document.getElementById("split").checked) return;
     compare.setPointerCapture(event.pointerId);
-    start = { x: event.clientX, y: event.clientY, dragging: event.pointerType === "mouse" };
-    if (start.dragging) moveTo(event.clientX);
+    start = { x: event.clientX, y: event.clientY, isDragging: event.pointerType === "mouse" };
+    if (start.isDragging) moveTo(event.clientX);
   });
   const handlePointer = (event) => {
     if (!start || document.getElementById("split").checked || !compare.hasPointerCapture(event.pointerId)) return;
     const x = Math.abs(event.clientX - start.x);
     const y = Math.abs(event.clientY - start.y);
     const isTap = event.type === "pointerup" && x < ${DRAG_SLOP} && y < ${DRAG_SLOP};
-    start.dragging ||= x >= ${DRAG_SLOP} && x > y;
-    if (start.dragging || isTap) moveTo(event.clientX);
+    start.isDragging ||= x >= ${DRAG_SLOP} && x > y;
+    if (start.isDragging || isTap) moveTo(event.clientX);
   };
   compare.addEventListener("pointermove", handlePointer);
   compare.addEventListener("pointerup", handlePointer);
