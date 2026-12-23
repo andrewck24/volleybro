@@ -9,6 +9,11 @@ import {
 } from "node:timers";
 
 import { releaseGates } from "../support/gates";
+import {
+  settleReads,
+  startTrackingReads,
+  stopTrackingReads,
+} from "@test/support/msw/pending-reads";
 import { server } from "../support/msw/server";
 import "./shared";
 
@@ -17,12 +22,21 @@ expect.extend(toHaveNoViolations);
 globalThis.setImmediate ??= nodeSetImmediate as typeof setImmediate;
 globalThis.clearImmediate ??= nodeClearImmediate;
 
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-afterEach(() => {
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+  startTrackingReads();
+});
+
+afterEach(async () => {
   releaseGates();
+  await settleReads();
   server.resetHandlers();
 });
-afterAll(() => server.close());
+afterAll(async () => {
+  await settleReads();
+  stopTrackingReads();
+  server.close();
+});
 
 global.IntersectionObserver = jest
   .fn()

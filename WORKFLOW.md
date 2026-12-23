@@ -47,9 +47,13 @@ This file is VolleyBro's canonical provider-neutral delivery contract. A develop
 
 The delivery profile selects responsibilities, not a fixed skill suite. Matt Pocock skills are the current engineering playbooks; a future compatible skill may replace them without changing the artifact authority or human gates defined here.
 
+Read the failed lane’s full output in `.verify-logs/<lane>.log` before rerunning a local gate.
+
 ### Integration and release
 
 `main` is the integration trunk. Ordinary Change and `fast/*` pull requests target the verified remote default; production is an explicitly selected deployment, not the branch tip. Refresh `origin/HEAD` after changing the default. Never rewrite shared history to rename the integration branch.
+
+After retargeting a PR, update its branch from the new base or push a new commit if it is already up to date so full CI runs against that base.
 
 Merging deploys no app release; only the Storybook catalogue and the Blueprint renderer update. [`docs/release-contract.md`](docs/release-contract.md) owns release policy: who authorizes a release, its configuration, source and candidate evidence, post-promotion acceptance, recovery, and the hotfix route with its merge-back. Read it before release, hotfix, recovery or release-controller work; [`docs/release-runbook.md`](docs/release-runbook.md) holds the operating steps.
 
