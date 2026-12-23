@@ -98,6 +98,45 @@ describe("DrawerContent", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("stays open when the second finger of a pinch lifts first", () => {
+    const onOpenChange = openDrawer();
+
+    point("pointerdown", 100);
+    point("pointermove", 100 + DRAGGED_PX);
+    point("pointerdown", 500, false);
+    point("pointerup", 500, false);
+    point("pointerout", 500, false);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps its snap point when a pinch follows an earlier drag", () => {
+    const setActiveSnapPoint = jest.fn();
+    render(
+      <Drawer
+        open
+        modal={false}
+        snapPoints={["80px", 1]}
+        activeSnapPoint="80px"
+        setActiveSnapPoint={setActiveSnapPoint}
+      >
+        <DrawerContent>
+          <DrawerTitle>Sheet</DrawerTitle>
+          <DrawerDescription>Content</DrawerDescription>
+        </DrawerContent>
+      </Drawer>,
+    );
+    act(() => jest.advanceTimersByTime(VAUL_OPENING_MS));
+    point("pointermove", 400);
+    setActiveSnapPoint.mockClear();
+
+    point("pointerdown", 700);
+    point("pointerdown", 300, false);
+    point("pointerout", 700);
+
+    expect(setActiveSnapPoint).not.toHaveBeenCalledWith(1);
+  });
+
   it("closes on the first tap outside after a pinch", () => {
     const onOpenChange = openDrawer();
     point("pointerdown", 100);

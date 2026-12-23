@@ -7,10 +7,20 @@ import {
 
 export const useIgnorePinch = () => {
   const isPinchingRef = useRef(false);
+  const pressRef = useRef<MouseEvent | null>(null);
 
   useEffect(() => {
+    const moveBackToPress = ({ target, clientX, clientY }: MouseEvent) =>
+      target?.dispatchEvent(
+        new MouseEvent("pointermove", { bubbles: true, clientX, clientY }),
+      );
+
     const handleWindowPointerDown = (e: PointerEvent) => {
+      if (!e.isPrimary && !isPinchingRef.current && pressRef.current) {
+        moveBackToPress(pressRef.current);
+      }
       isPinchingRef.current = !e.isPrimary;
+      if (e.isPrimary) pressRef.current = null;
     };
 
     window.addEventListener("pointerdown", handleWindowPointerDown, true);
@@ -19,17 +29,21 @@ export const useIgnorePinch = () => {
   }, []);
 
   const handlePointerDown = (e: ReactPointerEvent) => {
-    if (!isPinchingRef.current) return;
+    if (!isPinchingRef.current) {
+      pressRef.current = e.nativeEvent;
+      return;
+    }
     e.preventDefault();
     e.stopPropagation();
   };
 
-  const handlePointerMove = (e: ReactPointerEvent) => {
+  const ignoreWhilePinching = (e: ReactPointerEvent) => {
     if (isPinchingRef.current) e.stopPropagation();
   };
 
   return {
     onPointerDownCapture: handlePointerDown,
-    onPointerMoveCapture: handlePointerMove,
+    onPointerMoveCapture: ignoreWhilePinching,
+    onPointerUpCapture: ignoreWhilePinching,
   };
 };

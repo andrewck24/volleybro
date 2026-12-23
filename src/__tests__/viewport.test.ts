@@ -2,7 +2,6 @@ import { viewport as appViewport } from "@/app/layout";
 import { viewport as landingViewport } from "@/app/page";
 
 jest.mock("@/app/serwist-provider", () => ({ SerwistProvider: null }));
-jest.mock("@/components/landing", () => ({ Landing: null }));
 
 const WCAG_ZOOM = 2;
 
