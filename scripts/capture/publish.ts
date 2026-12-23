@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 export const SIZES = {
   mobile: { width: 390, height: 844 },
@@ -105,90 +106,82 @@ function renderSize(
   route: string,
   size: SizeName,
   { before, after }: ScreenPair,
+  revs: Record<"Before" | "After", string>,
 ) {
+  const { width, height } = SIZES[size];
   const figure = (label: "Before" | "After", png: Buffer) =>
     `<figure class="${label.toLowerCase()}">
-<figcaption>${label}</figcaption>
-<img src="${dataUri(png)}" width="${SIZES[size].width}" height="${SIZES[size].height}" alt="${label}, ${size}: ${route}" draggable="false">
+<figcaption><span class="side">${label} · ${revs[label]}</span><span>${width}×${height}</span></figcaption>
+<img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${size}: ${route}" draggable="false">
 </figure>`;
   return `<div class="${size}">
+<div class="frame">
+<div class="caption-bar" aria-hidden="true"><span class="side cap-before">Before · ${revs.Before}</span><span class="cap-size">${width}×${height}</span><span class="side cap-after">After · ${revs.After}</span></div>
 <div class="compare">
 ${figure("Before", before[size])}
 ${figure("After", after[size])}
 <span class="handle" aria-hidden="true"></span>
 </div>
+<div class="slider-bar">
+<span aria-hidden="true">Before <strong>50%</strong></span>
 <input type="range" min="0" max="100" value="50" aria-label="Divider between before and after, ${size}: ${route}">
+<span aria-hidden="true">After <strong>50%</strong></span>
+</div>
+</div>
 </div>`;
 }
 
-function renderPair(pair: ScreenPair) {
+function renderPair(
+  pair: ScreenPair,
+  revs: Record<"Before" | "After", string>,
+) {
   const route = escapeHtml(pair.route);
   return `<section>
 <h2>${route}</h2>
-${SIZE_NAMES.map((size) => renderSize(route, size, pair)).join("\n")}
+${SIZE_NAMES.map((size) => renderSize(route, size, pair, revs)).join("\n")}
 </section>`;
 }
 
-const radios = (legend: string, name: string, choices: string[]) =>
+const radios = (
+  legend: string,
+  name: string,
+  choices: { id: string; text: string; isChecked?: boolean }[],
+) =>
   `<fieldset>
 <legend>${legend}</legend>
 ${choices
   .map(
-    (choice, index) =>
-      `<label><input type="radio" name="${name}" id="${choice.toLowerCase()}"${index ? "" : " checked"}> ${choice}</label>`,
+    ({ id, text, isChecked }) =>
+      `<label><input type="radio" name="${name}" id="${id}"${isChecked ? " checked" : ""}>${text}</label>`,
   )
   .join("\n")}
 </fieldset>`;
 
-const SPLIT_GAP = 16;
-const DRAG_SLOP = 8;
+const sizeChoice = (size: SizeName, text: string) => ({
+  id: size,
+  text: `${text} · ${SIZES[size].width}×${SIZES[size].height}`,
+  isChecked: size === "mobile",
+});
 
-const STYLE = `
-:root { color-scheme: light dark; --caption: 28px; }
-html { scroll-padding-top: 72px; }
-body { margin: 0 auto; max-width: ${SIZES.desktop.width}px; padding: 0 16px 16px; font-family: system-ui, sans-serif; background: Canvas; color: CanvasText; }
-h1 { font-size: 1.25rem; }
-h2 { font-size: 1rem; }
-h2, code { overflow-wrap: anywhere; }
-[role="toolbar"] { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 0.875rem; padding-block: 8px; background: Canvas; border-bottom: 1px solid GrayText; }
-fieldset { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
-legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-label { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 44px; min-height: 44px; padding-inline: 6px; border: 1px solid GrayText; border-radius: 8px; cursor: pointer; }
-input[type="radio"] { margin: 0; }
-label:has(:checked) { border: 2px solid Highlight; font-weight: 700; }
-label:has(:focus), input[type="range"]:focus-visible { outline: 3px solid CanvasText; outline-offset: 2px; }
-.mobile, .desktop { margin-inline: auto; }
-.mobile { max-width: ${SIZES.mobile.width}px; }
-.desktop { display: none; }
-body:has(#desktop:checked) .desktop { display: block; }
-body:has(#desktop:checked) .mobile { display: none; }
-.compare { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; --split: 50%; }
-figure { grid-area: 1 / 1; min-width: 0; margin: 0; }
-figcaption { height: var(--caption); font-weight: 600; }
-.after figcaption { text-align: right; }
-img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
-.after img { clip-path: inset(0 0 0 var(--split)); }
-.handle { position: absolute; top: var(--caption); bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
-.handle::after { content: "\\2194"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #e0245e; color: #fff; font-size: 20px; }
-input[type="range"] { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
-body:has(#split:checked) .mobile { max-width: ${2 * SIZES.mobile.width + SPLIT_GAP}px; }
-body:has(#split:checked) .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${SPLIT_GAP}px; touch-action: auto; user-select: auto; -webkit-user-select: auto; cursor: auto; }
-body:has(#split:checked) figure { grid-area: auto; }
-body:has(#split:checked) figcaption { text-align: left; }
-body:has(#split:checked) .after img { clip-path: none; }
-body:has(#split:checked) :is(.handle, input[type="range"]) { display: none; }
-@media (max-width: 800px) {
-  body:has(#split:checked) .desktop .compare { grid-template-columns: minmax(0, 1fr); }
-}
-html:not(.scripted) .handle::after, html:not(.scripted) input[type="range"] { display: none; }
-html:not(.scripted) .compare { cursor: auto; }
-`;
+const asset = (name: string) =>
+  readFileSync(new URL(`./visual-diff/${name}`, import.meta.url), "utf8");
+
+const style = () =>
+  `/*\n${asset("LICENSE")}*/\n:root { --mobile-width: ${SIZES.mobile.width}px; }\n${asset("page.css")}`;
+
+const DRAG_SLOP = 8;
 
 const SCRIPT = `
 document.documentElement.classList.add("scripted");
 for (const compare of document.querySelectorAll(".compare")) {
-  const slider = compare.nextElementSibling;
-  const handleInput = () => compare.style.setProperty("--split", slider.value + "%");
+  const bar = compare.nextElementSibling;
+  const slider = bar.querySelector("input");
+  const [beforeShare, afterShare] = bar.querySelectorAll("strong");
+  const handleInput = () => {
+    compare.style.setProperty("--split", slider.value + "%");
+    beforeShare.textContent = slider.value + "%";
+    afterShare.textContent = 100 - slider.value + "%";
+  };
   const moveTo = (clientX) => {
     const { left, width } = compare.getBoundingClientRect();
     slider.value = Math.round(((clientX - left) / width) * 100);
@@ -220,22 +213,31 @@ export function comparisonPage(
   pairs: ScreenPair[],
   commits: { before: string; after: string },
 ) {
+  const short = (commit: string) => escapeHtml(commit.slice(0, 7));
+  const revs = { Before: short(commits.before), After: short(commits.after) };
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Before and after</title>
-<style>${STYLE}</style>
+<style>${style()}</style>
 </head>
 <body>
+<article>
+<header>
 <h1>Before and after</h1>
-<p>Before <code>${escapeHtml(commits.before)}</code><br>After <code>${escapeHtml(commits.after)}</code></p>
+<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="cap-before">before@${revs.Before}</span><span aria-hidden="true">&larr;</span><span class="cap-after">after@${revs.After}</span></div>
+</header>
 <div role="toolbar" aria-label="Comparison options">
-${radios("View", "view", ["Curtain", "Split"])}
-${radios("Size", "size", ["Mobile", "Desktop"])}
+${radios("View", "view", [
+  { id: "curtain", text: "Curtain", isChecked: true },
+  { id: "split", text: "Split" },
+])}
+${radios("Size", "size", [sizeChoice("desktop", "Desktop"), sizeChoice("mobile", "Mobile")])}
 </div>
-${pairs.map(renderPair).join("\n")}
+${pairs.map((pair) => renderPair(pair, revs)).join("\n")}
+</article>
 <script>${SCRIPT}</script>
 </body>
 </html>

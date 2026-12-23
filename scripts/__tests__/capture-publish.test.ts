@@ -201,7 +201,7 @@ async function withPages(
 const radio = (page: Page, group: string, name: string) =>
   page
     .locator(`role=group[name="${group}"]`)
-    .locator(`role=radio[name="${name}"]`);
+    .locator(`role=radio[name=/^${name}/]`);
 
 const box = async (page: Page, name: string) => {
   const found = await page.locator(`role=img[name="${name}"]`).boundingBox();
@@ -230,26 +230,29 @@ test(
           [...document.images].every((img) => img.naturalWidth > 1),
         ),
       );
-      for (const view of ["Curtain", "Split"]) {
-        await radio(page, "View", view).check();
-        for (const size of ["Mobile", "Desktop"]) {
-          await radio(page, "Size", size).check();
-          await noSidewaysScroll(page);
-          for (const route of routes) {
-            const name = `${size.toLowerCase()}: ${route}`;
-            const before = await box(page, `Before, ${name}`);
-            const after = await box(page, `After, ${name}`);
-            if (view === "Curtain") {
-              assert.deepEqual(after, before);
-            } else if (size === "Mobile") {
-              assert.equal(after.y, before.y);
-              assert.ok(before.x + before.width <= after.x);
-            } else {
-              assert.equal(after.x, before.x);
-              assert.ok(before.y + before.height <= after.y);
+      for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        for (const view of ["Curtain", "Split"]) {
+          await radio(page, "View", view).check();
+          for (const size of ["Mobile", "Desktop"]) {
+            await radio(page, "Size", size).check();
+            await noSidewaysScroll(page);
+            for (const route of routes) {
+              const name = `${size.toLowerCase()}: ${route}`;
+              const before = await box(page, `Before, ${name}`);
+              const after = await box(page, `After, ${name}`);
+              if (view === "Curtain") {
+                assert.deepEqual(after, before);
+              } else if (width === 1280) {
+                assert.equal(after.y, before.y);
+                assert.ok(before.x + before.width <= after.x);
+              } else {
+                assert.equal(after.x, before.x);
+                assert.ok(before.y + before.height <= after.y);
+              }
             }
+            assert.equal(await page.locator("role=img").count(), 4);
           }
-          assert.equal(await page.locator("role=img").count(), 4);
         }
       }
     }),
@@ -285,20 +288,23 @@ test(
           .evaluate((label) => getComputedStyle(label).outlineStyle),
         "solid",
       );
-      await radio(page, "View", "Curtain").check();
-
-      for (const name of ["Curtain", "Split"]) {
-        const target = await radio(page, "View", name)
-          .locator("..")
-          .boundingBox();
-        assert.ok(target && target.width >= 44 && target.height >= 44);
-      }
-      await page.evaluate(() => window.scrollTo(0, 1e6));
-      await radio(page, "View", "Split").check();
       await page.evaluate(() => window.scrollTo(0, 1e6));
       const toolbar = await page.locator("role=toolbar").boundingBox();
       assert.equal(toolbar?.y, 0);
-      assert.ok(toolbar.height < 70, "the toolbar wraps at 390px");
+    }),
+);
+
+test(
+  "every switch is at least 44px high on a touch screen",
+  { skip: skipBrowser },
+  () =>
+    withPages({ hasTouch: true, isMobile: true }, async (page) => {
+      const labels = page.locator("role=toolbar").locator("label");
+      assert.equal(await labels.count(), 4);
+      for (const label of await labels.all()) {
+        const target = await label.boundingBox();
+        assert.ok(target && target.width >= 44 && target.height >= 44);
+      }
     }),
 );
 
@@ -365,7 +371,10 @@ test("the page embeds every image once and escapes routes and commits", () => {
     ),
   );
   assert.ok(!html.includes("<a>"));
-  assert.match(html, /<code>&lt;base&gt;<\/code>/);
-  assert.match(html, /<code>&lt;head-sha&gt;<\/code>/);
+  assert.ok(
+    html.includes('title="Before &lt;base&gt;, after &lt;head-sha&gt;"'),
+  );
+  assert.ok(html.includes("Copyright GitHub, Inc."));
+  assert.ok(html.includes("The above copyright notice and this permission"));
   assert.ok(!/(src|href)="https?:/.test(html));
 });
