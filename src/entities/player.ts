@@ -134,8 +134,8 @@ export function hasTeamRole(member: TeamMember, required: PlayerRole): boolean {
   return ROLE_RANK[member.role] >= ROLE_RANK[required];
 }
 
-export function canManageTeam(member: TeamMember): boolean {
-  return hasTeamRole(member, PlayerRole.ADMIN);
+export function canManageTeam(player: Player): boolean {
+  return isTeamMember(player) && hasTeamRole(player, PlayerRole.ADMIN);
 }
 
 export type ManageRefusal =

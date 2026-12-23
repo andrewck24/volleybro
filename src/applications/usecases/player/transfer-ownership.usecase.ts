@@ -7,7 +7,6 @@ import {
   NotFoundError,
   PlayerReason,
   CommonReason,
-  ValidationError,
 } from "@/entities/errors";
 import type { Team } from "@/entities/team";
 import { isTeamMember, PlayerRole } from "@/entities/player";
@@ -90,12 +89,6 @@ export class TransferOwnershipUseCase implements ITransferOwnershipUseCase {
       );
     }
 
-    if (newOwner.role !== PlayerRole.ADMIN) {
-      throw new ValidationError(
-        PlayerReason.TRANSFER_TARGET_NOT_ADMIN,
-        "Target player must be an administrator",
-      );
-    }
     return this.transactionRunner.run(async () => {
       const updated = await this.teamRepository.transferOwnership(
         teamId,
@@ -115,6 +108,18 @@ export class TransferOwnershipUseCase implements ITransferOwnershipUseCase {
         throw new ConflictError(
           PlayerReason.TARGET_NOT_MEMBER,
           "Target player must be an active member of the team",
+        );
+      }
+
+      const promotedOwner = await this.playerRepository.updateRoleIf(
+        newOwnerId,
+        persistedNewOwner.role,
+        PlayerRole.ADMIN,
+      );
+      if (!promotedOwner) {
+        throw new ConflictError(
+          PlayerReason.TARGET_ROLE_CHANGED,
+          "Player role changed; please try again",
         );
       }
 

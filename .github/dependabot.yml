@@ -11,6 +11,9 @@ updates:
     commit-message:
       prefix: chore
       include: scope
+    ignore:
+      - dependency-name: mongodb
+        update-types: ["version-update:semver-minor"]
     groups:
       minor-patch:
         patterns: ["*"]
