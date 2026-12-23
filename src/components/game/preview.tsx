@@ -83,6 +83,7 @@ export const PreviewCard = ({
     >
       <div
         data-testid="preview-trigger"
+        data-base-ui-swipe-ignore="x"
         data-on-primary={showSendAffordance ? "" : undefined}
         onClick={handleClick}
         className={cn(isPulsing && !frozen && "animate-pulse duration-1000")}

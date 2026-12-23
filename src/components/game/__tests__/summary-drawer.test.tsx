@@ -70,6 +70,28 @@ const baseProps = {
   players,
 };
 
+const mousePointerEvent = (type: string, buttons: number) =>
+  Object.assign(
+    new MouseEvent(type, { bubbles: true, cancelable: true, buttons }),
+    { pointerType: "mouse", pointerId: 1, isPrimary: true },
+  );
+
+const clickFollowingPointerCapture = (element: Element) => {
+  const capture = jest
+    .spyOn(HTMLElement.prototype, "setPointerCapture")
+    .mockImplementation();
+  const { elementFromPoint } = document;
+  document.elementFromPoint = () => element;
+
+  fireEvent(element, mousePointerEvent("pointerdown", 1));
+  const clicked = (capture.mock.contexts.at(-1) as Element) ?? element;
+  fireEvent(clicked, mousePointerEvent("pointerup", 0));
+  fireEvent.click(clicked);
+
+  document.elementFromPoint = elementFromPoint;
+  capture.mockRestore();
+};
+
 describe("SummaryDrawerCard structure", () => {
   it("lets Tab leave the collapsed drawer for the recording controls", async () => {
     const user = userEvent.setup();
@@ -365,6 +387,14 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
     expect(row).not.toHaveTextContent("編輯 ·");
   });
 
+  it("closes the row when its recorder line is clicked with a mouse", async () => {
+    const row = await expandRow(makeEntry(1, "p1", { recordedBy: "rec-1" }));
+
+    clickFollowingPointerCapture(within(row).getByText(/記錄員甲/));
+
+    expect(row).toHaveAttribute("data-expanded", "false");
+  });
+
   it("adds an editor line when the entry was edited", async () => {
     const row = await expandRow(
       makeEntry(1, "p1", {
@@ -428,6 +458,23 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
     await user.click(await screen.findByTestId("preview-trigger"));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("submits when the Preview bar is clicked with a mouse, whose click follows the captured pointer", async () => {
+    const onSubmit = jest.fn();
+    render(
+      <SummaryDrawerCard
+        {...baseProps}
+        state="idle"
+        preview={makePreview({ isEditing: true, isComplete: true })}
+        onSubmit={onSubmit}
+      />,
+    );
+    const bar = await screen.findByTestId("preview-trigger");
+
+    clickFollowingPointerCapture(bar);
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it("tapping the Preview bar while editing and incomplete does nothing", async () => {
