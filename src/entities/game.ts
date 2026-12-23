@@ -89,7 +89,10 @@ export type Player = {
   number: number;
 };
 
-export function validateLineupPlayers(lineup: Lineup, roster: Player[]): void {
+export function validateLineupPlayers(
+  lineup: Lineup,
+  roster: readonly Pick<Player, "id">[],
+): void {
   const rosterIds = new Set(
     roster
       .filter((player) => player.id != null)
