@@ -1,8 +1,17 @@
 import Game from "@/components/game";
 import { SetsList } from "@/components/game/sets/list";
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
+import {
+  createScoredGame,
+  createScoredSet,
+  rally,
+} from "@test/support/fixtures/scored-game";
+import { deferred } from "@test/support/gates";
+import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
+import { openSetsList } from "@test/support/react/open-game-page";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -64,6 +73,11 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const openNewSet = async (user: User) =>
   user.click(await screen.findByRole("button", { name: "新增一局" }));
+
+const openFirstSet = async (user: User) => {
+  await user.click(screen.getByRole("button", { name: /第 1 局/ }));
+  await user.click(await screen.findByRole("button", { name: "檢視設定" }));
+};
 
 const closeDialog = async (user: User) => {
   await user.keyboard("{Escape}");
@@ -193,4 +207,79 @@ describe("SetOptions dialog", () => {
 
     await waitFor(() => expect(requests).toEqual(["POST ?si=1"]));
   });
+
+  const scoredSet = createScoredSet(13, 9);
+  const newRally = rally(14, 9, "e2", 1);
+  const editedRally = {
+    ...rally(14, 9),
+    editedAt: "2026-12-23T00:00:00.000Z",
+  };
+
+  it.each([
+    {
+      written: "a rally",
+      action: "a set was being saved",
+      entry: newRally,
+      isEdit: false,
+      open: openFirstSet,
+      submit: "儲存設定",
+      answer: createScoredGame(scoredSet),
+    },
+    {
+      written: "an edit",
+      action: "a set was being saved",
+      entry: editedRally,
+      isEdit: true,
+      open: openFirstSet,
+      submit: "儲存設定",
+      answer: createScoredGame(scoredSet),
+    },
+    {
+      written: "a rally",
+      action: "a new set was starting",
+      entry: newRally,
+      isEdit: false,
+      open: openNewSet,
+      submit: "開始新一局",
+      answer: createScoredGame(scoredSet, createScoredSet(0, 0)),
+    },
+  ])(
+    "keeps $written written while $action",
+    async ({ entry, isEdit, open, submit, answer }) => {
+      const answered = deferred();
+      server.use(
+        http.all("/api/games/game-1/sets", async () => {
+          await answered.promise;
+          return HttpResponse.json(answer);
+        }),
+      );
+      answerEntries(() => HttpResponse.json({ entries: [entry] }));
+      const { user, store } = await openSetsList(createScoredGame(scoredSet));
+      const firstSet = () =>
+        screen.getByRole("button", { name: /第 1 局/, hidden: true });
+      await open(user);
+      const submitButton = screen.getByRole("button", { name: submit });
+      await user.click(submitButton);
+      expect(submitButton).toBeDisabled();
+
+      act(() => {
+        store.dispatch(
+          pendingWritesActions.enqueued({
+            gameId: "game-1",
+            setIndex: 0,
+            entry: { ...entry, at: "2026-12-23T00:00:00.000Z" },
+            isEdit,
+          } as never),
+        );
+      });
+      await waitFor(() =>
+        expect(store.getState().pendingWrites.pending).toHaveLength(0),
+      );
+      expect(firstSet()).toHaveTextContent("14第 1 局9");
+      answered.release();
+
+      await waitFor(() => expect(submitButton).toBeEnabled());
+      expect(firstSet()).toHaveTextContent("14第 1 局9");
+    },
+  );
 });
