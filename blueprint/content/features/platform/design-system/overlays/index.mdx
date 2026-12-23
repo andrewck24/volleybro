@@ -8,8 +8,9 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 ## Current behavior
 
 - Layers close one at a time. With one layer open above another, `Esc` or a press outside closes the top one only, and focus returns to the control that opened it. A toast is not a layer: `Esc` leaves it on screen and acts on the layer below, unless focus is inside the toast, and pressing or closing a toast closes no layer.
-- On Android, the system back gesture closes an open drawer first and collapses the expanded rally list. With the list collapsed it leaves the page. This was checked in Chromium's emulation, not on a device.
-- One toast shows at a time, and a new one replaces it. An error interrupts a screen reader and is announced above an open layer too; its close button stays reachable there.
+- On Android, the system back gesture closes an open drawer and collapses the expanded rally list. With the rally edit dialog or a popover open above either, it closes only that layer, and it does nothing while an edit is being written. With the list collapsed it leaves the page. This was checked in Chromium's emulation, not on a device.
+- One toast shows at a time, and a new one replaces it. An error interrupts a screen reader and is announced above an open layer too; its close button stays reachable there. Closing a toast that has focus returns focus to the control that last had it in an open layer, even when that control lost focus while it was disabled.
+- A dialog opened by touch puts focus on the dialog itself, not on its first control. While a `Select` is open, focus stays in the list, and a screen reader can still reach the page behind it.
 - Every dialog that carries an action is controlled. The layer that renders `Dialog` or `Drawer` holds `open` — `useState` in `ActionButton` (new game), the set-options panel, the lineup panel and `SettingRow` (setting editors) — and the component inside the overlay only reports success, through `onSuccess`, or `close` in a setting editor. `Esc`, the overlay and the close button each only ask, through `onOpenChange(false)`.
 - A dialog closes only after its action succeeds. A failed submission leaves it open with everything that was entered.
 - The rally edit dialog is the one dialog whose `open` is not `useState`: `EntriesEditDialog` derives it from the game store's mode, so a saved edit or the close control, which both leave editing, close it and uncover the summary drawer beneath. Its close control is its only way out of the header and is disabled while the edit is being written; after a failed write it still closes, and the failed write stays queued for retry. The recording page has two sheets, 數據總覽 opened from the score and 賽事資訊與設定 from its own button.
@@ -43,7 +44,6 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 
 ## Known gaps
 
-- While a `Select` is open, a screen reader can still reach the page behind it. Focus itself stays in the list.
 - The catch-all makes every unmatched `/team/*` URL a route: it renders an empty tabs page instead of not-found. Restoring the 404 needs the `@team` slot to provide its own not-found.
 - After expanding an edit and saving it on the full page, history holds the result page twice — the page the dialog was opened from, then the replaced result — so back visits the same page once.
 - After removing a member, back lands on the removed player's page, which reports the player as not found.
