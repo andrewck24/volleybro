@@ -50,7 +50,7 @@ The PWA manifest `background_color` must match the brand `--primary` teal (`#106
 
 - Switching tabs still shows the Liquid Glass blur (see APP-0040) briefly during the view transition, because the header slides with the tab content.
 - On a zoomed page, one finger cannot always pan back across an open Dialog or Drawer: Radix locks scrolling behind a Dialog and vaul reserves the one-finger drag of a Drawer. Two fingers pan both.
-- Android browsers follow the root limit, so the app pages cannot be zoomed there.
+- Android browsers follow the root limit, so the app pages cannot be zoomed there; this is an accepted exception.
 - The installed app does not follow the system text size yet, so it offers no way to enlarge text.
 - The gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
 - Caching boundaries (`NetworkOnly` on auth routes, `defaultCache` for everything else) are held by the explicit matcher list in `src/app/sw.ts` rather than by a naming convention — a new auth-adjacent route that leaks session state into cache would not be caught automatically.

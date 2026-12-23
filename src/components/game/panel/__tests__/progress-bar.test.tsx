@@ -167,6 +167,31 @@ describe("EntryProgressBar", () => {
     },
   );
 
+  it("accepts the next tap after a swipe that ends without a click", () => {
+    const onStepChange = jest.fn();
+    render(
+      <EntryProgressBar
+        steps={steps}
+        activeStep={0}
+        reachableSteps={[0, 1]}
+        onStepChange={onStepChange}
+      />,
+    );
+
+    const track = screen.getByTestId("entry-progress-bar-track");
+
+    fireEvent(track, pointerEvent("pointerdown", 100));
+    fireEvent(track, pointerEvent("pointermove", 40));
+    fireEvent(track, pointerEvent("pointercancel", 40));
+    expect(onStepChange).toHaveBeenCalledTimes(1);
+
+    fireEvent(track, pointerEvent("pointerdown", 100));
+    fireEvent(track, pointerEvent("pointerup", 100));
+    fireEvent.click(screen.getByRole("button", { name: "我方得失分紀錄" }));
+
+    expect(onStepChange).toHaveBeenCalledTimes(2);
+  });
+
   it("still calls onStepChange for a plain tap with no drag", () => {
     const onStepChange = jest.fn();
     render(

@@ -110,7 +110,7 @@ describe("DrawerContent", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it("keeps its snap point when a pinch follows an earlier drag", () => {
+  it("keeps its snap point when a pinch starts away from the last pointer position", () => {
     const setActiveSnapPoint = jest.fn();
     render(
       <Drawer

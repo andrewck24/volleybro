@@ -37,13 +37,13 @@ export const useIgnorePinch = () => {
     e.stopPropagation();
   };
 
-  const ignoreWhilePinching = (e: ReactPointerEvent) => {
+  const handlePointerMoveOrUp = (e: ReactPointerEvent) => {
     if (isPinchingRef.current) e.stopPropagation();
   };
 
   return {
     onPointerDownCapture: handlePointerDown,
-    onPointerMoveCapture: ignoreWhilePinching,
-    onPointerUpCapture: ignoreWhilePinching,
+    onPointerMoveCapture: handlePointerMoveOrUp,
+    onPointerUpCapture: handlePointerMoveOrUp,
   };
 };
