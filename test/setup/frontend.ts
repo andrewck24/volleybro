@@ -48,13 +48,6 @@ if (!HTMLElement.prototype.setPointerCapture) {
   HTMLElement.prototype.hasPointerCapture = jest.fn(() => false);
 }
 
-const jsdomGetComputedStyle = window.getComputedStyle.bind(window);
-window.getComputedStyle = (element, pseudoElement) => {
-  const style = jsdomGetComputedStyle(element, pseudoElement);
-  if (!style.transform) style.transform = "none";
-  return style;
-};
-
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   configurable: true,
