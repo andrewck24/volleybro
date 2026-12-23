@@ -45,5 +45,6 @@
     "A real dispute arises from admins removing each other.",
     "The residual demotion race is observed in practice, or transfer must also guard the target's role in the same write.",
     "Ownership transfer changes to require the recipient's acceptance."
-  ]
+  ],
+  "supersededBy": "APP-0092"
 }

@@ -1,4 +1,9 @@
 import TeamInfo from "@/components/team/info";
+import { PlayerRole } from "@/entities/player";
+import {
+  createInvitedPlayer,
+  createPlayer,
+} from "@test/support/fixtures/entities";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -9,6 +14,42 @@ jest.mock("next/navigation", () => ({
 }));
 
 describe("TeamInfo", () => {
+  it.each([
+    ["a joined admin", createPlayer({ role: PlayerRole.ADMIN }), true],
+    ["a joined member", createPlayer({ role: PlayerRole.MEMBER }), false],
+    [
+      "an invited admin",
+      createInvitedPlayer({ userId: "user-1", role: PlayerRole.ADMIN }),
+      false,
+    ],
+  ])(
+    "decides whether to offer team editing to %s",
+    async (_actor, me, canEdit) => {
+      server.use(
+        http.get("/api/users", () => HttpResponse.json({ id: "user-1" })),
+        http.get("/api/teams/team-1", () =>
+          HttpResponse.json({
+            id: "team-1",
+            name: "Team",
+            ownerPlayerId: "owner",
+          }),
+        ),
+        http.get("/api/teams/team-1/players", () => HttpResponse.json([me])),
+      );
+
+      render(
+        <SwrIsolation>
+          <TeamInfo teamId="team-1" />
+        </SwrIsolation>,
+      );
+
+      await screen.findByText("Team");
+      expect(
+        screen.queryAllByRole("link", { name: /編輯隊伍資訊/ }),
+      ).toHaveLength(canEdit ? 1 : 0);
+    },
+  );
+
   it("shows the error state instead of throwing when the team fails to load with 403", async () => {
     server.use(
       http.get("/api/users", () => HttpResponse.json({ id: "user-1" })),
