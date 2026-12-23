@@ -1,6 +1,6 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
-import { NotFoundError, PlayerReason } from "@/entities/errors";
+import { ConflictError, NotFoundError, PlayerReason } from "@/entities/errors";
 import type { Player } from "@/entities/player";
 import { PlayerStatus } from "@/entities/player";
 import { TYPES } from "@/infrastructure/di/types";
@@ -47,12 +47,27 @@ export class CancelInvitationUseCase implements ICancelInvitationUseCase {
       );
     }
 
-    const updated = await this.playerRepository.update(playerId, {
-      status: PlayerStatus.NONE,
-      email: undefined,
-      userId: undefined,
-      role: undefined,
-    });
+    const invitee =
+      player.email !== undefined
+        ? { email: player.email }
+        : { userId: player.userId };
+    const updated = await this.playerRepository.updateIf(
+      playerId,
+      { status: PlayerStatus.INVITED, ...invitee },
+      {
+        status: PlayerStatus.NONE,
+        email: undefined,
+        userId: undefined,
+        role: undefined,
+      },
+    );
+
+    if (!updated) {
+      throw new ConflictError(
+        PlayerReason.NOT_INVITED,
+        "The invitation is no longer pending",
+      );
+    }
 
     return updated;
   }

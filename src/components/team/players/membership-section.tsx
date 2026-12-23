@@ -115,13 +115,13 @@ export function MembershipSection({
         <InviteSection
           player={player}
           teamId={teamId}
-          onSuccess={revalidate}
+          revalidate={revalidate}
           toast={toast}
         />
       )}
 
       {status === PlayerStatus.INVITED && (
-        <InvitedSection player={player} onSuccess={revalidate} toast={toast} />
+        <InvitedSection player={player} revalidate={revalidate} toast={toast} />
       )}
 
       {isJoined && (
@@ -234,12 +234,12 @@ type FoundUser = { id: string; name: string; image?: string };
 function InviteSection({
   player,
   teamId,
-  onSuccess,
+  revalidate,
   toast,
 }: {
   player: PlayerView;
   teamId: string;
-  onSuccess: () => void;
+  revalidate: () => void;
   toast: ReturnType<typeof useToast>["toast"];
 }) {
   const [email, setEmail] = useState("");
@@ -284,10 +284,10 @@ function InviteSection({
       setRole(PlayerRole.MEMBER);
       setFoundUser(null);
       setSearchDone(false);
-      onSuccess();
     } catch (err) {
       showErrorToast(err, toast);
     } finally {
+      revalidate();
       setIsSubmitting(false);
     }
   };
@@ -360,11 +360,11 @@ function InviteSection({
 
 function InvitedSection({
   player,
-  onSuccess,
+  revalidate,
   toast,
 }: {
   player: PlayerView;
-  onSuccess: () => void;
+  revalidate: () => void;
   toast: ReturnType<typeof useToast>["toast"];
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -378,10 +378,10 @@ function InvitedSection({
       });
 
       toast({ title: "邀請已取消" });
-      onSuccess();
     } catch (err) {
       showErrorToast(err, toast);
     } finally {
+      revalidate();
       setIsSubmitting(false);
     }
   };

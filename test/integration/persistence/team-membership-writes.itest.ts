@@ -1,12 +1,24 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
+import type { IUserRepository } from "@/applications/repositories/user.repository.interface";
+import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import {
   AcceptInvitationUseCase,
   type IAcceptInvitationUseCase,
 } from "@/applications/usecases/player/accept-invitation.usecase";
-import type { ICancelInvitationUseCase } from "@/applications/usecases/player/cancel-invitation.usecase";
-import type { ICreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
+import {
+  CancelInvitationUseCase,
+  type ICancelInvitationUseCase,
+} from "@/applications/usecases/player/cancel-invitation.usecase";
+import {
+  CreateInvitationUseCase,
+  type ICreateInvitationUseCase,
+} from "@/applications/usecases/player/create-invitation.usecase";
 import type { ICreatePlayerUseCase } from "@/applications/usecases/player/create-player.usecase";
+import {
+  RejectInvitationUseCase,
+  type IRejectInvitationUseCase,
+} from "@/applications/usecases/player/reject-invitation.usecase";
 import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
 import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { LinkPendingInvitationsUseCase } from "@/applications/usecases/user/link-pending-invitations.usecase";
@@ -59,7 +71,7 @@ describe("player writes leave the roster readable", () => {
       role: PlayerRole.ADMIN,
     });
 
-  it.each(["status", "userId"] as const)(
+  it.each(["status", "userId", "email"] as const)(
     "rejects a conditional write with an undefined %s expectation",
     async (field) => {
       const invitee = await invite(oid());
@@ -96,9 +108,21 @@ describe("player writes leave the roster readable", () => {
       .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
       .execute({ playerId, userId: ownerUserId });
 
-  const acceptAfter = (
+  it("clears the account link and offered role when the invitee rejects", async () => {
+    const userId = oid();
+    const { id: playerId } = await invite(userId);
+    await container
+      .get<IRejectInvitationUseCase>(TYPES.RejectInvitationUseCase)
+      .execute({ playerId, userId });
+
+    const stored = await players().findById(playerId);
+    expect(stored).toMatchObject({ status: PlayerStatus.NONE });
+    expect(stored).not.toHaveProperty("userId");
+    expect(stored).not.toHaveProperty("role");
+  });
+
+  const repositoryAfterRead = (
     interfere: (playerId: string) => Promise<unknown>,
-    input: { playerId: string; userId: string },
   ) => {
     class ChangedAfterRead extends PlayerRepositoryImpl {
       override async findById(id: string) {
@@ -107,8 +131,14 @@ describe("player writes leave the roster readable", () => {
         return read;
       }
     }
-    return new AcceptInvitationUseCase(new ChangedAfterRead()).execute(input);
+    return new ChangedAfterRead();
   };
+
+  const acceptAfter = (
+    interfere: (playerId: string) => Promise<unknown>,
+    input: { playerId: string; userId: string },
+  ) =>
+    new AcceptInvitationUseCase(repositoryAfterRead(interfere)).execute(input);
 
   const refusedAsNoLongerPending = {
     httpStatus: 409,
@@ -191,6 +221,131 @@ describe("player writes leave the roster readable", () => {
     expect(await players().findById(invitee.id)).toMatchObject({
       status: PlayerStatus.JOINED,
       userId,
+    });
+  });
+
+  const createInvitation = (playerId: string, email: string) =>
+    container
+      .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
+      .execute({
+        playerId,
+        email,
+        role: PlayerRole.MEMBER,
+        userId: ownerUserId,
+      });
+
+  const cancelAfter = (
+    interfere: (playerId: string) => Promise<unknown>,
+    playerId: string,
+  ) =>
+    new CancelInvitationUseCase(
+      repositoryAfterRead(interfere),
+      container.get<IAuthorizationService>(TYPES.AuthorizationService),
+    ).execute({ playerId, userId: oid() });
+
+  it.each(["cancel", "reject"] as const)(
+    "refuses a %s when the invitee joins after the invitation was read",
+    async (action) => {
+      const userId = oid();
+      const { id: playerId } = await invite(userId);
+      const acceptFirst = () =>
+        container
+          .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
+          .execute({ playerId, userId });
+      const response =
+        action === "cancel"
+          ? cancelAfter(acceptFirst, playerId)
+          : new RejectInvitationUseCase(
+              repositoryAfterRead(acceptFirst),
+            ).execute({ playerId, userId });
+
+      await expect(response).rejects.toMatchObject(refusedAsNoLongerPending);
+      expect(await players().findById(playerId)).toMatchObject({
+        status: PlayerStatus.JOINED,
+        userId,
+        role: PlayerRole.ADMIN,
+      });
+    },
+  );
+
+  it.each(["cancel", "reject"] as const)(
+    "refuses a %s when an admin replaces the invitation after it was read",
+    async (action) => {
+      const userId = oid();
+      const { id: playerId } = await invite(userId);
+      const replacementEmail = "replacement@example.com";
+      const replaceInvitation = async () => {
+        await cancelInvitation(playerId);
+        await createInvitation(playerId, replacementEmail);
+      };
+      const response =
+        action === "cancel"
+          ? cancelAfter(replaceInvitation, playerId)
+          : new RejectInvitationUseCase(
+              repositoryAfterRead(replaceInvitation),
+            ).execute({ playerId, userId });
+
+      await expect(response).rejects.toMatchObject(refusedAsNoLongerPending);
+      expect(await players().findById(playerId)).toMatchObject({
+        status: PlayerStatus.INVITED,
+        email: replacementEmail,
+        role: PlayerRole.MEMBER,
+      });
+    },
+  );
+
+  it("refuses a cancel when signup links the email invitation after it was read", async () => {
+    const email = "signup@example.com";
+    const { id: playerId } = await players().create({
+      name: "Email invitee",
+      teamId,
+      status: PlayerStatus.INVITED,
+      email,
+      role: PlayerRole.ADMIN,
+    });
+    const userId = oid();
+
+    await expect(
+      cancelAfter(() => handleUserCreated({ id: userId, email }), playerId),
+    ).rejects.toMatchObject(refusedAsNoLongerPending);
+
+    const stored = await players().findById(playerId);
+    expect(stored).toMatchObject({
+      status: PlayerStatus.INVITED,
+      userId,
+      role: PlayerRole.ADMIN,
+    });
+    expect(stored).not.toHaveProperty("email");
+  });
+
+  it("refuses to create an invitation when another admin invites someone after the player was read", async () => {
+    const { id: playerId } = await players().create({
+      name: "Unlinked",
+      teamId,
+      status: PlayerStatus.NONE,
+    });
+    const firstEmail = "first@example.com";
+    const create = new CreateInvitationUseCase(
+      repositoryAfterRead(() => createInvitation(playerId, firstEmail)),
+      container.get<IUserRepository>(TYPES.UserRepository),
+      container.get<IAuthorizationService>(TYPES.AuthorizationService),
+    );
+
+    await expect(
+      create.execute({
+        playerId,
+        email: "second@example.com",
+        role: PlayerRole.ADMIN,
+        userId: oid(),
+      }),
+    ).rejects.toMatchObject({
+      httpStatus: 409,
+      reason: PlayerReason.ALREADY_INVITED,
+    });
+    expect(await players().findById(playerId)).toMatchObject({
+      status: PlayerStatus.INVITED,
+      email: firstEmail,
+      role: PlayerRole.MEMBER,
     });
   });
 
