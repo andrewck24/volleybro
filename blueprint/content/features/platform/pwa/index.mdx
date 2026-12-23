@@ -53,7 +53,7 @@ The PWA manifest `background_color` must match the brand `--primary` teal (`#106
 - On a zoomed page, one finger cannot always pan back across an open Dialog or Drawer: Radix locks scrolling behind a Dialog and vaul reserves the drag of a Drawer.
 - Android browsers follow the root limit, so the app pages cannot be zoomed there; this is an accepted exception.
 - The installed app does not follow the system text size yet, so it offers no way to enlarge text.
-- The gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
+- The recording panel and court gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
 - Caching boundaries (`NetworkOnly` on auth routes, `defaultCache` for everything else) are held by the explicit matcher list in `src/app/sw.ts` rather than by a naming convention — a new auth-adjacent route that leaks session state into cache would not be caught automatically.
 
 ## Implemented decisions
