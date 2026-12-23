@@ -1,7 +1,9 @@
 import type { MatchResult, SetResult } from "@/entities/game";
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
   createScoredGame,
   createScoredSet,
+  rally,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
 import { server } from "@test/support/msw/server";
@@ -9,7 +11,7 @@ import {
   openRecordingPage,
   openSetsList,
 } from "@test/support/react/open-game-page";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -233,6 +235,34 @@ describe("ending a match", () => {
 
     await waitFor(() =>
       expect(puts.map((put) => put.requested)).toEqual([null]),
+    );
+  });
+});
+
+describe("a rally that has not been sent", () => {
+  it("is not taken for a result the server holds", async () => {
+    const stored = createScoredGame(createScoredSet(24, 20));
+    const puts = capture("/result", () => HttpResponse.json(stored));
+    const { user, store } = await openSetsList(stored);
+    act(() => {
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          gameId: "game-1",
+          setIndex: 0,
+          entry: { ...rally(25, 20, "e2", 1), at: "2026-12-23T00:00:00.000Z" },
+          isEdit: false,
+        } as never),
+      );
+    });
+
+    await press(user, "結束比賽");
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    await waitFor(() =>
+      expect(puts.map((put) => put.expected)).toEqual([
+        { sets: [null], match: null },
+      ]),
     );
   });
 });
