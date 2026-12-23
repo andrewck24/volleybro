@@ -111,7 +111,7 @@ describe("useEditingGuard", () => {
     expect(store.getState().game.editing.entryDraft.id).toBe("");
     expect(store.getState().game.editing.editWriteKey).toBeNull();
     expect(store.getState().pendingWrites.pending).toHaveLength(1);
-    expect(screen.getByText("編輯未儲存")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("編輯未儲存");
   });
 
   it("leaves silently once idle (no failed write)", () => {
@@ -167,11 +167,9 @@ describe("useEditingGuard", () => {
 
       leave();
 
-      expect(
-        screen.getByText(
-          "目前無法變更這一球的得分方，請在紀錄列表捨棄這筆修改。",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "目前無法變更這一球的得分方，請在紀錄列表捨棄這筆修改。",
+      );
     });
 
     it("asks for a fix when the edit still carries a rejected creation", () => {
@@ -191,11 +189,9 @@ describe("useEditingGuard", () => {
 
       leave();
 
-      expect(
-        screen.getByText(
-          "目前無法變更這一球的得分方，請在紀錄列表修正這一球，之後的紀錄才會送出。",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "目前無法變更這一球的得分方，請在紀錄列表修正這一球，之後的紀錄才會送出。",
+      );
     });
 
     it("names the held write when a rejected creation blocks the set", () => {
@@ -215,11 +211,9 @@ describe("useEditingGuard", () => {
 
       leave();
 
-      expect(
-        screen.getByText(
-          "這一局有一球沒有存進伺服器，修正那一球之後，這筆修改才會送出。",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "這一局有一球沒有存進伺服器，修正那一球之後，這筆修改才會送出。",
+      );
     });
   });
 });

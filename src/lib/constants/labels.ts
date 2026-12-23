@@ -14,6 +14,15 @@ export const POSITION_LABELS: Record<string, string> = {
   "": "Unspecified",
 };
 
+export const POSITION_OPTIONS = {
+  NONE: "無",
+  OH: "攻擊手 (OH)",
+  MB: "中間攔網手 (MB)",
+  OP: "對角 (OP)",
+  S: "舉球員 (S)",
+  L: "自由人 (L)",
+};
+
 export function getLabel(
   mapping: Record<string, string>,
   value: string,

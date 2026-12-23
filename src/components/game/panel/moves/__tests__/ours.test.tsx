@@ -29,7 +29,9 @@ describe("OursMoves while editing a rally the home side won", () => {
 
     fireEvent.click(moveButton("loss"));
 
-    expect(await screen.findByText("目前無法變更這一球的得分方")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "目前無法變更這一球的得分方",
+    );
     expect(store.getState().game.editing.entryDraft).toEqual(before);
   });
 

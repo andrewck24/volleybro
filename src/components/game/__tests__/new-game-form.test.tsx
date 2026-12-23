@@ -107,6 +107,15 @@ describe("ActionButton / NewGameForm home team name", () => {
     await waitFor(() => expect(createBody?.teams.home.name).toBe("自訂隊名"));
   });
 
+  it("opens the calendar from the field labelled as the match date", async () => {
+    const { user, dialog } = await openDialog();
+    await user.click(await within(dialog).findByText("編輯資訊"));
+
+    await user.click(await within(dialog).findByLabelText("比賽日期"));
+
+    expect(await screen.findByRole("grid")).toBeInTheDocument();
+  });
+
   it("keeps the chosen format as a draft and creates the match with it", async () => {
     const { user, dialog } = await openDialog();
     await user.click(await within(dialog).findByText("編輯資訊"));

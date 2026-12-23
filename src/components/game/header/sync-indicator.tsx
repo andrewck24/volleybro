@@ -152,30 +152,27 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          onClick={(e) => e.stopPropagation()}
-          className={cn(
-            "touch-target flex size-6 items-center justify-center rounded-md text-muted-foreground",
-            warning && "text-warning ring-1 ring-warning/30",
-          )}
-        >
-          {icon("size-4")}
-          {showsCount && (
-            <span
-              className={cn(
-                "absolute top-0 right-0 flex size-3 items-center justify-center rounded-full text-[7px] font-bold",
-                warning
-                  ? "bg-warning text-warning-foreground"
-                  : "bg-muted text-muted-foreground",
-              )}
-            >
-              {pendingCount}
-            </span>
-          )}
-        </button>
+      <PopoverTrigger
+        aria-label={label}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          "touch-target flex size-6 items-center justify-center rounded-md text-muted-foreground",
+          warning && "text-warning ring-1 ring-warning/30",
+        )}
+      >
+        {icon("size-4")}
+        {showsCount && (
+          <span
+            className={cn(
+              "absolute top-0 right-0 flex size-3 items-center justify-center rounded-full text-[7px] font-bold",
+              warning
+                ? "bg-warning text-warning-foreground"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {pendingCount}
+          </span>
+        )}
       </PopoverTrigger>
       <PopoverContent
         align="center"

@@ -35,6 +35,7 @@ import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { POSITION_OPTIONS } from "@/lib/constants/labels";
 import type { PlayerView } from "@/lib/features/team/types";
 import {
   UpdatePlayerInfoSchema,
@@ -240,6 +241,7 @@ function InfoSection({
           <FormItem>
             <FormLabel>位置</FormLabel>
             <Select
+              items={POSITION_OPTIONS}
               onValueChange={(v) =>
                 field.onChange(v === "NONE" ? undefined : v)
               }
@@ -251,12 +253,11 @@ function InfoSection({
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="NONE">無</SelectItem>
-                <SelectItem value="OH">攻擊手 (OH)</SelectItem>
-                <SelectItem value="MB">中間攔網手 (MB)</SelectItem>
-                <SelectItem value="OP">對角 (OP)</SelectItem>
-                <SelectItem value="S">舉球員 (S)</SelectItem>
-                <SelectItem value="L">自由人 (L)</SelectItem>
+                {Object.entries(POSITION_OPTIONS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FormItem>

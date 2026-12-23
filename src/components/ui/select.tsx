@@ -1,7 +1,6 @@
 "use client";
 
-import * as SelectPrimitive from "@radix-ui/react-select";
-import * as React from "react";
+import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { HiChevronUpDown } from "react-icons/hi2";
 import {
   RiArrowDownWideLine,
@@ -9,9 +8,19 @@ import {
   RiCheckLine,
 } from "react-icons/ri";
 
+import { keepOpenOnToast } from "@/components/ui/keep-open-on-toast";
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root;
+const Select = <Value,>({
+  onOpenChange,
+  ...props
+}: SelectPrimitive.Root.Props<Value>) => (
+  <SelectPrimitive.Root
+    onOpenChange={keepOpenOnToast(onOpenChange)}
+    {...props}
+  />
+);
 
 const SelectGroup = SelectPrimitive.Group;
 
@@ -21,7 +30,7 @@ const SelectTrigger = ({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger>) => (
+}: StyledProps<typeof SelectPrimitive.Trigger>) => (
   <SelectPrimitive.Trigger
     data-slot="SelectTrigger"
     className={cn(
@@ -31,82 +40,78 @@ const SelectTrigger = ({
     {...props}
   >
     {children}
-    <SelectPrimitive.Icon asChild>
-      <HiChevronUpDown className="size-4 opacity-50" />
-    </SelectPrimitive.Icon>
+    <SelectPrimitive.Icon
+      render={<HiChevronUpDown className="size-4 opacity-50" />}
+    />
   </SelectPrimitive.Trigger>
 );
 
 const SelectScrollUpButton = ({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>) => (
-  <SelectPrimitive.ScrollUpButton
+}: StyledProps<typeof SelectPrimitive.ScrollUpArrow>) => (
+  <SelectPrimitive.ScrollUpArrow
     data-slot="SelectScrollUpButton"
     className={cn(
-      "flex cursor-default items-center justify-center py-1",
+      "top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1",
       className,
     )}
     {...props}
   >
     <RiArrowUpWideLine />
-  </SelectPrimitive.ScrollUpButton>
+  </SelectPrimitive.ScrollUpArrow>
 );
 
 const SelectScrollDownButton = ({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>) => (
-  <SelectPrimitive.ScrollDownButton
+}: StyledProps<typeof SelectPrimitive.ScrollDownArrow>) => (
+  <SelectPrimitive.ScrollDownArrow
     data-slot="SelectScrollDownButton"
     className={cn(
-      "flex cursor-default items-center justify-center py-1",
+      "bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1",
       className,
     )}
     {...props}
   >
     <RiArrowDownWideLine />
-  </SelectPrimitive.ScrollDownButton>
+  </SelectPrimitive.ScrollDownArrow>
 );
 
 const SelectContent = ({
   className,
   children,
-  position = "popper",
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) => (
-  <SelectPrimitive.Portal>
-    <SelectPrimitive.Content
-      data-slot="SelectContent"
-      className={cn(
-        "relative z-50 max-h-96 min-w-32 overflow-hidden rounded-md bg-popover text-popover-foreground shadow-md data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-        position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-        className,
-      )}
-      position={position}
-      {...props}
+}: StyledProps<typeof SelectPrimitive.Popup>) => (
+  <SelectPrimitive.Portal className="relative z-50 *:touch-pinch-zoom">
+    <SelectPrimitive.Positioner
+      alignItemWithTrigger={false}
+      align="start"
+      sideOffset={4}
     >
-      <SelectScrollUpButton />
-      <SelectPrimitive.Viewport
+      <SelectPrimitive.Popup
+        data-slot="SelectContent"
         className={cn(
-          "p-1",
-          position === "popper" &&
-            "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width)",
+          "relative min-w-(--anchor-width) overflow-hidden rounded-md bg-popover text-popover-foreground shadow-md outline-hidden data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+          className,
         )}
+        {...props}
       >
-        {children}
-      </SelectPrimitive.Viewport>
-      <SelectScrollDownButton />
-    </SelectPrimitive.Content>
+        <SelectScrollUpButton />
+        <SelectPrimitive.List className="max-h-[min(--spacing(96),var(--available-height))] overflow-y-auto p-1">
+          {children}
+        </SelectPrimitive.List>
+        <SelectScrollDownButton />
+      </SelectPrimitive.Popup>
+    </SelectPrimitive.Positioner>
   </SelectPrimitive.Portal>
 );
 
 const SelectLabel = ({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Label>) => (
-  <SelectPrimitive.Label
+}: StyledProps<typeof SelectPrimitive.GroupLabel>) => (
+  <SelectPrimitive.GroupLabel
     data-slot="SelectLabel"
     className={cn("px-2 py-1.5 text-sm font-semibold", className)}
     {...props}
@@ -117,11 +122,11 @@ const SelectItem = ({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) => (
+}: StyledProps<typeof SelectPrimitive.Item>) => (
   <SelectPrimitive.Item
     data-slot="SelectItem"
     className={cn(
-      "relative flex w-full cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-lg outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50",
+      "relative flex w-full cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-lg outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-inset",
       className,
     )}
     {...props}
@@ -131,10 +136,8 @@ const SelectItem = ({
         <RiCheckLine className="size-4" />
       </SelectPrimitive.ItemIndicator>
     </span>
-    <SelectPrimitive.ItemText>
-      <div className="flex size-full items-center gap-1 [&>svg]:size-6">
-        {children}
-      </div>
+    <SelectPrimitive.ItemText className="flex size-full items-center gap-1 [&>svg]:size-6">
+      {children}
     </SelectPrimitive.ItemText>
   </SelectPrimitive.Item>
 );
@@ -142,7 +145,7 @@ const SelectItem = ({
 const SelectSeparator = ({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Separator>) => (
+}: StyledProps<typeof SelectPrimitive.Separator>) => (
   <SelectPrimitive.Separator
     data-slot="SelectSeparator"
     className={cn("-mx-1 my-1 h-px bg-muted", className)}

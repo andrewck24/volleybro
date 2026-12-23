@@ -128,7 +128,9 @@ describe("SetOptionsPanel submitting state", () => {
     await user.click(button);
 
     expect(
-      await screen.findByText(ERROR_MESSAGES.SERVER_ERROR.title),
+      await screen.findByRole("alertdialog", {
+        name: ERROR_MESSAGES.SERVER_ERROR.title,
+      }),
     ).toBeInTheDocument();
     expect(button).toBeEnabled();
     expect(mockRouterPush).not.toHaveBeenCalled();

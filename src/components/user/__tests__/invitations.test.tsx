@@ -76,8 +76,8 @@ describe("Invitations processingId state", () => {
     expect(within(dialog).getByText(LONG_TEAM_NAME)).toBeVisible();
 
     await user.keyboard("{Escape}");
-    expect(dialog).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("does not render a link covering the invitation row", async () => {

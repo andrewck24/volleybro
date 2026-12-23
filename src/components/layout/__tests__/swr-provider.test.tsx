@@ -51,7 +51,9 @@ describe("SWRProvider", () => {
 
     renderProvider(<Probe />);
 
-    expect(await screen.findByText("哎呀，發球掛網！")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "哎呀，發球掛網！",
+    );
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -60,7 +62,7 @@ describe("SWRProvider", () => {
 
     renderProvider(<Probe />);
 
-    expect(await screen.findByText("登入逾期")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("登入逾期");
     fireUnauthorized();
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/auth/sign-in");

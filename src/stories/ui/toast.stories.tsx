@@ -40,7 +40,7 @@ export const WithAction: Story = {
           toast({
             title: "Update Available",
             description: "A new version is ready to install",
-            action: <ToastAction altText="Update Now">Update Now</ToastAction>,
+            action: <ToastAction>Update Now</ToastAction>,
           })
         }
       >
