@@ -28,6 +28,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useGame } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
+import { withKnownEntries } from "@/lib/features/game/helpers";
 import {
   type GamePlayerView,
   type GameView,
@@ -78,7 +79,9 @@ export const Options = ({
           }),
         },
       );
-      mutate(result, false);
+      void mutate((known) => withKnownEntries(result, known), {
+        revalidate: false,
+      });
       toast({
         title: "成功",
         description: isNewSet ? "新一局已開始" : "本局設定已儲存",
