@@ -65,9 +65,7 @@ GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Wo
 
 Before upgrading a schema-owning dependency, check its changelog for new indexes and constraints, even in minor releases. Check existing data against each constraint and assume lazy application unless the adapter documents otherwise. For example, Better Auth 1.7 lazily creates a unique `(issuer, accountId)` index on first write. Multiple legacy accounts missing both fields blocked the index and hence sign-in. A fresh test database passed, and the client reported an account-link error. Use production-shaped data and server logs to diagnose these failures.
 
-Put reconciliation scripts under `scripts/migrations/` with a dry run by default and `--apply` for writes. Convert records that still belong to someone, verify that the constraint holds afterward, and make reruns idempotent. Record each migrated environment in the script header. Move the script to `docs/migrations/` once all environments are accounted for.
-
-The [legacy account migration](./migrations/migrate-legacy-accounts.js) converted seven development records and removed one duplicate on 2026-08-30. Production held no records. The [team owner migration](./migrations/migrate-team-owner.js) updated six development teams and seven production teams on 2026-10-28 before 0.19.0. It audits teams, backfills `ownerPlayerId`, demotes the owner to ADMIN and drops `teamId_1_owner_unique`. Old and new versions expect incompatible ownership schemas, so deploy immediately after applying it. Both migrations started with a dry run. The team migration's post-deploy `--apply` found no work.
+Put reconciliation scripts under `scripts/migrations/` with a dry run by default and `--apply` for writes. Convert records that still belong to someone, verify that the constraint holds afterward, and make reruns idempotent. Once all environments are accounted for, delete the script and its test in a pull request that states what it did, where and when. Git history keeps the code. If no environment needs the script, delete it without running it.
 
 ## TypeScript dual toolchain
 
