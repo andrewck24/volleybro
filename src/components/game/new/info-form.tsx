@@ -33,6 +33,10 @@ export const TeamNamesRow = ({
   <DraftRow
     label="隊伍資訊"
     value={{ home: teams.home.name || undefined, away: teams.away.name }}
+    isChanged={(value, draft) =>
+      (value.home || teamName) !== (draft.home || teamName) ||
+      value.away !== draft.away
+    }
     summary={`${teams.home.name || teamName || "我方"} 對 ${teams.away.name || "對手"}`}
     onChange={({ home, away }) =>
       onChange({

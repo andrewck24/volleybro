@@ -14,6 +14,7 @@ import { http, HttpResponse } from "msw";
 import { useEffect, useState } from "react";
 import { useSWRConfig } from "swr";
 
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
@@ -63,6 +64,19 @@ beforeEach(() => {
   server.use(http.get("/api/teams/team-1", () => HttpResponse.json(team)));
 });
 
+const openDialog = async () => {
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <ActionButton teamId="team-1" />
+      <RevalidateTeam />
+    </SwrIsolation>,
+  );
+  await user.click(screen.getByRole("button", { name: "新增賽事" }));
+  const dialog = await screen.findByRole("dialog");
+  return { user, dialog };
+};
+
 describe("ActionButton / NewGameForm home team name", () => {
   let createBody:
     | { info: { scoring: unknown }; teams: { home: { name: string } } }
@@ -78,19 +92,6 @@ describe("ActionButton / NewGameForm home team name", () => {
       }),
     );
   });
-
-  const openDialog = async () => {
-    const user = userEvent.setup();
-    render(
-      <SwrIsolation>
-        <ActionButton teamId="team-1" />
-        <RevalidateTeam />
-      </SwrIsolation>,
-    );
-    await user.click(screen.getByRole("button", { name: "新增賽事" }));
-    const dialog = await screen.findByRole("dialog");
-    return { user, dialog };
-  };
 
   it("shows and submits the team name when the team was not cached before the dialog opened", async () => {
     const { user, dialog } = await openDialog();
@@ -500,5 +501,166 @@ describe("editing the roster for this match", () => {
     await user.click(screen.getByRole("button", { name: "改用此陣容" }));
     expect(screen.getByRole("radio", { name: "2" })).toBeChecked();
     expect(screen.getByRole("button", { name: "加入 選手 5" })).toBeVisible();
+  });
+});
+
+describe("discarding a match draft", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("/api/teams/team-1/players", () =>
+        HttpResponse.json([
+          { id: "p1", name: "選手一", number: 4, status: "Joined" },
+        ]),
+      ),
+    );
+  });
+
+  it.each([
+    ["隊伍資訊", "對手名稱"],
+    ["賽事資訊", "比賽名稱"],
+    ["場次與組別", "比賽場次"],
+    ["時間地點", "城市"],
+  ])(
+    "asks before closing a changed %s editor, and keeps it when continuing",
+    async (row, label) => {
+      const { user, dialog } = await openDialog();
+      const original = (
+        await within(dialog).findByRole("button", { name: new RegExp(row) })
+      ).textContent;
+      const editor = await openEditor(user, dialog, row);
+      const field = within(editor).getByLabelText(label);
+      await user.type(field, "3");
+      await user.click(within(editor).getByRole("button", { name: "取消" }));
+
+      const question = await screen.findByRole("alertdialog", {
+        name: "要捨棄這次修改嗎？",
+      });
+      await user.click(
+        within(question).getByRole("button", { name: "繼續編輯" }),
+      );
+      expect(field).toHaveDisplayValue("3");
+      await user.keyboard("{Escape}");
+      await user.click(await screen.findByRole("button", { name: "捨棄修改" }));
+
+      expect(
+        await within(dialog).findByRole("button", { name: new RegExp(row) }),
+      ).toHaveTextContent(original ?? "");
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    },
+  );
+
+  it("closes a clean editor and a reverted drawer without a question", async () => {
+    const { user, dialog } = await openDialog();
+    const editor = await openEditor(user, dialog, "隊伍資訊");
+    const opponent = within(editor).getByLabelText("對手名稱");
+    await user.type(opponent, "客隊");
+    await user.clear(opponent);
+    await user.click(within(editor).getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    const changeName = async (value: string) => {
+      const editor = await openEditor(user, dialog, "隊伍資訊");
+      const opponent = within(editor).getByLabelText("對手名稱");
+      await user.clear(opponent);
+      if (value) await user.type(opponent, value);
+      await finish(user);
+    };
+
+    await changeName("客隊");
+    await changeName("");
+    await user.click(within(dialog).getByRole("button", { name: "關閉" }));
+    expect(
+      screen.queryByRole("dialog", { name: "新增比賽" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before discarding roster changes and keeps the editor open on Escape", async () => {
+    const { user, dialog } = await openDialog();
+    const roster = await openEditor(user, dialog, "出賽名單");
+    await user.click(
+      within(roster).getByRole("button", { name: "加入 選手一" }),
+    );
+    await user.keyboard("{Escape}");
+    expect(
+      await screen.findByRole("alertdialog", { name: "要捨棄這次修改嗎？" }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(
+      within(roster).getByRole("button", { name: "移除 選手一" }),
+    ).toBeVisible();
+    await finish(user);
+    expect(
+      within(dialog).getByRole("button", { name: "出賽名單 1 人" }),
+    ).toBeVisible();
+  });
+
+  it("closes the format editor without a question and drops its local choice", async () => {
+    const { user, dialog } = await openDialog();
+    await openEditor(user, dialog, "賽制");
+    await user.click(screen.getByRole("button", { name: "BO5" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /賽制 BO3/ }),
+    ).toBeVisible();
+  });
+
+  it("keeps the drawer question on Escape and clears the draft only when confirmed", async () => {
+    const { user, dialog } = await openDialog();
+    const editor = await openEditor(user, dialog, "隊伍資訊");
+    await user.type(within(editor).getByLabelText("對手名稱"), "客隊");
+    await finish(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "關閉" }));
+    const question = await screen.findByRole("alertdialog", {
+      name: "要捨棄尚未建立的比賽嗎？",
+    });
+    await user.keyboard("{Escape}");
+    expect(question).toBeVisible();
+    await user.click(
+      within(question).getByRole("button", { name: "繼續編輯" }),
+    );
+    expect(
+      within(dialog).getByRole("button", { name: /隊伍資訊.*客隊/ }),
+    ).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "捨棄比賽" }));
+    expect(
+      screen.queryByRole("dialog", { name: "新增比賽" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    expect(
+      await screen.findByRole("button", { name: "隊伍資訊 測試隊伍 對 對手" }),
+    ).toBeVisible();
+  });
+
+  it("blocks editor and close actions until a creation request completes", async () => {
+    const { promise, release } = deferred();
+    server.use(
+      http.post("/api/games", async () => {
+        await promise;
+        return HttpResponse.json({ id: "game-1" });
+      }),
+    );
+    const { user, dialog } = await openDialog();
+    await user.click(
+      await within(dialog).findByRole("button", { name: "建立比賽" }),
+    );
+
+    expect(
+      within(dialog).getByRole("button", { name: /隊伍資訊/ }),
+    ).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "關閉" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(dialog).toBeVisible();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    release();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "新增比賽" }),
+      ).not.toBeInTheDocument(),
+    );
   });
 });

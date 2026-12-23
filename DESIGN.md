@@ -353,7 +353,9 @@ Glass belongs only to floating header, back and close controls; other icon actio
 
 - **Confirmation** (`AlertDialog`): no header controls; a left-aligned title and description; it closes only through its footer actions or when its task completes (a setting editor's question also on `Esc`), with Cancel on the leading side of a row (bottom of a stack) and the default action trailing (top of a stack). On phones two buttons share one row at equal width; the footer stacks them only when one label does not fit half the row on one line, or when there are three or more. A destructive action uses the `outline-destructive` button and never the filled primary: it takes the same base variant as Cancel with destructive text, named `<cancel variant>-destructive` (Cancel is `outline`, so the two match except for the text colour).
 - **Form** (`Dialog`): the page header's three areas, close leading and the title centred, with the primary action in `DialogFooter`.
-- **Setting editor** (`Dialog` above the sheet that holds its row): one setting, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked.
+- **Setting editor** (`Dialog` above the sheet that holds its row): the fields represented by that row, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked.
+
+A form with unsaved input asks before closing the layer that owns that input. 繼續編輯 keeps that layer and its draft open.
 
 The [Overlays Feature](blueprint/content/features/platform/design-system/overlays/index.mdx) documents how each kind opens and closes.
 

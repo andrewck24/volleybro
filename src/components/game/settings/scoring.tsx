@@ -93,7 +93,7 @@ export const ScoringDraftRow = ({
   value: ChosenScoring;
   onChange: (value: ChosenScoring) => void;
 }) => (
-  <SettingRow label={LABEL} value={describe(value)}>
+  <SettingRow label={LABEL} value={describe(value)} fitVisibleViewport>
     {({ close }) => (
       <DraftEditor
         value={value}

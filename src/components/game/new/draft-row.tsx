@@ -1,3 +1,4 @@
+import { DraftQuestion } from "@/components/game/new/draft-question";
 import {
   SettingEditor,
   SettingRow,
@@ -10,40 +11,63 @@ type DraftProps<T> = {
   summary: string;
   onChange: (value: T) => void;
   isValid?: (value: T) => boolean;
+  isChanged?: (value: T, draft: T) => boolean;
   children: (value: T, setValue: (value: T) => void) => ReactNode;
 };
 
-export const DraftRow = <T,>(props: DraftProps<T>) => (
-  <SettingRow label={props.label} value={props.summary || "未填寫"}>
-    {({ close }) => (
-      <DraftEditor
-        {...props}
-        onChange={(value) => {
-          props.onChange(value);
-          close();
-        }}
-      />
-    )}
-  </SettingRow>
-);
-
-const DraftEditor = <T,>({
+export const DraftRow = <T,>({
   label,
   value,
+  summary,
   onChange,
   isValid,
+  isChanged = (value, draft) => JSON.stringify(value) !== JSON.stringify(draft),
   children,
-}: Omit<DraftProps<T>, "summary">) => {
+}: DraftProps<T>) => {
   const [draft, setDraft] = useState(value);
+  const [isAsking, setIsAsking] = useState(false);
+
+  const handleCloseRequest = () => {
+    if (!isChanged(value, draft)) return true;
+    setIsAsking(true);
+    return false;
+  };
 
   return (
-    <SettingEditor
-      title={label}
-      description={label}
-      isValid={isValid?.(draft) ?? true}
-      onSubmit={() => onChange(draft)}
+    <SettingRow
+      label={label}
+      value={summary || "未填寫"}
+      onOpen={() => setDraft(value)}
+      onCloseRequest={handleCloseRequest}
+      fitVisibleViewport
     >
-      {children(draft, setDraft)}
-    </SettingEditor>
+      {({ close }) => (
+        <>
+          <SettingEditor
+            title={label}
+            description={label}
+            isValid={isValid?.(draft) ?? true}
+            onSubmit={() => {
+              onChange(draft);
+              close();
+            }}
+          >
+            {children(draft, setDraft)}
+          </SettingEditor>
+          <DraftQuestion
+            open={isAsking}
+            title="要捨棄這次修改嗎？"
+            description="這次修改尚未加入比賽。"
+            action="捨棄修改"
+            canCloseWithEscape
+            onCancel={() => setIsAsking(false)}
+            onConfirm={() => {
+              setIsAsking(false);
+              close();
+            }}
+          />
+        </>
+      )}
+    </SettingRow>
   );
 };

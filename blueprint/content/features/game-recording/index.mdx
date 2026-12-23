@@ -39,6 +39,14 @@ Entries are the only stored record of what happened in a set. Statistics, rotati
 
 The match overview’s 賽事資訊 (Match information) action shows the complete names of both teams.
 
+## Create a match
+
+新增比賽 opens one list with the team names, match roster, format, event, group, time and venue. The team name and today's date are filled in. Match number, phase, group and age group are optional. 完成 applies one row's edits to the draft. 建立比賽 sends the draft and can be used immediately. If creation fails, the draft stays open for a retry.
+
+出賽名單 starts with a team lineup. Players can join as substitutes or be removed for this match. The team lineup's substitute limit applies. Removing a starter leaves the position available on the first set's setup screen. Switching to another team lineup asks before dropping roster edits.
+
+Closing a changed row editor asks before discarding its edits, except 賽制, which closes directly. Closing a changed match draft also asks before discarding it. While creation is running, the list and its close control are disabled. Android back follows the browser's overlay handling and can leave the draft without a question.
+
 ## Status
 
 | Capability                                        | Status                           |
@@ -46,9 +54,9 @@ The match overview’s 賽事資訊 (Match information) action shows the complet
 | Create game, create set, rally-by-rally recording | <StatusBadge status="shipped" /> |
 | Substitutions (recorded inline)                   | <StatusBadge status="shipped" /> |
 | Timeout & challenge recording                     | <StatusBadge status="planned" /> |
-| Multi-step game creation                          | <StatusBadge status="planned" /> |
-| Optimistic recording UI                           | <StatusBadge status="planned" /> |
-| Sync collaboration & Live View                    | <StatusBadge status="planned" /> |
-| Leagues & tournaments                             | <StatusBadge status="planned" /> |
+
+| Optimistic recording UI | <StatusBadge status="planned" /> |
+| Sync collaboration & Live View | <StatusBadge status="planned" /> |
+| Leagues & tournaments | <StatusBadge status="planned" /> |
 
 > Timeout and challenge exist as entity types today but have no recording flow yet — no use case, API route, or panel trigger.
