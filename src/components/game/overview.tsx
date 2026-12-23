@@ -26,7 +26,7 @@ export function GameOverviewSkeleton() {
   return (
     <>
       <div className="fixed top-0 left-0 z-10 flex h-[calc(env(safe-area-inset-top)+var(--header-height))] w-full items-center gap-4 bg-background px-[5%] pt-[env(safe-area-inset-top)]">
-        <Skeleton className="size-(--control-size) rounded-full" />{" "}
+        <Skeleton className="size-control rounded-full" />{" "}
         <Skeleton className="my-0.5 h-5 w-24 flex-1" />
       </div>
 
@@ -45,8 +45,8 @@ export function GameOverviewSkeleton() {
         </div>
 
         <div className="grid w-full grid-cols-2 gap-2 py-2">
-          <Skeleton className="h-(--control-size-lg) w-full" />
-          <Skeleton className="h-(--control-size-lg) w-full" />
+          <Skeleton className="h-control-lg w-full" />
+          <Skeleton className="h-control-lg w-full" />
         </div>
       </div>
 

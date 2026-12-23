@@ -75,7 +75,7 @@ const DialogBody = ({
   <div
     data-slot="DialogBody"
     className={cn(
-      "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-(--page-gutter) pb-4 max-sm:[&>[data-slot=Court]]:-mx-(--page-gutter) max-sm:[&>[data-slot=Court]]:w-[calc(100%+2*var(--page-gutter))]",
+      "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-gutter pb-4 max-sm:[&>[data-slot=Court]]:-mx-gutter max-sm:[&>[data-slot=Court]]:w-[calc(100%+2*var(--page-gutter))]",
       className,
     )}
     {...props}
@@ -93,7 +93,7 @@ const DialogCloseButton = (props: Omit<ButtonProps, "children">) => (
 );
 
 const DialogHeaderSpacer = () => (
-  <div aria-hidden className="size-(--control-size) shrink-0" />
+  <div aria-hidden className="size-control shrink-0" />
 );
 
 export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -111,7 +111,7 @@ const DialogHeader = ({
   <div
     data-slot="DialogHeader"
     className={cn(
-      "flex min-h-(--header-height) flex-none flex-row items-center gap-3 px-(--page-gutter) py-2",
+      "flex min-h-(--header-height) flex-none flex-row items-center gap-3 px-gutter py-2",
       className,
     )}
     {...props}

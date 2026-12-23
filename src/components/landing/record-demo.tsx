@@ -154,7 +154,7 @@ const MirrorPanel = ({ step }: { step: number }) => {
 const Frame = () => {
   const isDotEnabled = useIsFingerDotEnabled();
   return (
-    <div className="flex size-full flex-col gap-2 rounded-[20px] bg-(--free-zone) p-2 shadow-lg">
+    <div className="flex size-full flex-col gap-2 rounded-[20px] bg-free-zone p-2 shadow-lg">
       <div className="w-full shrink-0 overflow-hidden rounded-xl shadow-lg">
         <GameCourt
           gameId={DEMO_GAME_ID}

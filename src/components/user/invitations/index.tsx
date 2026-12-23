@@ -145,7 +145,7 @@ function InvitationItem({
         <RiGroupLine className="h-4 w-4" />
       </ItemMedia>
       <ItemContent className="min-w-0">
-        <ItemTitle className="h-(--control-size) max-w-full">
+        <ItemTitle className="h-control max-w-full">
           {player.teamName && (
             <Dialog>
               <DialogTrigger
@@ -208,7 +208,7 @@ function InvitationItemSkeleton() {
         <Skeleton className="size-4" />
       </ItemMedia>
       <ItemContent>
-        <ItemTitle className="h-(--control-size) max-w-full">
+        <ItemTitle className="h-control max-w-full">
           <Skeleton className="h-4 w-32" />
         </ItemTitle>
         <ItemFooter className="flex w-fit items-center gap-2">

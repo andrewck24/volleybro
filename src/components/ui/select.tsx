@@ -25,7 +25,7 @@ const SelectTrigger = ({
   <SelectPrimitive.Trigger
     data-slot="SelectTrigger"
     className={cn(
-      "flex h-(--control-size) w-full items-center justify-between rounded-md bg-transparent px-3 py-2 text-lg whitespace-nowrap ring-1 ring-foreground/10 ring-inset placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      "flex h-control w-full items-center justify-between rounded-md bg-transparent px-3 py-2 text-lg whitespace-nowrap ring-1 ring-foreground/10 ring-inset placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       className,
     )}
     {...props}

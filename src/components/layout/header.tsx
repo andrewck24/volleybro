@@ -52,7 +52,7 @@ export const Header = ({
         className,
       )}
     >
-      <div className="mx-auto flex h-(--header-height) w-full max-w-page items-center justify-center gap-3 pr-(--page-gutter) pl-[calc(var(--page-inset-start)+var(--page-gutter))]">
+      <div className="mx-auto flex h-(--header-height) w-full max-w-page items-center justify-center gap-3 pr-gutter pl-[calc(var(--page-inset-start)+var(--page-gutter))]">
         {backHref ? (
           <Button
             onClick={handleBack}
@@ -63,12 +63,12 @@ export const Header = ({
             <RiArrowLeftSLine />
           </Button>
         ) : (
-          <div aria-hidden className="size-(--control-size) shrink-0" />
+          <div aria-hidden className="size-control shrink-0" />
         )}
         <div className="flex min-w-0 flex-1 items-center justify-center">
           {children ?? <h1 className="m-0 text-center text-xl">{title}</h1>}
         </div>
-        <div aria-hidden className="size-(--control-size) shrink-0" />
+        <div aria-hidden className="size-control shrink-0" />
       </div>
     </header>
   );

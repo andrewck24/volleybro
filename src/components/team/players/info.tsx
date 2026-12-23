@@ -128,7 +128,7 @@ export function PlayerInfoSkeleton() {
           </Item>
         ))}
       </ItemGroup>
-      <Skeleton className="h-(--control-size-lg) w-full" />
+      <Skeleton className="h-control-lg w-full" />
     </Card>
   );
 }

@@ -164,7 +164,7 @@ export const SettingEditor = ({
 export const SavedStatus = ({ isSaved }: { isSaved: boolean }) => (
   <span
     role="status"
-    className="min-w-(--control-size) text-right text-subheadline whitespace-nowrap text-muted-foreground"
+    className="min-w-control text-right text-subheadline whitespace-nowrap text-muted-foreground"
   >
     {isSaved && "已儲存"}
   </span>

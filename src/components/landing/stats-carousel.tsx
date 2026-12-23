@@ -108,7 +108,7 @@ export const StatsCarousel = () => {
               aria-label={`${index + 1} / ${slideCount}：${slide.title}`}
               aria-current={index === activeIndex}
               onClick={() => goTo(index)}
-              className="grid size-8 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-court-foreground focus-visible:outline-hidden pointer-coarse:size-(--control-size)"
+              className="grid size-8 place-items-center rounded-md focus-visible:ring-2 focus-visible:ring-court-foreground focus-visible:outline-hidden pointer-coarse:size-control"
             >
               <span
                 className={cn(

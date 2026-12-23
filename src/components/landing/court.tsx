@@ -93,7 +93,7 @@ export const CourtPlan = ({
             y={across}
             width={length}
             height={width}
-            className="fill-(--court-line)"
+            className="fill-court-line"
           />
         ),
       )}

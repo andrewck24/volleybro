@@ -122,6 +122,9 @@
 
 @theme inline {
   --container-page: var(--page-max-width);
+  --spacing-control: var(--control-size);
+  --spacing-control-lg: var(--control-size-lg);
+  --spacing-gutter: var(--page-gutter);
 
   --font-sans: var(--font-saira), var(--font-noto-sans-tc), sans-serif;
 
@@ -157,6 +160,10 @@
   --color-court: var(--court);
   --color-court-foreground: var(--court-foreground);
   --color-court-back-zone: var(--court-back-zone);
+  --color-court-line: var(--court-line);
+  --color-free-zone: var(--free-zone);
+  --color-free-zone-foreground: var(--free-zone-foreground);
+  --color-free-zone-muted-foreground: var(--free-zone-muted-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);

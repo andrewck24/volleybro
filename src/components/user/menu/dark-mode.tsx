@@ -51,13 +51,13 @@ export const DarkMode = () => {
       />
       <DrawerContent className="mx-auto max-w-page">
         <DrawerHandle />
-        <DrawerHeader className="px-(--page-gutter) text-left">
+        <DrawerHeader className="px-gutter text-left">
           <DrawerTitle>深色模式</DrawerTitle>
           <DrawerDescription className="sr-only">
             選擇深色模式
           </DrawerDescription>
         </DrawerHeader>
-        <div className="flex flex-col gap-2 px-(--page-gutter)">
+        <div className="flex flex-col gap-2 px-gutter">
           {THEMES.map(({ value, label, icon: Icon, current: Current }) => (
             <Button
               key={value}
@@ -73,7 +73,7 @@ export const DarkMode = () => {
             </Button>
           ))}
         </div>
-        <DrawerFooter className="px-(--page-gutter) pb-4">
+        <DrawerFooter className="px-gutter pb-4">
           <DrawerClose render={<Button variant="outline" />}>取消</DrawerClose>
         </DrawerFooter>
       </DrawerContent>

@@ -59,7 +59,7 @@ export const StepsSection = ({
                   <h3 className="text-xl font-bold lg:text-4xl">
                     {step.title}
                   </h3>
-                  <p className="text-base text-balance text-(--free-zone-muted-foreground) lg:text-xl">
+                  <p className="text-base text-balance text-free-zone-muted-foreground lg:text-xl">
                     {step.body}
                   </p>
                 </div>
