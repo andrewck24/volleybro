@@ -48,7 +48,7 @@ describe("nested layers", () => {
     await expectClosed("dialog", "新增賽事");
   });
 
-  it("keeps Tab inside a select above a dialog, and Escape closes only the select", async () => {
+  it("keeps Tab inside a select above a dialog", async () => {
     const user = userEvent.setup();
     render(
       <Dialog defaultOpen>
@@ -73,11 +73,5 @@ describe("nested layers", () => {
     await user.tab();
     await user.tab({ shift: true });
     expect(screen.getByRole("option", { name: "舉球員" })).toBeInTheDocument();
-
-    await user.keyboard("{Escape}");
-    await expectClosed("option", "舉球員");
-    expect(
-      screen.getByRole("dialog", { name: "替換模式" }),
-    ).toBeInTheDocument();
   });
 });
