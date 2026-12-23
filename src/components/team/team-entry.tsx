@@ -28,7 +28,9 @@ export const TeamEntry = () => {
   }
 
   if (error) {
-    return <ServerErrorState className="m-2" onRetry={() => retry()} />;
+    return (
+      <ServerErrorState error={error} className="m-2" onRetry={() => retry()} />
+    );
   }
 
   return <GuidesForNewUser />;

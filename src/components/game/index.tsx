@@ -3,8 +3,13 @@ import { LoadingCourt } from "@/components/custom/court";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { GameCourt } from "@/components/game/court";
 import { GameHeader } from "@/components/game/header";
-import { GameOptions } from "@/components/game/options";
+import {
+  GameSheets,
+  type GameSheet,
+  type SheetOpeners,
+} from "@/components/game/options";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
+import { NewSetButton } from "@/components/game/new-set-button";
 import { GameOptionsSummary } from "@/components/game/options/summary";
 import { GamePanel } from "@/components/game/panel";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
@@ -21,15 +26,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import { useScoreTip } from "@/hooks/use-score-tip";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 const SubmittingSummaryDrawer = (
   props: Omit<ComponentProps<typeof SummaryDrawer>, "onSubmit">,
@@ -41,22 +47,9 @@ const SubmittingSummaryDrawer = (
 const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
   const { game, isLoading, error, mutate } = useGame(gameId);
   const dispatch = useAppDispatch();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [tabValue, setTabValue] = useState("overview");
-  const [drawerState, setDrawerState] = useState<SummaryDrawerState>("idle");
-  const id = useAppSelector((state) => state.game.id);
-  const isSetInProgress = useAppSelector(
-    (state) => state.game.general.status.isSetInProgress,
+  const isInitialized = useAppSelector(
+    (state) => state.game.id === gameId && state.game.setIndex === setIndex,
   );
-  const { retry, discard } = usePendingWritesContext();
-
-  const handleOptionOpen = (tabValue: string) => {
-    setTabValue(tabValue);
-    setDialogOpen(true);
-  };
-
-  const toggleDrawer = () =>
-    setDrawerState((s) => (s === "idle" ? "expanded" : "idle"));
 
   useEffect(() => {
     dispatch(gameActions.closeEntryEdit());
@@ -66,49 +59,101 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
     if (game) dispatch(gameActions.initialize({ game, setIndex }));
   }, [setIndex, game, dispatch]);
 
-  if (error) return <ServerErrorState onRetry={() => mutate()} />;
-  if (isLoading || id !== gameId) {
-    return <GameSkeleton />;
-  }
+  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
+  if (isLoading || !isInitialized) return <GameSkeleton />;
 
-  return isSetInProgress ? (
-    <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
-      <div
-        data-testid="recording-controls"
-        inert={drawerState === "expanded"}
-        className="contents"
-      >
-        <GameHeader gameId={gameId} handleOptionOpen={handleOptionOpen} />
+  return <RecordingPage gameId={gameId} setIndex={setIndex} />;
+};
 
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
-          <div className="w-full shrink-0 overflow-hidden rounded-lg">
-            <GameCourt gameId={gameId} mode="general" />
+const RecordingPage = ({
+  gameId,
+  setIndex,
+}: {
+  gameId: string;
+  setIndex: number;
+}) => {
+  const [opened, setOpened] = useState<{
+    sheet: GameSheet;
+    isRecording: boolean;
+  } | null>(null);
+  const [drawerState, setDrawerState] = useState<SummaryDrawerState>("idle");
+  const isSetInProgress = useAppSelector(
+    (state) => state.game.general.status.isSetInProgress,
+  );
+  const isEnteringRally = useAppSelector(({ game: { general } }) => {
+    const { player, type } = general.entryDraft.home;
+    return !!player?.id || type !== null;
+  });
+  const statsOpenerRef = useRef<HTMLButtonElement>(null);
+  const settingsOpenerRef = useRef<HTMLButtonElement>(null);
+  const openers = { stats: statsOpenerRef, settings: settingsOpenerRef };
+  const { retry, discard } = usePendingWritesContext();
+  const tip = useScoreTip(isSetInProgress && !isEnteringRally);
+
+  useClearReopenedCompletion(gameId, setIndex, isSetInProgress);
+
+  const isRecording = opened?.isRecording ?? isSetInProgress;
+  const openSheet = (sheet: GameSheet) => setOpened({ sheet, isRecording });
+
+  const toggleDrawer = () =>
+    setDrawerState((s) => (s === "idle" ? "expanded" : "idle"));
+
+  return (
+    <>
+      {isRecording ? (
+        <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
+          <div
+            data-testid="recording-controls"
+            inert={drawerState === "expanded"}
+            className="contents"
+          >
+            <GameHeader
+              gameId={gameId}
+              tip={tip}
+              openers={openers}
+              onStatsOpen={() => openSheet("stats")}
+              onSettingsOpen={() => openSheet("settings")}
+            />
+
+            <div className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto pt-1 pb-21">
+              <div className="w-full shrink-0 overflow-hidden rounded-lg">
+                <GameCourt gameId={gameId} mode="general" />
+              </div>
+              <div className="flex min-h-48 w-full flex-1 flex-col">
+                <GamePanel
+                  gameId={gameId}
+                  mode="general"
+                  className="min-h-0 flex-1"
+                />
+              </div>
+            </div>
           </div>
-          <GamePanel
+          <SubmittingSummaryDrawer
             gameId={gameId}
-            mode="general"
-            className="min-h-0 flex-1"
+            state={drawerState}
+            onToggle={toggleDrawer}
+            onEntryRetry={() => void retry()}
+            onEntryDiscard={discard}
           />
+          <EntriesEditDialog gameId={gameId} />
         </div>
-      </div>
-      <SubmittingSummaryDrawer
-        gameId={gameId}
-        state={drawerState}
-        onToggle={toggleDrawer}
-        onEntryRetry={() => void retry()}
-        onEntryDiscard={discard}
-      />
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <GameOptions
+      ) : (
+        <Interval
           gameId={gameId}
-          tabValue={tabValue}
-          setTabValue={setTabValue}
+          setIndex={setIndex}
+          isReopened={isSetInProgress}
+          openers={openers}
+          onSettingsOpen={() => openSheet("settings")}
         />
-      </Dialog>
-      <EntriesEditDialog gameId={gameId} />
-    </div>
-  ) : (
-    <Interval gameId={gameId} setIndex={setIndex} />
+      )}
+      <GameSheets
+        gameId={gameId}
+        setIndex={setIndex}
+        sheet={opened?.sheet ?? null}
+        openers={openers}
+        onClose={() => setOpened(null)}
+      />
+    </>
   );
 };
 
@@ -116,7 +161,7 @@ export function GameSkeleton() {
   return (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
       <GameHeader />
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-[calc(env(safe-area-inset-top)+5.75rem)] pb-21 narrow:pt-[calc(env(safe-area-inset-top)+4.75rem)]">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
         <div className="w-full shrink-0 overflow-hidden rounded-lg">
           <LoadingCourt />
         </div>
@@ -147,9 +192,15 @@ export function GameSkeleton() {
 const Interval = ({
   gameId,
   setIndex,
+  isReopened,
+  openers,
+  onSettingsOpen,
 }: {
   gameId: string;
   setIndex: number;
+  isReopened: boolean;
+  openers: SheetOpeners;
+  onSettingsOpen: () => void;
 }) => {
   const { game } = useGame(gameId);
   const loadSetLineup = useLoadSetLineup(gameId);
@@ -163,8 +214,14 @@ const Interval = ({
 
   return (
     <>
-      <UnconfirmedSetDialog gameId={gameId} setIndex={setIndex} />
-      <GameHeader gameId={gameId} />
+      {!isReopened && (
+        <UnconfirmedSetDialog gameId={gameId} setIndex={setIndex} />
+      )}
+      <GameHeader
+        gameId={gameId}
+        openers={openers}
+        onSettingsOpen={onSettingsOpen}
+      />
       <Accordion
         type="single"
         defaultValue="stats"
@@ -187,9 +244,13 @@ const Interval = ({
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
         <Dialog>
           <DialogTrigger asChild>
-            <Button size="lg" className="w-full" onClick={handleNewSetOpen}>
+            <NewSetButton
+              game={game}
+              className="w-full"
+              onClick={handleNewSetOpen}
+            >
               新的一局
-            </Button>
+            </NewSetButton>
           </DialogTrigger>
           <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>

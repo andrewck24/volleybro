@@ -51,6 +51,7 @@ export interface ButtonProps
   asChild?: boolean;
   loading?: boolean;
   loadingText?: string;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
 const Button = ({
@@ -69,7 +70,10 @@ const Button = ({
   return (
     <Comp
       data-slot="Button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        isLoading && "relative",
+        buttonVariants({ variant, size, className }),
+      )}
       disabled={disabled || isLoading}
       aria-busy={isLoading ? true : undefined}
       {...props}
@@ -89,10 +93,17 @@ const flatten = (nodes: React.ReactNode): React.ReactNode[] =>
 
 const loadingContent = (children: React.ReactNode, loadingText?: string) => {
   const spinner = <RiLoader4Line key="spinner" className="animate-spin" />;
+  if (loadingText !== undefined) return [spinner, loadingText];
+
   const parts = flatten(children);
   const iconAt = parts.findIndex((part) => React.isValidElement(part));
-  if (loadingText !== undefined || iconAt === -1)
-    return [spinner, loadingText ?? children];
+  if (iconAt === -1)
+    return (
+      <>
+        <RiLoader4Line className="absolute inset-0 m-auto animate-spin" />
+        <span className="opacity-0">{children}</span>
+      </>
+    );
   return parts.map((part, i) =>
     i === iconAt ? spinner : React.isValidElement(part) ? null : part,
   );

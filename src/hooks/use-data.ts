@@ -47,21 +47,11 @@ const SWR_CONFIG = {
   },
 } as const;
 
-export const isOnHome = () => window.location.pathname === "/home";
-
-const useToastExceptOnHome = () => {
-  const swrConfig = useSWRConfig();
-  return (error: ApiClientError, key: string) => {
-    if (!isOnHome()) swrConfig.onError(error, key, swrConfig);
-  };
-};
-
 export const useUser = () => {
-  const onError = useToastExceptOnHome();
   const { data, error, isLoading, isValidating, mutate } = useSWR<
     User,
     ApiClientError
-  >("/api/users", fetcher, { ...SWR_CONFIG.DEFAULT, onError });
+  >("/api/users", fetcher, SWR_CONFIG.DEFAULT);
 
   return { user: data, error, isLoading, isValidating, mutate };
 };
@@ -71,11 +61,10 @@ export const userPlayersKey = (userId: string) =>
 
 export const useUserPlayers = (userId: string | undefined) => {
   const key = userId ? userPlayersKey(userId) : null;
-  const onError = useToastExceptOnHome();
   const { data, error, isLoading, isValidating, mutate } = useSWR<
     UserPlayerView[],
     ApiClientError
-  >(key, fetcher, { ...SWR_CONFIG.LIST, onError });
+  >(key, fetcher, SWR_CONFIG.LIST);
 
   return {
     players: data ?? [],
@@ -106,9 +95,7 @@ const useTeamRequest = (
 const usePreferredTeam = (teamId: string | undefined) => {
   const swrConfig = useSWRConfig();
   const { data, error, mutate } = useTeamRequest(teamId ?? "", (err, key) => {
-    const isLeftToHome =
-      isOnHome() && swrConfig.cache.get(key)?.data === undefined;
-    if (!isTeamRefusal(err) && !isLeftToHome) {
+    if (!isTeamRefusal(err)) {
       swrConfig.onError(err, key, swrConfig);
     }
   });

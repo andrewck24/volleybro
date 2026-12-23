@@ -2,6 +2,11 @@ import { EditForm } from "@/components/team/players/edit-form";
 import { Toaster } from "@/components/ui/toaster";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
+import {
+  createInvitedPlayer,
+  createPlayer,
+  createUnlinkedPlayer,
+} from "@test/support/fixtures/entities";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -22,6 +27,7 @@ const player = {
   id: PLAYER_ID,
   name: "Alice",
   teamId: TEAM_ID,
+  userId: "alice-user",
   role: PlayerRole.MEMBER,
   status: PlayerStatus.JOINED,
   createdAt: new Date("2025-01-01"),
@@ -96,27 +102,72 @@ describe("EditForm", () => {
     );
   });
 
-  it("shows the membership controls to the team's owner player even when its role is member", async () => {
-    const ME_ID = "507f1f77bcf86cd799439013";
-    const me = { ...player, id: ME_ID, name: "Me", userId: "me-user" };
-    server.use(
-      http.get(`/api/teams/${TEAM_ID}`, () =>
-        HttpResponse.json({ id: TEAM_ID, ownerPlayerId: ME_ID }),
-      ),
-      http.get(`/api/teams/${TEAM_ID}/players`, () =>
-        HttpResponse.json([me, player]),
-      ),
-      http.get("/api/users", () => HttpResponse.json({ id: "me-user" })),
-    );
+  it.each([
+    [
+      "the owner",
+      createPlayer({ id: "me", role: PlayerRole.ADMIN }),
+      "me",
+      ["變更角色", "刪除球員", "移轉所有權給此球員"],
+    ],
+    [
+      "an admin who is not the owner",
+      createPlayer({ id: "me", role: PlayerRole.ADMIN }),
+      "someone-else",
+      ["變更角色", "刪除球員"],
+    ],
+    [
+      "a regular member",
+      createPlayer({ id: "me", role: PlayerRole.MEMBER }),
+      "someone-else",
+      [],
+    ],
+    [
+      "an invited admin",
+      createInvitedPlayer({
+        id: "me",
+        userId: "user-1",
+        role: PlayerRole.ADMIN,
+      }),
+      "someone-else",
+      [],
+    ],
+    [
+      "a user with no player on the team",
+      createUnlinkedPlayer({ id: "me" }),
+      "someone-else",
+      [],
+    ],
+  ])(
+    "shows %s only the controls they may use on a joined member",
+    async (_actor, me, ownerPlayerId, controls) => {
+      const user = { id: "user-1" };
+      const team = { id: TEAM_ID, ownerPlayerId };
+      const players = [me, player];
+      server.use(
+        http.get("/api/users", () => HttpResponse.json(user)),
+        http.get(`/api/teams/${TEAM_ID}`, () => HttpResponse.json(team)),
+        http.get(`/api/teams/${TEAM_ID}/players`, () =>
+          HttpResponse.json(players),
+        ),
+      );
+      const cache = new Map<string, { data: unknown }>([
+        ["/api/users", { data: user }],
+        [`/api/teams/${TEAM_ID}`, { data: team }],
+        [`/api/teams/${TEAM_ID}/players`, { data: players }],
+      ]);
 
-    render(
-      <SwrIsolation>
-        <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
-      </SwrIsolation>,
-    );
+      render(
+        <SwrIsolation cache={cache}>
+          <EditForm teamId={TEAM_ID} playerId={PLAYER_ID} />
+        </SwrIsolation>,
+      );
+      await screen.findByDisplayValue("Alice");
 
-    expect(
-      await screen.findByRole("button", { name: /移轉所有權給此球員/ }),
-    ).toBeInTheDocument();
-  });
+      expect(
+        ["變更角色", "刪除球員", "移轉所有權給此球員"].filter((name) =>
+          screen.queryByRole("button", { name }),
+        ),
+      ).toEqual(controls);
+    },
+  );
 });

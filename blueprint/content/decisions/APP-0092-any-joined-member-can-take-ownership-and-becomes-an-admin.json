@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0092",
+  "title": "Admins manage their peers; the team names one owner, and any joined member can take ownership and becomes an admin",
+  "capabilities": ["team-management/roles"],
+  "context": "APP-0085 made the owner a team attribute and let only a joined ADMIN receive ownership. It rejected promoting any joined member in the same transfer because that added a second, non-atomic write and granted management rights as a side effect. Both reasons have gone: the transfer now runs in a transaction (APP-0083), and handing over a team includes handing over its management, which the confirmation can state. Google Drive, one of the products APP-0038 and APP-0085 looked at, does ask the recipient of a transfer to be an editor first (https://support.google.com/drive/answer/2494892), so this departs from it. The ADMIN requirement made the owner do two steps for one intent, and it did not hold its own promise: the transfer was conditional on the owner only, so a target demoted between the check and the write became an owner holding the MEMBER role. The management rules are unchanged from APP-0085 and rest on the same products: Facebook Groups (https://www.facebook.com/help/1718782575010160), Google Drive files (https://support.google.com/drive/answer/2494893) and Google Shared Drives (https://support.google.com/a/users/answer/12380484), where managers at the same level can manage each other. This record restates the whole rule, so one record holds it.",
+  "decision": "The owner is Team.ownerPlayerId. Player roles are MEMBER and ADMIN, and the owner is always a joined ADMIN. Joined admins, the owner among them, may change or delete an admin, a regular member, an invitee or an unlinked player; a regular member may manage no one. The owner is nobody's target for a role change or deletion, and stops being the owner only by transferring ownership. Nobody may target their own player for a role change or deletion; leaving the team is that path instead, and the roster row is kept as an unlinked player. The owner may transfer ownership to any other joined member of the team, whatever their role. One transaction sets ownerPlayerId, only while it still equals the caller's player, and makes the new owner an ADMIN; the previous owner stays an ADMIN, and the loser of a race between transfers gets NOT_TEAM_OWNER. A role change checks that the target is not the owner and writes the role in one transaction. Both transactions always modify the target's player document, even when the role stays the same, so the database makes one of them start again and check the current owner. Owner-only checks read the team, not the caller's role. The transfer confirmation says that the recipient becomes the owner and gets admin rights, and that the current owner stays an admin.",
+  "alternatives": [
+    {
+      "option": "Require the target's role to be strictly lower than the actor's, so an admin cannot manage another admin",
+      "reason": "All three reference products let peer-level managers manage each other. Requiring strictly lower would push every adjustment between admins to the owner, who may be an infrequently active founder."
+    },
+    {
+      "option": "Let only the owner appoint or manage admins",
+      "reason": "Same reasoning, and it would leave \"admin\" almost unable to help expand the management team in day-to-day operation."
+    },
+    {
+      "option": "Add a team setting letting the owner turn off admins managing each other",
+      "reason": "This mirrors Google Drive's \"editors can change permissions\" toggle. It belongs to team settings, under the privacy-settings topic."
+    },
+    {
+      "option": "Let an admin delete or demote their own player",
+      "reason": "Deleting yourself is a way around \"leave team\" that also removes the roster row entirely; leaving the team already serves the same purpose while keeping the roster row."
+    },
+    {
+      "option": "Keep OWNER as a player role and make transfer a transaction over the two player writes",
+      "reason": "It keeps the unique index and the role check on every owner test, and the owner remains derived from two rows that must agree; a single team field cannot disagree with itself."
+    },
+    {
+      "option": "Let only a joined ADMIN receive ownership, as APP-0085 did",
+      "reason": "The owner has to promote the member first and then transfer, two steps for one intent, and the check alone did not stop a concurrent demotion from leaving an owner with the MEMBER role."
+    },
+    {
+      "option": "Let the owner be a MEMBER and show that owner a transfer control without management controls",
+      "reason": "It makes an accident of a race into a supported state that every owner and management check must then handle. Keeping the owner an ADMIN removes the state."
+    },
+    {
+      "option": "Guard the role write with a condition on the player document alone",
+      "reason": "Ownership is stored on the team, so a player-only condition cannot see that the target became the owner. Copying ownership onto the player would bring back two documents that must agree."
+    }
+  ],
+  "consequences": [
+    "Transfer is atomic: if either write fails, the old owner and the target's role stay as they were.",
+    "Neither a transfer nor a role change can leave a team without an owner or with an owner who is not an ADMIN. A demotion that passed its check before a transfer committed is refused with TARGET_IS_OWNER instead of landing on the new owner.",
+    "The owner can give a regular member admin rights by handing over the team, without a separate promotion.",
+    "TRANSFER_TARGET_NOT_ADMIN no longer exists. A target who is not a joined member of the team, or who is already the owner, is still refused.",
+    "Admins can demote or remove each other; the owner is the final arbiter of any conflict between them.",
+    "Leaving the team is the only way to leave it, and the roster row is always kept as an unlinked player.",
+    "Each role change and each transfer raises the target player's document version. MongoDB does not count setting a field to its current value as a write, and the updatedAt timestamp differs only when the clock has moved, so without the version two overlapping transactions could see no conflict."
+  ],
+  "revisitTriggers": [
+    "Team settings ship and the owner needs to restrict admins from managing each other.",
+    "A real dispute arises from admins removing each other.",
+    "Ownership transfer changes to require the recipient's acceptance.",
+    "Owners transfer to the wrong member, or a new owner did not expect admin rights."
+  ]
+}

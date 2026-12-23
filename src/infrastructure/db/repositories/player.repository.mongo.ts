@@ -166,7 +166,7 @@ export class PlayerRepositoryImpl implements IPlayerRepository {
     try {
       const updated = await PlayerModel.findOneAndUpdate(
         { _id: id, role: from },
-        { $set: { role: to } },
+        { $set: { role: to }, $inc: { __v: 1 } },
         { returnDocument: "after" },
       ).exec();
       return updated ? fromDocument(updated) : null;

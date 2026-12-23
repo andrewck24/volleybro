@@ -1,5 +1,9 @@
 "use client";
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 const SWIPE_THRESHOLD_PX = 40;
 
@@ -15,8 +19,19 @@ export const useStepSwipe = ({
   const dragRef = useRef<{ startX: number; triggered: boolean } | null>(null);
   const suppressClickRef = useRef(false);
 
+  useEffect(() => {
+    const handleWindowPointerDown = (e: PointerEvent) => {
+      if (e.isPrimary) suppressClickRef.current = false;
+      else dragRef.current = null;
+    };
+
+    window.addEventListener("pointerdown", handleWindowPointerDown, true);
+    return () =>
+      window.removeEventListener("pointerdown", handleWindowPointerDown, true);
+  }, []);
+
   const onPointerDown = (e: ReactPointerEvent) => {
-    dragRef.current = { startX: e.clientX, triggered: false };
+    if (e.isPrimary) dragRef.current = { startX: e.clientX, triggered: false };
   };
 
   const onPointerMove = (e: ReactPointerEvent) => {

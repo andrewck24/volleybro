@@ -1,46 +1,66 @@
 "use client";
+import { ScoreTip } from "@/components/game/header/score-tip";
 import { Scores } from "@/components/game/header/scores";
+import type { SheetOpeners } from "@/components/game/options";
 import { Button } from "@/components/ui/button";
+import type { useScoreTip } from "@/hooks/use-score-tip";
 import { useRouter } from "next/navigation";
 import { RiArrowLeftSLine, RiSettings4Line } from "react-icons/ri";
 
 export const GameHeader = ({
   gameId,
-  handleOptionOpen,
+  tip,
+  openers,
+  onStatsOpen,
+  onSettingsOpen,
 }: {
   gameId?: string;
-  handleOptionOpen?: (option: string) => void;
+  tip?: ReturnType<typeof useScoreTip>;
+  openers?: SheetOpeners;
+  onStatsOpen?: () => void;
+  onSettingsOpen?: () => void;
 }) => {
   const router = useRouter();
 
+  const handleStatsOpen = () => {
+    tip?.end();
+    onStatsOpen?.();
+  };
+
   return (
-    <header className="fixed top-0 z-10 flex h-[calc(env(safe-area-inset-top)+5.5rem)] w-full max-w-160 items-center justify-between rounded-b-lg bg-card narrow:h-[calc(env(safe-area-inset-top)+4.5rem)]">
-      <div className="flex w-full items-center justify-between gap-2 px-(--page-gutter) pt-[env(safe-area-inset-top)]">
-        <Button variant="glass" size="icon" onClick={() => router.back()}>
-          <RiArrowLeftSLine />
-          <span className="sr-only">Back</span>
-        </Button>
-        {gameId && handleOptionOpen ? (
-          <Scores
-            gameId={gameId}
-            onClick={() => handleOptionOpen("overview")}
-          />
-        ) : (
-          <div className="flex h-21 flex-1 narrow:h-17" />
-        )}
-        {handleOptionOpen ? (
-          <Button
-            variant="glass"
-            size="icon"
-            onClick={() => handleOptionOpen("settings")}
-          >
-            <RiSettings4Line />
-            <span className="sr-only">Options</span>
+    <header className="relative z-10 w-full max-w-160 shrink-0 rounded-b-lg bg-card pt-[env(safe-area-inset-top)]">
+      <div className="@container px-(--page-gutter)">
+        <div className="grid min-h-22 grid-cols-[auto_minmax(0,1fr)_auto] items-center justify-between gap-x-2 py-0.5 narrow:min-h-18">
+          <Button variant="glass" size="icon" onClick={() => router.back()}>
+            <RiArrowLeftSLine />
+            <span className="sr-only">Back</span>
           </Button>
-        ) : (
-          <div aria-hidden className="size-(--control-size) shrink-0" />
-        )}
+          {gameId && onStatsOpen ? (
+            <Scores
+              gameId={gameId}
+              openerRef={openers?.stats}
+              onStatsOpen={handleStatsOpen}
+            />
+          ) : (
+            <div />
+          )}
+          {onSettingsOpen ? (
+            <Button
+              ref={openers?.settings}
+              variant="glass"
+              size="icon"
+              className="col-start-3 row-start-1"
+              onClick={onSettingsOpen}
+            >
+              <RiSettings4Line />
+              <span className="sr-only">賽事資訊與設定</span>
+            </Button>
+          ) : (
+            <div aria-hidden className="size-(--control-size) shrink-0" />
+          )}
+        </div>
       </div>
+      {tip?.isOpen && <ScoreTip onDismiss={tip.dismiss} onEnd={tip.end} />}
     </header>
   );
 };

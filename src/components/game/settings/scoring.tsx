@@ -1,0 +1,196 @@
+"use client";
+import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
+import { PointsField } from "@/components/game/settings/points-field";
+import { SettingQuestion } from "@/components/game/settings/setting-question";
+import {
+  SettingEditor,
+  SettingRow,
+  type EditorControls,
+} from "@/components/game/settings/setting-row";
+import { isSetCountBelowStarted, NEW_MATCH_SCORING } from "@/entities/game";
+import { useGame } from "@/hooks/use-data";
+import {
+  formatOf,
+  MATCH_FORMATS,
+  useScoringDraft,
+  type ChosenScoring,
+} from "@/hooks/use-scoring-draft";
+import { useSettingChange } from "@/hooks/use-setting-change";
+import {
+  scoringOf,
+  withScoring,
+  type Scoring,
+} from "@/lib/features/game/helpers";
+import type { GameView } from "@/lib/features/game/types";
+import { useRef } from "react";
+
+const LABEL = "賽制";
+const DESCRIPTION = "這場比賽的局數與新一局的目標分數";
+
+const describe = (scoring: Scoring) => {
+  const { setCount, targetScore, decidingSetPoints } = scoring;
+  return [
+    formatOf(scoring)?.name ?? `${setCount} 局`,
+    `每局 ${targetScore ?? NEW_MATCH_SCORING.targetScore} 分`,
+    ...(setCount > 1 ? [`決勝局 ${decidingSetPoints} 分`] : []),
+  ].join(" · ");
+};
+
+const ScoringFields = ({
+  startedSets,
+  draft: { setCount, setSetCount, target, deciding },
+}: {
+  startedSets: number;
+  draft: ReturnType<typeof useScoringDraft>;
+}) => {
+  const chosen = formatOf({ setCount });
+
+  return (
+    <>
+      <ChoiceGroup aria-label={LABEL}>
+        {MATCH_FORMATS.map((format) => (
+          <Choice
+            key={format.setCount}
+            isChosen={format === chosen}
+            disabledReason={
+              isSetCountBelowStarted(format.setCount, startedSets)
+                ? `已開始第 ${startedSets} 局`
+                : undefined
+            }
+            onClick={() => setSetCount(format.setCount)}
+            className="last:col-span-2"
+          >
+            {format.name}
+          </Choice>
+        ))}
+      </ChoiceGroup>
+      <Hint>{chosen?.rule ?? "請選擇賽制。"}</Hint>
+      <FieldTitle>每局目標分數</FieldTitle>
+      <PointsField label="每局目標分數" points={target} />
+      <Hint>只影響之後新增的局。</Hint>
+      {chosen && chosen.setCount !== 1 && (
+        <>
+          <FieldTitle>決勝局目標分數</FieldTitle>
+          <PointsField label="決勝局目標分數" points={deciding} />
+        </>
+      )}
+    </>
+  );
+};
+
+const FieldTitle = ({ children }: { children: string }) => (
+  <h3 className="pt-3 text-body-list font-medium">{children}</h3>
+);
+
+const Hint = ({ children }: { children?: string }) => (
+  <p className="text-subheadline text-muted-foreground">{children}</p>
+);
+
+export const ScoringDraftRow = ({
+  value,
+  onChange,
+}: {
+  value: ChosenScoring;
+  onChange: (value: ChosenScoring) => void;
+}) => (
+  <SettingRow label={LABEL} value={describe(value)}>
+    {({ close }) => (
+      <DraftEditor
+        value={value}
+        onDone={(scoring) => {
+          onChange(scoring);
+          close();
+        }}
+      />
+    )}
+  </SettingRow>
+);
+
+const DraftEditor = ({
+  value,
+  onDone,
+}: {
+  value: ChosenScoring;
+  onDone: (value: ChosenScoring) => void;
+}) => {
+  const draft = useScoringDraft(value);
+
+  return (
+    <SettingEditor
+      title={LABEL}
+      description={DESCRIPTION}
+      isValid={draft.value !== null}
+      onSubmit={() => onDone(draft.value!)}
+    >
+      <ScoringFields startedSets={0} draft={draft} />
+    </SettingEditor>
+  );
+};
+
+export const ScoringRow = ({
+  game,
+  onSaved,
+}: {
+  game: GameView;
+  onSaved: () => void;
+}) => (
+  <SettingRow label={LABEL} value={describe(scoringOf(game))}>
+    {(controls) => (
+      <SavedEditor
+        gameId={game.id}
+        stored={scoringOf(game)}
+        controls={controls}
+        onSaved={onSaved}
+      />
+    )}
+  </SettingRow>
+);
+
+const SavedEditor = ({
+  gameId,
+  stored,
+  controls: { isSaving, setIsSaving, close },
+  onSaved,
+}: {
+  gameId: string;
+  stored: Scoring;
+  controls: EditorControls;
+  onSaved: () => void;
+}) => {
+  const { game } = useGame(gameId);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const draft = useScoringDraft(stored);
+  const change = useSettingChange<Scoring>({
+    gameId,
+    url: `/api/games/${gameId}/scoring`,
+    stored,
+    conflictReason: "SCORING_CHANGED",
+    apply: withScoring,
+    onSavingChange: setIsSaving,
+    onSaved: () => {
+      close();
+      onSaved();
+    },
+  });
+
+  return (
+    <SettingEditor
+      title={LABEL}
+      description={DESCRIPTION}
+      isValid={draft.value !== null}
+      isSaving={isSaving}
+      submitRef={submitRef}
+      onSubmit={() => change.submit(draft.value!)}
+    >
+      <ScoringFields startedSets={game?.sets.length ?? 0} draft={draft} />
+      <SettingQuestion
+        setting={LABEL}
+        game={game}
+        change={change}
+        describe={describe}
+        returnFocusTo={submitRef}
+        onCurrentKeep={draft.reset}
+      />
+    </SettingEditor>
+  );
+};

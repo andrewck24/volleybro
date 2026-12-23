@@ -36,7 +36,7 @@ export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
         : undefined;
 
   if (isLoading) return <PlayerInfoSkeleton />;
-  if (error) return <ServerErrorState onRetry={() => mutate()} />;
+  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
   if (!player)
     return (
       <Empty>
