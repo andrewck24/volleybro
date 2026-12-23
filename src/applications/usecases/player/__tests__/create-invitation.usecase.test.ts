@@ -1,3 +1,4 @@
+import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import {
   createInvitedPlayer,
   createPlayer,
@@ -48,6 +49,7 @@ describe("CreateInvitationUseCase", () => {
     });
     const applyPatchToNonePlayer = async (
       _id: string,
+      _expected: Parameters<IPlayerRepository["updateIf"]>[1],
       patch: Partial<PlayerFields>,
     ) => narrowPlayer({ ...nonePlayer, ...patch } as PlayerFields);
 
@@ -60,7 +62,7 @@ describe("CreateInvitationUseCase", () => {
       mockPlayerRepository.findById.mockResolvedValue(nonePlayer);
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
       noMatchingAccountOrInvitation();
-      mockPlayerRepository.update.mockImplementation(applyPatchToNonePlayer);
+      mockPlayerRepository.updateIf.mockImplementation(applyPatchToNonePlayer);
 
       const result = await useCase.execute({
         playerId,
@@ -78,7 +80,7 @@ describe("CreateInvitationUseCase", () => {
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
       mockUserRepository.findByEmail.mockResolvedValue(invitee);
       mockPlayerRepository.findByTeamIdAndUserId.mockResolvedValue(null);
-      mockPlayerRepository.update.mockImplementation(applyPatchToNonePlayer);
+      mockPlayerRepository.updateIf.mockImplementation(applyPatchToNonePlayer);
 
       const result = await useCase.execute({ playerId, email, role, userId });
 
@@ -98,7 +100,7 @@ describe("CreateInvitationUseCase", () => {
       );
       mockPlayerRepository.findByTeamIdAndUserId.mockResolvedValue(null);
       mockPlayerRepository.findInvitedByTeamIdAndEmail.mockResolvedValue(null);
-      mockPlayerRepository.update.mockImplementation(applyPatchToNonePlayer);
+      mockPlayerRepository.updateIf.mockImplementation(applyPatchToNonePlayer);
 
       const result = await useCase.execute({
         playerId,
@@ -126,7 +128,7 @@ describe("CreateInvitationUseCase", () => {
       await expect(
         useCase.execute({ playerId, email, role, userId }),
       ).rejects.toMatchObject({ reason: PlayerReason.ALREADY_INVITED });
-      expect(mockPlayerRepository.update).not.toHaveBeenCalled();
+      expect(mockPlayerRepository.updateIf).not.toHaveBeenCalled();
     });
 
     it("rejects an account that already has a player on this team", async () => {
@@ -141,7 +143,7 @@ describe("CreateInvitationUseCase", () => {
       await expect(
         useCase.execute({ playerId, email, role, userId }),
       ).rejects.toMatchObject({ reason: PlayerReason.ALREADY_ON_ROSTER });
-      expect(mockPlayerRepository.update).not.toHaveBeenCalled();
+      expect(mockPlayerRepository.updateIf).not.toHaveBeenCalled();
     });
 
     it("rejects as already invited an account invitation stored without an invitee address", async () => {
@@ -161,7 +163,7 @@ describe("CreateInvitationUseCase", () => {
       await expect(
         useCase.execute({ playerId, email, role, userId }),
       ).rejects.toMatchObject({ reason: PlayerReason.ALREADY_INVITED });
-      expect(mockPlayerRepository.update).not.toHaveBeenCalled();
+      expect(mockPlayerRepository.updateIf).not.toHaveBeenCalled();
     });
 
     it("rejects an unregistered address this team already invited", async () => {
@@ -175,14 +177,14 @@ describe("CreateInvitationUseCase", () => {
       await expect(
         useCase.execute({ playerId, email, role, userId }),
       ).rejects.toMatchObject({ reason: PlayerReason.ALREADY_INVITED });
-      expect(mockPlayerRepository.update).not.toHaveBeenCalled();
+      expect(mockPlayerRepository.updateIf).not.toHaveBeenCalled();
     });
 
     it("should invite with ADMIN role", async () => {
       mockPlayerRepository.findById.mockResolvedValue(nonePlayer);
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
       noMatchingAccountOrInvitation();
-      mockPlayerRepository.update.mockImplementation(applyPatchToNonePlayer);
+      mockPlayerRepository.updateIf.mockImplementation(applyPatchToNonePlayer);
 
       const result = await useCase.execute({
         playerId,
@@ -247,20 +249,21 @@ describe("CreateInvitationUseCase", () => {
       expect(
         mockPlayerRepository.findInvitedByTeamIdAndEmail,
       ).not.toHaveBeenCalled();
-      expect(mockPlayerRepository.update).not.toHaveBeenCalled();
+      expect(mockPlayerRepository.updateIf).not.toHaveBeenCalled();
     });
 
-    it("propagates when the player disappears during update", async () => {
+    it("returns a conflict when the player disappears during update", async () => {
       mockPlayerRepository.findById.mockResolvedValue(nonePlayer);
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
       noMatchingAccountOrInvitation();
-      mockPlayerRepository.update.mockRejectedValue(
-        new NotFoundError(PlayerReason.PLAYER_NOT_FOUND, "Player not found"),
-      );
+      mockPlayerRepository.updateIf.mockResolvedValue(null);
 
       await expect(
         useCase.execute({ playerId, email, role, userId }),
-      ).rejects.toBeInstanceOf(NotFoundError);
+      ).rejects.toMatchObject({
+        httpStatus: 409,
+        reason: PlayerReason.ALREADY_INVITED,
+      });
     });
   });
 });

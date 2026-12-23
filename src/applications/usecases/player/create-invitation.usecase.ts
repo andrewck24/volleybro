@@ -70,13 +70,24 @@ export class CreateInvitationUseCase implements ICreateInvitationUseCase {
       email,
     );
 
-    const updated = await this.playerRepository.update(playerId, {
-      status: PlayerStatus.INVITED,
-      role,
-      userId: undefined,
-      email: undefined,
-      ...link,
-    });
+    const updated = await this.playerRepository.updateIf(
+      playerId,
+      { status: PlayerStatus.NONE },
+      {
+        status: PlayerStatus.INVITED,
+        role,
+        userId: undefined,
+        email: undefined,
+        ...link,
+      },
+    );
+
+    if (!updated) {
+      throw new ConflictError(
+        PlayerReason.ALREADY_INVITED,
+        "The player is no longer available for invitation",
+      );
+    }
 
     return updated;
   }

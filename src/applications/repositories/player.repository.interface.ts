@@ -2,7 +2,7 @@ import { NewPlayer, Player, PlayerFields, PlayerRole } from "@/entities/player";
 import type { NormalizedEmail } from "@/entities/user";
 
 export type PlayerUpdateExpectation = Partial<
-  Pick<PlayerFields, "status" | "userId">
+  Pick<PlayerFields, "status" | "userId" | "email">
 >;
 
 export interface IPlayerRepository {

@@ -1,6 +1,7 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import {
   AuthorizationError,
+  ConflictError,
   NotFoundError,
   PlayerReason,
 } from "@/entities/errors";
@@ -48,11 +49,22 @@ export class RejectInvitationUseCase implements IRejectInvitationUseCase {
       );
     }
 
-    await this.playerRepository.update(playerId, {
-      status: PlayerStatus.NONE,
-      email: undefined,
-      userId: undefined,
-      role: undefined,
-    });
+    const updated = await this.playerRepository.updateIf(
+      playerId,
+      { status: PlayerStatus.INVITED, userId },
+      {
+        status: PlayerStatus.NONE,
+        email: undefined,
+        userId: undefined,
+        role: undefined,
+      },
+    );
+
+    if (!updated) {
+      throw new ConflictError(
+        PlayerReason.NOT_INVITED,
+        "The invitation is no longer pending",
+      );
+    }
   }
 }
