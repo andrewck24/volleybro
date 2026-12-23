@@ -14,6 +14,7 @@ import {
   isNewSetConfirmed,
   newSetConfirmation,
   matchResultExpectation,
+  unfinishedSetIndexes,
   setResultExpectation,
   type MatchResultCommand,
   type SetResultCommand,
@@ -22,6 +23,7 @@ import {
   ConflictError,
   NotFoundError,
   ValidationError,
+  CommonReason,
   GameReason,
 } from "@/entities/errors";
 import {
@@ -505,10 +507,22 @@ export class GameRepositoryImpl implements IGameRepository {
   ): Promise<Game> {
     try {
       return await this.changeSettings(gameId, (game) => {
+        const named = new Set(requested?.sets.map(({ setIndex }) => setIndex));
+        if ([...named].some((setIndex) => !game.sets[setIndex]))
+          throw new ValidationError(
+            CommonReason.INVALID_INPUT,
+            "The request names a set that does not exist",
+          );
+
         const next = applyMatchResult(game, requested);
         if (next === game) return null;
         if (!isExpectedMatchResult(game, expected))
           throw resultChanged(matchResultExpectation(game));
+        if (requested && unfinishedSetIndexes(game).some((i) => !named.has(i)))
+          throw new ConflictError(
+            GameReason.UNLISTED_SET,
+            "A set with rallies has no result in the request",
+          );
 
         return { game: next, values: {}, setIndexes: [...game.sets.keys()] };
       });

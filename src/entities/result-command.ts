@@ -1,6 +1,7 @@
 import {
   DEFAULT_SET_COUNT,
   deriveGameResults,
+  hasRallies,
   isEndedByHand,
   isMatchOver,
   isSameResult,
@@ -127,6 +128,13 @@ export function applySetResult<G extends CommandGame>(
     ),
   });
 }
+
+export const unfinishedSetIndexes = (game: CommandGame): number[] => {
+  const { sets } = deriveGameResults(game);
+  return game.sets.flatMap(({ entries }, i) =>
+    !sets[i] && hasRallies({ entries: entries ?? [] }) ? [i] : [],
+  );
+};
 
 export function applyMatchResult<G extends CommandGame>(
   game: G,

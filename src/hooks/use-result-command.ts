@@ -47,15 +47,18 @@ export const useResultCommand = <Expected, Requested>({
       });
       onSaved();
     } catch (error) {
+      const reason = error instanceof ApiClientError ? error.reason : null;
       if (
-        error instanceof ApiClientError &&
-        error.reason === GameReason.RESULT_CHANGED
+        reason === GameReason.RESULT_CHANGED ||
+        reason === GameReason.UNLISTED_SET
       ) {
         const current = await mutate();
         if (current) {
           setExpected(expectationOf(current));
-          setConflict({ current, requested });
-          return;
+          if (reason === GameReason.RESULT_CHANGED) {
+            setConflict({ current, requested });
+            return;
+          }
         }
       }
       const display = resolveErrorDisplay(error);

@@ -15,7 +15,6 @@ import {
 import {
   deriveGameResults,
   deriveSetsWon,
-  hasRallies,
   isEndedByHand,
   leaderOf,
   type MatchWinner,
@@ -24,6 +23,7 @@ import {
 import {
   applyMatchResult,
   matchResultExpectation,
+  unfinishedSetIndexes,
   type MatchResultExpectation,
   type MatchResultRequest,
 } from "@/entities/result-command";
@@ -37,18 +37,10 @@ import {
   resultLabel,
   WINNER_LABELS,
 } from "@/lib/features/game/helpers";
-import type { GameView } from "@/lib/features/game/types";
 import { useRef, useState } from "react";
 
 const SIDES = ["home", "away"] as const;
 const OUTCOMES = ["home", "draw", "away"] as const;
-
-const unfinishedSets = (game: GameView) => {
-  const { sets } = deriveGameResults(game);
-  return game.sets.flatMap((set, setIndex) =>
-    !sets[setIndex] && hasRallies(set) ? [setIndex] : [],
-  );
-};
 
 export const MatchResultEditor = ({
   gameId,
@@ -59,7 +51,7 @@ export const MatchResultEditor = ({
   controls: EditorControls;
   onSaved: () => void;
 }) => {
-  const { game } = useGame(gameId);
+  const { game, savedGame } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<MatchWinner | null>(null);
   const [setPicks, setSetPicks] = useState<Record<number, SetWinner>>({});
@@ -82,7 +74,7 @@ export const MatchResultEditor = ({
   if (!game) return null;
 
   const { result, isOver } = matchStateOf(game);
-  const listed = unfinishedSets(game).map((setIndex) => {
+  const listed = unfinishedSetIndexes(game).map((setIndex) => {
     const scores = getSetScores(game, setIndex);
     const leader = leaderOf(scores);
     return {
@@ -93,6 +85,13 @@ export const MatchResultEditor = ({
   });
   const chosenSets = listed.flatMap(({ setIndex, winner }) =>
     winner ? [{ setIndex, winner }] : [],
+  );
+  const derived = deriveGameResults(game).sets;
+  const endedUnsent = unfinishedSetIndexes(savedGame ?? game).flatMap(
+    (setIndex) => {
+      const winner = derived[setIndex]?.winner;
+      return winner ? [{ setIndex, winner }] : [];
+    },
   );
   const setsWon = deriveSetsWon(game.sets);
   for (const { winner } of chosenSets) setsWon[winner] += 1;
@@ -131,8 +130,11 @@ export const MatchResultEditor = ({
       const chosen = picks[setIndex] ?? winner;
       return chosen ? [{ setIndex, winner: chosen }] : [];
     });
+    const unsent = endedUnsent.filter(
+      ({ setIndex }) => !own.some((set) => set.setIndex === setIndex),
+    );
     if (sets.length === added.length)
-      request({ winner: requested.winner, sets: [...own, ...sets] });
+      request({ winner: requested.winner, sets: [...own, ...sets, ...unsent] });
   };
 
   return (
@@ -143,7 +145,9 @@ export const MatchResultEditor = ({
       isSaving={isSaving}
       submitRef={submitRef}
       onSubmit={() =>
-        !isPreview ? close() : request({ winner: choice, sets: chosenSets })
+        !isPreview
+          ? close()
+          : request({ winner: choice, sets: [...chosenSets, ...endedUnsent] })
       }
     >
       <div className="flex flex-col gap-4">
@@ -204,6 +208,16 @@ export const MatchResultEditor = ({
           onCancel={() => setPending(null)}
           onConfirm={() => {
             setPending(null);
+            if (pending.requested) {
+              const { winner, sets } = pending.requested;
+              setPicked(winner);
+              setSetPicks((picks) => ({
+                ...picks,
+                ...Object.fromEntries(
+                  sets.map((set) => [set.setIndex, set.winner]),
+                ),
+              }));
+            }
             void send(pending.requested);
           }}
         />

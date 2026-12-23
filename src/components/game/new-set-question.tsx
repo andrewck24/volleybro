@@ -31,7 +31,17 @@ export const NewSetQuestionDialog = ({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{question.title}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {question.title.split(/(\d+：\d+)/).map((part, i) =>
+              i % 2 ? (
+                <span key={i} className="whitespace-nowrap">
+                  {part}
+                </span>
+              ) : (
+                part
+              ),
+            )}
+          </AlertDialogTitle>
         </AlertDialogHeader>
         <AlertDialogBody>
           <AlertDialogDescription className="text-subheadline">

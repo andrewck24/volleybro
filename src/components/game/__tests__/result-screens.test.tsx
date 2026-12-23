@@ -264,6 +264,58 @@ describe("a rally that has not been sent", () => {
         { sets: [null], match: null },
       ]),
     );
+    expect(puts[0]!.requested).toEqual({
+      winner: "home",
+      sets: [{ setIndex: 0, winner: "home" }],
+    });
+  });
+});
+
+describe("a set that gained rallies after the match screen opened", () => {
+  it("lists it, keeps the choices and waits for its result", async () => {
+    const first = createScoredSet(25, 20, { win: true });
+    const opened = createScoredGame(first, {
+      ...createScoredSet(0, 0),
+      entries: [],
+    });
+    const theirs = createScoredGame(first, createScoredSet(4, 4));
+    const puts = capture("/result", () =>
+      puts.length === 1
+        ? HttpResponse.json(
+            { code: "CONFLICT", reason: "UNLISTED_SET" },
+            { status: 409 },
+          )
+        : HttpResponse.json(theirs),
+    );
+    const { user } = await openSetsList(opened);
+    await press(user, "結束比賽");
+    server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    const added = within(
+      await screen.findByRole("group", { name: "第 2 局勝負" }),
+    );
+    expect(screen.getAllByText("還有未結束的局")[0]).toBeVisible();
+    expect(done()).toBeDisabled();
+
+    await user.click(added.getByRole("button", { name: "落敗" }));
+    expect(
+      within(screen.getByRole("group", { name: "比賽勝負" })).getByRole(
+        "button",
+        { name: "獲勝" },
+      ),
+    ).toHaveAttribute("aria-pressed", "true");
+    await user.click(done());
+    await user.click(
+      screen.getAllByRole("button", { name: "結束比賽" }).at(-1)!,
+    );
+
+    await waitFor(() => expect(puts).toHaveLength(2));
+    expect(puts[1]!.requested).toEqual({
+      winner: "home",
+      sets: [{ setIndex: 1, winner: "away" }],
+    });
   });
 });
 
@@ -402,7 +454,7 @@ describe("adding a set", () => {
 
     expect(
       await screen.findByRole("alertdialog", {
-        name: "比賽已經分出勝負（2：0），還要新增第 3 局嗎？",
+        name: /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
       }),
     ).toBeVisible();
     expect(posts).toEqual([{ setCount: 3, result: null }]);

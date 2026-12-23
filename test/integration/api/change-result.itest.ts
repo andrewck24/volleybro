@@ -7,6 +7,7 @@ import {
   type MatchResultRequest,
   type SetResultRequest,
 } from "@/entities/result-command";
+import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { useFakeAuth } from "../support/auth";
 import {
   addSet,
@@ -147,5 +148,69 @@ describe("choosing results by hand", () => {
     await endMatch(null);
 
     expect(await results()).toEqual(before);
+  });
+});
+
+describe("ending a match while another client records", () => {
+  const openSecondSet = async () => {
+    await playSets(seeded, [25, 8]);
+    await addSet(seeded, 1);
+    return matchResultExpectation(await storedGame(seeded));
+  };
+
+  it("refuses a request that leaves out a set with rallies", async () => {
+    const opened = await openSecondSet();
+    await recordRally(seeded, 1, [5, 3], 0);
+    const before = await storedGame(seeded);
+
+    const res = await endMatch({ winner: "home", sets: [] }, opened);
+
+    expect(res.status).toBe(409);
+    expect(res.json).toMatchObject({ reason: GameReason.UNLISTED_SET });
+    expect(await storedGame(seeded)).toEqual(before);
+  });
+
+  it("refuses when the rally lands between the read and the write", async () => {
+    const opened = await openSecondSet();
+    const write = GameModel.findOneAndUpdate.bind(GameModel);
+    const spy = jest
+      .spyOn(GameModel, "findOneAndUpdate")
+      .mockImplementationOnce((...args) => {
+        const query = write(...args);
+        const exec = query.exec.bind(query);
+        query.exec = (async () => {
+          await recordRally(seeded, 1, [5, 3], 0);
+          return exec();
+        }) as typeof query.exec;
+        return query;
+      });
+
+    const res = await endMatch({ winner: "home", sets: [] }, opened);
+    spy.mockRestore();
+
+    expect(res.status).toBe(409);
+    expect((await results()).match).toBeNull();
+  });
+
+  it("succeeds when the ending is already stored", async () => {
+    await openSecondSet();
+    await endMatch({ winner: "home", sets: [] });
+    await recordRally(seeded, 1, [5, 3], 0);
+
+    expect((await endMatch({ winner: "home", sets: [] })).status).toBe(200);
+  });
+
+  it("rejects a set that does not exist, even on an ended match", async () => {
+    await openSecondSet();
+    await endMatch({ winner: "home", sets: [] });
+    const before = await storedGame(seeded);
+
+    const res = await endMatch({
+      winner: "home",
+      sets: [{ setIndex: 7, winner: "home" }],
+    });
+
+    expect(res.status).toBe(400);
+    expect(await storedGame(seeded)).toEqual(before);
   });
 });

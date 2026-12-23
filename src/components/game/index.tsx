@@ -249,7 +249,7 @@ const Interval = ({
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] flex w-full flex-col gap-2 px-4">
+      <div className="fixed bottom-0 flex w-full flex-col gap-2 bg-background px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
         <NewSetButton game={game} className="w-full" onStart={handleNewSetOpen}>
           新的一局
         </NewSetButton>

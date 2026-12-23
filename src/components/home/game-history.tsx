@@ -187,13 +187,13 @@ function TeamInfo({
           />
         )}
         <span className="text-3xl font-medium">{team.sets}</span>
-        <div className="flex max-w-28 flex-wrap justify-end gap-x-2">
+        <div className="flex max-w-36 flex-wrap justify-end gap-x-1.5">
           {team.scores.map(
             (score, index) =>
               score && (
                 <span
                   key={index}
-                  className="flex w-4 items-center justify-center text-lg"
+                  className="flex w-6 items-center justify-center text-lg"
                 >
                   {score}
                 </span>
