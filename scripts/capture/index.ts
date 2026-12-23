@@ -16,7 +16,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
-import { publishRefusal, comparisonPage, type CaptureRun } from "./publish.ts";
+import {
+  publishRefusal,
+  comparisonPage,
+  SIZE_NAMES,
+  SIZES,
+  type CaptureRun,
+  type SizeName,
+} from "./publish.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
 const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
@@ -27,6 +34,9 @@ it does not capture, build or sign in.
 Capturing needs CAPTURE_MONGODB_URI in .env.local with ${CAPTURE_DB_PERMISSIONS}.
 Saved sessions expire after 7 days without renewal.
 --screen starts with / and replaces {game} and {set}.
+Every screen is captured at ${Object.values(SIZES)
+  .map(({ width, height }) => `${width}x${height}`)
+  .join(" and ")}.
 `;
 
 const READY_POLL_MS = 500;
@@ -180,11 +190,15 @@ function publish(number: string, out: string) {
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
   }
+  const read = (images: Record<SizeName, string>) => ({
+    mobile: readFileSync(join(outDir, images.mobile)),
+    desktop: readFileSync(join(outDir, images.desktop)),
+  });
   const body = comparisonPage(
-    after.screens.map(({ route, image }, index) => ({
+    after.screens.map(({ route, images }, index) => ({
       route,
-      before: readFileSync(join(outDir, before.screens[index]!.image)),
-      after: readFileSync(join(outDir, image)),
+      before: read(before.screens[index]!.images),
+      after: read(images),
     })),
     { before: before.commit, after: after.commit },
   );
@@ -238,7 +252,7 @@ async function capture(opts: Options) {
   const context = await browser
     .newContext({
       storageState,
-      viewport: { width: 390, height: 844 },
+      viewport: SIZES.mobile,
       deviceScaleFactor: 2,
       reducedMotion: "reduce",
       serviceWorkers: "block",
@@ -281,21 +295,26 @@ async function capture(opts: Options) {
     const screen = route
       .replaceAll("{game}", opts.game)
       .replaceAll("{set}", String(setIndex));
-    await page.goto(base + screen, { waitUntil: "networkidle" });
-    const landed = new URL(page.url()).pathname;
-    if (landed !== screen.split("?")[0]) {
-      throw new Error(`${screen} redirected to ${landed}`);
-    }
-    await page.evaluate(() => document.fonts.ready);
     const slug = screen
       .replace(/[^a-z0-9]+/gi, "-")
       .replace(/^-|-$/g, "")
       .toLowerCase();
     const number = String(index + 1).padStart(2, "0");
-    const name = `${number}-${slug}-${opts.label}.png`;
-    await page.screenshot({ path: join(outDir, name), animations: "disabled" });
-    run.screens.push({ route: screen, image: name });
-    console.log(join(outDir, name));
+    const images = {} as Record<SizeName, string>;
+    for (const size of SIZE_NAMES) {
+      await page.setViewportSize(SIZES[size]);
+      await page.goto(base + screen, { waitUntil: "networkidle" });
+      const landed = new URL(page.url()).pathname;
+      if (landed !== screen.split("?")[0]) {
+        throw new Error(`${screen} redirected to ${landed}`);
+      }
+      await page.evaluate(() => document.fonts.ready);
+      images[size] = `${number}-${slug}-${size}-${opts.label}.png`;
+      const path = join(outDir, images[size]);
+      await page.screenshot({ path, animations: "disabled" });
+      console.log(path);
+    }
+    run.screens.push({ route: screen, images });
   }
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
