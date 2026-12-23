@@ -68,6 +68,10 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "無法代替他人離開",
     description: "你只能讓自己離開隊伍",
   },
+  MEMBERSHIP_CHANGED: {
+    title: "隊伍成員身分已變更",
+    description: "請重新整理，確認目前的成員身分",
+  },
   NOT_TEAM_OWNER: {
     title: "只有擁有者可以移轉",
     description: "移轉擁有者身分需要目前的擁有者操作",
