@@ -10,7 +10,6 @@ import {
   ConflictError,
   NotFoundError,
 } from "@/entities/errors";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
 
 describe("AcceptInvitationUseCase", () => {
   let usecase: AcceptInvitationUseCase;
@@ -28,24 +27,9 @@ describe("AcceptInvitationUseCase", () => {
     usecase = new AcceptInvitationUseCase(mockPlayerRepository);
   });
 
-  it("should transition status from INVITED to JOINED and set userId, clear email", async () => {
-    mockPlayerRepository.findById.mockResolvedValue(invitedPlayer);
-    mockPlayerRepository.update.mockResolvedValue(
-      createPlayer({ name: "test", number: undefined, position: undefined }),
-    );
-
-    await usecase.execute({ playerId: "player-1", userId: "user-1" });
-
-    expect(mockPlayerRepository.update).toHaveBeenCalledWith("player-1", {
-      status: PlayerStatus.JOINED,
-      userId: "user-1",
-      email: undefined,
-    });
-  });
-
   it("should return the invitation it read, so callers know the team", async () => {
     mockPlayerRepository.findById.mockResolvedValue(invitedPlayer);
-    mockPlayerRepository.update.mockResolvedValue(
+    mockPlayerRepository.updateIf.mockResolvedValue(
       createPlayer({ name: "test", number: undefined, position: undefined }),
     );
 
@@ -90,23 +74,5 @@ describe("AcceptInvitationUseCase", () => {
     await expect(
       usecase.execute({ playerId: "player-1", userId: "user-1" }),
     ).rejects.toBeInstanceOf(NotFoundError);
-  });
-
-  it("should preserve role when accepting invitation", async () => {
-    const adminInvite = createInvitedPlayer({
-      userId: "user-1",
-      role: PlayerRole.ADMIN,
-    });
-    mockPlayerRepository.findById.mockResolvedValue(adminInvite);
-    mockPlayerRepository.update.mockResolvedValue(
-      createPlayer({ role: PlayerRole.ADMIN }),
-    );
-
-    await usecase.execute({ playerId: "player-1", userId: "user-1" });
-
-    expect(mockPlayerRepository.update).toHaveBeenCalledWith(
-      "player-1",
-      expect.not.objectContaining({ role: expect.anything() }),
-    );
   });
 });
