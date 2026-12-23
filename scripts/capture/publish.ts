@@ -1,13 +1,27 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+export const SIZES = {
+  mobile: { width: 390, height: 844 },
+  desktop: { width: 1280, height: 800 },
+};
+
+export type SizeName = keyof typeof SIZES;
+
+export const SIZE_NAMES = Object.keys(SIZES) as SizeName[];
 
 export type CaptureRun = {
   commit: string;
-  screens: { route: string; image: string }[];
+  screens: { route: string; images: Record<SizeName, string> }[];
 };
 
 export type PullState = { state: string; headSha: string };
 
-export type ScreenPair = { route: string; before: Buffer; after: Buffer };
+export type ScreenPair = {
+  route: string;
+  before: Record<SizeName, Buffer>;
+  after: Record<SizeName, Buffer>;
+};
 
 const routesOf = (run: CaptureRun) =>
   JSON.stringify(run.screens.map(({ route }) => route));
@@ -59,71 +73,119 @@ const escapeHtml = (text: string) =>
 const dataUri = (png: Buffer) =>
   `data:image/png;base64,${png.toString("base64")}`;
 
-function renderPair({ route, before, after }: ScreenPair) {
-  const name = escapeHtml(route);
-  return `<section>
-<h2>${name}</h2>
-<div class="labels"><span>Before</span><span>After</span></div>
+function renderSize(
+  route: string,
+  size: SizeName,
+  { before, after }: ScreenPair,
+  revs: { before: string; after: string },
+) {
+  const { width, height } = SIZES[size];
+  const figure = (label: "Before" | "After", rev: string, png: Buffer) =>
+    `<figure class="${label.toLowerCase()}">
+<figcaption aria-hidden="true"><span class="side">${label} · ${rev}</span><span class="dimensions">${dimensions(SIZES[size])}</span></figcaption>
+<img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${size}: ${route}" draggable="false">
+</figure>`;
+  return `<div class="${size} frame">
 <div class="compare">
-<img src="${dataUri(before)}" alt="Before: ${name}">
-<img class="after" src="${dataUri(after)}" alt="After: ${name}">
+${figure("Before", revs.before, before[size])}
+${figure("After", revs.after, after[size])}
+<span class="handle" aria-hidden="true"></span>
 </div>
-<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after: ${name}">
-</section>`;
+<div class="slider-bar">
+<span aria-hidden="true">Before <strong>50%</strong></span>
+<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after, ${size}: ${route}">
+<span aria-hidden="true">After <strong>50%</strong></span>
+</div>
+</div>`;
 }
+
+const dimensions = ({ width, height }: { width: number; height: number }) =>
+  `${width}×${height}`;
+
+const asset = (name: string) =>
+  readFileSync(new URL(`./visual-diff/${name}`, import.meta.url), "utf8");
+
+const style = () => `/*\n${asset("LICENSE")}*/\n${asset("page.css")}`;
+
+const DRAG_SLOP = 8;
+
+const SCRIPT = `
+document.documentElement.classList.add("scripted");
+for (const compare of document.querySelectorAll(".compare")) {
+  const bar = compare.nextElementSibling;
+  const slider = bar.querySelector("input");
+  const [beforeShare, afterShare] = bar.querySelectorAll("strong");
+  const handleInput = () => {
+    compare.style.setProperty("--split", slider.value + "%");
+    beforeShare.textContent = slider.value + "%";
+    afterShare.textContent = 100 - slider.value + "%";
+  };
+  const moveTo = (clientX) => {
+    const { left, width } = compare.getBoundingClientRect();
+    slider.value = Math.round(((clientX - left) / width) * 100);
+    handleInput();
+  };
+  let start;
+  compare.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || document.getElementById("split").checked) return;
+    compare.setPointerCapture(event.pointerId);
+    start = { x: event.clientX, y: event.clientY, isDragging: event.pointerType === "mouse" };
+    if (start.isDragging) moveTo(event.clientX);
+  });
+  compare.addEventListener("pointermove", (event) => {
+    if (!start || document.getElementById("split").checked || !compare.hasPointerCapture(event.pointerId)) return;
+    const x = Math.abs(event.clientX - start.x);
+    start.isDragging ||= x >= ${DRAG_SLOP} && x > Math.abs(event.clientY - start.y);
+    if (start.isDragging) moveTo(event.clientX);
+  });
+  slider.addEventListener("input", handleInput);
+  handleInput();
+}
+`;
 
 export function comparisonPage(
   pairs: ScreenPair[],
   commits: { before: string; after: string },
 ) {
+  const short = (commit: string) => escapeHtml(commit.slice(0, 7));
+  const revs = { before: short(commits.before), after: short(commits.after) };
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Before and after</title>
-<style>
-:root { color-scheme: light dark; }
-body { margin: 0 auto; max-width: 390px; padding: 16px; font-family: system-ui, sans-serif; }
-h1 { font-size: 1.25rem; }
-h2 { font-size: 1rem; overflow-wrap: anywhere; }
-code { overflow-wrap: anywhere; }
-.view-options label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding-inline: 8px; }
-.labels { display: flex; justify-content: space-between; }
-.compare { position: relative; --split: 50%; }
-.compare img { display: block; width: 100%; }
-.compare .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--split)); }
-.compare::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; }
-input[type="range"] { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
-body:has(#side-by-side:checked) { max-width: 796px; }
-body:has(#side-by-side:checked) :is(.labels, .compare) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-}
-body:has(#side-by-side:checked) .compare .after { position: static; clip-path: none; }
-body:has(#side-by-side:checked) .compare::after,
-body:has(#side-by-side:checked) input[type="range"] { display: none; }
-</style>
+<style>${style()}</style>
 </head>
 <body>
+<article>
+<header>
 <h1>Before and after</h1>
-<p>Before <code>${escapeHtml(commits.before)}</code><br>After <code>${escapeHtml(commits.after)}</code></p>
-<fieldset class="view-options">
+<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="rev-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="rev-after">after@${revs.after}</span></div>
+</header>
+<div role="toolbar" aria-label="Comparison options">
+<fieldset>
 <legend>View</legend>
-<label><input type="radio" name="view" checked> Slider</label>
-<label><input type="radio" name="view" id="side-by-side"> Side by side</label>
+<label><input type="radio" name="view" id="curtain">Curtain</label>
+<label><input type="radio" name="view" id="split" checked>Split</label>
 </fieldset>
-${pairs.map(renderPair).join("\n")}
-<script>
-for (const slider of document.querySelectorAll("input[type=range]")) {
-  const compare = slider.previousElementSibling;
-  const move = () => compare.style.setProperty("--split", slider.value + "%");
-  slider.addEventListener("input", move);
-  move();
-}
-</script>
+<fieldset>
+<legend>Size</legend>
+<label><input type="radio" name="size" id="desktop">Desktop · ${dimensions(SIZES.desktop)}</label>
+<label><input type="radio" name="size" id="mobile" checked>Mobile · ${dimensions(SIZES.mobile)}</label>
+</fieldset>
+</div>
+${pairs
+  .map((pair) => {
+    const route = escapeHtml(pair.route);
+    return `<section>
+<h2>${route}</h2>
+${SIZE_NAMES.map((size) => renderSize(route, size, pair, revs)).join("\n")}
+</section>`;
+  })
+  .join("\n")}
+</article>
+<script>${SCRIPT}</script>
 </body>
 </html>
 `;
