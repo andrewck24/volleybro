@@ -1,5 +1,7 @@
+import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import { PATCH as saveLineups } from "@/app/api/teams/[teamId]/lineups/route";
+import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { NextRequest } from "next/server";
@@ -33,12 +35,39 @@ describe("PATCH /api/teams/:id/lineups", () => {
 
   beforeEach(async () => {
     useFakeAuth();
-    playerIds = Array.from({ length: 8 }, oid);
     const team = await repo().create({
       name: "Editing Team",
-      lineups: [lineupFor(playerIds)],
-    } as Parameters<ITeamRepository["create"]>[0]);
+      lineups: [],
+    });
     teamId = team.id;
+    const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
+    const roster = await Promise.all([
+      players.create({
+        teamId,
+        name: "Joined player",
+        status: PlayerStatus.JOINED,
+        role: PlayerRole.MEMBER,
+        userId: oid(),
+      }),
+      players.create({
+        teamId,
+        name: "Invited player",
+        status: PlayerStatus.INVITED,
+        role: PlayerRole.MEMBER,
+        email: "invited@example.com",
+      }),
+      ...Array.from({ length: 5 }, (_, index) =>
+        players.create({
+          teamId,
+          name: `Unlinked player ${index + 1}`,
+          status: PlayerStatus.NONE,
+        }),
+      ),
+    ]);
+    playerIds = roster.map(({ id }) => id);
+    const template = lineupFor([]);
+    template.starting = [{ id: null }];
+    await repo().updateLineups(teamId, [lineupFor(playerIds), template]);
   });
 
   it("saves a lineup the editor loaded from the API and sent straight back", async () => {
@@ -47,6 +76,18 @@ describe("PATCH /api/teams/:id/lineups", () => {
     const res = await save(teamId, JSON.parse(JSON.stringify(loaded)));
 
     expect(res.status).toBe(200);
+    expect(res.json).toEqual(JSON.parse(JSON.stringify(loaded)));
+  });
+
+  it("rejects the entire save when a later lineup names a player outside the roster", async () => {
+    const saved = (await repo().findById(teamId))!.lineups;
+    const res = await save(teamId, [
+      { ...saved[0], substitutes: [{ id: playerIds[6] }] },
+      lineupFor([oid()]),
+    ]);
+
+    expect(res.status).toBe(400);
+    expect((await repo().findById(teamId))!.lineups).toEqual(saved);
   });
 
   it("saves a substitute added to that loaded lineup", async () => {
