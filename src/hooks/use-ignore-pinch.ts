@@ -9,12 +9,13 @@ export const useIgnorePinch = () => {
   const isPinchingRef = useRef(false);
 
   useEffect(() => {
-    const trackPinch = (e: PointerEvent) => {
+    const handleWindowPointerDown = (e: PointerEvent) => {
       isPinchingRef.current = !e.isPrimary;
     };
 
-    window.addEventListener("pointerdown", trackPinch, true);
-    return () => window.removeEventListener("pointerdown", trackPinch, true);
+    window.addEventListener("pointerdown", handleWindowPointerDown, true);
+    return () =>
+      window.removeEventListener("pointerdown", handleWindowPointerDown, true);
   }, []);
 
   const handlePointerDown = (e: ReactPointerEvent) => {

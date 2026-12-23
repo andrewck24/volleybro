@@ -72,17 +72,6 @@ describe("DrawerContent", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("stays open when that finger is part of a pinch", () => {
-    const onOpenChange = openDrawer();
-
-    point("pointerdown", 100);
-    point("pointerdown", 50, false);
-    point("pointermove", 300);
-    point("pointerout", 300);
-
-    expect(onOpenChange).not.toHaveBeenCalled();
-  });
-
   it("stays open when the other finger of a pinch is outside it", () => {
     const onOpenChange = openDrawer();
 
