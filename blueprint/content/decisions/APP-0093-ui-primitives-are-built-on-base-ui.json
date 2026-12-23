@@ -8,33 +8,29 @@
   "alternatives": [
     {
       "option": "Move only the drawers to Base UI",
-      "reason": "One Esc then closes the drawer together with the popover or dialog above it."
+      "reason": "One Esc then closes the drawer together with the layer above it."
     },
     {
-      "option": "Keep vaul with its patch and wait for its next major version",
-      "reason": "vaul's README says it is unmaintained, and its rewrite is not merged."
+      "option": "Keep vaul with its patch",
+      "reason": "It is unmaintained, and its rewrite is not merged."
     },
     {
       "option": "Move every Radix component in one step",
-      "reason": "The components that open no layer have no defect to fix, and they would make the change too large to review."
+      "reason": "The rest have no defect to fix, and the change would be too large to review."
     },
     {
       "option": "Keep asChild through an adapter over render",
-      "reason": "It hides which props Base UI sets on which element, and every reader would have to learn both conventions."
+      "reason": "Every reader would have to learn both conventions."
     },
     {
       "option": "Load the drawers and dialogs lazily",
-      "reason": "The code is downloaded once and then cached, while a first open would wait on the network at the side of a court."
+      "reason": "A first open would wait on the network at the side of a court."
     }
   ],
   "consequences": [
-    "Bundled alone, the six components grow from 58.9 KB to 102.9 KB gzip. In the production build, the JavaScript of a page grows by at most 37.7 KB gzip.",
-    "Until the second step, both libraries are installed, and a component's file says which one it uses.",
-    "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath.",
-    "A Select whose stored value differs from its text has to be given its labels, because Base UI shows the stored value otherwise.",
-    "Base UI places an invisible backdrop under an open Select. The Select's portal has to sit above our dialog scrim, or a press outside the Select also closes the dialog.",
-    "What a press outside, a toast and the Android back gesture do to layers open above one another is left to Base UI. The Overlays Feature lists the resulting gaps, such as a press on the scrim that closes a popover together with the drawer under it.",
-    "Base UI moves focus after the layer renders, so a test waits for the focus it checks."
+    "In the production build, the JavaScript of a page grows by at most 37.7 KB gzip.",
+    "Until the second step, both libraries are installed.",
+    "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath."
   ],
   "revisitTriggers": [
     "Base UI stops being maintained, or a major version changes how layers nest.",

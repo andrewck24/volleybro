@@ -7,10 +7,6 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 
 ## Current behavior
 
-- `Esc` closes one layer at a time, the top one first, and focus returns to the control that opened it. A press outside does the same for dialogs, drawers and selects; Known gaps names the exception for popovers. A toast is not a layer: `Esc` leaves it on screen and acts on the layer below, unless focus is inside the toast, and pressing or closing a toast closes no dialog or drawer.
-- On Android, the system back gesture closes an open drawer and collapses the expanded rally list. With the list collapsed it leaves the page. This was checked in Chromium's emulation, not on a device.
-- One toast shows at a time, and a new one replaces it. An error interrupts a screen reader and is announced above an open layer too; its close button stays reachable there.
-- A dialog opened by touch puts focus on the dialog itself, not on its first control. While a `Select` is open, focus stays in the list, and a screen reader can still reach the page behind it.
 - Every dialog that carries an action is controlled. The layer that renders `Dialog` or `Drawer` holds `open` — `useState` in `ActionButton` (new game), the set-options panel, the lineup panel and `SettingRow` (setting editors) — and the component inside the overlay only reports success, through `onSuccess`, or `close` in a setting editor. `Esc`, the overlay and the close button each only ask, through `onOpenChange(false)`.
 - A dialog closes only after its action succeeds. A failed submission leaves it open with everything that was entered.
 - The rally edit dialog is the one dialog whose `open` is not `useState`: `EntriesEditDialog` derives it from the game store's mode, so a saved edit or the close control, which both leave editing, close it and uncover the summary drawer beneath. Its close control is its only way out of the header and is disabled while the edit is being written; after a failed write it still closes, and the failed write stays queued for retry. The recording page has two sheets, 數據總覽 opened from the score and 賽事資訊與設定 from its own button.
@@ -39,15 +35,8 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 - A new `@modal` intercepting route outside `/team` needs the catch-all widened, or forward navigation from it leaves the modal on screen.
 - A form that wraps header, body and footer needs `min-h-0 flex-1`, or `DialogBody` loses its scrollable height.
 
-- All six kinds of layer come from one library. Each library orders `Esc` and outside presses only among its own layers, so one layer from another library closes together with the layer under it.
-- A `Select` whose stored value differs from its text needs `items`, or its trigger shows the stored value.
-
 ## Known gaps
 
-- A press on the scrim while a popover is open closes the popover together with the drawer or dialog under it. The new game's date picker is the only such popover. A press elsewhere in the drawer closes only the popover.
-- Pressing or closing a toast closes an open popover or select, but not the dialog or drawer under it.
-- Closing a toast that has focus does not return focus to the control that had it before. `Tab` then continues inside the open layer.
-- Only drawers handle the Android back gesture, so it does not close a layer above one first. From the new game's date picker it closes the picker and the drawer, and from its scoring editor it leaves the page. From the rally edit dialog it closes the dialog together with a finished set's rally summary, even while an edit is being written; on the recording page it collapses the rally list under the dialog, and the next one leaves the page. Closing the dialog after that collapse leaves focus on the page, because the row that opened it is gone.
 - The catch-all makes every unmatched `/team/*` URL a route: it renders an empty tabs page instead of not-found. Restoring the 404 needs the `@team` slot to provide its own not-found.
 - After expanding an edit and saving it on the full page, history holds the result page twice — the page the dialog was opened from, then the replaced result — so back visits the same page once.
 - After removing a member, back lands on the removed player's page, which reports the player as not found.

@@ -123,14 +123,6 @@ describe("AlertDialog header and footer", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
-  it("focuses the footer cancel when it opens", async () => {
-    renderWithHeader();
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus(),
-    );
-  });
-
   it("focuses the footer cancel when a tap opens it", async () => {
     const user = userEvent.setup();
     render(

@@ -307,17 +307,19 @@ describe("SummaryDrawerCard handle / expansion", () => {
     expect(rows[0]).toHaveAttribute("data-expanded", "false");
     expect(rows[1]).toHaveAttribute("data-expanded", "true");
   });
-});
 
-it("leaves the collapsed SummaryDrawerCard as it is on Escape", async () => {
-  const user = userEvent.setup();
-  const onToggle = jest.fn();
-  render(<SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />);
+  it("leaves the collapsed drawer as it is on Escape", async () => {
+    const user = userEvent.setup();
+    const onToggle = jest.fn();
+    render(
+      <SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />,
+    );
 
-  await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
 
-  expect(onToggle).not.toHaveBeenCalled();
-  expect(screen.getByRole("dialog", { name: "逐球紀錄" })).toBeVisible();
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "逐球紀錄" })).toBeVisible();
+  });
 });
 
 describe("SummaryDrawerCard scrolling after a pull down", () => {

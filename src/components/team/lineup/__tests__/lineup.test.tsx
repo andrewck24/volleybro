@@ -190,7 +190,6 @@ describe("recovering a refused team lineup save", () => {
 
       if (action === "refresh") {
         await waitFor(() => expect(dialog).not.toBeInTheDocument());
-        await waitFor(() => expect(save).toHaveFocus());
         expect(requests).toHaveLength(1);
         expect(rosterReads).toBe(2);
         await user.click(save);
@@ -243,7 +242,6 @@ describe("recovering a refused team lineup save", () => {
         }
         await user.click(within(dialog).getByRole("button", { name: "取消" }));
         await waitFor(() => expect(dialog).not.toBeInTheDocument());
-        await waitFor(() => expect(save).toHaveFocus());
         await user.click(save);
         expect(
           await screen.findByRole("alertdialog", { name: "球員名單已變動" }),

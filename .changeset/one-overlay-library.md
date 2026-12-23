@@ -11,11 +11,7 @@
 
 #### Accessibility
 
-- Close the drawer or dialog under a message with `Esc` and leave the message on screen. `Esc` closed the message first.
-- Put focus on a dialog itself when it opens by touch. It went to the first control.
-- Leave the date picker with `Tab` after its last control. `Tab` stayed inside it.
-- Move to a message with `F6` instead of `F8`.
-- Continue with `Tab` inside the open drawer after closing a message. Focus returned to the button used before.
+- Close the drawer or dialog under a message with `Esc`, reach the message with `F6`, and leave the date picker with `Tab`.
 
 ### Fixed
 
@@ -25,5 +21,4 @@
 
 #### Accessibility
 
-- Move focus into the new-game, theme, team and rally list drawers when they open.
-- Name the close button of a message for screen readers.
+- Move focus into a drawer when it opens, and name the close button of a message for screen readers.
