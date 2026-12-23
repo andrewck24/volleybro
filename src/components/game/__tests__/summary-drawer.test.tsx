@@ -287,6 +287,51 @@ describe("SummaryDrawerCard handle / expansion", () => {
   });
 });
 
+it("leaves the collapsed SummaryDrawerCard as it is on Escape", async () => {
+  const user = userEvent.setup();
+  const onToggle = jest.fn();
+  render(<SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />);
+
+  await user.keyboard("{Escape}");
+
+  expect(onToggle).not.toHaveBeenCalled();
+  expect(screen.getByRole("dialog", { name: "逐球紀錄" })).toBeVisible();
+});
+
+describe("SummaryDrawerCard scrolling after a pull down", () => {
+  const touchList = () => {
+    render(<SummaryDrawerCard {...baseProps} state="expanded" />);
+    const row = screen.getAllByTestId("summary-drawer-row")[0]!;
+    const list = screen.getByTestId("summary-drawer-list");
+    const at = (clientY: number) => ({ touches: [{ clientY }] });
+    return {
+      list,
+      start: (y: number) => fireEvent.touchStart(row, at(y)),
+      move: (y: number) => fireEvent.touchMove(row, at(y)),
+    };
+  };
+
+  it("scrolls the list with a finger that pulls down and then moves up", () => {
+    const { list, start, move } = touchList();
+
+    start(300);
+    move(310);
+    expect(list.scrollTop).toBe(0);
+
+    move(180);
+    expect(list.scrollTop).toBe(120);
+  });
+
+  it("leaves a touch that only moves up to the browser", () => {
+    const { list, start, move } = touchList();
+
+    start(300);
+    move(180);
+
+    expect(list.scrollTop).toBe(0);
+  });
+});
+
 describe("SummaryDrawerCard recorder and editor lines", () => {
   const recorderNames = new Map([
     ["rec-1", "記錄員甲"],
@@ -347,7 +392,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 });
 
 describe("SummaryDrawerCard backdrop overlay", () => {
-  it("shows the app scrim while vaul modal mode is disabled", async () => {
+  it("shows the app scrim while the drawer itself stays non-modal", async () => {
     const onToggle = jest.fn();
     document.body.style.pointerEvents = "";
     render(

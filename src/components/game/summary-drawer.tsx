@@ -6,7 +6,6 @@ import {
   useEntryDraftPreview,
   type PreviewCardProps,
 } from "@/components/game/preview";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -21,8 +20,10 @@ import type {
 } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
+import { Drawer } from "@base-ui/react/drawer";
 import { createSelector } from "@reduxjs/toolkit";
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -71,6 +72,45 @@ const wrapFocusAtEdges = (event: KeyboardEvent<HTMLElement>) => {
   opposite?.focus();
 };
 
+const useScrollAfterPullDown = (expanded: boolean) => {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    let startY: number | null = null;
+    let hasPulledDown = false;
+
+    const handleTouchStart = ({ target, touches }: TouchEvent) => {
+      const list = listRef.current;
+      const isAtListTop =
+        touches.length === 1 &&
+        target instanceof Node &&
+        !!list?.contains(target) &&
+        list.scrollTop <= 0;
+      startY = isAtListTop ? touches[0]!.clientY : null;
+      hasPulledDown = false;
+    };
+
+    const handleTouchMove = ({ touches, cancelable }: TouchEvent) => {
+      if (startY === null || touches.length !== 1 || !cancelable) return;
+      const pulledUp = startY - touches[0]!.clientY;
+      if (pulledUp < 0) hasPulledDown = true;
+      if (hasPulledDown && listRef.current) {
+        listRef.current.scrollTop = Math.max(0, pulledUp);
+      }
+    };
+
+    window.addEventListener("touchstart", handleTouchStart, true);
+    window.addEventListener("touchmove", handleTouchMove, true);
+    return () => {
+      window.removeEventListener("touchstart", handleTouchStart, true);
+      window.removeEventListener("touchmove", handleTouchMove, true);
+    };
+  }, [expanded]);
+
+  return listRef;
+};
+
 export const SummaryDrawerCard = ({
   entries,
   players,
@@ -106,12 +146,10 @@ export const SummaryDrawerCard = ({
 }) => {
   const expanded = state === "expanded";
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [snapContainer, setSnapContainer] = useState<HTMLDivElement | null>(
-    null,
-  );
   const openIdx = expanded ? openIndex : null;
   const drawerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLButtonElement>(null);
+  const listRef = useScrollAfterPullDown(expanded);
   const wasExpandedRef = useRef(expanded);
 
   useLayoutEffect(() => {
@@ -136,9 +174,26 @@ export const SummaryDrawerCard = ({
 
   const activeSnapPoint = expanded ? EXPANDED_SNAP : PEEK_SNAP;
 
-  const handleSnapChange = (snap: number | string | null) => {
+  const handleSnapChange = (
+    snap: Drawer.Root.SnapPoint | null,
+    details: Drawer.Root.SnapPointChangeEventDetails,
+  ) => {
+    if (snap === null) details.cancel();
     const nowExpanded = snap === EXPANDED_SNAP;
     if (nowExpanded !== expanded) onToggle?.();
+  };
+
+  const handleOpenChange = (
+    open: boolean,
+    details: Drawer.Root.ChangeEventDetails,
+  ) => {
+    if (open) return;
+    details.cancel();
+    const isEscape = details.reason === "escape-key";
+    const isBackGesture = details.reason === "close-watcher";
+    if (isEscape) details.event.preventDefault();
+    if (expanded && (isEscape || isBackGesture)) onToggle?.();
+    if (!expanded && isBackGesture) window.history.back();
   };
 
   return (
@@ -152,103 +207,100 @@ export const SummaryDrawerCard = ({
           expanded ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
-      <div
-        ref={setSnapContainer}
-        className={cn(
-          "pointer-events-none absolute inset-x-0 top-0",
-          EXPANDED_HEIGHT,
-        )}
-      />
-      <Drawer
-        open={snapContainer !== null}
-        container={snapContainer}
-        onOpenChange={(o) => {
-          if (!o && expanded) onToggle?.();
-        }}
+      <Drawer.Root
+        open
+        onOpenChange={handleOpenChange}
         modal={false}
+        disablePointerDismissal
         snapPoints={SNAP_POINTS}
-        activeSnapPoint={activeSnapPoint}
-        setActiveSnapPoint={handleSnapChange}
-        shouldScaleBackground={false}
+        snapToSequentialPoints
+        snapPoint={activeSnapPoint}
+        onSnapPointChange={handleSnapChange}
       >
-        <DrawerContent
-          ref={drawerRef}
-          bottomSpacing={24}
-          data-testid="summary-drawer"
-          data-state={state}
-          onKeyDownCapture={(event) => {
-            if (event.key !== "Tab") return;
-            event.stopPropagation();
-            if (expanded) wrapFocusAtEdges(event);
-          }}
-          onEscapeKeyDown={(e) => {
-            if (expanded) {
-              e.preventDefault();
-              onToggle?.();
-            }
-          }}
-          className={cn(
-            "pointer-events-auto mx-auto max-w-160",
-            EXPANDED_HEIGHT,
-            className,
-          )}
-        >
-          <DrawerTitle className="sr-only">逐球紀錄</DrawerTitle>
-          <button
-            ref={handleRef}
-            data-testid="summary-drawer-handle"
-            aria-expanded={expanded}
-            aria-label={expanded ? "收合逐球紀錄" : "展開逐球紀錄"}
-            onClick={onToggle}
-            className="w-full shrink-0 pt-2 pb-0.75"
-          >
-            <span className="mx-auto block h-1.5 w-10 rounded-full bg-muted-foreground/40" />
-          </button>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--page-gutter) pt-0.75 pb-6">
-            {preview && (
-              <PreviewCard
-                key={preview.entryIndex}
-                entry={preview.entry}
-                previousEntry={preview.previousEntry}
-                players={preview.players}
-                isEditing={preview.isEditing}
-                isPulsing={preview.isEditing && !preview.isComplete}
-                isComplete={preview.isComplete}
-                onSubmit={onSubmit}
-                onExpand={onToggle}
-              />
-            )}
-            {committedToRender.map(({ entry, originalIndex }) => (
-              <div key={originalIndex} data-testid="summary-drawer-row">
-                <EntryRow
-                  entry={entry}
-                  players={players}
-                  isLatest={isLatestEntry(originalIndex, totalEntries)}
-                  expanded={openIdx === originalIndex}
-                  onToggleExpand={() => {
-                    if (!expanded) {
-                      onToggle?.();
-                      return;
-                    }
-                    setOpenIndex((cur) =>
-                      cur === originalIndex ? null : originalIndex,
-                    );
-                  }}
-                  onEdit={() => onEntryClick?.(originalIndex)}
-                  onDelete={() => onEntryDelete?.(originalIndex)}
-                  onRollbackToHere={() => onEntryRollback?.(originalIndex)}
-                  failedAction={failedWrites?.get(entry.id)}
-                  onRetry={onEntryRetry}
-                  onDiscard={() => onEntryDiscard?.(entry.id)}
-                  recorderNames={recorderNames}
-                />
-              </div>
-            ))}
+        <Drawer.Portal>
+          <Drawer.Viewport className="pointer-events-none fixed inset-0 z-50">
+            <Drawer.Popup
+              ref={drawerRef}
+              initialFocus={false}
+              finalFocus={false}
+              data-slot="DrawerContent"
+              data-testid="summary-drawer"
+              data-state={state}
+              onKeyDownCapture={(event) => {
+                if (event.key !== "Tab") return;
+                event.stopPropagation();
+                if (expanded) wrapFocusAtEdges(event);
+              }}
+              className={cn(
+                "pointer-events-auto absolute inset-x-0 bottom-0 mx-auto flex max-w-160 touch-pinch-zoom flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-1.5rem))] outline-none",
+                "translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0",
+                "after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit",
+                EXPANDED_HEIGHT,
+                className,
+              )}
+            >
+              <Drawer.Title className="sr-only">逐球紀錄</Drawer.Title>
+              <button
+                ref={handleRef}
+                data-testid="summary-drawer-handle"
+                aria-expanded={expanded}
+                aria-label={expanded ? "收合逐球紀錄" : "展開逐球紀錄"}
+                onClick={onToggle}
+                className="w-full shrink-0 pt-2 pb-0.75"
+              >
+                <span className="mx-auto block h-1.5 w-10 rounded-full bg-muted-foreground/40" />
+              </button>
+              <div
+                ref={listRef}
+                data-testid="summary-drawer-list"
+                className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain px-(--page-gutter) pt-0.75 pb-6"
+              >
+                {preview && (
+                  <PreviewCard
+                    key={preview.entryIndex}
+                    entry={preview.entry}
+                    previousEntry={preview.previousEntry}
+                    players={preview.players}
+                    isEditing={preview.isEditing}
+                    isPulsing={preview.isEditing && !preview.isComplete}
+                    isComplete={preview.isComplete}
+                    onSubmit={onSubmit}
+                    onExpand={onToggle}
+                  />
+                )}
+                {committedToRender.map(({ entry, originalIndex }) => (
+                  <div key={originalIndex} data-testid="summary-drawer-row">
+                    <EntryRow
+                      entry={entry}
+                      players={players}
+                      isLatest={isLatestEntry(originalIndex, totalEntries)}
+                      expanded={openIdx === originalIndex}
+                      onToggleExpand={() => {
+                        if (!expanded) {
+                          onToggle?.();
+                          return;
+                        }
+                        setOpenIndex((cur) =>
+                          cur === originalIndex ? null : originalIndex,
+                        );
+                      }}
+                      onEdit={() => onEntryClick?.(originalIndex)}
+                      onDelete={() => onEntryDelete?.(originalIndex)}
+                      onRollbackToHere={() => onEntryRollback?.(originalIndex)}
+                      failedAction={failedWrites?.get(entry.id)}
+                      onRetry={onEntryRetry}
+                      onDiscard={() => onEntryDiscard?.(entry.id)}
+                      recorderNames={recorderNames}
+                    />
+                  </div>
+                ))}
 
-            {expanded && <Separator content="比賽開始" />}
-          </div>
-        </DrawerContent>
-      </Drawer>
+                {expanded && <Separator content="比賽開始" />}
+              </div>
+            </Drawer.Popup>
+          </Drawer.Viewport>
+        </Drawer.Portal>
+      </Drawer.Root>
     </>
   );
 };
