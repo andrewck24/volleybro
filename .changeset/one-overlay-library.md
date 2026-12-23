@@ -4,6 +4,10 @@
 
 ### Changed
 
+#### UI
+
+- Close an open drawer, or collapse the expanded rally list, with the back gesture on Android. It left the page.
+
 #### Accessibility
 
 - Close the drawer or dialog under a message with `Esc` and leave the message on screen. `Esc` closed the message first.
