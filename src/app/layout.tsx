@@ -75,7 +75,9 @@ export const viewport: Viewport = {
   ],
   initialScale: 1,
   minimumScale: 1,
+  maximumScale: 1,
   width: "device-width",
+  userScalable: false,
   viewportFit: "cover",
   colorScheme: "light",
 };

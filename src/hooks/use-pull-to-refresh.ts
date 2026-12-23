@@ -27,10 +27,6 @@ export interface PullToRefreshState {
   refreshError: unknown;
 }
 
-const isPinch = (e: TouchEvent) => e.touches.length > 1;
-
-const isPageZoomed = () => (window.visualViewport?.scale ?? 1) > 1;
-
 function appr(dy: number, max: number, k: number): number {
   return max * (1 - Math.exp((-k * dy) / max));
 }
@@ -81,7 +77,7 @@ export function usePullToRefresh(
     if (!el) return;
 
     const onTouchStart = (e: TouchEvent) => {
-      if (isRefreshingRef.current || isPinch(e) || isPageZoomed()) return;
+      if (isRefreshingRef.current) return;
       if ((document.scrollingElement?.scrollTop ?? window.scrollY) > 0) return;
       const startTouch = e.touches[0];
       if (!startTouch) return;
@@ -90,7 +86,6 @@ export function usePullToRefresh(
       setState((s) => ({ ...s, refreshError: null }));
 
       const onTouchMove = (ev: TouchEvent) => {
-        if (isPinch(ev)) return onTouchCancel();
         const moveTouch = ev.touches[0];
         if (!moveTouch) return;
         const dy = moveTouch.clientY - startYRef.current;

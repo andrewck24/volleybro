@@ -43,14 +43,16 @@ The PWA manifest `background_color` must match the brand `--primary` teal (`#106
 - `StatusBarColor` owns a separate meta rather than editing the viewport's, because Next.js re-renders the viewport metas on client navigation; and it resolves the colour from `<html>`, because `body`'s `transition-colors` reports mid-fade values.
 - The `html`/`body` backdrop follows the Design System's no-fourth-layer rule ([Design System — Elevation & Depth](/design-system/elevation-depth)).
 - A rendering change to the generated splash requires bumping `SPLASH_VERSION` in the same change — otherwise the new rendering is masked by the immutable cache header at every layer that isn't a fresh iOS home-screen add.
-- The root viewport sets no maximum scale, so people can zoom every page. Gestures leave room for it: pull-to-refresh ignores a pinch and a zoomed page, a pinch never counts as a step swipe on the recording panel, a Drawer allows a pinch and does not follow it as a drag, and the court and recording panel use `touch-action: manipulation` so a quick second tap does not zoom. The base styles turn horizontal overscroll off on `html` and `body` rather than on every element, because turning it off on an inner scroller stops a zoomed page from panning back. The landing stats carousel still contains it, so its swipes stay inside the track.
+- The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. iOS Safari ignores the limit, so any page can still be zoomed in a browser tab and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, a Drawer allows a pinch and does not follow it as a drag, and the court and recording panel use `touch-action: manipulation` so a quick second tap does not zoom. The base styles turn horizontal overscroll off on `html` and `body` rather than on every element, because turning it off on an inner scroller stops a zoomed page from panning back. The landing stats carousel still contains it, so its swipes stay inside the track. Pull-to-refresh has no rule for a zoomed page, because it runs only in the installed app.
 - `reloadOnOnline` staying off is app-wide, not route-scoped: the provider mounts exactly once in the root layout, so there is no per-route override point without adding a second provider instance.
 
 ## Known gaps
 
 - Switching tabs still shows the Liquid Glass blur (see APP-0040) briefly during the view transition, because the header slides with the tab content.
 - On a zoomed page, one finger cannot always pan back across an open Dialog or Drawer: Radix locks scrolling behind a Dialog and vaul reserves the one-finger drag of a Drawer. Two fingers pan both.
-- Page zoom is unverified on a real iPhone.
+- Android browsers follow the root limit, so the app pages cannot be zoomed there.
+- The installed app does not follow the system text size yet, so it offers no way to enlarge text.
+- It is unverified on a real iPhone that the installed app follows the zoom limit, and that the gestures work on a zoomed page in Safari.
 - Caching boundaries (`NetworkOnly` on auth routes, `defaultCache` for everything else) are held by the explicit matcher list in `src/app/sw.ts` rather than by a naming convention — a new auth-adjacent route that leaks session state into cache would not be caught automatically.
 
 ## Implemented decisions
