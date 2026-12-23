@@ -204,6 +204,22 @@ describe("Player Entity", () => {
     ] as const)("%s can manage: %s", (role, expected) => {
       expect(canManageTeam(member(role))).toBe(expected);
     });
+
+    it("rejects an invited admin", () => {
+      const invitee = narrowPlayer(
+        fields({
+          status: PlayerStatus.INVITED,
+          userId: "user-1",
+          role: PlayerRole.ADMIN,
+        }),
+      );
+
+      expect(canManageTeam(invitee)).toBe(false);
+    });
+
+    it("rejects an unlinked player", () => {
+      expect(canManageTeam(narrowPlayer(fields()))).toBe(false);
+    });
   });
 
   describe("refuseToManagePlayer", () => {
