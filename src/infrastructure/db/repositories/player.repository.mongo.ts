@@ -184,7 +184,7 @@ export class PlayerRepositoryImpl implements IPlayerRepository {
     expected: PlayerUpdateExpectation,
     updates: Partial<PlayerFields>,
   ): Promise<Player | null> {
-    if (Object.values(expected).includes(undefined)) {
+    if (Object.values(expected).some((value) => value === undefined)) {
       throw new ValidationError(
         CommonReason.INVALID_INPUT,
         "Expected player fields must have defined values",

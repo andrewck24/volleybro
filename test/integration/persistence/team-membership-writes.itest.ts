@@ -115,6 +115,25 @@ describe("player writes leave the roster readable", () => {
     reason: PlayerReason.NOT_INVITED,
   };
 
+  it("joins with the new role when an admin changes the invitation after it was read", async () => {
+    const userId = oid();
+    const invitee = await invite(userId);
+    const changeRole = (playerId: string) =>
+      container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
+        playerId,
+        newRole: PlayerRole.MEMBER,
+        userId: ownerUserId,
+      });
+
+    await acceptAfter(changeRole, { playerId: invitee.id, userId });
+
+    expect(await players().findById(invitee.id)).toMatchObject({
+      status: PlayerStatus.JOINED,
+      userId,
+      role: PlayerRole.MEMBER,
+    });
+  });
+
   it("refuses an accept when the invitation is cancelled after it was read", async () => {
     const userId = oid();
     const invitee = await invite(userId);
