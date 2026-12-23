@@ -47,7 +47,10 @@ export const GameCourt = ({
   }
 
   return (
-    <Court isHeightConstrained={isHeightConstrained}>
+    <Court
+      isHeightConstrained={isHeightConstrained}
+      className="touch-manipulation"
+    >
       <Outside className="inner">
         <AdjustButton />
         {liberos.map((player, index) => (

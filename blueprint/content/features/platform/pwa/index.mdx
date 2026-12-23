@@ -43,11 +43,17 @@ The PWA manifest `background_color` must match the brand `--primary` teal (`#106
 - `StatusBarColor` owns a separate meta rather than editing the viewport's, because Next.js re-renders the viewport metas on client navigation; and it resolves the colour from `<html>`, because `body`'s `transition-colors` reports mid-fade values.
 - The `html`/`body` backdrop follows the Design System's no-fourth-layer rule ([Design System — Elevation & Depth](/design-system/elevation-depth)).
 - A rendering change to the generated splash requires bumping `SPLASH_VERSION` in the same change — otherwise the new rendering is masked by the immutable cache header at every layer that isn't a fresh iOS home-screen add.
+- The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, and the court and recording panel use `touch-action: manipulation` so a quick second tap does not zoom. The base styles turn horizontal overscroll off on `html` and `body` rather than on every element, because turning it off on an inner scroller stops a zoomed page from panning back. The landing stats carousel still contains it, so its swipes stay inside the track.
 - `reloadOnOnline` staying off is app-wide, not route-scoped: the provider mounts exactly once in the root layout, so there is no per-route override point without adding a second provider instance.
 
 ## Known gaps
 
 - Switching tabs still shows the Liquid Glass blur (see APP-0040) briefly during the view transition, because the header slides with the tab content.
+- A Drawer does not handle a pinch: vaul blocks the zoom on it and can read a finger as a drag, so a pinch may open or close the Drawer.
+- On a zoomed page, one finger cannot always pan back across an open Dialog or Drawer: Radix locks scrolling behind a Dialog and vaul reserves the drag of a Drawer.
+- Android browsers follow the root limit, so the app pages cannot be zoomed there; this is an accepted exception.
+- The installed app does not follow the system text size yet, so it offers no way to enlarge text.
+- The recording panel and court gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
 - Caching boundaries (`NetworkOnly` on auth routes, `defaultCache` for everything else) are held by the explicit matcher list in `src/app/sw.ts` rather than by a naming convention — a new auth-adjacent route that leaks session state into cache would not be caught automatically.
 
 ## Implemented decisions
