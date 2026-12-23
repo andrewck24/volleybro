@@ -8,19 +8,10 @@ import {
   RiCheckLine,
 } from "react-icons/ri";
 
-import { keepOpenOnToast } from "@/components/ui/keep-open-on-toast";
 import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Select = <Value,>({
-  onOpenChange,
-  ...props
-}: SelectPrimitive.Root.Props<Value>) => (
-  <SelectPrimitive.Root
-    onOpenChange={keepOpenOnToast(onOpenChange)}
-    {...props}
-  />
-);
+const Select = SelectPrimitive.Root;
 
 const SelectGroup = SelectPrimitive.Group;
 

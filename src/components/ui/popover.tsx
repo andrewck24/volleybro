@@ -2,18 +2,10 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
-import { keepOpenOnToast } from "@/components/ui/keep-open-on-toast";
 import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-function Popover({ onOpenChange, ...props }: PopoverPrimitive.Root.Props) {
-  return (
-    <PopoverPrimitive.Root
-      onOpenChange={keepOpenOnToast(onOpenChange)}
-      {...props}
-    />
-  );
-}
+const Popover = PopoverPrimitive.Root;
 
 function PopoverTrigger(props: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;

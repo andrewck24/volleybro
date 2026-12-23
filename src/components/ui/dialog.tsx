@@ -6,19 +6,10 @@ import * as React from "react";
 import { RiCloseLine } from "react-icons/ri";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
-import {
-  keepOpenUnderPopover,
-  trackPressUnderPopover,
-} from "@/components/ui/keep-open-under-popover";
 import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Dialog = ({ onOpenChange, ...props }: DialogPrimitive.Root.Props) => (
-  <DialogPrimitive.Root
-    onOpenChange={keepOpenUnderPopover(onOpenChange)}
-    {...props}
-  />
-);
+const Dialog = DialogPrimitive.Root;
 
 export type DialogRootChangeDetails = DialogPrimitive.Root.ChangeEventDetails;
 
@@ -35,8 +26,6 @@ const DialogOverlay = ({
   <DialogPrimitive.Backdrop
     forceRender
     data-slot="DialogOverlay"
-    data-testid="dialog-overlay"
-    onPointerDown={trackPressUnderPopover}
     className={cn(
       "fixed inset-0 z-50 bg-black/80 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-open:animate-in data-open:fade-in-0",
       className,

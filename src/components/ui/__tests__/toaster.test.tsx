@@ -1,9 +1,4 @@
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Toaster } from "@/components/ui/toaster";
 import { toast } from "@/components/ui/use-toast";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -18,25 +13,18 @@ const closeToast = (title: string) =>
   );
 
 describe("Toaster", () => {
-  it("announces an error above open layers and closes it without closing them", async () => {
+  it("announces an error above an open drawer and closes without closing the drawer", async () => {
     render(
       <>
         <Toaster />
         <Drawer defaultOpen>
           <DrawerContent>
             <DrawerTitle>抽屜</DrawerTitle>
-            <Popover>
-              <PopoverTrigger>選日期</PopoverTrigger>
-              <PopoverContent aria-label="日期">日曆</PopoverContent>
-            </Popover>
           </DrawerContent>
         </Drawer>
       </>,
     );
-    await userEvent.click(
-      await screen.findByRole("button", { name: "選日期" }),
-    );
-    await screen.findByRole("dialog", { name: "日期" });
+    await screen.findByRole("dialog", { name: "抽屜" });
 
     act(() => void toast({ title: "連線異常", variant: "error" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
@@ -46,7 +34,6 @@ describe("Toaster", () => {
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("dialog", { name: "日期" })).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "抽屜" })).toBeInTheDocument();
   });
 
@@ -78,37 +65,6 @@ describe("Toaster", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
     expect(screen.getByRole("dialog", { name: "抽屜" })).toBeInTheDocument();
-  });
-
-  it("leaves focus alone when a message closes by itself after focus left it", async () => {
-    render(
-      <>
-        <Toaster />
-        <Drawer defaultOpen>
-          <DrawerContent>
-            <DrawerTitle>抽屜</DrawerTitle>
-          </DrawerContent>
-        </Drawer>
-      </>,
-    );
-    const drawer = await screen.findByRole("dialog", { name: "抽屜" });
-    await waitFor(() => expect(drawer).toHaveFocus());
-    let shown: ReturnType<typeof toast>;
-    act(() => {
-      shown = toast({ title: "連線異常", variant: "error" });
-    });
-    const message = await screen.findByRole("alertdialog", {
-      name: "連線異常",
-    });
-    const close = within(message).getByRole("button", { name: "關閉通知" });
-    act(() => close.focus());
-    act(() => close.blur());
-    await act(() => new Promise((resolve) => setTimeout(resolve)));
-
-    act(() => shown.dismiss());
-
-    await waitFor(() => expect(message).not.toBeInTheDocument());
-    expect(document.body).toHaveFocus();
   });
 
   it("replaces the message on show and does not bring it back", async () => {

@@ -3,19 +3,10 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import * as React from "react";
 
-import {
-  keepOpenUnderPopover,
-  trackPressUnderPopover,
-} from "@/components/ui/keep-open-under-popover";
 import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Drawer = ({ onOpenChange, ...props }: DrawerPrimitive.Root.Props) => (
-  <DrawerPrimitive.Root
-    onOpenChange={keepOpenUnderPopover(onOpenChange)}
-    {...props}
-  />
-);
+const Drawer = DrawerPrimitive.Root;
 
 const DrawerTrigger = DrawerPrimitive.Trigger;
 
@@ -51,11 +42,7 @@ const DrawerContent = ({
 }) => (
   <DrawerPortal>
     <DrawerOverlay />
-    <DrawerPrimitive.Viewport
-      data-testid="drawer-viewport"
-      onPointerDown={trackPressUnderPopover}
-      className="fixed inset-0 z-50"
-    >
+    <DrawerPrimitive.Viewport className="fixed inset-0 z-50">
       <DrawerPrimitive.Popup
         data-slot="DrawerContent"
         className={cn(
