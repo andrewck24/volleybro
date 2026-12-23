@@ -66,12 +66,13 @@ function clearRemovedPlayers(lineups: LineupView[], players: PlayerView[]) {
   );
 }
 
-const Lineup = ({ teamId }: { teamId: string }) => {
+const LineupEditor = ({ teamId }: { teamId: string }) => {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const [staleLineupOpen, setStaleLineupOpen] = useState(false);
   const [refreshError, setRefreshError] = useState<ErrorMessage | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const active = useRef(false);
   const rosterRequest = useRef<Promise<PlayerView[]> | null>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const { toast } = useToast();
@@ -92,12 +93,15 @@ const Lineup = ({ teamId }: { teamId: string }) => {
           body: JSON.stringify(lineups),
         },
       );
-      mutate({ ...team!, lineups: data }, false);
+      void mutate({ ...team!, lineups: data }, false);
+      if (!active.current) return;
+      dispatch(lineupActions.initialize(data));
       return toast({
         title: "儲存成功",
         description: "已成功儲存陣容設定。",
       });
     } catch (error) {
+      if (!active.current) return;
       if (
         error instanceof ApiClientError &&
         error.reason === GameReason.STALE_LINEUP
@@ -147,10 +151,18 @@ const Lineup = ({ teamId }: { teamId: string }) => {
   );
 
   useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      rosterRequest.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!storedLineups || !players || teamError || playersError) return;
     if (
       initializedFrom.current?.teamId === teamId &&
-      initializedFrom.current.lineups === storedLineups
+      (initializedFrom.current.lineups === storedLineups || status.edited)
     )
       return;
 
@@ -158,7 +170,15 @@ const Lineup = ({ teamId }: { teamId: string }) => {
     dispatch(
       lineupActions.initialize(clearRemovedPlayers(storedLineups, players)),
     );
-  }, [teamId, storedLineups, players, teamError, playersError, dispatch]);
+  }, [
+    teamId,
+    storedLineups,
+    players,
+    teamError,
+    playersError,
+    status.edited,
+    dispatch,
+  ]);
 
   if (teamError || playersError)
     return (
@@ -248,4 +268,6 @@ export function LineupSkeleton() {
   );
 }
 
-export default Lineup;
+export default function Lineup({ teamId }: { teamId: string }) {
+  return <LineupEditor key={teamId} teamId={teamId} />;
+}

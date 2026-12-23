@@ -9,6 +9,7 @@ import { makeStore } from "@/lib/redux/store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPlayer, createTeam } from "@test/support/fixtures/entities";
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
@@ -102,7 +103,7 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
 describe("recovering a refused team lineup save", () => {
   afterEach(() => act(() => toast({}).dismiss()));
 
-  it.each(["refresh", "failed refresh", "cancel"] as const)(
+  it.each(["refresh", "failed refresh", "cancel", "switch team"] as const)(
     "preserves the rotated draft on %s",
     async (action) => {
       const starter = { id: "starter", position: Position.OP };
@@ -123,11 +124,13 @@ describe("recovering a refused team lineup save", () => {
       const starterView = createPlayer({ id: starter.id, number: 11 });
       const removedView = createPlayer({ id: removed.id, number: 99 });
       const requests: unknown[] = [];
+      const responseGate = deferred();
+      const newTeam = createTeam({ id: "team-2", lineups: [lineup] });
       let rosterReads = 0;
       let rosterChanged = false;
       server.use(
         http.get(teamPath, () => HttpResponse.json(team)),
-        http.get(`${teamPath}/players`, () => {
+        http.get(`${teamPath}/players`, async () => {
           rosterReads++;
           if (!rosterChanged)
             return HttpResponse.json([starterView, removedView]);
@@ -136,6 +139,7 @@ describe("recovering a refused team lineup save", () => {
               { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
               { status: 500 },
             );
+          if (action === "switch team") await responseGate.promise;
           return HttpResponse.json([starterView]);
         }),
         http.patch(`${teamPath}/lineups`, async ({ request }) => {
@@ -150,14 +154,16 @@ describe("recovering a refused team lineup save", () => {
         }),
       );
       const user = userEvent.setup();
-      render(
-        <Provider store={makeStore()}>
+      const store = makeStore();
+      const editor = (teamId: string) => (
+        <Provider store={store}>
           <SwrIsolation>
-            <Lineup teamId={team.id} />
+            <Lineup teamId={teamId} />
             <Toaster />
           </SwrIsolation>
-        </Provider>,
+        </Provider>
       );
+      const { rerender } = render(editor(team.id));
       const save = await screen.findByRole("button", { name: "儲存陣容" });
       await user.click(screen.getByText("輪轉"));
       rosterChanged = true;
@@ -202,6 +208,31 @@ describe("recovering a refused team lineup save", () => {
             starting: [starter, cleared, empty, empty, empty, empty],
           },
         ]);
+      } else if (action === "switch team") {
+        expect(
+          within(dialog).getByRole("button", { name: "更新名單" }),
+        ).toBeDisabled();
+        server.use(
+          http.get("/api/teams/team-2", () => HttpResponse.json(newTeam)),
+          http.get("/api/teams/team-2/players", () =>
+            HttpResponse.json([starterView, removedView]),
+          ),
+          http.patch("/api/teams/team-2/lineups", async ({ request }) => {
+            const body = await request.json();
+            requests.push(body);
+            return HttpResponse.json(body);
+          }),
+        );
+        rerender(editor(newTeam.id));
+        const secondSave = await screen.findByRole("button", {
+          name: "儲存陣容",
+        });
+        expect(dialog).not.toBeInTheDocument();
+        await user.click(screen.getByText("輪轉"));
+        await act(async () => responseGate.release());
+        await user.click(secondSave);
+        expect(await screen.findByText("儲存成功")).toBeVisible();
+        expect(requests[1]).toEqual([rotated]);
       } else {
         if (action === "failed refresh") {
           expect(
