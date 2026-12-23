@@ -1,5 +1,7 @@
 import {
+  DEFAULT_SET_COUNT,
   deriveGameResults,
+  isMatchOver,
   deriveSetsWon,
   isSameResult,
   upsertEntries,
@@ -82,6 +84,17 @@ export const getSetScores = (game: GameView, setIndex: number) => {
   return getPreviousScores(entries, entries?.length ?? 0);
 };
 
+export const matchStateOf = (game: GameView) => {
+  const { result } = deriveGameResults(game);
+  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  return { result, isOver: isMatchOver(setCount, result) };
+};
+
+const overResultOf = (game: GameView) => {
+  const { result, isOver } = matchStateOf(game);
+  return isOver ? result : null;
+};
+
 const actionOf = (
   before: SetResult | MatchResult | null,
   after: SetResult | MatchResult | null,
@@ -103,7 +116,9 @@ export const describeResultChange = (
   const changedSets = to.sets.flatMap((result, i) =>
     isSameResult(result, from.sets[i]) ? [] : [i],
   );
-  const isMatchChanged = !isSameResult(from.result, to.result);
+  const matchFrom = overResultOf(before);
+  const matchTo = overResultOf(after);
+  const isMatchChanged = !isSameResult(matchFrom, matchTo);
   const [firstChanged] = changedSets;
   if (firstChanged === undefined && !isMatchChanged) return null;
 
@@ -121,7 +136,7 @@ export const describeResultChange = (
   );
   if (isMatchChanged)
     notes.add(
-      to.result === null ? "整場比賽會恢復進行中。" : "已記錄的球都會保留。",
+      matchTo === null ? "整場比賽會恢復進行中。" : "已記錄的球都會保留。",
     );
   else if (isTallyChanged)
     notes.add(
@@ -130,7 +145,7 @@ export const describeResultChange = (
 
   return {
     action: isMatchChanged
-      ? actionOf(from.result, to.result, "比賽", "比賽")
+      ? actionOf(matchFrom, matchTo, "比賽", "比賽")
       : actionOf(
           from.sets[firstChanged!]!,
           to.sets[firstChanged!]!,
@@ -148,7 +163,7 @@ export const describeResultChange = (
             {
               label: "局數",
               ...setsAfter,
-              winner: to.result?.winner ?? null,
+              winner: matchTo?.winner ?? null,
             },
           ]
         : []),

@@ -3,24 +3,20 @@ import {
   deriveGameResults,
   deriveSetsWon,
   isEndedByHand,
-  isMatchOver,
   isSameResult,
 } from "@/entities/game";
 import { isFormatExceeded } from "@/entities/result-command";
 import {
   getSetScores,
+  matchStateOf,
   type ResultCard,
   type ResultChange,
 } from "@/lib/features/game/helpers/game-settings.helper";
 import type { GameView } from "@/lib/features/game/types";
 
-export type ResultScope = { setIndex: number } | "match";
+export { matchStateOf };
 
-export const matchStateOf = (game: GameView) => {
-  const { result } = deriveGameResults(game);
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
-  return { result, isOver: isMatchOver(setCount, result) };
-};
+export type ResultScope = { setIndex: number } | "match";
 
 export const describeResultCommand = (
   before: GameView,

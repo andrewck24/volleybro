@@ -852,3 +852,32 @@ describe("the buttons that add a set", () => {
     await waitFor(() => expect(asked).not.toBeInTheDocument());
   });
 });
+
+describe("playing without a set limit", () => {
+  it("offers the format without a deciding set and saves it as no set count", async () => {
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
+    const puts = answerScoring(() => HttpResponse.json(game));
+    const { user } = await openRecordingPage(game);
+    await openFormat(user);
+
+    await user.click(format("不限局數"));
+
+    expect(
+      screen.queryByLabelText("決勝局目標分數自訂分數"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "決勝局目標分數" }),
+    ).not.toBeInTheDocument();
+    await user.click(done());
+    await waitFor(() =>
+      expect(puts).toEqual([
+        expect.objectContaining({
+          requested: expect.objectContaining({ setCount: null }),
+        }),
+      ]),
+    );
+  });
+});

@@ -299,7 +299,7 @@ export const MatchInfoFormSchema = z.object({
   division: z.enum(["0", "1", "2", "3"]).optional(),
   category: z.enum(["0", "1", "2", "3"]).optional(),
   scoring: z.object({
-    setCount: z.union([z.literal(1), z.literal(3), z.literal(5)]),
+    setCount: z.union([z.literal(1), z.literal(3), z.literal(5), z.null()]),
     targetScore: TargetScoreFieldSchema,
     decidingSetPoints: TargetScoreFieldSchema,
   }),
