@@ -141,6 +141,7 @@ ${choices
 </fieldset>`;
 
 const SPLIT_GAP = 16;
+const DRAG_SLOP = 8;
 
 const STYLE = `
 :root { color-scheme: light dark; --caption: 28px; }
@@ -201,11 +202,11 @@ for (const compare of document.querySelectorAll(".compare")) {
     if (start.dragging) moveTo(event.clientX);
   });
   const handlePointer = (event) => {
-    if (!compare.hasPointerCapture(event.pointerId)) return;
+    if (!start || document.getElementById("split").checked || !compare.hasPointerCapture(event.pointerId)) return;
     const x = Math.abs(event.clientX - start.x);
     const y = Math.abs(event.clientY - start.y);
-    const isTap = event.type === "pointerup" && x < 8 && y < 8;
-    start.dragging ||= x >= 8 && x > y;
+    const isTap = event.type === "pointerup" && x < ${DRAG_SLOP} && y < ${DRAG_SLOP};
+    start.dragging ||= x >= ${DRAG_SLOP} && x > y;
     if (start.dragging || isTap) moveTo(event.clientX);
   };
   compare.addEventListener("pointermove", handlePointer);
