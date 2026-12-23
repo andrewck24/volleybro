@@ -13,31 +13,32 @@ export const EntriesEditDialog = ({ gameId }: { gameId: string }) => {
   const openerRef = useRef<HTMLElement | null>(null);
   const openerDrawerRef = useRef<HTMLElement | null>(null);
 
-  const handleOpenAutoFocus = () => {
+  const rememberOpener = () => {
     openerRef.current = document.activeElement as HTMLElement | null;
     openerDrawerRef.current =
       openerRef.current?.closest<HTMLElement>("[role=dialog]") ?? null;
+    return true;
   };
 
-  const handleCloseAutoFocus = (event: Event) => {
-    event.preventDefault();
-    const target = openerRef.current?.isConnected ? openerRef : openerDrawerRef;
-    target.current?.focus({ preventScroll: true });
+  const returnFocus = () => {
+    if (openerRef.current?.isConnected) return openerRef.current;
+    openerDrawerRef.current?.focus({ preventScroll: true });
+    return false;
   };
 
   return (
     <Dialog
       open={isEditing}
-      onOpenChange={(open) => {
-        if (!open) leaveEditing();
+      onOpenChange={(open, details) => {
+        if (open) return;
+        guardDismiss(details);
+        leaveEditing();
       }}
     >
       <DialogContent
         size="lg"
-        onOpenAutoFocus={handleOpenAutoFocus}
-        onCloseAutoFocus={handleCloseAutoFocus}
-        onEscapeKeyDown={guardDismiss}
-        onInteractOutside={guardDismiss}
+        initialFocus={rememberOpener}
+        finalFocus={returnFocus}
       >
         <EntriesEdit gameId={gameId} writing={writing} />
       </DialogContent>

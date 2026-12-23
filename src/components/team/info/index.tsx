@@ -130,14 +130,11 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
               if (!open) setLeaveError(null);
             }}
           >
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost-destructive"
-                className="w-full"
-                disabled={isLeaving}
-              >
-                {isLeaving ? "離開中..." : "離開隊伍"}
-              </Button>
+            <AlertDialogTrigger
+              disabled={isLeaving}
+              render={<Button variant="ghost-destructive" className="w-full" />}
+            >
+              {isLeaving ? "離開中..." : "離開隊伍"}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

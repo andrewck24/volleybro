@@ -16,7 +16,7 @@ import { useBackConfirmation } from "@/hooks/use-back-confirmation";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
 import { useUnconfirmedSetCompletion } from "@/hooks/use-unconfirmed-set-completion";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { RiAlertLine } from "react-icons/ri";
 
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -37,6 +37,7 @@ export const UnconfirmedSetDialog = ({
   setIndex: number;
 }) => {
   const router = useRouter();
+  const noticeRef = useRef<HTMLDivElement>(null);
   const { unconfirmed, attempting, retry } = useUnconfirmedSetCompletion(
     gameId,
     setIndex,
@@ -57,13 +58,7 @@ export const UnconfirmedSetDialog = ({
 
   return (
     <AlertDialog open={unconfirmed}>
-      <AlertDialogContent
-        className="outline-none"
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).focus();
-        }}
-      >
+      <AlertDialogContent ref={noticeRef} initialFocus={noticeRef}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
         </AlertDialogHeader>

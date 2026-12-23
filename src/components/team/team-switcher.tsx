@@ -36,18 +36,20 @@ export const TeamSwitcher = ({ teamId }: { teamId: string }) => {
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        <Button
-          variant="ghost"
-          className="max-w-full gap-2 text-xl font-medium"
-        >
-          {isLoading ? (
-            <Skeleton className="h-6 w-24" />
-          ) : (
-            <TeamName>{team?.name ?? "球隊"}</TeamName>
-          )}
-          <RiArrowDownWideLine className="size-5 shrink-0" />
-        </Button>
+      <DrawerTrigger
+        render={
+          <Button
+            variant="ghost"
+            className="max-w-full gap-2 text-xl font-medium"
+          />
+        }
+      >
+        {isLoading ? (
+          <Skeleton className="h-6 w-24" />
+        ) : (
+          <TeamName>{team?.name ?? "球隊"}</TeamName>
+        )}
+        <RiArrowDownWideLine className="size-5 shrink-0" />
       </DrawerTrigger>
       <DrawerContent className="mx-auto max-h-[85dvh] max-w-page">
         <DrawerHandle />

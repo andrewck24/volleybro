@@ -34,10 +34,7 @@ export const GameSheets = ({
 }) => (
   <>
     <Dialog open={sheet === "stats"} onOpenChange={onClose}>
-      <DialogContent
-        size="lg"
-        onCloseAutoFocus={() => openers.stats.current?.focus()}
-      >
+      <DialogContent size="lg" finalFocus={openers.stats}>
         <DialogHeader>
           <DialogTitle>數據總覽</DialogTitle>
           <DialogDescription srOnly>這一局的得分與失誤</DialogDescription>
@@ -48,10 +45,7 @@ export const GameSheets = ({
       </DialogContent>
     </Dialog>
     <Dialog open={sheet === "settings"} onOpenChange={onClose}>
-      <DialogContent
-        size="lg"
-        onCloseAutoFocus={() => openers.settings.current?.focus()}
-      >
+      <DialogContent size="lg" finalFocus={openers.settings}>
         <SettingsSheet gameId={gameId} setIndex={setIndex} />
       </DialogContent>
     </Dialog>

@@ -14,6 +14,6 @@ describe("LineupError", () => {
     expect(within(alert).getAllByRole("button")).toHaveLength(1);
     const acknowledge = within(alert).getByRole("button", { name: "知道了" });
     await user.click(acknowledge);
-    expect(setOpen).toHaveBeenCalledWith(false);
+    expect(setOpen).toHaveBeenCalledWith(false, expect.anything());
   });
 });

@@ -57,9 +57,9 @@ describe("useEditingGuard", () => {
 
     expect(result.current.writing).toBe(false);
 
-    const event = { preventDefault: jest.fn() };
-    act(() => result.current.guardDismiss(event));
-    expect(event.preventDefault).not.toHaveBeenCalled();
+    const details = { cancel: jest.fn() };
+    act(() => result.current.guardDismiss(details));
+    expect(details.cancel).not.toHaveBeenCalled();
   });
 
   it("blocks dismissal while the edit's write is scheduled", () => {
@@ -78,9 +78,9 @@ describe("useEditingGuard", () => {
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
     expect(result.current.writing).toBe(true);
 
-    const event = { preventDefault: jest.fn() };
-    act(() => result.current.guardDismiss(event));
-    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    const details = { cancel: jest.fn() };
+    act(() => result.current.guardDismiss(details));
+    expect(details.cancel).toHaveBeenCalledTimes(1);
 
     act(() => result.current.leaveEditing());
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
@@ -103,9 +103,9 @@ describe("useEditingGuard", () => {
 
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
 
-    const event = { preventDefault: jest.fn() };
-    act(() => result.current.guardDismiss(event));
-    expect(event.preventDefault).not.toHaveBeenCalled();
+    const details = { cancel: jest.fn() };
+    act(() => result.current.guardDismiss(details));
+    expect(details.cancel).not.toHaveBeenCalled();
 
     act(() => result.current.leaveEditing());
     expect(store.getState().game.editing.entryDraft.id).toBe("");

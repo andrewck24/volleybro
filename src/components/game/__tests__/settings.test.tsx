@@ -197,6 +197,27 @@ describe("editing a set's target score", () => {
     ).toHaveFocus();
   });
 
+  it("closes only the question on Escape and keeps the input", async () => {
+    const game = createScoredGame(createScoredSet(23, 10));
+    const puts = answerTarget(() =>
+      HttpResponse.json(withTarget(game, 0, 21, true)),
+    );
+    const { user } = await openRecordingPage(game);
+    await openEditor(user);
+    await typeCustom(user, "21");
+    await user.click(done());
+    await screen.findByRole("alertdialog", { name: "儲存並結束第 1 局？" });
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByLabelText("目標分數自訂分數")).toHaveValue("21");
+    await waitFor(() => expect(done()).toHaveFocus());
+    expect(puts).toHaveLength(0);
+  });
+
   it("reopens a finished set from the interval and confirms its second ending again", async () => {
     const finished = createScoredGame(
       createScoredSet(24, 22, { targetScore: 24, win: true }),

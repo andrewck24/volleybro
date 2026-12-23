@@ -1,14 +1,17 @@
 "use client";
 
-import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 import { RiCloseLine } from "react-icons/ri";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
 const Dialog = DialogPrimitive.Root;
+
+export type DialogRootChangeDetails = DialogPrimitive.Root.ChangeEventDetails;
 
 const DialogTrigger = DialogPrimitive.Trigger;
 
@@ -19,11 +22,12 @@ const DialogClose = DialogPrimitive.Close;
 const DialogOverlay = ({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) => (
-  <DialogPrimitive.Overlay
+}: StyledProps<typeof DialogPrimitive.Backdrop>) => (
+  <DialogPrimitive.Backdrop
+    forceRender
     data-slot="DialogOverlay"
     className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/80 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-open:animate-in data-open:fade-in-0",
       className,
     )}
     {...props}
@@ -31,7 +35,7 @@ const DialogOverlay = ({
 );
 
 const dialogContentVariants = cva(
-  "fixed left-[50%] z-50 flex w-full translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-md bg-card shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom data-[state=open]:zoom-in-95 sm:max-w-lg sm:rounded-lg",
+  "fixed left-[50%] z-50 flex w-full translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-md bg-card shadow-lg outline-hidden duration-200 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:slide-out-to-bottom data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-open:zoom-in-95 sm:max-w-lg sm:rounded-lg",
   {
     variants: {
       size: {
@@ -52,19 +56,15 @@ export interface DialogContentProps extends VariantProps<
 const DialogContent = ({
   size,
   className,
-  children,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> &
-  DialogContentProps) => (
+}: StyledProps<typeof DialogPrimitive.Popup> & DialogContentProps) => (
   <DialogPortal>
     <DialogOverlay />
-    <DialogPrimitive.Content
+    <DialogPrimitive.Popup
       data-slot="DialogContent"
       className={cn(dialogContentVariants({ size, className }))}
       {...props}
-    >
-      {children}
-    </DialogPrimitive.Content>
+    />
   </DialogPortal>
 );
 
@@ -83,11 +83,12 @@ const DialogBody = ({
 );
 
 const DialogCloseButton = (props: Omit<ButtonProps, "children">) => (
-  <DialogPrimitive.Close asChild>
-    <Button type="button" variant="glass" size="icon" {...props}>
-      <RiCloseLine />
-      <span className="sr-only">關閉</span>
-    </Button>
+  <DialogPrimitive.Close
+    disabled={props.disabled}
+    render={<Button type="button" variant="glass" size="icon" {...props} />}
+  >
+    <RiCloseLine />
+    <span className="sr-only">關閉</span>
   </DialogPrimitive.Close>
 );
 
@@ -130,7 +131,7 @@ const DialogTitle = ({
   srOnly = false,
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title> & {
+}: StyledProps<typeof DialogPrimitive.Title> & {
   srOnly?: boolean;
 }) => (
   <DialogPrimitive.Title
@@ -149,7 +150,7 @@ const DialogDescription = ({
   srOnly = false,
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description> & {
+}: StyledProps<typeof DialogPrimitive.Description> & {
   srOnly?: boolean;
 }) => (
   <DialogPrimitive.Description

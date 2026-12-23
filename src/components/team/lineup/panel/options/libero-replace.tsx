@@ -67,20 +67,22 @@ export const LiberoReplaceTrigger = () => {
           </AlertDescription>
         </Alert>
       )}
-      <DialogTrigger asChild>
-        <Item asChild variant="outline">
-          <button type="button">
-            <ItemTitle>替換模式</ItemTitle>
-            <ItemContent className="text-primary-text">
-              {liberoReplaceMode === 0 ? "手動替換" : "自動替換"}{" "}
-              {liberoReplaceMode ? liberoReplacePosition : ""}
-            </ItemContent>
-            <ItemActions>
-              <RiArrowRightWideLine className="size-6" />
-            </ItemActions>
-          </button>
-        </Item>
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          <Item asChild variant="outline">
+            <button type="button">
+              <ItemTitle>替換模式</ItemTitle>
+              <ItemContent className="text-primary-text">
+                {liberoReplaceMode === 0 ? "手動替換" : "自動替換"}{" "}
+                {liberoReplaceMode ? liberoReplacePosition : ""}
+              </ItemContent>
+              <ItemActions>
+                <RiArrowRightWideLine className="size-6" />
+              </ItemActions>
+            </button>
+          </Item>
+        }
+      />
       {liberoReplaceMode === 0 ? (
         <Alert>
           <RiQuestionLine />

@@ -62,8 +62,10 @@ export function EditDialogContainer({
     <>
       <Dialog
         open
-        onOpenChange={(open) => {
-          if (!open) handleClose();
+        onOpenChange={(open, details) => {
+          if (open) return;
+          if (isDirty) details.cancel();
+          handleClose();
         }}
       >
         <DialogContent size="lg" className={FLAT_PAGE_CARD}>

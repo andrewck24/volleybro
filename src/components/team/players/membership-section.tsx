@@ -143,14 +143,11 @@ export function MembershipSection({
               if (!open) setRemoveError(null);
             }}
           >
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost-destructive"
-                className="w-full"
-                disabled={isRemoving}
-              >
-                刪除球員
-              </Button>
+            <AlertDialogTrigger
+              disabled={isRemoving}
+              render={<Button variant="ghost-destructive" className="w-full" />}
+            >
+              刪除球員
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -189,14 +186,11 @@ export function MembershipSection({
               if (!open) setTransferError(null);
             }}
           >
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost-destructive"
-                className="w-full"
-                disabled={isTransferring}
-              >
-                移轉所有權給此球員
-              </Button>
+            <AlertDialogTrigger
+              disabled={isTransferring}
+              render={<Button variant="ghost-destructive" className="w-full" />}
+            >
+              移轉所有權給此球員
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

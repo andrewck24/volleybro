@@ -243,14 +243,16 @@ const Interval = ({
       </Accordion>
       <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] w-full px-4">
         <Dialog>
-          <DialogTrigger asChild>
-            <NewSetButton
-              game={game}
-              className="w-full"
-              onClick={handleNewSetOpen}
-            >
-              新的一局
-            </NewSetButton>
+          <DialogTrigger
+            render={
+              <NewSetButton
+                game={game}
+                className="w-full"
+                onClick={handleNewSetOpen}
+              />
+            }
+          >
+            新的一局
           </DialogTrigger>
           <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>

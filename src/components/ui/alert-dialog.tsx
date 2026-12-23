@@ -1,52 +1,60 @@
 "use client";
 
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import * as React from "react";
 
 import { buttonVariants, type ButtonProps } from "@/components/ui/button";
 import {
   DIALOG_TITLE_CLASS_NAME,
+  DialogOverlay,
   dialogContentVariants,
 } from "@/components/ui/dialog";
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const AlertDialog = AlertDialogPrimitive.Root;
+const AlertDialog = ({
+  canCloseWithEscape = false,
+  onOpenChange,
+  ...props
+}: AlertDialogPrimitive.Root.Props & { canCloseWithEscape?: boolean }) => (
+  <AlertDialogPrimitive.Root
+    onOpenChange={(open, details) => {
+      if (details.reason === "escape-key" && !canCloseWithEscape)
+        details.cancel();
+      else onOpenChange?.(open, details);
+    }}
+    {...props}
+  />
+);
 
 const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
 
 const AlertDialogPortal = AlertDialogPrimitive.Portal;
 
-const AlertDialogOverlay = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Overlay
-    className={cn(
-      "fixed inset-0 z-50 bg-black/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
-      className,
-    )}
-    {...props}
-    ref={ref}
-  />
-));
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName;
+const AlertDialogOverlay = DialogOverlay;
 
-const AlertDialogContent = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <AlertDialogPortal>
-    <AlertDialogOverlay />
-    <AlertDialogPrimitive.Content
-      data-slot="AlertDialogContent"
-      ref={ref}
-      onEscapeKeyDown={(event) => event.preventDefault()}
-      className={cn(dialogContentVariants({ className }))}
-      {...props}
-    />
-  </AlertDialogPortal>
-));
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
+const CancelRefContext =
+  React.createContext<React.RefObject<HTMLButtonElement | null> | null>(null);
+
+const AlertDialogContent = ({
+  className,
+  ...props
+}: StyledProps<typeof AlertDialogPrimitive.Popup>) => {
+  const cancelRef = React.useRef<HTMLButtonElement>(null);
+  return (
+    <AlertDialogPortal>
+      <AlertDialogOverlay />
+      <CancelRefContext value={cancelRef}>
+        <AlertDialogPrimitive.Popup
+          data-slot="AlertDialogContent"
+          initialFocus={cancelRef}
+          className={cn(dialogContentVariants({ className }))}
+          {...props}
+        />
+      </CancelRefContext>
+    </AlertDialogPortal>
+  );
+};
 
 const AlertDialogBody = ({
   className,
@@ -89,28 +97,27 @@ const AlertDialogFooter = ({
 );
 AlertDialogFooter.displayName = "AlertDialogFooter";
 
-const AlertDialogTitle = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Title> & {
-    srOnly?: boolean;
-  }
->(({ className, srOnly = false, ...props }, ref) => (
+const AlertDialogTitle = ({
+  className,
+  srOnly = false,
+  ...props
+}: StyledProps<typeof AlertDialogPrimitive.Title> & {
+  srOnly?: boolean;
+}) => (
   <AlertDialogPrimitive.Title
-    ref={ref}
     className={cn(DIALOG_TITLE_CLASS_NAME, srOnly && "sr-only", className)}
     {...props}
   />
-));
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName;
+);
 
-const AlertDialogDescription = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Description> & {
-    srOnly?: boolean;
-  }
->(({ className, srOnly = false, ...props }, ref) => (
+const AlertDialogDescription = ({
+  className,
+  srOnly = false,
+  ...props
+}: StyledProps<typeof AlertDialogPrimitive.Description> & {
+  srOnly?: boolean;
+}) => (
   <AlertDialogPrimitive.Description
-    ref={ref}
     className={cn(
       "text-sm text-muted-foreground",
       srOnly && "sr-only",
@@ -118,34 +125,30 @@ const AlertDialogDescription = React.forwardRef<
     )}
     {...props}
   />
-));
-AlertDialogDescription.displayName =
-  AlertDialogPrimitive.Description.displayName;
+);
 
-const AlertDialogAction = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action> &
-    Pick<ButtonProps, "variant">
->(({ className, variant, ...props }, ref) => (
-  <AlertDialogPrimitive.Action
-    ref={ref}
+const AlertDialogAction = ({
+  className,
+  variant,
+  ...props
+}: StyledProps<typeof AlertDialogPrimitive.Close> &
+  Pick<ButtonProps, "variant">) => (
+  <AlertDialogPrimitive.Close
     className={cn(buttonVariants({ variant }), className)}
     {...props}
   />
-));
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
+);
 
-const AlertDialogCancel = React.forwardRef<
-  React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
+const AlertDialogCancel = ({
+  className,
+  ...props
+}: StyledProps<typeof AlertDialogPrimitive.Close>) => (
+  <AlertDialogPrimitive.Close
+    ref={React.use(CancelRefContext)}
     className={cn(buttonVariants({ variant: "outline" }), className)}
     {...props}
   />
-));
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
+);
 
 export {
   AlertDialog,

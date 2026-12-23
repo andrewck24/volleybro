@@ -3,7 +3,12 @@
 import { LargeDrawerContent } from "@/components/game/large-drawer";
 import { NewGameForm } from "@/components/game/new";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerHandle, DrawerTrigger } from "@/components/ui/drawer";
+import {
+  Drawer,
+  DrawerHandle,
+  DrawerKeyboardProvider,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RiAddBoxLine } from "react-icons/ri";
@@ -19,15 +24,18 @@ export const ActionButton = ({
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger asChild>
-        <AddButton className={className} disabled={!teamId} />
-      </DrawerTrigger>
-      <LargeDrawerContent className="max-w-page">
-        <DrawerHandle />
-        {teamId && (
-          <NewGameForm teamId={teamId} onSuccess={() => setOpen(false)} />
-        )}
-      </LargeDrawerContent>
+      <DrawerTrigger
+        disabled={!teamId}
+        render={<AddButton className={className} disabled={!teamId} />}
+      />
+      <DrawerKeyboardProvider>
+        <LargeDrawerContent className="max-w-page">
+          <DrawerHandle />
+          {teamId && (
+            <NewGameForm teamId={teamId} onSuccess={() => setOpen(false)} />
+          )}
+        </LargeDrawerContent>
+      </DrawerKeyboardProvider>
     </Drawer>
   );
 };

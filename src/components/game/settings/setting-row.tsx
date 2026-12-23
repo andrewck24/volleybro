@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  type DialogRootChangeDetails,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -45,26 +46,32 @@ export const SettingRow = ({
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleOpenChange = (open: boolean) => {
-    if (!isSaving) setIsOpen(open);
+  const handleOpenChange = (
+    open: boolean,
+    details: DialogRootChangeDetails,
+  ) => {
+    if (isSaving) details.cancel();
+    else setIsOpen(open);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Item asChild size="lg">
-          <button type="button">
-            <ItemContent className="gap-0">
-              <ItemTitle>{label}</ItemTitle>
-              <ItemDescription>{value}</ItemDescription>
-            </ItemContent>
-            <ItemActions>
-              <RiArrowRightSLine className="size-6 text-muted-foreground" />
-            </ItemActions>
-          </button>
-        </Item>
-      </DialogTrigger>
-      <DialogContent size="lg" className="outline-hidden">
+      <DialogTrigger
+        render={
+          <Item asChild size="lg">
+            <button type="button">
+              <ItemContent className="gap-0">
+                <ItemTitle>{label}</ItemTitle>
+                <ItemDescription>{value}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <RiArrowRightSLine className="size-6 text-muted-foreground" />
+              </ItemActions>
+            </button>
+          </Item>
+        }
+      />
+      <DialogContent size="lg">
         {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
       </DialogContent>
     </Dialog>
@@ -102,7 +109,7 @@ export const SettingEditor = ({
       button.closest<HTMLElement>("[role=dialog]")?.focus();
       return;
     }
-    const isClosing = button.closest("[data-state=closed]") !== null;
+    const isClosing = button.closest("[data-closed]") !== null;
     if (!isClosing && focused?.contains(button))
       returnFocusRef.current?.focus();
     returnFocusRef.current = null;
@@ -122,15 +129,11 @@ export const SettingEditor = ({
     >
       <DialogHeader
         leading={
-          <DialogClose asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={isSaving}
-              className="px-2 text-base"
-            >
-              取消
-            </Button>
+          <DialogClose
+            disabled={isSaving}
+            render={<Button variant="ghost" className="px-2 text-base" />}
+          >
+            取消
           </DialogClose>
         }
         trailing={

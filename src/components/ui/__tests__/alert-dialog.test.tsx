@@ -9,8 +9,16 @@ import {
   AlertDialogHeader,
   AlertDialogOverlay,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 describe("AlertDialog primitive convergence", () => {
   const renderOpen = (onOpenChange = jest.fn()) =>
@@ -53,7 +61,7 @@ describe("AlertDialog primitive convergence", () => {
       key: "Escape",
       code: "Escape",
     });
-    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   it("srOnly hides title/description visually but keeps them in the document", () => {
@@ -112,12 +120,31 @@ describe("AlertDialog header and footer", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
-    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
-  it("focuses the footer cancel when it opens", () => {
-    renderWithHeader();
+  it("focuses the footer cancel when a tap opens it", async () => {
+    const user = userEvent.setup();
+    render(
+      <AlertDialog>
+        <AlertDialogTrigger>Remove</AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete item</AlertDialogTitle>
+          <AlertDialogFooter>
+            <AlertDialogAction>Delete</AlertDialogAction>
+            <AlertDialogCancel>Keep</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
 
-    expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus();
+    await user.pointer({
+      keys: "[TouchA]",
+      target: screen.getByRole("button", { name: "Remove" }),
+    });
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Keep" })).toHaveFocus(),
+    );
   });
 });
