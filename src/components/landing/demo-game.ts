@@ -31,7 +31,7 @@ const startingLineups = {
 
 export const demoGame: GameView = {
   id: DEMO_GAME_ID,
-  win: null,
+  result: null,
   teamId: HOME_TEAM.id,
   info: { name: "示範賽", scoring: NEW_MATCH_SCORING },
   teams: {
@@ -40,7 +40,7 @@ export const demoGame: GameView = {
   },
   sets: [
     {
-      win: null,
+      result: null,
       targetScore: NEW_MATCH_SCORING.targetScore,
       options: { serve: "home" },
       startingLineups,

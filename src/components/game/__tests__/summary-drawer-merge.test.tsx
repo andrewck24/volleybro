@@ -22,7 +22,7 @@ const rally = (id: string, seq: number, score: number) => ({
 
 const game: GameView = {
   id: "game-1",
-  win: null,
+  result: null,
   teamId: "team-1",
   info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
   teams: {
@@ -35,7 +35,7 @@ const game: GameView = {
   },
   sets: [
     {
-      win: null,
+      result: null,
       lineups: { home: { starting: [], substitutes: [], liberos: [] } },
       options: { serve: "home" },
       entries: [{ type: EntryType.RALLY, ...rally("server-1", 0, 1) }],

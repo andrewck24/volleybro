@@ -5,6 +5,8 @@ import {
   MatchPhase,
   MoveType,
   Side,
+  type MatchResult,
+  type SetResult,
 } from "@/entities/game";
 import {
   lineupSchema,
@@ -27,7 +29,7 @@ interface MatchDocument extends Document {
   division?: MatchDivision;
   category?: MatchCategory;
   scoring: {
-    setCount: number;
+    setCount: number | null;
     targetScore?: number;
     decidingSetPoints: number;
   };
@@ -336,8 +338,26 @@ const entrySchema = new Schema<EntryDocument>(
   { discriminatorKey: "type", _id: false },
 );
 
+const setResultSchema = new Schema(
+  {
+    winner: { type: String, enum: ["home", "away"], required: true },
+    endedBy: { type: String, enum: ["score", "set", "match"], required: true },
+    replaced: { type: String, enum: ["home", "away"] },
+  },
+  { _id: false },
+);
+
+const matchResultSchema = new Schema(
+  {
+    winner: { type: String, enum: ["home", "away", "draw"], required: true },
+    endedBy: { type: String, enum: ["score", "manual"], required: true },
+  },
+  { _id: false },
+);
+
 interface SetDocument extends Document {
-  win: boolean;
+  result?: SetResult | null;
+  win?: boolean;
   targetScore?: number;
   startingLineups: {
     home: LineupDocument;
@@ -359,6 +379,7 @@ interface SetDocument extends Document {
 }
 
 const setSchema = new Schema<SetDocument>({
+  result: { type: setResultSchema, default: undefined },
   win: { type: Boolean },
   targetScore: { type: Number, required: true },
   startingLineups: {
@@ -387,7 +408,8 @@ entriesPath.discriminator(EntryType.TIMEOUT, timeoutSchema);
 entriesPath.discriminator(EntryType.CHALLENGE, challengeSchema);
 
 export interface GameDocument extends Document {
-  win: boolean;
+  result?: MatchResult | null;
+  win?: boolean;
   teamId: Types.ObjectId;
   info: MatchDocument;
   teams: {
@@ -399,6 +421,7 @@ export interface GameDocument extends Document {
 
 const gameSchema = new Schema<GameDocument>(
   {
+    result: { type: matchResultSchema, default: undefined },
     win: { type: Boolean },
     teamId: {
       type: Schema.Types.ObjectId,

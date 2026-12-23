@@ -8,15 +8,16 @@ import type { GameView, PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
+import { byScore } from "@test/support/fixtures/results";
 
 const serverGame = (seqs: number[]): GameView =>
   ({
     id: "game-1",
-    win: null,
+    result: null,
     info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
     sets: [
       {
-        win: null,
+        result: null,
         entries: seqs.map((seq) => ({ type: "rally", id: `s${seq}`, seq })),
       },
     ],
@@ -103,7 +104,7 @@ it("records two rallies without either landing in the cache twice", async () => 
     const draft = {
       id,
       seq: entryIndex,
-      win: true,
+      result: byScore(true),
       home: { score: entryIndex, type: 0, num: 0 },
       away: { score: 0 },
     } as never;

@@ -19,6 +19,7 @@ import {
 import { createRecordedRally } from "./entries";
 import type { Team } from "@/entities/team";
 import type { User } from "@/entities/user";
+import { byScore } from "./results";
 
 const playerBase = {
   id: "player-1",
@@ -120,7 +121,7 @@ function createDefaultSet(): Set {
     },
   });
   return {
-    win: true,
+    result: byScore(true),
     targetScore: 25,
     startingLineups: lineups(),
     lineups: lineups(),
@@ -137,7 +138,7 @@ function createDefaultSet(): Set {
 export function createGame(overrides?: Partial<Game>): Game {
   return {
     id: "game-1",
-    win: true,
+    result: byScore(true),
     teamId: "team-1",
     info: createDefaultMatch(),
     teams: {
