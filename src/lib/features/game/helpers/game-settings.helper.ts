@@ -51,22 +51,22 @@ export const withScoring = (
 export const withKnownEntries = (
   saved: GameView,
   known: GameView | undefined,
-): GameView =>
-  withResults({
-    ...saved,
-    sets: saved.sets.map((set, i) => {
-      const savedEdits = new Map(
-        set.entries.map(({ id, editedAt = "" }) => [id, editedAt]),
-      );
-      const newer = (known?.sets[i]?.entries ?? []).filter(
-        ({ id, editedAt = "" }) => {
-          const savedEdit = savedEdits.get(id);
-          return savedEdit === undefined || editedAt > savedEdit;
-        },
-      );
-      return newer.length > 0 ? upsertEntries(set, newer).set : set;
-    }),
+): GameView => {
+  const sets = saved.sets.map((set, i) => {
+    const savedEdits = new Map(
+      set.entries.map(({ id, editedAt = "" }) => [id, editedAt]),
+    );
+    const newer = (known?.sets[i]?.entries ?? []).filter(
+      ({ id, editedAt = "" }) => {
+        const savedEdit = savedEdits.get(id);
+        return savedEdit === undefined || editedAt > savedEdit;
+      },
+    );
+    return newer.length > 0 ? upsertEntries(set, newer).set : set;
   });
+  const hasNewerEntries = sets.some((set, i) => set !== saved.sets[i]);
+  return hasNewerEntries ? withResults({ ...saved, sets }) : saved;
+};
 
 export type Winner = "home" | "away" | null;
 
