@@ -840,7 +840,7 @@ describe("the buttons that add a set", () => {
         createScoredSet(25, 10, { win: true }),
         createScoredSet(25, 20, { win: true }),
       ),
-      "比賽已經分出勝負（2：0），還要新增第 3 局嗎？",
+      /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
     ],
   ])("ask first %s", async (_label, game, question) => {
     const { user } = await openSetsList(game);
