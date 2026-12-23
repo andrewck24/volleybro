@@ -42,21 +42,27 @@ The session secret is a bearer credential for the test account only: a read-only
 
 ## Test project deployment
 
-Real-device acceptance of an auth-gated page runs on the test project. Confirm the deployment project is the unprotected `volleybro-test`, not the formal `volleybro` project. Use the globally installed Vercel CLI when available; fall back to `pnpm dlx vercel` only when it is absent. Confirm authentication before deploying; `--prod` selects the test project's Production target, not the formal site's project.
+Confirm the deployment project is the unprotected `volleybro-test`, not the formal `volleybro` project. Use the globally installed Vercel CLI when available; fall back to `pnpm dlx vercel` only when it is absent. Confirm authentication before deploying; `--prod` selects the test project's Production target, not the formal site's project.
 
-Set `DISALLOW_INDEXING=true` on the test project to send `X-Robots-Tag: noindex, nofollow`; a `robots.txt` disallow would prevent crawlers from reading the noindex header.
+The site holds one PR at a time. Before replacing another PR's build, confirm that the developer has finished testing it. Deploy from a clean worktree at the PR head, and record the PR number and head in the deployment:
 
 ```sh
-git status --short && {
+PR=<number>
+HEAD_SHA=$(git rev-parse HEAD) &&
+  test -z "$(git status --porcelain)" &&
+  test "$HEAD_SHA" = "$(gh pr view "$PR" --json headRefOid --jq .headRefOid)" && {
   if command -v vercel >/dev/null 2>&1; then
-    vercel --prod --yes
+    set -- vercel
   else
-    pnpm dlx vercel --prod --yes
+    set -- pnpm dlx vercel
   fi
+  "$@" --prod --yes --project volleybro-test --meta "pr=$PR" --meta "revision=$HEAD_SHA"
 }
 ```
 
-Do not fall back after an installed CLI fails: resolve authentication or deployment errors instead. Hand out `https://volleybro-test.vercel.app`, never the org-suffixed alias, which redirects to SSO.
+Set `DISALLOW_INDEXING=true` on the test project to send `X-Robots-Tag: noindex, nofollow`; a `robots.txt` disallow would prevent crawlers from reading the noindex header.
+
+Do not fall back after an installed CLI fails: resolve authentication or deployment errors instead. Confirm the deployment succeeded, then hand out `https://volleybro-test.vercel.app`, never the org-suffixed alias, which redirects to SSO.
 
 ## Dependency maintenance
 

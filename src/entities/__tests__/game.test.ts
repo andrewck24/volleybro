@@ -346,6 +346,7 @@ describe("set derivation", () => {
         false,
       ],
       ["won by its only set", 1, [won], true],
+      ["undecided at half of an even set count", 4, [won, won], null],
       [
         "still won when a set started before the decision is lost",
         3,
