@@ -277,6 +277,16 @@ test(
       await slider.press("ArrowRight");
       assert.match(await clip(), /26%/);
 
+      await radio(page, "View", "Curtain").focus();
+      await page.keyboard.press("ArrowRight");
+      assert.equal(
+        await radio(page, "View", "Split")
+          .locator("..")
+          .evaluate((label) => getComputedStyle(label).outlineStyle),
+        "solid",
+      );
+      await radio(page, "View", "Curtain").check();
+
       for (const name of ["Curtain", "Split"]) {
         const target = await radio(page, "View", name)
           .locator("..")

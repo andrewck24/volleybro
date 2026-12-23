@@ -156,7 +156,7 @@ legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-pat
 label { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 44px; min-height: 44px; padding-inline: 6px; border: 1px solid GrayText; border-radius: 8px; cursor: pointer; }
 input[type="radio"] { margin: 0; }
 label:has(:checked) { border: 2px solid Highlight; font-weight: 700; }
-label:has(:focus-visible), input[type="range"]:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+label:has(:focus), input[type="range"]:focus-visible { outline: 3px solid CanvasText; outline-offset: 2px; }
 .mobile, .desktop { margin-inline: auto; }
 .mobile { max-width: ${SIZES.mobile.width}px; }
 .desktop { display: none; }
