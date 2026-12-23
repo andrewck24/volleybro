@@ -6,6 +6,7 @@ import {
   useEntryDraftPreview,
   type PreviewCardProps,
 } from "@/components/game/preview";
+import { passBackToLayerAbove } from "@/components/ui/back-gesture";
 import { DRAWER_SURFACE_CLASS_NAME } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
@@ -190,6 +191,7 @@ export const SummaryDrawerCard = ({
   ) => {
     if (open) return;
     details.cancel();
+    if (expanded && passBackToLayerAbove(details)) return;
     const isEscape = details.reason === "escape-key";
     const isBackGesture = details.reason === "close-watcher";
     if (isEscape) details.event.preventDefault();
