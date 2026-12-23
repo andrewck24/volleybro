@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import { StatusBarColor } from "@/components/layout/status-bar-color";
 import {
   TabContainer,
@@ -7,6 +8,7 @@ import {
 const ProtectedLayout = (props: TabContainerProps) => {
   return (
     <>
+      <PendingWriteSender />
       <StatusBarColor color="var(--color-background)" />
       <TabContainer {...props} />
     </>

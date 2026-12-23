@@ -1,3 +1,4 @@
+import { UNAUTHORIZED_STATUS } from "@/lib/api/api-client";
 import {
   isQueuedBy,
   isRejectedWrite,
@@ -99,6 +100,20 @@ const retryRequested: CaseReducer<
   }
 };
 
+const sessionConfirmed: CaseReducer<
+  PendingWritesState,
+  PayloadAction<{ userId: string }>
+> = (state, action) => {
+  for (const item of state.pending) {
+    if (
+      isQueuedBy(item, action.payload.userId) &&
+      item.lastError?.status === UNAUTHORIZED_STATUS
+    ) {
+      item.nextAttemptAt = Date.now();
+    }
+  }
+};
+
 const discarded: CaseReducer<
   PendingWritesState,
   PayloadAction<{ gameId: string; entryId: string }>
@@ -141,6 +156,7 @@ const pendingWritesSlice = createSlice({
     flushFailed,
     held,
     retryRequested,
+    sessionConfirmed,
     discarded,
     rehydrated,
     storageUnavailable,

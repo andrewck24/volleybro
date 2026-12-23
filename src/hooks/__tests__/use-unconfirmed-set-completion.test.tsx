@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import { EntryType } from "@/entities/game";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse } from "msw";
@@ -26,6 +27,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
           new Map([["/api/games/game-1", { data: cachedGame }]]) as never,
       }}
     >
+      <PendingWriteSender />
       {children}
     </SWRConfig>
   </Provider>
@@ -57,6 +59,7 @@ const recordCompletion = (confirmed: boolean) =>
   );
 
 beforeEach(() => {
+  answerSignedInUser();
   store = makeStore();
 });
 

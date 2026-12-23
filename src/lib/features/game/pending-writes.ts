@@ -8,6 +8,8 @@ import type {
   WriteError,
 } from "@/lib/features/game/types";
 
+export const EXPECTED_RECORDER_HEADER = "x-volleybro-recorder";
+
 export const isRetryableStatus = (status: number): boolean => status >= 500;
 
 export const mayBeAttemptedAgain = (lastError?: WriteError): boolean =>

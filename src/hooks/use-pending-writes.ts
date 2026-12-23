@@ -34,21 +34,28 @@ export function usePendingWriteQueue() {
 }
 
 export function usePendingWriteCache() {
-  const { mutate } = useSWRConfig();
+  const { cache, mutate } = useSWRConfig();
   return useMemo<CacheWriter>(
     () => ({
       apply(gameId, setIndex, entries) {
-        void mutate<GameView>(
-          `/api/games/${gameId}`,
-          (current) => applyFlushedEntries(current, setIndex, entries),
-          { revalidate: false },
-        );
+        const key = `/api/games/${gameId}`;
+        const state = cache.get(key);
+        if (!state) return;
+        if (state.data !== undefined) {
+          void mutate<GameView>(
+            key,
+            (current) => applyFlushedEntries(current, setIndex, entries),
+            { revalidate: Boolean(state.isValidating) },
+          );
+        } else if (state.isValidating) {
+          void mutate(key);
+        }
       },
       revalidate(gameId) {
         void mutate(`/api/games/${gameId}`);
       },
     }),
-    [mutate],
+    [cache, mutate],
   );
 }
 

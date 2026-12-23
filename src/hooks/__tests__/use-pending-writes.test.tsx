@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import {
   act,
   render,
@@ -32,6 +33,11 @@ import { server } from "@test/support/msw/server";
 let currentUserId: string | null = "user-a";
 const answerCurrentUser = () =>
   server.use(
+    http.get("/api/auth/get-session", () =>
+      currentUserId === null
+        ? HttpResponse.error()
+        : HttpResponse.json({ user: { id: currentUserId } }),
+    ),
     http.get("/api/users", () =>
       currentUserId === null
         ? HttpResponse.error()
@@ -112,7 +118,10 @@ const advanceUntilSettled = (promise: Promise<unknown>) => {
 let store: AppStore;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <Provider store={store}>
-    <SwrIsolation>{children}</SwrIsolation>
+    <SwrIsolation>
+      <PendingWriteSender />
+      {children}
+    </SwrIsolation>
   </Provider>
 );
 
@@ -600,6 +609,7 @@ describe("PendingWritesContext: single owner", () => {
     render(
       <Provider store={store}>
         <SwrIsolation>
+          <PendingWriteSender />
           <Owner />
         </SwrIsolation>
       </Provider>,

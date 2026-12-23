@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import {
   SYNCED_ACK_MS,
   SyncIndicator,
@@ -80,6 +81,7 @@ const renderIndicator = (onSurroundingClick?: () => void) =>
   render(
     <SwrIsolation>
       <Provider store={store}>
+        <PendingWriteSender />
         <PendingWritesTestHarness>
           <div onClick={onSurroundingClick}>
             <SyncIndicator gameId="game-1" />

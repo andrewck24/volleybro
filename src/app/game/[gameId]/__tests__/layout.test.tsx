@@ -1,3 +1,4 @@
+import GameShell from "@/app/game/layout";
 import GameLayout from "@/app/game/[gameId]/layout";
 import GameOverviewPage from "@/app/game/[gameId]/page";
 import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
@@ -57,7 +58,11 @@ const renderGameRoutes = (initialPage: ReactNode) => {
   const Router = () => {
     const [page, setPage] = useState(initialPage);
     navigate = setPage;
-    return <GameLayout>{page}</GameLayout>;
+    return (
+      <GameShell>
+        <GameLayout>{page}</GameLayout>
+      </GameShell>
+    );
   };
   const { store } = renderGame(<Router />, match);
   return { store, navigate: (page: ReactNode) => act(() => navigate(page)) };

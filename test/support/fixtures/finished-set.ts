@@ -1,7 +1,8 @@
+import { EntryType } from "@/entities/game";
 import type { GameView } from "@/lib/features/game/types";
 
 export const lastRally = {
-  type: "Rally",
+  type: EntryType.RALLY as const,
   id: "e1",
   seq: 0,
   win: true,

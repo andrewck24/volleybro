@@ -2,7 +2,12 @@ import type { IGameRepository } from "@/applications/repositories/game.repositor
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { completeSetWithRetry } from "@/applications/usecases/game/complete-set-with-retry";
-import { NotFoundError, GameReason } from "@/entities/errors";
+import {
+  AuthenticationError,
+  AuthReason,
+  NotFoundError,
+  GameReason,
+} from "@/entities/errors";
 import {
   deriveUnsavedResults,
   type Entry,
@@ -14,6 +19,7 @@ import { inject, injectable } from "inversify";
 
 export interface IRecordEntriesInput {
   params: { gameId: string; setIndex: number };
+  expectedRecorder?: string;
   data: (EntryContent & { at: Date })[];
 }
 
@@ -40,6 +46,15 @@ export class RecordEntriesUseCase implements IRecordEntriesUseCase {
     const { params, data } = input;
     const { gameId, setIndex } = params;
     const user = await this.authenticationService.verifySession();
+    if (
+      input.expectedRecorder !== undefined &&
+      input.expectedRecorder !== user.id
+    ) {
+      throw new AuthenticationError(
+        AuthReason.INVALID_SESSION,
+        "The signed-in recorder changed",
+      );
+    }
 
     const game = await this.gameRepository.findById(gameId);
     if (!game)

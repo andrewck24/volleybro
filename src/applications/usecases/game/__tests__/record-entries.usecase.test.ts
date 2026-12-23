@@ -10,7 +10,7 @@ import {
 } from "@test/support/doubles/services";
 import { createMockGameRepository } from "@test/support/doubles/repositories";
 import { RecordEntriesUseCase } from "@/applications/usecases/game/record-entries.usecase";
-import { GameReason, NotFoundError } from "@/entities/errors";
+import { AuthReason, GameReason, NotFoundError } from "@/entities/errors";
 import {
   EntryType,
   MoveType,
@@ -78,6 +78,22 @@ describe("RecordEntriesUseCase", () => {
         data: [{} as unknown as RallyEntry & { at: Date }],
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("rejects a queued write addressed to the previous signed-in recorder", async () => {
+    mockAuthService.verifySession.mockResolvedValue(
+      createUser({ id: "next-recorder" }),
+    );
+    await expect(
+      useCase().execute({
+        params: { gameId: "game-1", setIndex: 0 },
+        expectedRecorder: "original-recorder",
+        data: [newRally],
+      }),
+    ).rejects.toMatchObject({
+      httpStatus: 401,
+      reason: AuthReason.INVALID_SESSION,
+    });
   });
 
   it("upserts one or more rallies as entries and returns them without a set completion", async () => {
