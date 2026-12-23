@@ -203,9 +203,13 @@ const SubstitutionEntrySchema = z
   })
   .strict();
 
-export const RecordEntriesSchema = z.array(
-  z.discriminatedUnion("type", [RallyEntrySchema, SubstitutionEntrySchema]),
-) satisfies z.ZodType<IRecordEntriesInput["data"]>;
+const MAX_ENTRY_BATCH_SIZE = 500;
+
+export const RecordEntriesSchema = z
+  .array(
+    z.discriminatedUnion("type", [RallyEntrySchema, SubstitutionEntrySchema]),
+  )
+  .max(MAX_ENTRY_BATCH_SIZE) satisfies z.ZodType<IRecordEntriesInput["data"]>;
 
 const queryNonNegativeInt = z
   .string()
