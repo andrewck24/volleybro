@@ -1,13 +1,41 @@
 import { spawnSync } from "node:child_process";
 
+export const SIZES = {
+  mobile: { width: 390, height: 844 },
+  desktop: { width: 1280, height: 800 },
+};
+
+export type SizeName = keyof typeof SIZES;
+
+const SIZE_NAMES = Object.keys(SIZES) as SizeName[];
+
 export type CaptureRun = {
   commit: string;
-  screens: { route: string; image: string }[];
+  sizes: Record<SizeName, { width: number; height: number }>;
+  screens: { route: string; images: Record<SizeName, string> }[];
 };
 
 export type PullState = { state: string; headSha: string };
 
-export type ScreenPair = { route: string; before: Buffer; after: Buffer };
+export type ScreenPair = {
+  route: string;
+  before: Record<SizeName, Buffer>;
+  after: Record<SizeName, Buffer>;
+};
+
+export const PAGE_BUDGET_BYTES = 25 * 1024 * 1024;
+
+export function pageSizeRefusal(page: string): string | null {
+  const bytes = Buffer.byteLength(page);
+  if (bytes <= PAGE_BUDGET_BYTES) return null;
+  const mib = (count: number) => `${(count / 1024 / 1024).toFixed(1)} MiB`;
+  return `the page is ${mib(bytes)}, over the ${mib(PAGE_BUDGET_BYTES)} limit: capture before and after again with fewer --screen`;
+}
+
+const hasEverySize = ({ sizes, screens }: CaptureRun) =>
+  SIZE_NAMES.every(
+    (size) => sizes?.[size] && screens.every(({ images }) => images?.[size]),
+  );
 
 const routesOf = (run: CaptureRun) =>
   JSON.stringify(run.screens.map(({ route }) => route));
@@ -25,6 +53,20 @@ export function publishRefusal({
 }): string | null {
   if (!before) return "no recorded before run: capture with --label before";
   if (!after) return "no recorded after run: capture with --label after";
+  for (const [label, run] of Object.entries({ before, after })) {
+    if (!hasEverySize(run)) {
+      return `the ${label} run lacks a mobile or desktop capture: capture with --label ${label} again`;
+    }
+  }
+  if (
+    SIZE_NAMES.some(
+      (size) =>
+        before.sizes[size].width !== after.sizes[size].width ||
+        before.sizes[size].height !== after.sizes[size].height,
+    )
+  ) {
+    return "the before and after sizes differ: capture both again with the same checkout of the capture script";
+  }
   if (routesOf(before) !== routesOf(after)) {
     return "the before and after screen lists differ: capture both with the same --screen list";
   }
@@ -59,18 +101,112 @@ const escapeHtml = (text: string) =>
 const dataUri = (png: Buffer) =>
   `data:image/png;base64,${png.toString("base64")}`;
 
-function renderPair({ route, before, after }: ScreenPair) {
-  const name = escapeHtml(route);
-  return `<section>
-<h2>${name}</h2>
-<div class="labels"><span>Before</span><span>After</span></div>
+function renderSize(
+  route: string,
+  size: SizeName,
+  { before, after }: ScreenPair,
+) {
+  const figure = (label: "Before" | "After", png: Buffer) =>
+    `<figure class="${label.toLowerCase()}">
+<figcaption>${label}</figcaption>
+<img src="${dataUri(png)}" width="${SIZES[size].width}" height="${SIZES[size].height}" alt="${label}, ${size}: ${route}" draggable="false">
+</figure>`;
+  return `<div class="${size}">
 <div class="compare">
-<img src="${dataUri(before)}" alt="Before: ${name}">
-<img class="after" src="${dataUri(after)}" alt="After: ${name}">
+${figure("Before", before[size])}
+${figure("After", after[size])}
+<span class="handle" aria-hidden="true"></span>
 </div>
-<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after: ${name}">
+<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after, ${size}: ${route}">
+</div>`;
+}
+
+function renderPair(pair: ScreenPair) {
+  const route = escapeHtml(pair.route);
+  return `<section>
+<h2>${route}</h2>
+${SIZE_NAMES.map((size) => renderSize(route, size, pair)).join("\n")}
 </section>`;
 }
+
+const radios = (legend: string, name: string, choices: string[]) =>
+  `<fieldset>
+<legend>${legend}</legend>
+${choices
+  .map(
+    (choice, index) =>
+      `<label><input type="radio" name="${name}" id="${choice.toLowerCase()}"${index ? "" : " checked"}> ${choice}</label>`,
+  )
+  .join("\n")}
+</fieldset>`;
+
+const STYLE = `
+:root { color-scheme: light dark; --caption: 28px; }
+html { scroll-padding-top: 72px; }
+body { margin: 0 auto; max-width: 1280px; padding: 0 16px 16px; font-family: system-ui, sans-serif; background: Canvas; color: CanvasText; }
+h1 { font-size: 1.25rem; }
+h2 { font-size: 1rem; }
+h2, code { overflow-wrap: anywhere; }
+[role="toolbar"] { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 0.875rem; padding-block: 8px; background: Canvas; border-bottom: 1px solid GrayText; }
+fieldset { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+label { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; min-width: 44px; min-height: 44px; padding-inline: 6px; border: 1px solid GrayText; border-radius: 8px; cursor: pointer; }
+input[type="radio"] { margin: 0; }
+label:has(:checked) { border: 2px solid Highlight; font-weight: 700; }
+label:has(:focus-visible), input[type="range"]:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+.mobile, .desktop { margin-inline: auto; }
+.mobile { max-width: 390px; }
+.desktop { display: none; }
+body:has(#desktop:checked) .desktop { display: block; }
+body:has(#desktop:checked) .mobile { display: none; }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr); position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; --split: 50%; }
+figure { grid-area: 1 / 1; min-width: 0; margin: 0; }
+figcaption { height: var(--caption); font-weight: 600; }
+.after figcaption { text-align: right; }
+img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
+.after img { clip-path: inset(0 0 0 var(--split)); }
+.handle { position: absolute; top: var(--caption); bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; box-shadow: 0 0 0 1px #fff; pointer-events: none; }
+.handle::after { content: "\\2194"; position: absolute; top: 50%; left: 50%; translate: -50% -50%; display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; background: #e0245e; color: #fff; font-size: 20px; }
+input[type="range"] { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
+body:has(#split:checked) .mobile { max-width: 796px; }
+body:has(#split:checked) .compare { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; touch-action: auto; user-select: auto; -webkit-user-select: auto; cursor: auto; }
+body:has(#split:checked) figure { grid-area: auto; }
+body:has(#split:checked) figcaption { text-align: left; }
+body:has(#split:checked) .after img { clip-path: none; }
+body:has(#split:checked) :is(.handle, input[type="range"]) { display: none; }
+@media (max-width: 800px) {
+  body:has(#split:checked) .desktop .compare { grid-template-columns: minmax(0, 1fr); }
+}
+@media (scripting: none) {
+  .handle::after, input[type="range"] { display: none; }
+  .compare { cursor: auto; }
+}
+`;
+
+const SCRIPT = `
+for (const compare of document.querySelectorAll(".compare")) {
+  const slider = compare.nextElementSibling;
+  const move = () => compare.style.setProperty("--split", slider.value + "%");
+  const drag = (event) => {
+    if (document.getElementById("split").checked) return;
+    const { left, width } = compare.getBoundingClientRect();
+    slider.value = Math.round(((event.clientX - left) / width) * 100);
+    move();
+  };
+  compare.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    compare.setPointerCapture(event.pointerId);
+    if (event.pointerType === "mouse") drag(event);
+  });
+  for (const type of ["pointermove", "pointerup"]) {
+    compare.addEventListener(type, (event) => {
+      if (compare.hasPointerCapture(event.pointerId)) drag(event);
+    });
+  }
+  slider.addEventListener("input", move);
+  move();
+}
+`;
 
 export function comparisonPage(
   pairs: ScreenPair[],
@@ -82,48 +218,17 @@ export function comparisonPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Before and after</title>
-<style>
-:root { color-scheme: light dark; }
-body { margin: 0 auto; max-width: 390px; padding: 16px; font-family: system-ui, sans-serif; }
-h1 { font-size: 1.25rem; }
-h2 { font-size: 1rem; overflow-wrap: anywhere; }
-code { overflow-wrap: anywhere; }
-.view-options label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding-inline: 8px; }
-.labels { display: flex; justify-content: space-between; }
-.compare { position: relative; --split: 50%; }
-.compare img { display: block; width: 100%; }
-.compare .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--split)); }
-.compare::after { content: ""; position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: #e0245e; }
-input[type="range"] { box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; }
-body:has(#side-by-side:checked) { max-width: 796px; }
-body:has(#side-by-side:checked) :is(.labels, .compare) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-}
-body:has(#side-by-side:checked) .compare .after { position: static; clip-path: none; }
-body:has(#side-by-side:checked) .compare::after,
-body:has(#side-by-side:checked) input[type="range"] { display: none; }
-</style>
+<style>${STYLE}</style>
 </head>
 <body>
 <h1>Before and after</h1>
 <p>Before <code>${escapeHtml(commits.before)}</code><br>After <code>${escapeHtml(commits.after)}</code></p>
-<fieldset class="view-options">
-<legend>View</legend>
-<label><input type="radio" name="view" checked> Slider</label>
-<label><input type="radio" name="view" id="side-by-side"> Side by side</label>
-</fieldset>
+<div role="toolbar" aria-label="Comparison options">
+${radios("View", "view", ["Curtain", "Split"])}
+${radios("Size", "size", ["Mobile", "Desktop"])}
+</div>
 ${pairs.map(renderPair).join("\n")}
-<script>
-for (const slider of document.querySelectorAll("input[type=range]")) {
-  const compare = slider.previousElementSibling;
-  const move = () => compare.style.setProperty("--split", slider.value + "%");
-  slider.addEventListener("input", move);
-  move();
-}
-</script>
+<script>${SCRIPT}</script>
 </body>
 </html>
 `;

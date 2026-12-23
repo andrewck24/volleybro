@@ -4,9 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import type { BrowserContextOptions, Page } from "@playwright/test";
+
 import {
   publishRefusal,
   comparisonPage,
+  pageSizeRefusal,
+  PAGE_BUDGET_BYTES,
+  SIZES,
   type CaptureRun,
 } from "../capture/publish.ts";
 
@@ -14,8 +19,17 @@ import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const run = (commit: string, ...screens: string[]): CaptureRun => ({
   commit,
-  screens: screens.map((route) => ({ route, image: `${route}.png` })),
+  sizes: SIZES,
+  screens: screens.map((route) => ({
+    route,
+    images: {
+      mobile: `${route}-mobile.png`,
+      desktop: `${route}-desktop.png`,
+    },
+  })),
 });
+
+const images = (mobile: Buffer, desktop = mobile) => ({ mobile, desktop });
 
 const publishable = {
   before: run("base", "/home", "/team/1"),
@@ -78,6 +92,43 @@ test("publishing is refused when the screen lists differ", () => {
   }
 });
 
+test("publishing is refused when a run lacks one of the two sizes", () => {
+  const full = run("head", "/home", "/team/1");
+  const [home, team] = full.screens;
+  for (const after of [
+    {
+      ...full,
+      screens: [home!, { ...team!, images: { mobile: "team.png" } }],
+    },
+    { ...full, sizes: { mobile: SIZES.mobile } },
+    { commit: "head", screens: [{ route: "/home", image: "home.png" }] },
+  ]) {
+    assert.match(
+      publishRefusal({
+        ...publishable,
+        after: after as unknown as CaptureRun,
+      }) ?? "",
+      /after run lacks a mobile or desktop capture.*--label after/,
+    );
+  }
+});
+
+test("publishing is refused when the two runs have different sizes", () => {
+  const after = {
+    ...publishable.after,
+    sizes: { ...SIZES, desktop: { width: 1440, height: 900 } },
+  };
+  assert.match(publishRefusal({ ...publishable, after }) ?? "", /sizes differ/);
+});
+
+test("a page over the size limit is refused with both sizes and a remedy", () => {
+  assert.equal(pageSizeRefusal("a".repeat(PAGE_BUDGET_BYTES)), null);
+  assert.match(
+    pageSizeRefusal("a".repeat(PAGE_BUDGET_BYTES - 1) + "é") ?? "",
+    /MiB.*over the .*MiB.*fewer --screen/,
+  );
+});
+
 test("publishing is refused when the after run is not the local HEAD", () => {
   assert.match(
     publishRefusal({
@@ -108,103 +159,162 @@ test("publishing is refused when the PR is not open", () => {
   );
 });
 
-test(
-  "the page starts in slider mode and switches every pair to separate columns",
-  {
-    skip:
-      process.env.CAPTURE_TEST_BROWSER !== "1" &&
-      "Set CAPTURE_TEST_BROWSER=1 after installing Playwright Chromium",
-  },
-  async () => {
-    const { chromium } = await import("@playwright/test");
-    const png = Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9VcAAAAASUVORK5CYII=",
-      "base64",
-    );
-    const routes = ["/home", "/team/1"];
-    const browser = await chromium.launch();
-    try {
-      const page = await browser.newPage({
-        offline: true,
-        viewport: { width: 390, height: 800 },
-      });
-      await page.setContent(
-        comparisonPage(
-          routes.map((route) => ({ route, before: png, after: png })),
-          { before: "base", after: "head" },
-        ),
-      );
-      const modes = page.locator('role=group[name="View"]');
-      assert.equal(await modes.locator("role=radio").count(), 2);
-      assert.ok(await modes.locator('role=radio[name="Slider"]').isChecked());
-      assert.equal(await page.locator("role=slider").count(), routes.length);
+const skipBrowser =
+  process.env.CAPTURE_TEST_BROWSER !== "1" &&
+  "Set CAPTURE_TEST_BROWSER=1 after installing Playwright Chromium and WebKit";
 
-      await modes.locator('role=radio[name="Side by side"]').check();
-      assert.equal(await page.locator("role=slider").count(), 0);
-      for (const route of routes) {
-        const before = page.locator(`role=img[name="Before: ${route}"]`);
-        const after = page.locator(`role=img[name="After: ${route}"]`);
-        assert.equal(
-          await before.evaluate(
-            (img) => (img as HTMLImageElement).naturalWidth,
-          ),
-          1,
-        );
-        assert.equal(
-          await after.evaluate((img) => (img as HTMLImageElement).naturalWidth),
-          1,
-        );
-        const left = await before.boundingBox();
-        const right = await after.boundingBox();
-        assert.ok(left && right);
-        assert.equal(left.y, right.y);
-        assert.ok(left.x + left.width <= right.x);
-        assert.ok(right.x + right.width <= 390);
-        for (const image of [before, after]) {
-          await image.scrollIntoViewIfNeeded();
-          assert.ok(
-            await image.evaluate((img) => {
-              const { left, right, top, height } = img.getBoundingClientRect();
-              const middle = top + height / 2;
-              return [left + 1, right - 1].every(
-                (edge) => document.elementFromPoint(edge, middle) === img,
-              );
-            }),
-          );
-        }
+const routes = ["/home", "/team/1"];
+
+async function withPages(
+  options: BrowserContextOptions,
+  check: (page: Page, engine: string) => Promise<void>,
+) {
+  const playwright = await import("@playwright/test");
+  for (const engine of ["chromium", "webkit"] as const) {
+    const browser = await playwright[engine].launch();
+    try {
+      const shots = new Map<string, Buffer>();
+      const painter = await browser.newPage();
+      for (const [name, size] of Object.entries(SIZES)) {
+        await painter.setViewportSize(size);
+        shots.set(name, await painter.screenshot());
       }
+      const pairs = routes.map((route) => {
+        const shot = images(shots.get("mobile")!, shots.get("desktop")!);
+        return { route, before: shot, after: shot };
+      });
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        ...options,
+      });
+      const page = await context.newPage();
+      await page.setContent(
+        comparisonPage(pairs, { before: "base", after: "head" }),
+      );
+      await check(page, engine);
     } finally {
       await browser.close();
     }
-  },
+  }
+}
+
+const radio = (page: Page, group: string, name: string) =>
+  page
+    .locator(`role=group[name="${group}"]`)
+    .locator(`role=radio[name="${name}"]`);
+
+const box = async (page: Page, name: string) => {
+  const found = await page.locator(`role=img[name="${name}"]`).boundingBox();
+  assert.ok(found, `${name} is not shown`);
+  return found;
+};
+
+const noSidewaysScroll = async (page: Page) =>
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+    "the page scrolls sideways",
+  );
+
+test(
+  "without scripts the switches still choose the view and size for every screen",
+  { skip: skipBrowser },
+  () =>
+    withPages({ javaScriptEnabled: false }, async (page) => {
+      assert.ok(await radio(page, "View", "Curtain").isChecked());
+      assert.ok(await radio(page, "Size", "Mobile").isChecked());
+      for (const view of ["Curtain", "Split"]) {
+        await radio(page, "View", view).check();
+        for (const size of ["Mobile", "Desktop"]) {
+          await radio(page, "Size", size).check();
+          await noSidewaysScroll(page);
+          for (const route of routes) {
+            const name = `${size.toLowerCase()}: ${route}`;
+            const before = await box(page, `Before, ${name}`);
+            const after = await box(page, `After, ${name}`);
+            if (view === "Curtain") {
+              assert.deepEqual(after, before);
+            } else if (size === "Mobile") {
+              assert.equal(after.y, before.y);
+              assert.ok(before.x + before.width <= after.x);
+            } else {
+              assert.equal(after.x, before.x);
+              assert.ok(before.y + before.height <= after.y);
+            }
+          }
+          assert.equal(await page.locator("role=img").count(), 4);
+        }
+      }
+    }),
 );
 
-test("the page embeds both images per pair and escapes routes and commits", () => {
+test(
+  "the divider follows the pointer and the keyboard, and the toolbar stays in view",
+  { skip: skipBrowser },
+  () =>
+    withPages({}, async (page) => {
+      const slider = page.locator(
+        'role=slider[name="Divider between before and after, mobile: /home"]',
+      );
+      const image = await box(page, "After, mobile: /home");
+      await page.mouse.move(image.x + image.width / 2, image.y + 200);
+      await page.mouse.down();
+      await page.mouse.move(image.x + image.width / 4, image.y + 200);
+      await page.mouse.up();
+      assert.equal(await slider.inputValue(), "25");
+      const clip = () =>
+        page
+          .locator('role=img[name="After, mobile: /home"]')
+          .evaluate((img) => getComputedStyle(img).clipPath);
+      assert.match(await clip(), /25%/);
+      await slider.press("ArrowRight");
+      assert.match(await clip(), /26%/);
+
+      for (const name of ["Curtain", "Split"]) {
+        const target = await radio(page, "View", name)
+          .locator("..")
+          .boundingBox();
+        assert.ok(target && target.width >= 44 && target.height >= 44);
+      }
+      await page.evaluate(() => window.scrollTo(0, 1e6));
+      await radio(page, "View", "Split").check();
+      await page.evaluate(() => window.scrollTo(0, 1e6));
+      const toolbar = await page.locator("role=toolbar").boundingBox();
+      assert.equal(toolbar?.y, 0);
+      assert.ok(toolbar.height < 70, "the toolbar wraps at 390px");
+    }),
+);
+
+test("the page embeds every image once and escapes routes and commits", () => {
+  const shot = (mobile: string, desktop: string) =>
+    images(Buffer.from(mobile), Buffer.from(desktop));
   const html = comparisonPage(
     [
       {
         route: '/home?tab=<a>&x="y"',
-        before: Buffer.from("b"),
-        after: Buffer.from("a"),
+        before: shot("b1", "b2"),
+        after: shot("a1", "a2"),
       },
-      { route: "/team/1", before: Buffer.from("c"), after: Buffer.from("d") },
+      { route: "/team/1", before: shot("c1", "c2"), after: shot("d1", "d2") },
     ],
     { before: "<base>", after: "<head-sha>" },
   );
 
   const embedded = (bytes: string) =>
-    `data:image/png;base64,${Buffer.from(bytes).toString("base64")}`;
-  for (const bytes of ["a", "b", "c", "d"]) {
-    assert.ok(html.includes(embedded(bytes)));
+    `data:image/png;base64,${Buffer.from(bytes).toString("base64")}"`;
+  for (const bytes of ["a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"]) {
+    assert.equal(html.split(embedded(bytes)).length, 2);
   }
-  assert.ok(html.includes('alt="Before: /team/1"'));
-  assert.ok(html.includes('alt="After: /team/1"'));
+  assert.ok(html.includes('alt="Before, mobile: /team/1"'));
+  assert.ok(html.includes('alt="After, desktop: /team/1"'));
   assert.ok(
-    html.includes('alt="After: /home?tab=&lt;a&gt;&amp;x=&quot;y&quot;"'),
+    html.includes(
+      'alt="After, mobile: /home?tab=&lt;a&gt;&amp;x=&quot;y&quot;"',
+    ),
   );
   assert.ok(!html.includes("<a>"));
   assert.match(html, /<code>&lt;base&gt;<\/code>/);
   assert.match(html, /<code>&lt;head-sha&gt;<\/code>/);
-  assert.equal(html.match(/<input type="range"/g)?.length, 2);
   assert.ok(!/(src|href)="https?:/.test(html));
 });
