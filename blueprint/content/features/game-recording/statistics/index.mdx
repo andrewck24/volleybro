@@ -7,7 +7,7 @@ Entries are the only stored record of what happened. Every total shown anywhere 
 
 ## Current behavior
 
-- `deriveSetsWon` derives how many sets each side has won from the entries, through the same `deriveSetPhase` the rest of the rules use, so the tally reads the same threshold as everything else. A set ended by hand counts for the chosen winner, and a set stored without a target score is counted by its stored result.
+- `deriveSetsWon` derives how many sets each side has won from the entries, through the same set judgement the rest of the rules use, so the tally reads the same threshold as everything else. A set ended by hand counts for the chosen winner, and a set stored without a target score is counted by its stored result.
 - `deriveSetStats` in `src/entities/game.ts` computes a set's per-player and per-team totals from its entries. It is the only implementation of those rules, and both the server and the Redux store call it.
 - The recording page derives once per store update in the `initialize` reducer and keeps the result in state; components read it from there.
 - On the recording page the whole score area is one button that opens 數據總覽, the current set's totals; the settings button opens 賽事資訊與設定, a separate sheet. The button's accessible name carries both teams' names, the score and the sets won. The sync indicator is drawn over the score area but is a control of its own.

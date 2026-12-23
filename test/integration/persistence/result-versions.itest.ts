@@ -1,9 +1,12 @@
-import { PUT as putSetResult } from "@/app/api/games/[gameId]/sets/result/route";
+import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { setResultExpectation } from "@/entities/result-command";
+import { container } from "@/infrastructure/di/inversify.config";
+import { TYPES } from "@/infrastructure/di/types";
 import { useFakeAuth } from "../support/auth";
 import { playSets, storedGame } from "../support/recording";
-import { callRoute } from "../support/request";
 import { readRawGame, seedGame } from "../support/seed";
+
+const games = () => container.get<IGameRepository>(TYPES.GameRepository);
 
 const versions = async (gameId: string) =>
   (await readRawGame(gameId))!.sets.map((set: { ver: number }) => set.ver);
@@ -15,15 +18,13 @@ describe("a result chosen by hand", () => {
     await playSets(seeded, [12, 8], [3, 9]);
     const before = await versions(seeded.gameId);
 
-    await callRoute(putSetResult, {
-      gameId: seeded.gameId,
-      method: "PUT",
-      query: { si: 0 },
-      body: {
+    await games().changeSetResult(
+      { gameId: seeded.gameId, setIndex: 0 },
+      {
         expected: setResultExpectation(await storedGame(seeded), 0),
         requested: "home",
       },
-    });
+    );
 
     expect(await versions(seeded.gameId)).toEqual(
       before.map((ver: number) => ver + 1),
