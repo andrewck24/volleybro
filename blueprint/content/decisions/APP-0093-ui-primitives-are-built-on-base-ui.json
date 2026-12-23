@@ -28,7 +28,7 @@
     }
   ],
   "consequences": [
-    "Bundled alone, the six components grow from 58.9 KB to 102.9 KB gzip. In the production build, the JavaScript of a page grows by at most 36.5 KB gzip.",
+    "Bundled alone, the six components grow from 58.9 KB to 102.9 KB gzip. In the production build, the JavaScript of a page grows by at most 37.7 KB gzip.",
     "Until the second step, both libraries are installed, and a component's file says which one it uses.",
     "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath.",
     "A Select whose stored value differs from its text has to be given its labels, because Base UI shows the stored value otherwise.",
