@@ -284,11 +284,11 @@ The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so i
 | Situation                                                     | Surface                                    |
 | ------------------------------------------------------------- | ------------------------------------------ |
 | A decision to confirm, or a notice that blocks                | `AlertDialog`                              |
-| A form, or a sheet of statistics or settings                  | `Dialog`                                   |
+| A form (new game excepted), a sheet or a detail               | `Dialog`                                   |
 | One setting of a sheet                                        | Setting editor, a `Dialog` above the sheet |
 | Team switcher, theme picker, new game and the rally summaries | Bottom `Drawer`                            |
 | A choice for one field, or a short status detail              | `Select` or `Popover`                      |
-| The outcome of an action                                      | Toast                                      |
+| An outcome not shown in place                                 | Toast                                      |
 
 Modal surfaces stack in the order they open, and closing one uncovers the one beneath: a setting editor above its sheet and its question above the editor, the rally edit dialog above the summary it was opened from, and a discard confirmation above its form. A popover or select opens above the dialog that holds it, the expanded recording summary covers the recording controls, and a toast sits above everything.
 

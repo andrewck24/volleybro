@@ -7,7 +7,7 @@ A test is only as useful as what it refuses to fake. These are the tiers the rep
 
 ## Current behavior
 
-- Unit tests fake only what their layer's school says to fake; on the backend that is the database connection and Next server modules.
+- Unit tests fake only what their layer's school says to fake (`docs/testing-strategy.md`).
 - Integration tests run against an in-memory replica set, so transactions can be proven; auth services are doubles. API tests arrange and read data only through routes and repository interfaces; persistence tests may use the driver.
 - A test's file suffix states its tier, and CI runs the full suite on every pull request. The local gates are in WORKFLOW.md's Repository profile.
 - End-to-end tests exist only as the production smoke test, run against production after promotion with a real session. It is not part of pull-request CI (APP-0078).

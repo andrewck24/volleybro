@@ -9,7 +9,7 @@ export const source =
 export const details = {
   create: {
     title: "Create Team",
-    body: "A signed-in user creates a team and becomes its OWNER. Editing team info is available afterwards.",
+    body: "A signed-in user creates a team and becomes its owner. Editing team info is available afterwards.",
   },
   invite: {
     title: "Invite Members",
@@ -37,10 +37,11 @@ The 關於 (About) tab shows the full team name under 隊伍資訊 (Team informa
 
 ## Dialogs
 
-Editing from a team page opens a dialog over the page, at its own URL; opening or reloading that URL shows a full page instead, and the dialog's expand button goes there. Closing with unsaved changes asks first, and the browser's back never returns to a saved team or player form. A new `@modal` intercepting route outside `/team` needs the slot's catch-all widened, or the dialog stays on screen after navigating away.
+Editing from a team page opens a dialog over the page, at its own URL; opening or reloading that URL shows a full page instead, and the dialog's expand button goes there. Closing a team or player form with unsaved changes asks first, and the browser's back never returns to a saved team or player form. A new `@modal` intercepting route outside `/team` needs the slot's catch-all widened, or the dialog stays on screen after navigating away.
 
 ## Known gaps
 
+- The lineup dialog closes without asking about unsaved changes.
 - An unmatched `/team/*` URL renders an empty tabs page instead of not-found.
 - After expanding an edit and saving it on the full page, history holds the result page twice, so back visits the same page once.
 - After removing a member, back lands on the removed player's page, which reports the player as not found.

@@ -14,14 +14,14 @@ A roster row on a team, `Player`, is one of three kinds. An unlinked player has 
 - An email address is trimmed and lowercased when it enters the app, and matched exactly from then on. An address with no registered account is stored as an invitation waiting on registration.
 - Only admins of a team can look up an account by email before inviting, and the form enables the invitation once the lookup finds an account or confirms the address is unregistered.
 - A second invitation to the same person on one team is refused as already invited, by address or by account, even when two invitations race.
-- Accepting, rejecting, cancelling and creating an invitation apply only while the player is still in the state the request expects. Otherwise the request returns a conflict, changes nothing, and the screen reloads the current state.
+- Accepting, rejecting, cancelling and creating an invitation apply only while the player is still in the state the request expects. A request whose state has changed is refused and changes nothing, with a conflict when the change lands during the request, and the screen reloads the current state.
 - An invitation by address links to the account at sign-up. If that link failed, listing the user's teams links it then.
-- The 目前隊伍 (Active team) is remembered on the device, for the signed-in user only, and sign-out clears it. The server keeps no record of it. A cold start offers it once the server has accepted it; without one, the user's first joined team is used.
+- The 目前隊伍 (Active team) is remembered on the device, for the signed-in user only, and sign-out clears it. Switching teams, creating a team or accepting an invitation makes that team active. The server keeps no record of it. A cold start offers it once the server has accepted it; without one, the user's first joined team is used. A failure other than a refusal keeps the remembered team.
 - The `/team` entry is replaced in browser history by the team's page. It offers a retry when the team cannot be resolved and a welcome guide when the user has no joined team.
 
 ## Constraints
 
-- A membership check must run before the data it protects is read, not merely before the response is returned.
+- A membership check must run before the data it protects is read, not merely before the response is returned, and it runs inside the use case, so a caller reaching it through another controller is protected too.
 - An authorization parameter must never be optional on a use case that needs it.
 - Invitee-to-account matching must compare normalized addresses exactly, never with `$regex` or a query-time collation.
 

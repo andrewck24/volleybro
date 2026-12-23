@@ -19,7 +19,7 @@ A member's role ranks ADMIN above MEMBER. The owner is not a role: the team name
 - A write path that changes or removes a player must check the target through `refuseToManagePlayer`, not only the caller's own role.
 - The owner is read from the team, never inferred from a player role; a role change or deletion must never be able to demote or remove the owner.
 - A role change and a transfer must each modify the target's player document even when the role stays the same, so that the two conflict; APP-0092 gives the reason.
-- A transfer racing a leave or removal keeps a joined owner: whichever commits second is refused.
+- A transfer racing a leave or removal of its target keeps a joined owner: whichever commits second is refused.
 
 ## Known gaps
 

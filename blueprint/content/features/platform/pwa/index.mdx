@@ -9,8 +9,8 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 
 - The service worker runs only in production builds, so none of its behaviour can be exercised in local development.
 - A new version takes over as soon as it installs; the next navigation already runs it.
-- Server data is not served from cache first: API requests go to the network first, and the only team data the app stores is the device-local active team preference (see Membership).
-- Sign-in, callback and sign-out requests are never cached.
+- Server data is not served from cache first: API requests go to the network first, and a cached response is only the fallback.
+- Auth requests (`/api/auth/*`) are never cached.
 - Regaining connectivity does not reload the page; each view fetches its data again.
 - A tab switch renders the target tab immediately.
 - The installed app is standalone and opens at `/home`.
@@ -30,7 +30,7 @@ The manifest `background_color` matches the brand `--primary` teal, the same fie
 - A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview and set list declare theirs in their pages.
 - A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
 - The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, a quick second tap on the court and recording panel does not zoom, and a zoomed page can be panned back.
-- Regaining connectivity reloading the page is off for the whole app; there is no per-route override.
+- Reload on reconnect is off for the whole app; there is no per-route override.
 
 ## Known gaps
 
@@ -39,7 +39,7 @@ The manifest `background_color` matches the brand `--primary` teal, the same fie
 - Android browsers follow the root limit, so the app pages cannot be zoomed there; this is an accepted exception.
 - The installed app does not follow the system text size yet, so it offers no way to enlarge text.
 - The recording panel and court gestures on a zoomed page are unverified in Safari on a real iPhone or iPad.
-- Which requests are never cached is an explicit list in `src/app/sw.ts`, so a new auth route that carries session state would not be caught automatically.
+- What is cached comes from Serwist's default rules, so a route outside `/api/auth/` that carries session state would be kept as a fallback.
 
 ## Implemented decisions
 

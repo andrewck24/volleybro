@@ -12,8 +12,8 @@ An error is asked about twice. The server answers what happened, and its answer 
 - When a page session check fails during a database outage, the requested page still opens. API database connection failures return 5xx JSON. Home shows the existing retry state when user or membership data needed to find a team is unavailable. The join-or-create card is shown when the user successfully loads and has no team.
 - A failed read shown in a page’s retry alert appears once, inline. Reads without an inline alert, including pull-to-refresh failures that leave the current content on screen, retain their toast. A 401 still shows the session-expired toast and redirects to sign-in.
 - Every user-facing error string lives in one catalogue, `src/lib/api/error-messages.ts`, and an error it does not recognise shows a generic message.
-- A form whose submit fails shows the resolved title and description once, in an alert directly above its submit button, and raises no toast.
-- A malformed ObjectId in a URL path or a request body is refused before any database work runs.
+- A team or player form whose submit fails shows the resolved title and description once, in an alert directly above its submit button, and raises no toast.
+- A malformed ObjectId in a URL path or a request body is refused before any use case runs.
 - A constraint the client can evaluate for itself is not sent. The form's own schema decides what each field says; the server's schema decides whether the request is admissible.
 
 ## Constraints
