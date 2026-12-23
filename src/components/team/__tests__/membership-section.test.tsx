@@ -291,16 +291,27 @@ describe("MembershipSection — account search", () => {
   }
 
   it.each([
-    ["network failure", HttpResponse.error(), "連線異常"],
+    [
+      "network failure",
+      HttpResponse.error(),
+      "連線異常",
+      "目前無法完成連線，請稍後再試；若問題持續，請確認網路連線。",
+    ],
     [
       "server failure",
       HttpResponse.json({}, { status: 500 }),
-      "哎呀，發球掛網！",
+      "無法查詢這個帳號",
+      "伺服器暫時無法處理，請稍後再試一次。",
     ],
-    ["expired session", HttpResponse.json({}, { status: 401 }), "登入逾期"],
+    [
+      "expired session",
+      HttpResponse.json({}, { status: 401 }),
+      "登入逾期",
+      "請重新登入",
+    ],
   ])(
     "shows a %s inline and keeps invitation unavailable",
-    async (_, response, title) => {
+    async (_, response, title, description) => {
       server.use(http.get("/api/users", () => response));
       const { user, email, invite } = renderInviteSection();
 
@@ -308,6 +319,7 @@ describe("MembershipSection — account search", () => {
       await user.click(screen.getByRole("button", { name: "搜尋" }));
 
       expect(await screen.findByText(title)).toBeVisible();
+      expect(screen.getByText(description)).toBeVisible();
       expect(
         screen.queryByText(/邀請將以 email 方式發送/),
       ).not.toBeInTheDocument();

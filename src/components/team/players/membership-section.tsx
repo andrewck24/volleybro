@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
-import type { ErrorMessage } from "@/lib/api/error-messages";
+import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay, showErrorToast } from "@/lib/api/error-toast";
 import { OWNER_LABEL, ROLE_LABELS } from "@/lib/constants/labels";
 import type { PlayerView } from "@/lib/features/team/types";
@@ -271,7 +271,13 @@ function InviteSection({
       if (error instanceof ApiClientError && error.status === 404) {
         setSearch({ status: "not-found" });
       } else {
-        setSearch({ status: "failed", error: resolveErrorDisplay(error) });
+        setSearch({
+          status: "failed",
+          error: resolveErrorDisplay(
+            error,
+            ERROR_MESSAGES.ACCOUNT_LOOKUP_SERVER_ERROR,
+          ),
+        });
       }
     }
   };
