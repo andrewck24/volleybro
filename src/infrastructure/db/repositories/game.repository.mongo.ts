@@ -41,6 +41,7 @@ import {
 } from "@/infrastructure/db/repositories/game.mapping.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
 import { type Lineup } from "@/entities/team";
+import { OBJECT_ID_RE } from "@/lib/api/guards";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 
 type RawEntry = NonNullable<RawSet["entries"]>[number];
@@ -99,6 +100,16 @@ const lineupWrites = (path: string, lineups: Set["lineups"]) =>
 const fromDocument = (doc: GameDocument): Game =>
   toGame(doc.toObject() as RawGame);
 
+function requireFound<T>(
+  value: T | null | undefined,
+  resource: "game" | "set",
+): T {
+  if (value != null) return value;
+  throw resource === "game"
+    ? new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found")
+    : new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+}
+
 export class GameRepositoryImpl implements IGameRepository {
   private readonly model = GameModel;
 
@@ -121,9 +132,10 @@ export class GameRepositoryImpl implements IGameRepository {
   }
 
   private async findSnapshot(gameId: string) {
-    const raw = await this.model.findById(gameId).lean<RawSnapshot>().exec();
-    if (!raw)
-      throw new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
+    const raw = requireFound(
+      await this.model.findById(gameId).lean<RawSnapshot>().exec(),
+      "game",
+    );
     return {
       game: fromDocument(this.model.hydrate(raw)),
       unchanged: unchangedSince(raw),
@@ -137,13 +149,13 @@ export class GameRepositoryImpl implements IGameRepository {
         { sets: { $slice: [setIndex, 1] } },
       )
       .exec();
-    if (!doc) {
-      const game = await this.model.exists({ _id: gameId }).exec();
-      throw game
-        ? new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found")
-        : new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found");
-    }
-    const [set] = (doc.toObject() as unknown as { sets?: RawSet[] }).sets ?? [];
+    const resource =
+      !doc && !(await this.model.exists({ _id: gameId }).exec())
+        ? "game"
+        : "set";
+    const [set] =
+      (requireFound(doc, resource).toObject() as unknown as { sets?: RawSet[] })
+        .sets ?? [];
     return set ?? {};
   }
 
@@ -321,8 +333,7 @@ export class GameRepositoryImpl implements IGameRepository {
     try {
       await this.retryOnConflict(async () => {
         const { game, unchanged } = await this.findSnapshot(gameId);
-        if (!game.sets[setIndex])
-          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+        requireFound(game.sets[setIndex], "set");
 
         const unsaved = deriveUnsavedResults(game, setIndex);
         if (!unsaved) return true;
@@ -378,9 +389,7 @@ export class GameRepositoryImpl implements IGameRepository {
   ): Promise<Game> {
     try {
       return await this.changeSettings(gameId, (game) => {
-        const set = game.sets[setIndex];
-        if (!set)
-          throw new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
+        const set = requireFound(game.sets[setIndex], "set");
 
         const current = set.targetScore ?? null;
         if (current === requested) return null;
@@ -452,7 +461,7 @@ export class GameRepositoryImpl implements IGameRepository {
       const teamObjectId = new mongoose.Types.ObjectId(teamId);
 
       const matchFilter: Record<string, unknown> = { teamId: teamObjectId };
-      if (lastId && /^[0-9a-fA-F]{24}$/.test(lastId)) {
+      if (lastId && OBJECT_ID_RE.test(lastId)) {
         matchFilter._id = { $lt: new mongoose.Types.ObjectId(lastId) };
       }
 

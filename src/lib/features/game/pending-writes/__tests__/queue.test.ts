@@ -87,6 +87,48 @@ it("groups sets in first-seen order and returns the first error while applying e
   expect(store.getState().setCompletion).toEqual({ "g:2": false });
 });
 
+it("keeps an offline set in order and retries only the unconfirmed batches after a failed send", async () => {
+  const { store, queue, sent, answers } = setup();
+  const ids = Array.from({ length: 1001 }, (_, i) => `entry-${i}`);
+  for (const id of ids) queue.enqueue(game, 0, rally(id), false);
+  answers.push(Promise.resolve(success), Promise.resolve(failure("offline")));
+
+  expect(await queue.flush(game)).toEqual({ ok: false, error: "offline" });
+  expect(sent.map(({ ids }) => ids)).toEqual([
+    ids.slice(0, 499),
+    ids.slice(499, 998),
+  ]);
+  expect(store.getState().pendingWrites.pending.map((p) => p.entry.id)).toEqual(
+    ids.slice(499),
+  );
+
+  expect(await queue.retry(game)).toEqual({ ok: true });
+  expect(sent.slice(2).map(({ ids }) => ids)).toEqual([
+    ids.slice(499, 998),
+    ids.slice(998),
+  ]);
+  expect(store.getState().pendingWrites.pending).toEqual([]);
+});
+
+it("leaves the unsent tail queued when the recorder signs out during a flush", async () => {
+  const { store, queue, sent, answers } = setup();
+  const recorder = { ...game, userId: "recorder" };
+  const ids = Array.from({ length: 500 }, (_, i) => `entry-${i}`);
+  for (const id of ids) queue.enqueue(recorder, 0, rally(id), false);
+  const first = deferred();
+  answers.push(first.promise.then(() => success));
+
+  const flush = queue.flush(recorder);
+  queue.forgetRecorder();
+  first.release();
+  await flush;
+
+  expect(sent.map(({ ids }) => ids)).toEqual([ids.slice(0, 499)]);
+  expect(store.getState().pendingWrites.pending).toMatchObject([
+    { userId: "recorder", entry: { id: ids[499] } },
+  ]);
+});
+
 it("shares a send across restart and sign-in while another game flushes independently", async () => {
   const { queue, sent, answers } = setup();
   const gate = deferred();

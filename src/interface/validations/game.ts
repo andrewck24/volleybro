@@ -16,6 +16,7 @@ import {
 } from "@/entities/game";
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
 import { LineupSchema } from "@/interface/validations/team";
+import { MAX_ENTRY_BATCH_SIZE } from "@/lib/features/game/entry-batch";
 import { scoringMoves } from "@/lib/scoring-moves";
 import { z } from "zod";
 
@@ -203,9 +204,11 @@ const SubstitutionEntrySchema = z
   })
   .strict();
 
-export const RecordEntriesSchema = z.array(
-  z.discriminatedUnion("type", [RallyEntrySchema, SubstitutionEntrySchema]),
-) satisfies z.ZodType<IRecordEntriesInput["data"]>;
+export const RecordEntriesSchema = z
+  .array(
+    z.discriminatedUnion("type", [RallyEntrySchema, SubstitutionEntrySchema]),
+  )
+  .max(MAX_ENTRY_BATCH_SIZE) satisfies z.ZodType<IRecordEntriesInput["data"]>;
 
 const queryNonNegativeInt = z
   .string()
