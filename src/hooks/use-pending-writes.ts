@@ -3,13 +3,16 @@ import { createContext, useContext, useEffect, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import { useUser } from "@/hooks/use-data";
 import { flushPendingWrites } from "@/lib/features/game/actions/flush-pending-writes";
-import { applyFlushedEntries } from "@/lib/features/game/pending-writes";
+import {
+  applyFlushedEntries,
+  isQueuedBy,
+} from "@/lib/features/game/pending-writes";
 import {
   createPendingWriteQueue,
   type CacheWriter,
 } from "@/lib/features/game/pending-writes/queue";
 import type { GameView, PendingEntryContent } from "@/lib/features/game/types";
-import { useAppStore } from "@/lib/redux/hooks";
+import { useAppSelector, useAppStore } from "@/lib/redux/hooks";
 import type { AppStore } from "@/lib/redux/store";
 
 const queues = new WeakMap<
@@ -46,6 +49,25 @@ export function usePendingWriteCache() {
       },
     }),
     [mutate],
+  );
+}
+
+export function useOtherRecordersEntries(gameId: string, setIndex: number) {
+  const userId = useUser().user?.id;
+  const pending = useAppSelector((state) => state.pendingWrites.pending);
+  return useMemo(
+    () =>
+      new Set(
+        pending
+          .filter(
+            (item) =>
+              item.gameId === gameId &&
+              item.setIndex === setIndex &&
+              !isQueuedBy(item, userId),
+          )
+          .map(({ entry }) => entry.id),
+      ),
+    [gameId, pending, setIndex, userId],
   );
 }
 

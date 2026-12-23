@@ -8,6 +8,7 @@ import {
 } from "@/components/game/preview";
 import { DRAWER_SURFACE_CLASS_NAME } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
+import { useOtherRecordersEntries } from "@/hooks/use-pending-writes";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
@@ -124,6 +125,7 @@ export const SummaryDrawerCard = ({
   onEntryDelete,
   onEntryRollback,
   failedWrites,
+  uneditableEntryIds,
   onEntryRetry,
   onEntryDiscard,
   recorderNames,
@@ -139,6 +141,7 @@ export const SummaryDrawerCard = ({
   onEntryClick?: (entryIndex: number) => void;
   onEntryDelete?: (entryIndex: number) => void;
   onEntryRollback?: (entryIndex: number) => void;
+  uneditableEntryIds?: ReadonlySet<string>;
   failedWrites?: ReadonlyMap<string, FailedWriteAction>;
   onEntryRetry?: () => void;
   onEntryDiscard?: (entryId: string) => void;
@@ -288,10 +291,18 @@ export const SummaryDrawerCard = ({
                           cur === originalIndex ? null : originalIndex,
                         );
                       }}
-                      onEdit={() => onEntryClick?.(originalIndex)}
+                      onEdit={
+                        uneditableEntryIds?.has(entry.id)
+                          ? undefined
+                          : () => onEntryClick?.(originalIndex)
+                      }
                       onDelete={() => onEntryDelete?.(originalIndex)}
                       onRollbackToHere={() => onEntryRollback?.(originalIndex)}
-                      failedAction={failedWrites?.get(entry.id)}
+                      failedAction={
+                        uneditableEntryIds?.has(entry.id)
+                          ? undefined
+                          : failedWrites?.get(entry.id)
+                      }
                       onRetry={onEntryRetry}
                       onDiscard={() => onEntryDiscard?.(entry.id)}
                       recorderNames={recorderNames}
@@ -343,6 +354,7 @@ export const SummaryDrawer = ({
     [teamPlayers],
   );
   const failedWrites = useAppSelector(selectFailedWrites);
+  const uneditableEntryIds = useOtherRecordersEntries(gameId, setIndex);
 
   if (!game) return null;
   const entries = game.sets[setIndex]?.entries ?? [];
@@ -369,6 +381,7 @@ export const SummaryDrawer = ({
       onSubmit={onSubmit}
       onEntryClick={handleEntryClick}
       failedWrites={failedWrites}
+      uneditableEntryIds={uneditableEntryIds}
       onEntryRetry={onEntryRetry}
       onEntryDiscard={onEntryDiscard}
       recorderNames={recorderNames}

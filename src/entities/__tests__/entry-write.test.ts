@@ -146,6 +146,16 @@ describe("planEntryUpserts", () => {
     expect(onCourt(result.set.lineups)).toEqual(["x", "b", "c", "d", "e", "f"]);
   });
 
+  it("keeps the rally and both attributions when someone else resends the recording", () => {
+    const original = rally(1, 1, 0);
+    const set = {
+      ...emptySet,
+      entries: [{ ...original, ...record, editedBy: "p2", editedAt: later }],
+    };
+    const result = planEntryUpserts(set, [{ entry: rally(1, 2, 0), at }], "p3");
+    expect(result.set.entries).toEqual(set.entries);
+  });
+
   it("keeps the recorder and stamps the last editor on an edit", () => {
     const set = setOf(rally(1, 1, 0));
     const result = planEntryUpserts(

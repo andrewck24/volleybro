@@ -219,6 +219,19 @@ describe("SyncIndicator", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a synced match when its only pending entry belongs to another recorder", () => {
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        entry: entry("e1"),
+        gameId: "game-1",
+        setIndex: 0,
+        userId: "another",
+      }),
+    );
+    renderIndicator();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("ignores pending entries that belong to a different game", () => {
     enqueue(store, "e1", "other-game");
     renderIndicator();

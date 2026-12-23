@@ -254,12 +254,6 @@ export function createPendingWriteQueue({
     rally: Extract<EntryView, { type: EntryType.RALLY }> & { at?: string },
   ) {
     const { gameId } = game;
-    const keys = store
-      .getState()
-      .pendingWrites.pending.filter(
-        (p) => p.gameId === gameId && p.entry.id === rally.id,
-      )
-      .map((p) => writeKey(p.entry));
     const {
       recordedBy: _recordedBy,
       recordedAt,
@@ -273,6 +267,25 @@ export function createPendingWriteQueue({
       at: recordedAt ?? at ?? new Date().toISOString(),
     };
     return sendInOrder(game, "completion", async (current) => {
+      const pending = store
+        .getState()
+        .pendingWrites.pending.filter(
+          (p) =>
+            p.gameId === gameId &&
+            p.setIndex === setIndex &&
+            p.entry.id === rally.id,
+        );
+      if (pending.some((item) => !isQueuedBy(item, recorder(current)))) {
+        return {
+          ok: false,
+          error: new Error(
+            "The last rally has another recorder's pending write",
+          ),
+        };
+      }
+      if (pending.some((item) => item.isEdit)) return runFlush(current);
+
+      const keys = pending.map(({ entry }) => writeKey(entry));
       const result = await transport.send(gameId, setIndex, [original]);
       if (!result.ok) return { ok: false, error: result.error };
       applySuccess(
