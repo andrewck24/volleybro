@@ -10,9 +10,9 @@
 
 ## G2 evidence retention
 
-G2 evidence lives in the GitHub PR; `WORKFLOW.md` G2 owns its required fields. The developer's explicit instruction to merge and clean up authorizes that exact reviewed revision; a direct human merge also constitutes acceptance. Native PR merge identity and Git ancestry prove completion. Do not add a second G2 event receiver, bot receipt or repository copy of the complete specification.
+G2 evidence lives in the GitHub PR. `WORKFLOW.md` owns its required fields, what counts as acceptance, and [the merge and cleanup steps](../../WORKFLOW.md#5-merge-reconcile-and-clean-up). Record the acceptance and the PR on the execution issue. Do not keep a copy of the complete specification in the repository.
 
-Preserve the operational authorization and PR identity on the execution issue. Follow [Merge, reconcile and clean up](../../WORKFLOW.md#5-merge-reconcile-and-clean-up) for post-merge checklist updates. Platform credentials, Cloudflare resource creation, production activation remain separate approval/cleanup actions when their gate is not part of the accepted G1. Production activation requires separate approval after G2.
+Platform credentials, Cloudflare resource creation and production activation need separate approval when the accepted G1 does not cover them. Production activation always needs it, after G2.
 
 ## Same-branch knowledge promotion
 
