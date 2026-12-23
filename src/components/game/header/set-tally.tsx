@@ -7,6 +7,11 @@ const sideFillClass: Record<Side, string> = {
   home: "bg-primary",
   away: "bg-away",
 };
+const MAX_CELLS = 4;
+const sideCountClass: Record<Side, string> = {
+  home: "bg-primary text-primary-foreground",
+  away: "bg-away text-away-foreground",
+};
 const sideRingClass: Record<Side, string> = {
   home: "ring-primary/50",
   away: "ring-away/50",
@@ -22,6 +27,7 @@ export const SetTally = ({
   side: Side;
 }) => {
   const cells = needed ?? won;
+  const isCounted = needed === null && won > MAX_CELLS;
   return (
     <div
       role="img"
@@ -30,9 +36,23 @@ export const SetTally = ({
           ? `${sideLabel[side]}已勝 ${won} 局`
           : `${sideLabel[side]}已勝 ${won} 局，${needed} 局獲勝`
       }
-      className="flex h-full w-1.5 shrink-0 flex-col items-center justify-center gap-1"
+      className={cn(
+        "flex h-full shrink-0 flex-col items-center justify-center gap-1",
+        isCounted ? "w-4" : "w-1.5",
+      )}
     >
-      {Array.from({ length: cells }, (_, i) => {
+      {isCounted && (
+        <span
+          data-testid="set-tally-count"
+          className={cn(
+            "flex h-7 w-4 items-center justify-center rounded-[2px] text-xs font-bold",
+            sideCountClass[side],
+          )}
+        >
+          {won}
+        </span>
+      )}
+      {Array.from({ length: isCounted ? 0 : cells }, (_, i) => {
         const filled = i >= cells - won;
         return (
           <span
