@@ -1,0 +1,56 @@
+import { GameHistory } from "@/components/home/game-history";
+import { createGame } from "@test/support/fixtures/entities";
+import { server } from "@test/support/msw/server";
+import { SwrIsolation } from "@test/support/react/swr-isolation";
+import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+
+const summary = (id: string, early: boolean, winner: "home" | "draw") => ({
+  id,
+  early,
+  result: { winner, endedBy: "manual" },
+  info: createGame().info,
+  teams: {
+    home: { id: "team-1", name: "home", sets: 1, scores: [12] },
+    away: { id: "team-2", name: "away", sets: 1, scores: [8] },
+  },
+});
+
+beforeAll(() => {
+  window.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver;
+});
+
+describe("the games list", () => {
+  it("says in words which match ended early and shows a draw", async () => {
+    server.use(
+      http.get("/api/games", () =>
+        HttpResponse.json({
+          gameSummaries: [
+            summary("game-1", true, "draw"),
+            summary("game-2", false, "home"),
+          ],
+          hasMore: false,
+          lastId: "game-2",
+        }),
+      ),
+    );
+
+    render(
+      <SwrIsolation>
+        <GameHistory
+          teamId="team-1"
+          isLoading={false}
+          refreshError={undefined}
+        />
+      </SwrIsolation>,
+    );
+
+    expect(await screen.findByText("和局")).toBeVisible();
+    const [early, played] = screen.getAllByRole("link");
+    expect(early).toHaveTextContent("提前結束的比賽");
+    expect(played).not.toHaveTextContent("提前結束的比賽");
+  });
+});

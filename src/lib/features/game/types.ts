@@ -240,6 +240,7 @@ const GameSummaryTeamResponseSchema = z.object({
 export const GameSummaryResponseSchema = z.object({
   id: z.string(),
   result: MatchResultResponseSchema.nullable(),
+  early: z.boolean(),
   info: MatchResponseSchema,
   teams: z.object({
     home: GameSummaryTeamResponseSchema,

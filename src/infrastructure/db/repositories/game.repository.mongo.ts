@@ -545,6 +545,7 @@ export class GameRepositoryImpl implements IGameRepository {
                   in: {
                     result: "$$set.result",
                     win: "$$set.win",
+                    targetScore: "$$set.targetScore",
                     lastRally: {
                       $arrayElemAt: [
                         {
@@ -569,6 +570,7 @@ export class GameRepositoryImpl implements IGameRepository {
               info: 1,
               "sets.result": 1,
               "sets.win": 1,
+              "sets.targetScore": 1,
               "sets.lastRally.home.score": 1,
               "sets.lastRally.away.score": 1,
               "teams.home._id": 1,

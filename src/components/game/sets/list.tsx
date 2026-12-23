@@ -16,7 +16,9 @@ import { Dialog } from "@/components/ui/dialog";
 import {
   getPreviousRally,
   isEndedByHand,
+  isSetEndedEarly,
   isSetFinished,
+  toScoredSet,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
@@ -32,6 +34,7 @@ import {
   RiArrowRightLine,
   RiListCheck,
   RiMoreLine,
+  RiTimerFlashLine,
 } from "react-icons/ri";
 
 export const SetsList = ({ gameId }: { gameId: string }) => {
@@ -129,6 +132,7 @@ const SetItem = ({
   const router = useRouter();
   const rally = getPreviousRally(set.entries, set.entries.length);
   const isFinished = isSetFinished(set) || isMatchHandEnded;
+  const isEarly = isSetEndedEarly(toScoredSet(set));
 
   return (
     <AccordionItem
@@ -137,7 +141,15 @@ const SetItem = ({
     >
       <AccordionTrigger className="flex flex-1 items-center justify-center gap-2 border-0 p-4 hover:bg-muted/50 [&>svg]:size-6">
         <Figure value={rally ? rally.home.score : 0} />
-        <span className="flex flex-1 justify-center text-lg">{`第 ${setIndex + 1} 局`}</span>
+        <span className="flex flex-1 flex-col items-center gap-1 text-lg">
+          {`第 ${setIndex + 1} 局`}
+          {isEarly && (
+            <span className="flex items-center gap-1 text-sm font-normal text-muted-foreground">
+              <RiTimerFlashLine aria-hidden className="shrink-0" />
+              提前結束的一局
+            </span>
+          )}
+        </span>
         <Figure value={rally ? rally.away.score : 0} />
       </AccordionTrigger>
       <AccordionContent className="p-2">

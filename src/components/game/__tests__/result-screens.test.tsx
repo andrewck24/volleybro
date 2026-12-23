@@ -302,3 +302,21 @@ describe("adding a set", () => {
     expect(posts).toEqual([{ setCount: 3, result: null }]);
   });
 });
+
+describe("the list of sets", () => {
+  it("says which set ended early", async () => {
+    await openSetsList(
+      createScoredGame(
+        ended(createScoredSet(12, 8), "home"),
+        createScoredSet(25, 8, { win: true }),
+      ),
+    );
+
+    expect(screen.getByRole("button", { name: /第 1 局/ })).toHaveTextContent(
+      "提前結束的一局",
+    );
+    expect(
+      screen.getByRole("button", { name: /第 2 局/ }),
+    ).not.toHaveTextContent("提前結束的一局");
+  });
+});

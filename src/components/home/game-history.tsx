@@ -20,10 +20,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGameSummaries } from "@/hooks/use-data";
 import type { GameSummaryView } from "@/lib/features/game/types";
+import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
 import { Ref, useEffect, useRef } from "react";
-import { RiArrowRightWideLine, RiGroupLine } from "react-icons/ri";
+import {
+  RiArrowRightWideLine,
+  RiGroupLine,
+  RiTimerFlashLine,
+} from "react-icons/ri";
 
 interface GameHistoryProps {
   teamId: string | undefined;
@@ -122,10 +127,20 @@ function Match({ match, ref, ...props }: MatchProps) {
           </span>
         </ItemHeader>
         <ItemContent className="w-full text-xl">
-          <TeamInfo team={match.teams.home} isHome />
-          <TeamInfo team={match.teams.away} isHome={false} />
+          <TeamInfo team={match.teams.home} isHome isEarly={match.early} />
+          <TeamInfo
+            team={match.teams.away}
+            isHome={false}
+            isEarly={match.early}
+          />
         </ItemContent>
         <ItemFooter className="flex w-full flex-row items-center justify-end text-muted-foreground">
+          {match.early && (
+            <span className="mr-auto flex items-center gap-1">
+              <RiTimerFlashLine aria-hidden className="shrink-0" />
+              提前結束的比賽
+            </span>
+          )}
           查看比賽
           <RiArrowRightWideLine />
         </ItemFooter>
@@ -149,9 +164,11 @@ function MatchResultBadge({ result }: { result: GameSummaryView["result"] }) {
 function TeamInfo({
   team,
   isHome,
+  isEarly,
 }: {
   team: GameSummaryView["teams"]["home"];
   isHome: boolean;
+  isEarly: boolean;
 }) {
   return (
     <div className="flex flex-row items-center justify-start">
@@ -160,6 +177,15 @@ function TeamInfo({
         <TeamName>{team.name || (isHome ? "我方" : "對手")}</TeamName>
       </span>
       <div className="flex flex-none flex-row items-center gap-2">
+        {isEarly && (
+          <RiTimerFlashLine
+            aria-hidden
+            className={cn(
+              "size-5 text-muted-foreground",
+              !isHome && "invisible",
+            )}
+          />
+        )}
         <span className="text-3xl font-medium">{team.sets}</span>
         {team.scores.map(
           (score, index) =>

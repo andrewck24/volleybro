@@ -313,6 +313,7 @@ export type Game = {
 export type GameSummary = {
   id: string;
   result: MatchResult | null;
+  early: boolean;
   info: Match;
   teams: {
     home: { id: string; name: string; sets: number; scores: number[] };
