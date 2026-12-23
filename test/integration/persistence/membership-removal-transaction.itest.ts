@@ -1,6 +1,7 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
+import type { ICreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
 import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
 import type { IRemovePlayerUseCase } from "@/applications/usecases/player/remove-player.usecase";
 import { LeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
@@ -133,6 +134,43 @@ const playerSnapshot = async (playerId: string) =>
   (await PlayerModel.findById(playerId))?.toJSON();
 
 describe("membership removal transactions", () => {
+  it("rejects a delayed second leave and preserves the replacement invitation and lineups", async () => {
+    const { teamId, playerId, playerUserId, ownerUserId } =
+      await createMembership();
+    const email = "new-invitee@example.com";
+    const lineups = (await TeamModel.findById(teamId).orFail().lean()).lineups;
+    const leave = leaveTeamWith({
+      run: async (operation) => {
+        await leaveTeam(playerId, playerUserId);
+        await container
+          .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
+          .execute({
+            playerId,
+            email,
+            role: PlayerRole.MEMBER,
+            userId: ownerUserId,
+          });
+        await TeamModel.updateOne({ _id: teamId }, { $set: { lineups } });
+        return transactionRunner().run(operation);
+      },
+    });
+
+    await expect(
+      leave.execute({ playerId, userId: playerUserId }),
+    ).rejects.toMatchObject({
+      httpStatus: 409,
+    });
+
+    expect(await playerRepository().findById(playerId)).toMatchObject({
+      status: PlayerStatus.INVITED,
+      email,
+      role: PlayerRole.MEMBER,
+    });
+    expect((await TeamModel.findById(teamId).orFail().lean()).lineups).toEqual(
+      lineups,
+    );
+  });
+
   it("rolls back lineup removal when leave's player update fails", async () => {
     const membership = await createMembership();
     const before = await playerSnapshot(membership.playerId);
