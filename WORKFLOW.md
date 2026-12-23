@@ -186,28 +186,28 @@ All same-branch knowledge edits participate in this gate before opening the PR. 
 
 ### 4. Open PR and accept (G2)
 
-The GitHub PR is the primary and complete G2 entry point. Its text holds only the following, replacing the parts of the `pr` template, and aims for at most 2,000 characters (guidance, not a CI check):
+The GitHub PR is the primary and complete G2 entry point. Its text replaces the parts of the `pr` template, holds only these and the lines another rule puts in the PR body, and aims for at most 2,000 characters (guidance, not a CI check):
 
 - the execution issue it closes, linked, and the delivery mode;
 - `## Summary`: a few sentences or one diagram;
 - `## Evidence`: the few results that prove the change;
-- one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review), with deviations, open risks and developer actions;
+- one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review, and why), with deviations, open risks and actions the developer must know;
 - `## Merge Danger`: `Door` and `Blast Radius`;
 - `## 摘要`, last.
 
 Details go to PR artifacts, attached only when there is something to put there; a small Fast path needs none. "In the PR", here and in the adapters, means the text or an artifact:
 
-- `assessment`: callers, line counts, differences a user can notice, review focus, exclusions, unchanged knowledge pages;
+- `assessment`: G1 acceptance, acceptance target, callers, line counts, differences a user can notice, review focus, exclusions, unchanged knowledge pages;
 - `verification`: runs, commits, what was not checked;
 - `review`: base, rounds, findings, dispositions, measurements (wall time, rework causes, finding count, token cost, developer active minutes, `unknown` unless the developer estimates them);
-- `before-after`: screens, side by side, one screen per row;
+- `before-after` and `before-after-states`: screens, side by side, one screen per row;
 - `code-tour`: large changes only.
 
 Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
 
 Artifacts belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data only, show no account or invitation, and look at every image first.
 
-A PR that changes a shared component (anything under `src/components/ui/` or `src/components/custom/`, or a global token) lists every caller and shows Before and After at 390x844 and 1280x800 for each distinct screen that renders it. Run `pnpm capture --label before` on `main` and `--label after` on the branch, with the same game and screens; `pnpm capture --publish <PR>` publishes `before-after` for screens reachable by URL in the light theme, and the others go in `before-after-states`. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the rest as not captured.
+A PR that changes a shared component (anything under `src/components/ui/` or `src/components/custom/`, or a global token) lists every caller and shows Before and After at 390x844 and 1280x800 for each distinct screen that renders it. Run `pnpm capture --label before` on `main` and `--label after` on the branch, with the same game and screens; `pnpm capture --publish <PR>` publishes `before-after` for screens reachable by URL in the light theme; the others go in the second. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the rest as not captured.
 
 When the developer needs to test the app before accepting a PR, deploy the PR head to `volleybro-test` as [`docs/release-runbook.md`](docs/release-runbook.md#test-project-deployment) describes, and give the developer the URL, the head and the steps to test. Do not hand out a per-PR Vercel preview of the app. Storybook and Blueprint keep their own previews.
 
