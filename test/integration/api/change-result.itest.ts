@@ -7,8 +7,8 @@ import {
   type MatchResultRequest,
   type SetResultRequest,
 } from "@/entities/result-command";
-import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { useFakeAuth } from "../support/auth";
+import { beforeNextGuardedWrite } from "../support/race";
 import {
   addSet,
   playSets,
@@ -172,21 +172,9 @@ describe("ending a match while another client records", () => {
 
   it("refuses when the rally lands between the read and the write", async () => {
     const opened = await openSecondSet();
-    const write = GameModel.findOneAndUpdate.bind(GameModel);
-    const spy = jest
-      .spyOn(GameModel, "findOneAndUpdate")
-      .mockImplementationOnce((...args) => {
-        const query = write(...args);
-        const exec = query.exec.bind(query);
-        query.exec = (async () => {
-          await recordRally(seeded, 1, [5, 3], 0);
-          return exec();
-        }) as typeof query.exec;
-        return query;
-      });
+    beforeNextGuardedWrite(() => recordRally(seeded, 1, [5, 3], 0));
 
     const res = await endMatch({ winner: "home", sets: [] }, opened);
-    spy.mockRestore();
 
     expect(res.status).toBe(409);
     expect((await results()).match).toBeNull();

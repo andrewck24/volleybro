@@ -112,6 +112,17 @@ export const MatchResultEditor = ({
 
   const request = (requested: MatchResultRequest) => setPending({ requested });
 
+  const pinChoice = (
+    winner: MatchWinner,
+    sets: { setIndex: number; winner: SetWinner }[],
+  ) => {
+    setPicked(winner);
+    setSetPicks((picks) => ({
+      ...picks,
+      ...Object.fromEntries(sets.map((set) => [set.setIndex, set.winner])),
+    }));
+  };
+
   const keepOwnChoice = (requested: MatchResultRequest) => {
     if (!requested) return request(null);
     const own = requested.sets;
@@ -121,8 +132,7 @@ export const MatchResultEditor = ({
         own.map(({ setIndex, winner }) => [setIndex, winner]),
       ),
     };
-    setPicked(requested.winner);
-    setSetPicks(picks);
+    pinChoice(requested.winner, own);
     const added = listed.filter(
       ({ setIndex }) => !own.some((set) => set.setIndex === setIndex),
     );
@@ -208,16 +218,8 @@ export const MatchResultEditor = ({
           onCancel={() => setPending(null)}
           onConfirm={() => {
             setPending(null);
-            if (pending.requested) {
-              const { winner, sets } = pending.requested;
-              setPicked(winner);
-              setSetPicks((picks) => ({
-                ...picks,
-                ...Object.fromEntries(
-                  sets.map((set) => [set.setIndex, set.winner]),
-                ),
-              }));
-            }
+            if (pending.requested)
+              pinChoice(pending.requested.winner, pending.requested.sets);
             void send(pending.requested);
           }}
         />
