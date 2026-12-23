@@ -275,7 +275,7 @@ test(
 );
 
 test(
-  "a touch scroll over an image leaves the divider and a sideways swipe moves it",
+  "only a sideways swipe in Curtain moves the divider on a touch screen",
   { skip: skipBrowser },
   () =>
     withPages({ hasTouch: true }, async (page, engine) => {
@@ -283,9 +283,12 @@ test(
       await radio(page, "View", "Curtain").check();
       const session = await page.context().newCDPSession(page);
       const image = await box(page, "After, mobile: /home");
-      const swipe = async (dx: number, dy: number) => {
-        const x = image.x + image.width * 0.75;
-        const y = image.y + 500;
+      const swipe = async (
+        dx: number,
+        dy: number,
+        x = image.x + image.width * 0.75,
+        y = image.y + 500,
+      ) => {
         await session.send("Input.dispatchTouchEvent", {
           type: "touchStart",
           touchPoints: [{ x, y }],
@@ -307,6 +310,15 @@ test(
       await page.evaluate(() => window.scrollTo(0, 0));
       await swipe(-image.width / 2, 0);
       assert.equal(await slider.inputValue(), "25");
+
+      await radio(page, "View", "Split").check();
+      await page.evaluate(() => window.scrollTo(0, 700));
+      const before = await box(page, "Before, mobile: /home");
+      await swipe(80, 0, before.x + 100, before.y + before.height + 6);
+      assert.equal(
+        await page.locator('input[type="range"]').first().inputValue(),
+        "25",
+      );
     }),
 );
 

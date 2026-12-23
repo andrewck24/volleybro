@@ -113,12 +113,12 @@ h2 {
   white-space: nowrap;
 }
 
-.cap-before,
+.rev-before,
 .before .side {
   color: var(--accent-fg);
 }
 
-.cap-after,
+.rev-after,
 .after .side {
   color: var(--success-fg);
 }

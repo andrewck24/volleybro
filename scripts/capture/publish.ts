@@ -133,7 +133,7 @@ for (const compare of document.querySelectorAll(".compare")) {
     if (start.isDragging) moveTo(event.clientX);
   });
   compare.addEventListener("pointermove", (event) => {
-    if (!compare.hasPointerCapture(event.pointerId)) return;
+    if (!start || document.getElementById("split").checked || !compare.hasPointerCapture(event.pointerId)) return;
     const x = Math.abs(event.clientX - start.x);
     start.isDragging ||= x >= ${DRAG_SLOP} && x > Math.abs(event.clientY - start.y);
     if (start.isDragging) moveTo(event.clientX);
@@ -161,7 +161,7 @@ export function comparisonPage(
 <article>
 <header>
 <h1>Before and after</h1>
-<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="cap-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="cap-after">after@${revs.after}</span></div>
+<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="rev-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="rev-after">after@${revs.after}</span></div>
 </header>
 <div role="toolbar" aria-label="Comparison options">
 <fieldset>
