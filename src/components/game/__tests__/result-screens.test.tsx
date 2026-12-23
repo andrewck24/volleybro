@@ -297,6 +297,38 @@ describe("a match result another device changed", () => {
     });
   });
 
+  it("keeps the recorder's set winner when the other device ended that set", async () => {
+    const opened = createScoredGame(createScoredSet(12, 8));
+    const theirs = withMatch(
+      createScoredGame(ended(createScoredSet(12, 8), "away", "match")),
+      { winner: "away", endedBy: "manual" },
+    );
+    const puts = capture("/result", () =>
+      puts.length === 1
+        ? HttpResponse.json(
+            { code: "CONFLICT", reason: "RESULT_CHANGED", current: null },
+            { status: 409 },
+          )
+        : HttpResponse.json(theirs),
+    );
+    const { user } = await openSetsList(opened);
+    await press(user, "結束比賽");
+    server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    await user.click(await screen.findByRole("button", { name: "改成我選的" }));
+    await user.click(
+      confirmation().getByRole("button", { name: "更改比賽結果" }),
+    );
+
+    await waitFor(() => expect(puts).toHaveLength(2));
+    expect(puts[1]!.requested).toEqual({
+      winner: "home",
+      sets: [{ setIndex: 0, winner: "home" }],
+    });
+  });
+
   it("previews a choice that nothing has saved yet", async () => {
     const { user } = await openSetsList(
       createScoredGame(createScoredSet(25, 20, { win: true })),

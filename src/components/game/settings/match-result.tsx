@@ -115,20 +115,24 @@ export const MatchResultEditor = ({
 
   const keepOwnChoice = (requested: MatchResultRequest) => {
     if (!requested) return request(null);
+    const own = requested.sets;
     const picks: Record<number, SetWinner> = {
       ...setPicks,
       ...Object.fromEntries(
-        requested.sets.map(({ setIndex, winner }) => [setIndex, winner]),
+        own.map(({ setIndex, winner }) => [setIndex, winner]),
       ),
     };
     setPicked(requested.winner);
     setSetPicks(picks);
-    const sets = listed.flatMap(({ setIndex, winner }) => {
-      const own = picks[setIndex] ?? winner;
-      return own ? [{ setIndex, winner: own }] : [];
+    const added = listed.filter(
+      ({ setIndex }) => !own.some((set) => set.setIndex === setIndex),
+    );
+    const sets = added.flatMap(({ setIndex, winner }) => {
+      const chosen = picks[setIndex] ?? winner;
+      return chosen ? [{ setIndex, winner: chosen }] : [];
     });
-    if (sets.length === listed.length)
-      request({ winner: requested.winner, sets });
+    if (sets.length === added.length)
+      request({ winner: requested.winner, sets: [...own, ...sets] });
   };
 
   return (
