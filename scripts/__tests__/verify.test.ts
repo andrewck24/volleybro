@@ -79,11 +79,7 @@ test("default (non --all) mode ignores scoping", () => {
 });
 
 test("root config patterns widen to every lane", () => {
-  for (const changed of [
-    "tsconfig.json",
-    "eslint.config.mjs",
-    "jest.config.ts",
-  ]) {
+  for (const changed of ["tsconfig.json", ".oxlintrc.json", "jest.config.ts"]) {
     const plan = planLanes(["docs/a.md", changed], { all: true });
     for (const lane of LANE_NAMES) assert.equal(plan[lane].run, true, changed);
   }
