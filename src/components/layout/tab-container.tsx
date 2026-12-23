@@ -1,4 +1,5 @@
 "use client";
+import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { cn } from "@/lib/utils";
@@ -174,7 +175,9 @@ export const TabContainer = ({
               viewTransitionName: activeTab === tab ? "tab-content" : undefined,
             }}
           >
-            {slots[tab]}
+            <InlineReadErrorVisibility.Provider value={activeTab === tab}>
+              {slots[tab]}
+            </InlineReadErrorVisibility.Provider>
           </div>
         ))}
       </div>

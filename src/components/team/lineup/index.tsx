@@ -56,6 +56,8 @@ const Lineup = ({ teamId }: { teamId: string }) => {
   if (teamError || playersError)
     return (
       <ServerErrorState
+        error={teamError}
+        additionalError={playersError}
         onRetry={() => {
           mutate();
           mutatePlayers();

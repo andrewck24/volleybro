@@ -191,7 +191,7 @@ describe("Home team discovery", () => {
     expect(serverErrorTitles()).toHaveLength(1);
   });
 
-  it("keeps the toast on routes other than /home", async () => {
+  it("keeps the failure inline regardless of the current URL", async () => {
     window.history.pushState({}, "", "/user");
     server.use(http.get("/api/users", serverError));
 
@@ -199,6 +199,6 @@ describe("Home team discovery", () => {
     await screen.findByRole("button", { name: "再試一次" });
     await settleToasts();
 
-    expect(serverErrorTitles()).toHaveLength(2);
+    expect(serverErrorTitles()).toHaveLength(1);
   });
 });
