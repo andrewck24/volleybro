@@ -190,7 +190,7 @@ The GitHub PR is the primary and complete G2 entry point. Its text replaces the 
 
 - the execution issue it closes, linked, and the delivery mode;
 - `## Summary`: a few sentences or one diagram;
-- `## Evidence`: the few results that prove the change;
+- `## Evidence`: the few results that prove the change; for a visible change, also a few key screenshots that show the main point, Before and After side by side;
 - one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review, and why), with deviations, open risks and actions the developer must know;
 - `## Merge Danger`: `Door` and `Blast Radius`;
 - `## 摘要`, last.
@@ -200,7 +200,7 @@ Details go to PR artifacts, attached only when there is something to put there; 
 - `assessment`: G1 acceptance, acceptance target, callers, line counts, differences a user can notice, review focus, exclusions, unchanged knowledge pages;
 - `verification`: runs, commits, what was not checked;
 - `review`: base, rounds, findings, dispositions, measurements (wall time, rework causes, finding count, token cost, developer active minutes, `unknown` unless the developer estimates them);
-- `before-after` and `before-after-states`: screens, side by side, one screen per row;
+- `before-after` and `before-after-states`: the full set of screens, side by side, one screen per row;
 - `code-tour`: large changes only.
 
 Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
