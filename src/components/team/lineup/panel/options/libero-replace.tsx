@@ -75,7 +75,7 @@ export const LiberoReplaceTrigger = () => {
             <button type="button">
               <ItemTitle>替換模式</ItemTitle>
               <ItemContent className="text-primary-text">
-                {liberoReplaceMode === 0 ? "手動替換" : "自動替換"}{" "}
+                {REPLACE_MODE_LABELS[liberoReplaceMode === 0 ? 0 : 1]}{" "}
                 {liberoReplaceMode ? liberoReplacePosition : ""}
               </ItemContent>
               <ItemActions>

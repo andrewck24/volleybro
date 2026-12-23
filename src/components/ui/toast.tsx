@@ -15,7 +15,7 @@ const ToastViewport = ({
   <ToastPrimitive.Viewport
     data-slot="ToastViewport"
     className={cn(
-      "pointer-events-none fixed top-0 z-100 flex max-h-screen w-full flex-col-reverse p-4 outline-hidden sm:top-auto sm:right-0 sm:bottom-0 sm:flex-col md:max-w-105",
+      "pointer-events-none fixed top-0 z-100 flex max-h-screen w-full flex-col-reverse p-4 sm:top-auto sm:right-0 sm:bottom-0 sm:flex-col md:max-w-105",
       className,
     )}
     {...props}
@@ -47,6 +47,9 @@ const Toast = ({
   <ToastPrimitive.Root
     data-slot="Toast"
     swipeDirection="right"
+    onKeyDown={(event) => {
+      if (event.key === "Escape") event.stopPropagation();
+    }}
     aria-hidden={false}
     aria-live={variant === "error" ? "off" : undefined}
     className={cn(toastVariants({ variant }), className)}

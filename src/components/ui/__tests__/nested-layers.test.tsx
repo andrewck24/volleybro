@@ -62,6 +62,11 @@ const expectClosed = (role: string, name: string) =>
     expect(screen.queryByRole(role, { name })).not.toBeInTheDocument(),
   );
 
+const waitForFocusOn = async (role: string, name: string) => {
+  const layer = await screen.findByRole(role, { name });
+  await waitFor(() => expect(layer).toHaveFocus());
+};
+
 describe("nested layers", () => {
   it.each([
     ["a popover in a drawer", PopoverInDrawer],
@@ -70,7 +75,7 @@ describe("nested layers", () => {
     const user = userEvent.setup();
     render(<Layers />);
     await user.click(await screen.findByRole("button", { name: "開啟上層" }));
-    await screen.findByRole("dialog", { name: "上層" });
+    await waitForFocusOn("dialog", "上層");
 
     await user.keyboard("{Escape}");
     await expectClosed("dialog", "上層");
@@ -79,6 +84,29 @@ describe("nested layers", () => {
     await user.keyboard("{Escape}");
     await expectClosed("dialog", "下層");
   });
+
+  it.each([
+    ["mouse", "[MouseLeft]"],
+    ["touch", "[TouchA]"],
+  ])(
+    "closes a popover before the drawer when a %s press lands on the scrim",
+    async (_, keys) => {
+      const user = userEvent.setup();
+      render(<PopoverInDrawer />);
+      await user.click(await screen.findByRole("button", { name: "開啟上層" }));
+      await waitForFocusOn("dialog", "上層");
+      const scrim = screen
+        .getAllByRole("presentation", { hidden: true })
+        .find(({ dataset }) => dataset.slot === "DrawerViewport")!;
+
+      await user.pointer({ keys, target: scrim });
+      await expectClosed("dialog", "上層");
+      expect(screen.getByRole("dialog", { name: "下層" })).toBeInTheDocument();
+
+      await user.pointer({ keys, target: scrim });
+      await expectClosed("dialog", "下層");
+    },
+  );
 
   it("closes a dialog above the rally drawer before the drawer", async () => {
     const user = userEvent.setup();
@@ -99,7 +127,7 @@ describe("nested layers", () => {
         </Dialog>
       </>,
     );
-    await screen.findByRole("dialog", { name: "編輯紀錄" });
+    await waitForFocusOn("dialog", "編輯紀錄");
 
     await user.keyboard("{Escape}");
     await expectClosed("dialog", "編輯紀錄");
@@ -126,8 +154,13 @@ describe("nested layers", () => {
         </DialogContent>
       </Dialog>,
     );
-    await user.click(await screen.findByRole("combobox", { name: "位置" }));
+    const trigger = await screen.findByRole("combobox", { name: "位置" });
+    await user.click(trigger);
     await screen.findByRole("option", { name: "舉球員" });
+    await waitFor(() => expect(trigger).not.toHaveFocus());
+
+    await user.tab();
+    expect(screen.getByRole("option", { name: "舉球員" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     await expectClosed("option", "舉球員");
@@ -156,10 +189,11 @@ describe("nested layers", () => {
       </Dialog>,
     );
     await user.click(await screen.findByRole("button", { name: "離開" }));
-    await screen.findByRole("alertdialog", { name: "放棄變更？" });
+    const cancel = await screen.findByRole("button", { name: "繼續編輯" });
+    await waitFor(() => expect(cancel).toHaveFocus());
 
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "繼續編輯" }));
+    await user.click(cancel);
 
     await expectClosed("alertdialog", "放棄變更？");
     expect(

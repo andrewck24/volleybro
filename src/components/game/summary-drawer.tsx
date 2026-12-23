@@ -6,6 +6,7 @@ import {
   useEntryDraftPreview,
   type PreviewCardProps,
 } from "@/components/game/preview";
+import { DRAWER_SURFACE_CLASS_NAME } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -232,9 +233,8 @@ export const SummaryDrawerCard = ({
                 if (expanded) wrapFocusAtEdges(event);
               }}
               className={cn(
-                "pointer-events-auto absolute inset-x-0 bottom-0 mx-auto flex max-w-160 touch-pinch-zoom flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-1.5rem))] outline-none",
-                "translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0",
-                "after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit",
+                DRAWER_SURFACE_CLASS_NAME,
+                "pointer-events-auto mx-auto max-w-160 translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] pb-[max(0px,calc(var(--safe-area-inset-bottom)-1.5rem))]",
                 EXPANDED_HEIGHT,
                 className,
               )}

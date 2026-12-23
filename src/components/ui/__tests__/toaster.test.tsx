@@ -50,6 +50,35 @@ describe("Toaster", () => {
     expect(screen.getByRole("dialog", { name: "抽屜" })).toBeInTheDocument();
   });
 
+  it("closes only the message when Escape is pressed inside it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Toaster />
+        <Drawer defaultOpen>
+          <DrawerContent>
+            <DrawerTitle>抽屜</DrawerTitle>
+          </DrawerContent>
+        </Drawer>
+      </>,
+    );
+    await screen.findByRole("dialog", { name: "抽屜" });
+    act(() => void toast({ title: "連線異常", variant: "error" }));
+    const message = await screen.findByRole("alertdialog", {
+      name: "連線異常",
+    });
+    act(() =>
+      within(message).getByRole("button", { name: "關閉通知" }).focus(),
+    );
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("dialog", { name: "抽屜" })).toBeInTheDocument();
+  });
+
   it("replaces the message on show and does not bring it back", async () => {
     render(<Toaster />);
     act(() => void toast({ title: "第一則", variant: "error" }));

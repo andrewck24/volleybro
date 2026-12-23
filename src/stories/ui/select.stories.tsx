@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/select";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+const OPTIONS = { 1: "Option 1", 2: "Option 2", 3: "Option 3" };
+
 const meta = {
   title: "Design System/Atoms/Select",
   component: Select,
@@ -30,7 +32,7 @@ export const States: Story = {
           <SelectItem value="3">Option 3</SelectItem>
         </SelectContent>
       </Select>
-      <Select defaultValue="2">
+      <Select defaultValue="2" items={OPTIONS}>
         <SelectTrigger className="w-50">
           <SelectValue />
         </SelectTrigger>

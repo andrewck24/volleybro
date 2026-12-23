@@ -3,7 +3,7 @@
   "id": "APP-0093",
   "title": "UI primitives are built on Base UI",
   "capabilities": ["platform/design-system/overlays"],
-  "decision": "The components in src/components/ui are built on @base-ui/react. Dialog, AlertDialog, Drawer, Popover, Select and Toast move together, and vaul, its patch and their Radix packages are removed. Accordion, Tabs, RadioGroup, Avatar, Label, Separator and Slot stay on Radix until they follow in a second step. Our components keep their names and slots. A trigger or close button that needs another element uses Base UI's render prop, and no adapter keeps asChild alive on the six. They ship with the page and are not loaded lazily. The rally drawer uses Base UI's Drawer directly, because it is never closed, has two snap points and leaves the page beneath usable.",
+  "decision": "The components in src/components/ui move to @base-ui/react in two steps. Dialog, AlertDialog, Drawer, Popover, Select and Toast move together in the first, and vaul, its patch and their Radix packages are removed. Accordion, Tabs, RadioGroup, Avatar, Label, Separator and Slot stay on Radix until they follow in a second step. Our components keep their names and slots. A trigger or close button that needs another element uses Base UI's render prop, and no adapter keeps asChild alive on the six. They ship with the page and are not loaded lazily. The rally drawer uses Base UI's Drawer directly, because it is never closed, has two snap points and leaves the page beneath usable.",
   "context": "vaul, which every drawer used, is unmaintained and needed a patch. Moving only the drawers to Base UI broke Esc: each library orders Esc and outside presses only among its own layers, so with a Radix popover or dialog above a Base UI drawer one press closed both layers. This was reproduced in Chromium and WebKit with the date popover in the new-game drawer and with the rally edit dialog above a finished set's rally list. With all of them on one library, one press closes one layer in both browsers. The primitives that open no layer do not take part in that order, so they work beside Base UI in the meantime.",
   "alternatives": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "option": "Keep vaul with its patch and wait for its next major version",
-      "reason": "vaul's README says it is unmaintained, and the rewrite in emilkowalski/vaul#662 is not merged."
+      "reason": "vaul's README says it is unmaintained, and its rewrite is not merged."
     },
     {
       "option": "Move every Radix component in one step",
@@ -33,6 +33,7 @@
     "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath.",
     "A Select whose stored value differs from its text has to be given its labels, because Base UI shows the stored value otherwise.",
     "Base UI places an invisible backdrop under an open Select. The Select's portal has to sit above our dialog scrim, or a press outside the Select also closes the dialog.",
+    "Base UI does not keep a drawer or dialog open when a press on its scrim closes a popover above it, so our Drawer and Dialog check for an open popover when the press starts.",
     "Base UI moves focus after the layer renders, so a test waits for the focus it checks."
   ],
   "revisitTriggers": [

@@ -43,6 +43,7 @@ Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base
 ## Known gaps
 
 - On Android, the system back gesture closes an open drawer, or collapses the expanded rally list, instead of leaving the page. It has not been tested on a device.
+- While a `Select` is open, a screen reader can still reach the page behind it. Focus itself stays in the list.
 - The catch-all makes every unmatched `/team/*` URL a route: it renders an empty tabs page instead of not-found. Restoring the 404 needs the `@team` slot to provide its own not-found.
 - After expanding an edit and saving it on the full page, history holds the result page twice — the page the dialog was opened from, then the replaced result — so back visits the same page once.
 - After removing a member, back lands on the removed player's page, which reports the player as not found.

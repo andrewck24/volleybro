@@ -3,10 +3,19 @@
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import * as React from "react";
 
+import {
+  keepOpenUnderPopover,
+  trackPressUnderPopover,
+} from "@/components/ui/keep-open-under-popover";
 import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Drawer = DrawerPrimitive.Root;
+const Drawer = ({ onOpenChange, ...props }: DrawerPrimitive.Root.Props) => (
+  <DrawerPrimitive.Root
+    onOpenChange={keepOpenUnderPopover(onOpenChange)}
+    {...props}
+  />
+);
 
 const DrawerTrigger = DrawerPrimitive.Trigger;
 
@@ -30,6 +39,9 @@ const DrawerOverlay = ({
   />
 );
 
+const DRAWER_SURFACE_CLASS_NAME =
+  "absolute inset-x-0 bottom-0 flex touch-pinch-zoom flex-col rounded-t-[10px] bg-card outline-none transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit data-swiping:duration-0";
+
 const DrawerContent = ({
   className,
   bottomSpacing = 16,
@@ -39,13 +51,17 @@ const DrawerContent = ({
 }) => (
   <DrawerPortal>
     <DrawerOverlay />
-    <DrawerPrimitive.Viewport className="fixed inset-0 z-50">
+    <DrawerPrimitive.Viewport
+      data-slot="DrawerViewport"
+      onPointerDown={trackPressUnderPopover}
+      className="fixed inset-0 z-50"
+    >
       <DrawerPrimitive.Popup
         data-slot="DrawerContent"
         className={cn(
-          "absolute inset-x-0 bottom-0 flex touch-pinch-zoom flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))] outline-none",
-          "translate-y-(--drawer-swipe-movement-y) transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:duration-0",
-          "after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit",
+          DRAWER_SURFACE_CLASS_NAME,
+          "pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))]",
+          "translate-y-(--drawer-swipe-movement-y) data-ending-style:translate-y-full data-starting-style:translate-y-full",
           bottomSpacing === 24
             ? "[--drawer-bottom-spacing:1.5rem]"
             : "[--drawer-bottom-spacing:1rem]",
@@ -122,4 +138,5 @@ export {
   DrawerFooter,
   DrawerTitle,
   DrawerDescription,
+  DRAWER_SURFACE_CLASS_NAME,
 };

@@ -91,6 +91,9 @@ const SelectContent = ({
     >
       <SelectPrimitive.Popup
         data-slot="SelectContent"
+        onKeyDown={(event) => {
+          if (event.key === "Tab") event.preventDefault();
+        }}
         className={cn(
           "relative min-w-(--anchor-width) overflow-hidden rounded-md bg-popover text-popover-foreground shadow-md outline-hidden data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
@@ -126,7 +129,7 @@ const SelectItem = ({
   <SelectPrimitive.Item
     data-slot="SelectItem"
     className={cn(
-      "relative flex w-full cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-lg outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:ring-2 data-highlighted:ring-ring data-highlighted:ring-inset",
+      "relative flex w-full cursor-default items-center rounded-sm py-1.5 pr-8 pl-2 text-lg outline-hidden select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground",
       className,
     )}
     {...props}
