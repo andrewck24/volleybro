@@ -32,7 +32,7 @@ type StoredGame = Omit<VersionedGame<mongo.ObjectId>, "result" | "sets"> & {
   }[];
 };
 
-export type ResultChangeReport = {
+type ResultChangeReport = {
   gameId: string;
   before: MatchResult["winner"] | null;
   after: MatchResult["winner"] | null;

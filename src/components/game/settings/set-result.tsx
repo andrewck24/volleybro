@@ -34,7 +34,7 @@ import { useRef, useState } from "react";
 
 const SIDES = ["home", "away"] as const;
 
-export const setResultLabel = (result: SetResult | null) =>
+const setResultLabel = (result: SetResult | null) =>
   result
     ? `${WINNER_LABELS[result.winner]}${isEndedByHand(result) ? "（手動）" : ""}`
     : "進行中";

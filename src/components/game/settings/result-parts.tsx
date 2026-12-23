@@ -18,7 +18,7 @@ const BORDERS: Record<MatchWinner, string> = {
   draw: "border-muted-foreground",
 };
 
-export const headlineOf = (winner: MatchWinner, teams: TeamNames) =>
+const headlineOf = (winner: MatchWinner, teams: TeamNames) =>
   winner === "draw" ? "和局" : `${teams[winner]} 獲勝`;
 
 export const ResultBox = ({
