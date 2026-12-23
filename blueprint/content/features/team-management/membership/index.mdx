@@ -21,7 +21,7 @@ A roster row on a team, `Player`, is one of three kinds. An unlinked player has 
 
 ## Constraints
 
-- A membership check must run before the data it protects is read, not merely before the response is returned, and it runs inside the use case, so a caller reaching it through another controller is protected too.
+- A membership check must run before the data it protects is read, not merely before the response is returned, and for reads it runs inside the use case, so a caller reaching it through another controller is protected too.
 - An authorization parameter must never be optional on a use case that needs it.
 - Invitee-to-account matching must compare normalized addresses exactly, never with `$regex` or a query-time collation.
 
