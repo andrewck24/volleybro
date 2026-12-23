@@ -30,7 +30,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
+import { canManageTeam, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
@@ -72,7 +72,7 @@ export function EditForm({
   if (isLoading) {
     content = <PlayerEditFormSkeleton />;
   } else if (error) {
-    content = <ServerErrorState onRetry={() => mutate()} />;
+    content = <ServerErrorState error={error} onRetry={() => mutate()} />;
   } else if (!player) {
     content = (
       <Empty>
@@ -85,14 +85,9 @@ export function EditForm({
       </Empty>
     );
   } else {
-    const currentUserPlayer = teamPlayers?.find(
-      (p) => p.userId === user?.id && p.status === PlayerStatus.JOINED,
-    );
-    const isCurrentOwner =
-      !!currentUserPlayer && currentUserPlayer.id === team?.ownerPlayerId;
+    const currentUserPlayer = teamPlayers?.find((p) => p.userId === user?.id);
     const showMembership =
-      currentUserPlayer &&
-      (isCurrentOwner || currentUserPlayer.role === PlayerRole.ADMIN);
+      currentUserPlayer && canManageTeam(narrowPlayer(currentUserPlayer));
 
     content = (
       <Card className="py-8">
@@ -109,7 +104,7 @@ export function EditForm({
               player={player}
               teamId={teamId}
               ownerPlayerId={team?.ownerPlayerId}
-              isCurrentOwner={isCurrentOwner}
+              isCurrentOwner={currentUserPlayer.id === team?.ownerPlayerId}
               isSelf={currentUserPlayer.id === player.id}
             />
           </>

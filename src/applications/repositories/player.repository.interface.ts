@@ -1,6 +1,10 @@
 import { NewPlayer, Player, PlayerFields, PlayerRole } from "@/entities/player";
 import type { NormalizedEmail } from "@/entities/user";
 
+export type PlayerUpdateExpectation = Partial<
+  Pick<PlayerFields, "status" | "userId">
+>;
+
 export interface IPlayerRepository {
   findById(id: string): Promise<Player | null>;
 
@@ -26,6 +30,12 @@ export interface IPlayerRepository {
     id: string,
     from: PlayerRole,
     to: PlayerRole,
+  ): Promise<Player | null>;
+
+  updateIf(
+    id: string,
+    expected: PlayerUpdateExpectation,
+    updates: Partial<PlayerFields>,
   ): Promise<Player | null>;
 
   delete(id: string): Promise<boolean>;

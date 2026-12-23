@@ -8,6 +8,7 @@ import {
   createMockPlayerRepository,
   createMockTeamRepository,
 } from "@test/support/doubles/repositories";
+import { createMockTransactionRunner } from "@test/support/doubles/services";
 import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { UpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import {
@@ -69,7 +70,11 @@ describe("UpdateRoleUseCase", () => {
     mockTeamRepository.findById.mockResolvedValue(
       createTeam({ ownerPlayerId: "owner" }),
     );
-    useCase = new UpdateRoleUseCase(mockPlayerRepository, mockTeamRepository);
+    useCase = new UpdateRoleUseCase(
+      mockPlayerRepository,
+      mockTeamRepository,
+      createMockTransactionRunner(),
+    );
     mockPlayerRepository.updateRoleIf.mockResolvedValue(
       createPlayer({
         id: "target",

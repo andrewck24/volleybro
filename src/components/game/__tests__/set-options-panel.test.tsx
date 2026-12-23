@@ -45,7 +45,12 @@ const setUp = async () => {
   render(
     <Provider store={store}>
       <SwrIsolation>
-        <SetOptionsPanel gameId="rec-1" setIndex={0} isNewSet />
+        <SetOptionsPanel
+          gameId="rec-1"
+          setIndex={0}
+          isNewSet
+          onSaved={jest.fn()}
+        />
         <Toaster />
       </SwrIsolation>
     </Provider>,

@@ -56,11 +56,18 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
       );
     }
 
-    await this.playerRepository.update(playerId, {
-      status: PlayerStatus.JOINED,
-      userId,
-      email: undefined,
-    });
+    const joined = await this.playerRepository.updateIf(
+      playerId,
+      { status: PlayerStatus.INVITED, userId },
+      { status: PlayerStatus.JOINED, email: undefined },
+    );
+
+    if (!joined) {
+      throw new ConflictError(
+        PlayerReason.NOT_INVITED,
+        "The invitation is no longer pending",
+      );
+    }
 
     return player;
   }

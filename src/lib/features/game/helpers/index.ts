@@ -2,8 +2,23 @@ import { seqAt } from "@/lib/features/game/helpers/queries/entry-seq.helper";
 import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import { getSetLineup } from "@/lib/features/game/helpers/queries/set-lineup.helper";
 import { getSetOptions } from "@/lib/features/game/helpers/queries/set-options.helper";
+import {
+  getTeamNames,
+  type TeamNames,
+} from "@/lib/features/game/helpers/queries/team-names.helper";
 import { getTeamsStats } from "@/lib/features/game/helpers/queries/team-stats.helper";
 
+import {
+  describeResultChange,
+  getSetScores,
+  scoringOf,
+  withKnownEntries,
+  withScoring,
+  withTargetScore,
+  type ResultCard,
+  type ResultChange,
+  type Scoring,
+} from "@/lib/features/game/helpers/game-settings.helper";
 import {
   applyEntry,
   deriveEntryPhase,
@@ -14,9 +29,20 @@ export {
   applyEntry,
   applySubstitution,
   deriveEntryPhase,
+  describeResultChange,
   getPreviousScores,
+  getSetScores,
   seqAt,
   getSetLineup,
   getSetOptions,
+  getTeamNames,
   getTeamsStats,
+  scoringOf,
+  withKnownEntries,
+  withScoring,
+  withTargetScore,
+  type ResultCard,
+  type ResultChange,
+  type Scoring,
+  type TeamNames,
 };

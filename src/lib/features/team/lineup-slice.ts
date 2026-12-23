@@ -195,6 +195,9 @@ const lineupSlice = createSlice({
   initialState,
   reducers: {
     initialize,
+    replaceDraftLineups(state, action: PayloadAction<LineupView[]>) {
+      state.lineups = action.payload;
+    },
     rotateLineup,
     setLineupIndex,
     setOptionMode,
