@@ -72,7 +72,7 @@ export function EditForm({
   if (isLoading) {
     content = <PlayerEditFormSkeleton />;
   } else if (error) {
-    content = <ServerErrorState onRetry={() => mutate()} />;
+    content = <ServerErrorState error={error} onRetry={() => mutate()} />;
   } else if (!player) {
     content = (
       <Empty>
