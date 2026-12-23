@@ -25,10 +25,18 @@ const recorded: CaseReducer<
   state[setCompletionKey(gameId, setIndex)] = confirmed;
 };
 
+const cleared: CaseReducer<
+  SetCompletionState,
+  PayloadAction<{ gameId: string; setIndex: number }>
+> = (state, action) => {
+  const { gameId, setIndex } = action.payload;
+  delete state[setCompletionKey(gameId, setIndex)];
+};
+
 const setCompletionSlice = createSlice({
   name: "setCompletion",
   initialState,
-  reducers: { recorded },
+  reducers: { recorded, cleared },
 });
 
 export const setCompletionActions = setCompletionSlice.actions;

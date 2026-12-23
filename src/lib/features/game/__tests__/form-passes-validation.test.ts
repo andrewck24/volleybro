@@ -131,10 +131,11 @@ describe("the form does not accept what the request schema rejects", () => {
     expect(blank.success).toBe(true);
   });
 
-  it("rejects a set count the server could not parse as a number", () => {
+  it("rejects a set count the server refuses", () => {
+    const defaults = newGameFormDefaults("Home");
     const nonsense = MatchInfoFormSchema.safeParse({
-      ...newGameFormDefaults("Home"),
-      scoring: { setCount: "many", decidingSetPoints: 15 },
+      ...defaults,
+      scoring: { ...defaults.scoring, setCount: 2 },
     });
 
     expect(nonsense.success).toBe(false);
