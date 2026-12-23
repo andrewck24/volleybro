@@ -23,6 +23,7 @@ describe("DrawerOverlay", () => {
 describe("DrawerContent", () => {
   const VAUL_OPENING_MS = 500;
   const DRAGGED_PX = 30;
+  const EVENT_GAP_MS = 100;
 
   const openDrawer = () => {
     const onOpenChange = jest.fn();
@@ -43,7 +44,7 @@ describe("DrawerContent", () => {
       screen.getByRole("dialog"),
       pointerEvent(type, 100, { clientY, isPrimary }),
     );
-    act(() => jest.advanceTimersByTime(100));
+    act(() => jest.advanceTimersByTime(EVENT_GAP_MS));
   };
 
   beforeEach(() => {
@@ -102,7 +103,7 @@ describe("DrawerContent", () => {
 
     fireEvent(document.body, pointerEvent("pointerdown", 5));
     fireEvent.click(document.body);
-    act(() => jest.advanceTimersByTime(100));
+    act(() => jest.advanceTimersByTime(EVENT_GAP_MS));
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
