@@ -1,22 +1,35 @@
 "use client";
 import { LoadingCourt } from "@/components/custom/court";
+import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import LineupCourt from "@/components/team/lineup/court";
 import { LineupPanel } from "@/components/team/lineup/panel";
+import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { GameReason } from "@/entities/errors/reasons/game";
 import { useTeam, useTeamPlayers } from "@/hooks/use-data";
-import { apiClient } from "@/lib/api/api-client";
-import { showErrorToast } from "@/lib/api/error-toast";
+import { apiClient, ApiClientError } from "@/lib/api/api-client";
+import type { ErrorMessage } from "@/lib/api/error-messages";
+import { resolveErrorDisplay, showErrorToast } from "@/lib/api/error-toast";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
-import type { LineupView } from "@/lib/features/team/types";
-import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { useEffect, useRef } from "react";
+import type { LineupView, PlayerView } from "@/lib/features/team/types";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/lib/redux/hooks";
+import { useEffect, useRef, useState } from "react";
 import { RiSaveLine } from "react-icons/ri";
 
-function clearRemovedPlayers(
+function clearRemovedPlayersFromLineup(
   lineup: LineupView,
   rosterIds: ReadonlySet<string>,
 ): LineupView {
@@ -46,8 +59,21 @@ function clearRemovedPlayers(
   };
 }
 
+function clearRemovedPlayers(lineups: LineupView[], players: PlayerView[]) {
+  const rosterIds = new Set(players.map((player) => player.id));
+  return lineups.map((lineup) =>
+    clearRemovedPlayersFromLineup(lineup, rosterIds),
+  );
+}
+
 const Lineup = ({ teamId }: { teamId: string }) => {
   const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const [staleLineupOpen, setStaleLineupOpen] = useState(false);
+  const [refreshError, setRefreshError] = useState<ErrorMessage | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const rosterRequest = useRef<Promise<PlayerView[]> | null>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
   const { toast } = useToast();
   const { team, error: teamError, mutate } = useTeam(teamId);
   const {
@@ -72,7 +98,44 @@ const Lineup = ({ teamId }: { teamId: string }) => {
         description: "已成功儲存陣容設定。",
       });
     } catch (error) {
+      if (
+        error instanceof ApiClientError &&
+        error.reason === GameReason.STALE_LINEUP
+      ) {
+        setStaleLineupOpen(true);
+        return;
+      }
       showErrorToast(error, toast);
+    }
+  };
+
+  const closeStaleLineup = () => {
+    rosterRequest.current = null;
+    setIsRefreshing(false);
+    setRefreshError(null);
+    setStaleLineupOpen(false);
+  };
+
+  const refreshRoster = async () => {
+    if (rosterRequest.current) return;
+    setRefreshError(null);
+    setIsRefreshing(true);
+    const request = apiClient<PlayerView[]>(`/api/teams/${teamId}/players`);
+    rosterRequest.current = request;
+    try {
+      const roster = await request;
+      if (rosterRequest.current !== request) return;
+      const { lineups: draft } = store.getState().lineup;
+      dispatch(
+        lineupActions.replaceDraftLineups(clearRemovedPlayers(draft, roster)),
+      );
+      void mutatePlayers(roster, false);
+      closeStaleLineup();
+    } catch (error) {
+      if (rosterRequest.current !== request) return;
+      rosterRequest.current = null;
+      setIsRefreshing(false);
+      setRefreshError(resolveErrorDisplay(error));
     }
   };
 
@@ -91,12 +154,9 @@ const Lineup = ({ teamId }: { teamId: string }) => {
     )
       return;
 
-    const rosterIds = new Set(players.map((player) => player.id));
     initializedFrom.current = { teamId, lineups: storedLineups };
     dispatch(
-      lineupActions.initialize(
-        storedLineups.map((lineup) => clearRemovedPlayers(lineup, rosterIds)),
-      ),
+      lineupActions.initialize(clearRemovedPlayers(storedLineups, players)),
     );
   }, [teamId, storedLineups, players, teamError, playersError, dispatch]);
 
@@ -126,6 +186,7 @@ const Lineup = ({ teamId }: { teamId: string }) => {
       {!status.optionMode && (
         <div className="flex w-full flex-col px-4 pt-2">
           <Button
+            ref={saveButton}
             size="lg"
             onClick={() => handleSave(lineups)}
             disabled={!status.edited || !hasPairedReplacePosition}
@@ -135,6 +196,35 @@ const Lineup = ({ teamId }: { teamId: string }) => {
           </Button>
         </div>
       )}
+      <AlertDialog
+        open={staleLineupOpen}
+        onOpenChange={(open) => {
+          if (!open) closeStaleLineup();
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            saveButton.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>球員名單已變動</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            <AlertDialogDescription>
+              陣容尚未儲存。更新名單後，已離隊球員的位置會空出來，其他修改會保留。
+            </AlertDialogDescription>
+          </AlertDialogBody>
+          {refreshError && <ErrorNotice message={refreshError} />}
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <Button onClick={refreshRoster} loading={isRefreshing}>
+              更新名單
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

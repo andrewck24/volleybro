@@ -1,9 +1,12 @@
+import { Toaster } from "@/components/ui/toaster";
+import { toast } from "@/components/ui/use-toast";
+import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import Lineup from "@/components/team/lineup";
 import { Position } from "@/entities/team";
 import { useTeamPlayers } from "@/hooks/use-data";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPlayer, createTeam } from "@test/support/fixtures/entities";
 import { server } from "@test/support/msw/server";
@@ -93,5 +96,133 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
         substitutes: [{ ...bench, sub: clearedSub }],
       },
     ]),
+  );
+});
+
+describe("recovering a refused team lineup save", () => {
+  afterEach(() => act(() => toast({}).dismiss()));
+
+  it.each(["refresh", "failed refresh", "cancel"] as const)(
+    "preserves the rotated draft on %s",
+    async (action) => {
+      const starter = { id: "starter", position: Position.OP };
+      const removed = { id: "removed", position: Position.OH };
+      const empty = { id: null, position: Position.NONE };
+      const lineup: LineupView = {
+        options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+        starting: [removed, starter, empty, empty, empty, empty],
+        liberos: [],
+        substitutes: [],
+      };
+      const secondLineup = {
+        ...lineup,
+        starting: [starter, removed, empty, empty, empty, empty],
+      };
+      const team = createTeam({ lineups: [lineup, secondLineup] });
+      const teamPath = `/api/teams/${team.id}`;
+      const starterView = createPlayer({ id: starter.id, number: 11 });
+      const removedView = createPlayer({ id: removed.id, number: 99 });
+      const requests: unknown[] = [];
+      let rosterReads = 0;
+      let rosterChanged = false;
+      server.use(
+        http.get(teamPath, () => HttpResponse.json(team)),
+        http.get(`${teamPath}/players`, () => {
+          rosterReads++;
+          if (!rosterChanged)
+            return HttpResponse.json([starterView, removedView]);
+          if (action === "failed refresh")
+            return HttpResponse.json(
+              { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+              { status: 500 },
+            );
+          return HttpResponse.json([starterView]);
+        }),
+        http.patch(`${teamPath}/lineups`, async ({ request }) => {
+          const body = await request.json();
+          requests.push(body);
+          if (JSON.stringify(body).includes(removed.id))
+            return HttpResponse.json(
+              { code: "VALIDATION", reason: "STALE_LINEUP" },
+              { status: 400 },
+            );
+          return HttpResponse.json(body);
+        }),
+      );
+      const user = userEvent.setup();
+      render(
+        <Provider store={makeStore()}>
+          <SwrIsolation>
+            <Lineup teamId={team.id} />
+            <Toaster />
+          </SwrIsolation>
+        </Provider>,
+      );
+      const save = await screen.findByRole("button", { name: "儲存陣容" });
+      await user.click(screen.getByText("輪轉"));
+      rosterChanged = true;
+      await user.click(save);
+
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "球員名單已變動",
+      });
+      expect(
+        within(dialog).getByText(
+          "陣容尚未儲存。更新名單後，已離隊球員的位置會空出來，其他修改會保留。",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(ERROR_MESSAGES.STALE_LINEUP.title),
+      ).not.toBeInTheDocument();
+      const rotated = {
+        ...lineup,
+        starting: [starter, empty, empty, empty, empty, removed],
+      };
+      expect(requests).toEqual([[rotated, secondLineup]]);
+
+      if (action !== "cancel")
+        await user.click(
+          within(dialog).getByRole("button", { name: "更新名單" }),
+        );
+
+      if (action === "refresh") {
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        expect(requests).toHaveLength(1);
+        expect(rosterReads).toBe(2);
+        await user.click(save);
+        expect(await screen.findByText("儲存成功")).toBeVisible();
+        const cleared = { ...removed, id: null };
+        expect(requests[1]).toEqual([
+          {
+            ...rotated,
+            starting: [starter, empty, empty, empty, empty, cleared],
+          },
+          {
+            ...secondLineup,
+            starting: [starter, cleared, empty, empty, empty, empty],
+          },
+        ]);
+      } else {
+        if (action === "failed refresh") {
+          expect(
+            await within(dialog).findByText(ERROR_MESSAGES.SERVER_ERROR.title),
+          ).toBeVisible();
+          expect(dialog).toBeVisible();
+          expect(rosterReads).toBe(2);
+        } else {
+          expect(rosterReads).toBe(1);
+        }
+        await user.click(within(dialog).getByRole("button", { name: "取消" }));
+        expect(dialog).not.toBeInTheDocument();
+        await user.click(save);
+        expect(
+          await screen.findByRole("alertdialog", { name: "球員名單已變動" }),
+        ).toBeVisible();
+        expect(requests).toEqual([
+          [rotated, secondLineup],
+          [rotated, secondLineup],
+        ]);
+      }
+    },
   );
 });
