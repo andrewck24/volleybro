@@ -1,6 +1,6 @@
 # Release operations
 
-Use this runbook after the release-train platform cutover. Its one-time activation checklist lives in the Change's Shard 4 Review. [release-contract.md](release-contract.md) owns configuration, authorization, deployment boundaries and recovery policy; this document owns recurring operating steps, not a second copy of those rules.
+[release-contract.md](release-contract.md) owns configuration, authorization, deployment boundaries and recovery policy; this document owns recurring operating steps, not a second copy of those rules.
 
 ## Before a release
 

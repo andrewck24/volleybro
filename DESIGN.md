@@ -399,7 +399,7 @@ Follow Apple HIG for hierarchy, feedback and accessibility when applying these r
 
 ### Motion extensions
 
-These values belong to Landing only; they do not create global app motion tokens. Existing noncompliant layout/color transitions are not silently repaired by this document migration.
+These values belong to Landing only; they do not create global app motion tokens.
 
 ```yaml
 motion:

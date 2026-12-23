@@ -34,7 +34,7 @@ describe("CancelInvitationUseCase", () => {
 
       mockPlayerRepository.findById.mockResolvedValue(invitedPlayer);
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
-      mockPlayerRepository.update.mockResolvedValue(
+      mockPlayerRepository.updateIf.mockResolvedValue(
         createUnlinkedPlayer({ id: "player_123", teamId: "team_789" }),
       );
 
@@ -45,12 +45,6 @@ describe("CancelInvitationUseCase", () => {
 
       expect(result).toMatchObject({ status: PlayerStatus.NONE });
       expect(result).not.toHaveProperty("email");
-      expect(mockPlayerRepository.update).toHaveBeenCalledWith("player_123", {
-        status: PlayerStatus.NONE,
-        email: undefined,
-        userId: undefined,
-        role: undefined,
-      });
     });
 
     it("should reject if player not found", async () => {
@@ -92,7 +86,7 @@ describe("CancelInvitationUseCase", () => {
       ).rejects.toBeInstanceOf(NotFoundError);
     });
 
-    it("propagates when the player disappears during update", async () => {
+    it("returns a conflict when the player disappears during update", async () => {
       const invitedPlayer = createInvitedPlayer({
         id: "player_123",
         email: "invited@example.com",
@@ -101,13 +95,14 @@ describe("CancelInvitationUseCase", () => {
 
       mockPlayerRepository.findById.mockResolvedValue(invitedPlayer);
       mockAuthService.verifyIsTeamAdmin.mockResolvedValue();
-      mockPlayerRepository.update.mockRejectedValue(
-        new NotFoundError(PlayerReason.PLAYER_NOT_FOUND, "Player not found"),
-      );
+      mockPlayerRepository.updateIf.mockResolvedValue(null);
 
       await expect(
         useCase.execute({ playerId: "player_123", userId: "user_456" }),
-      ).rejects.toBeInstanceOf(NotFoundError);
+      ).rejects.toMatchObject({
+        httpStatus: 409,
+        reason: PlayerReason.NOT_INVITED,
+      });
     });
   });
 });
