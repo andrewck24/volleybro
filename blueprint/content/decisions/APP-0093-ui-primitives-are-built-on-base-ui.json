@@ -33,7 +33,7 @@
     "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath.",
     "A Select whose stored value differs from its text has to be given its labels, because Base UI shows the stored value otherwise.",
     "Base UI places an invisible backdrop under an open Select. The Select's portal has to sit above our dialog scrim, or a press outside the Select also closes the dialog.",
-    "Base UI does not keep a drawer or dialog open when a press on its scrim closes a popover above it, so our Drawer and Dialog check for an open popover when the press starts.",
+    "What a press outside, a toast and the Android back gesture do to layers open above one another is left to Base UI. The Overlays Feature lists the resulting gaps, such as a press on the scrim that closes a popover together with the drawer under it.",
     "Base UI moves focus after the layer renders, so a test waits for the focus it checks."
   ],
   "revisitTriggers": [
