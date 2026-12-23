@@ -24,7 +24,7 @@ export const Header = () => {
             "mx-auto flex h-12 max-w-[92rem] items-center justify-between gap-2 rounded-2xl p-1.5 pl-3 ring-1 transition-[background-color,box-shadow,color] duration-300 md:pl-4",
             isScrolled
               ? GLASS_PILL
-              : "text-(--free-zone-foreground) ring-transparent",
+              : "text-free-zone-foreground ring-transparent",
           )}
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -34,7 +34,7 @@ export const Header = () => {
                 "text-xs leading-5 font-semibold tracking-wide",
                 isScrolled
                   ? "text-muted-foreground"
-                  : "text-(--free-zone-muted-foreground)",
+                  : "text-free-zone-muted-foreground",
               )}
             >
               Beta

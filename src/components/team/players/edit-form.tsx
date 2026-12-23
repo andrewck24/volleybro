@@ -123,17 +123,17 @@ function PlayerEditFormSkeleton() {
       <Skeleton className="mt-0.5 mb-4.5 h-4 w-16" />{" "}
       <div className="space-y-2">
         <Skeleton className="my-0.5 h-4 w-12" />
-        <Skeleton className="h-(--control-size) w-full" />
+        <Skeleton className="h-control w-full" />
       </div>
       <div className="space-y-2">
         <Skeleton className="my-0.5 h-4 w-8" />
-        <Skeleton className="h-(--control-size) w-full" />
+        <Skeleton className="h-control w-full" />
       </div>
       <div className="space-y-2">
         <Skeleton className="my-0.5 h-4 w-8" />
-        <Skeleton className="h-(--control-size) w-full" />
+        <Skeleton className="h-control w-full" />
       </div>
-      <Skeleton className="h-(--control-size-lg) w-full" />{" "}
+      <Skeleton className="h-control-lg w-full" />{" "}
     </Card>
   );
 }
