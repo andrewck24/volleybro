@@ -2,7 +2,6 @@
 import { TeamName } from "@/components/custom/team-name";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogBody,
   AlertDialogCancel,
   AlertDialogContent,
@@ -11,6 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import type { useSettingChange } from "@/hooks/use-setting-change";
 import {
   getTeamNames,
@@ -137,28 +137,19 @@ const Question = ({
   onCancel,
   children,
 }: QuestionProps) => (
-  <AlertDialog open onOpenChange={(open) => !open && onCancel()}>
-    <AlertDialogContent
-      onEscapeKeyDown={() => {}}
-      onCloseAutoFocus={(event) => {
-        event.preventDefault();
-        returnFocusTo.current?.focus();
-      }}
-    >
+  <AlertDialog
+    open
+    canCloseWithEscape
+    onOpenChange={(open) => !open && onCancel()}
+  >
+    <AlertDialogContent finalFocus={returnFocusTo}>
       <AlertDialogHeader>
         <AlertDialogTitle>{title}</AlertDialogTitle>
       </AlertDialogHeader>
       <AlertDialogBody>{children}</AlertDialogBody>
       <AlertDialogFooter>
         <AlertDialogCancel>{cancel}</AlertDialogCancel>
-        <AlertDialogAction
-          onClick={(event) => {
-            event.preventDefault();
-            onConfirm();
-          }}
-        >
-          {action}
-        </AlertDialogAction>
+        <Button onClick={onConfirm}>{action}</Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

@@ -43,8 +43,8 @@ export function useEditingGuard() {
   const failedWrite = unscheduledWrite(pendingWrites, editWriteKey);
   const failed = failedWrite !== undefined;
 
-  const guardDismiss = (event: { preventDefault: () => void }) => {
-    if (writing) event.preventDefault();
+  const guardDismiss = (details: { cancel: () => void }) => {
+    if (writing) details.cancel();
   };
 
   const leaveEditing = () => {

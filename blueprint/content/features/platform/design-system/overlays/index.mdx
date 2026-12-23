@@ -3,7 +3,7 @@ title: Overlays
 description: Who holds a dialog's open state, where its controls live, and how a dialog held by a route closes when its task is done.
 ---
 
-Dialogs are built on Radix Dialog through `src/components/ui/dialog.tsx`. A dialog belongs either to a component, which holds its `open` state, or to a route, where the dialog is an intercepting route in the `@modal` slot and closing it means leaving the URL.
+Dialogs, confirmations, drawers, popovers, selects and toasts are built on [Base UI](https://base-ui.com) through the components in `src/components/ui`. A dialog belongs either to a component, which holds its `open` state, or to a route, where the dialog is an intercepting route in the `@modal` slot and closing it means leaving the URL.
 
 ## Current behavior
 
@@ -21,17 +21,17 @@ Dialogs are built on Radix Dialog through `src/components/ui/dialog.tsx`. A dial
 - A setting editor opens above the sheet that holds its row. Root `DESIGN.md` describes its header under Dialog kinds. 完成 stays disabled until the value can be saved, and 取消 or `Esc` discards the input. While it saves it cannot be closed and its fields are disabled, so no input is lost, and focus waits on the dialog itself. A saved change closes it and shows 已儲存 in the sheet's header until the next tap in the sheet, and a failed one keeps it open, with focus back in the field, or on 完成 when the save came from 完成 or its question. The question it may ask before saving is a confirmation above it.
 - The team switcher is a bottom `Drawer` with a grab handle, like the recording page summary drawer; choosing a team closes it.
 - New game and the finished set's rally summary share the large Drawer sheet height defined in [`DESIGN.md`](https://github.com/andrewck24/volleybro/blob/main/DESIGN.md). The expanded recording summary is lower, at the height `DESIGN.md` gives it.
-- New game is a bottom `Drawer` with a grab handle and at most the page width. Inside it, both steps keep the form dialog's `DialogHeader`, `DialogBody` and `DialogFooter` (vaul's Drawer is a Radix Dialog, so their title, description and close button consume its context): close leading on the first step, back leading on the info step. Its content sits at the page gutter only; the first step's card drops its padding. Dragging it down, the scrim and `Esc` close it.
+- New game is a bottom `Drawer` with a grab handle and at most the page width. Inside it, both steps keep the form dialog's `DialogHeader`, `DialogBody` and `DialogFooter` (a Base UI Drawer is a Dialog inside, so their title, description and close button consume its context): close leading on the first step, back leading on the info step. Its content sits at the page gutter only; the first step's card drops its padding. Dragging it down, the scrim and `Esc` close it.
 - A finished set's rally summary (查看紀錄 in the sets overview) is a bottom `Drawer` with a grab handle and the set's title; tapping a rally opens the rally edit dialog above it, and closing that dialog uncovers the summary again.
 - The theme picker is a bottom `Drawer` too, built as an action sheet: the three themes with the current one marked, then 「取消」 at the bottom (HIG Action sheets) and no header close; choosing a theme applies it and closes the sheet.
 - Sign out confirms in an `AlertDialog`; only its 「登出」 signs out, and 「取消」 keeps the user signed in.
 - The unconfirmed-set notice is an `AlertDialog` with no cancel: it blocks the recording page until the set's result is saved, offers retry once saving has failed, and focuses itself on open. Leaving through history navigation asks first in a nested confirmation.
 - Dialog and AlertDialog titles and descriptions take `srOnly`, which keeps them for screen readers without showing them.
-- `DialogHeader`, `DialogBody` and `DialogFooter` are styled `div`s that consume no Radix context, so a `form` can wrap all three.
+- `DialogHeader`, `DialogBody` and `DialogFooter` are styled `div`s that consume no dialog context, so a `form` can wrap all three.
 
 ## Constraints
 
-- A component inside an overlay must not close the dialog itself, and `DialogClose asChild` must not wrap a button with an asynchronous handler: Radix closes as soon as the handler returns, before anything it awaits has finished.
+- A component inside an overlay must not close the dialog itself, and `DialogClose` must not carry an asynchronous handler: it closes as soon as the handler returns, before anything it awaits has finished.
 - A new `@modal` intercepting route outside `/team` needs the catch-all widened, or forward navigation from it leaves the modal on screen.
 - A form that wraps header, body and footer needs `min-h-0 flex-1`, or `DialogBody` loses its scrollable height.
 

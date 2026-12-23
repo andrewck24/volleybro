@@ -1,20 +1,12 @@
 "use client";
 
+import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import * as React from "react";
-import { Drawer as DrawerPrimitive } from "vaul";
 
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
-const Drawer = ({
-  shouldScaleBackground = true,
-  ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Root>) => (
-  <DrawerPrimitive.Root
-    shouldScaleBackground={shouldScaleBackground}
-    {...props}
-  />
-);
-Drawer.displayName = "Drawer";
+const Drawer = DrawerPrimitive.Root;
 
 const DrawerTrigger = DrawerPrimitive.Trigger;
 
@@ -22,43 +14,51 @@ const DrawerPortal = DrawerPrimitive.Portal;
 
 const DrawerClose = DrawerPrimitive.Close;
 
-const DrawerOverlay = React.forwardRef<
-  React.ElementRef<typeof DrawerPrimitive.Overlay>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Overlay
-    ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/80", className)}
+const DrawerKeyboardProvider = DrawerPrimitive.VirtualKeyboardProvider;
+
+const DrawerOverlay = ({
+  className,
+  ...props
+}: StyledProps<typeof DrawerPrimitive.Backdrop>) => (
+  <DrawerPrimitive.Backdrop
+    forceRender
+    className={cn(
+      "fixed inset-0 z-50 bg-black/80 opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0",
+      className,
+    )}
     {...props}
   />
-));
-DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
+);
 
-const DrawerContent = React.forwardRef<
-  React.ElementRef<typeof DrawerPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & {
-    bottomSpacing?: 16 | 24;
-  }
->(({ className, children, bottomSpacing = 16, ...props }, ref) => (
+const DRAWER_SURFACE_CLASS_NAME =
+  "absolute inset-x-0 bottom-0 flex touch-pinch-zoom flex-col rounded-t-[10px] bg-card outline-none transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit data-swiping:duration-0";
+
+const DrawerContent = ({
+  className,
+  bottomSpacing = 16,
+  ...props
+}: StyledProps<typeof DrawerPrimitive.Popup> & {
+  bottomSpacing?: 16 | 24;
+}) => (
   <DrawerPortal>
     <DrawerOverlay />
-    <DrawerPrimitive.Content
-      data-slot="DrawerContent"
-      ref={ref}
-      className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-[10px] bg-card pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))]",
-        bottomSpacing === 24
-          ? "[--drawer-bottom-spacing:1.5rem]"
-          : "[--drawer-bottom-spacing:1rem]",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </DrawerPrimitive.Content>
+    <DrawerPrimitive.Viewport className="fixed inset-0 z-50">
+      <DrawerPrimitive.Popup
+        data-slot="DrawerContent"
+        className={cn(
+          DRAWER_SURFACE_CLASS_NAME,
+          "pb-[max(0px,calc(var(--safe-area-inset-bottom)-var(--drawer-bottom-spacing)))]",
+          "translate-y-(--drawer-swipe-movement-y) data-ending-style:translate-y-full data-starting-style:translate-y-full",
+          bottomSpacing === 24
+            ? "[--drawer-bottom-spacing:1.5rem]"
+            : "[--drawer-bottom-spacing:1rem]",
+          className,
+        )}
+        {...props}
+      />
+    </DrawerPrimitive.Viewport>
   </DrawerPortal>
-));
-DrawerContent.displayName = "DrawerContent";
+);
 
 const DrawerHandle = () => (
   <span
@@ -89,32 +89,28 @@ const DrawerFooter = ({
 );
 DrawerFooter.displayName = "DrawerFooter";
 
-const DrawerTitle = React.forwardRef<
-  React.ElementRef<typeof DrawerPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
->(({ className, ...props }, ref) => (
+const DrawerTitle = ({
+  className,
+  ...props
+}: StyledProps<typeof DrawerPrimitive.Title>) => (
   <DrawerPrimitive.Title
-    ref={ref}
     className={cn(
       "text-lg leading-none font-semibold tracking-tight",
       className,
     )}
     {...props}
   />
-));
-DrawerTitle.displayName = DrawerPrimitive.Title.displayName;
+);
 
-const DrawerDescription = React.forwardRef<
-  React.ElementRef<typeof DrawerPrimitive.Description>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Description>
->(({ className, ...props }, ref) => (
+const DrawerDescription = ({
+  className,
+  ...props
+}: StyledProps<typeof DrawerPrimitive.Description>) => (
   <DrawerPrimitive.Description
-    ref={ref}
     className={cn("text-sm text-muted-foreground", className)}
     {...props}
   />
-));
-DrawerDescription.displayName = DrawerPrimitive.Description.displayName;
+);
 
 export {
   Drawer,
@@ -122,10 +118,12 @@ export {
   DrawerOverlay,
   DrawerTrigger,
   DrawerClose,
+  DrawerKeyboardProvider,
   DrawerContent,
   DrawerHandle,
   DrawerHeader,
   DrawerFooter,
   DrawerTitle,
   DrawerDescription,
+  DRAWER_SURFACE_CLASS_NAME,
 };

@@ -9,7 +9,7 @@ import { makeStore, type AppStore } from "@/lib/redux/store";
 import { scoringMoves } from "@/lib/scoring-moves";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
-import { useToast } from "@/components/ui/use-toast";
+import { Toaster } from "@/components/ui/toaster";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { server } from "@test/support/msw/server";
@@ -48,7 +48,6 @@ const gameWith = (entries: unknown[]) => ({
 const useHarness = (mode: "general" | "editing") => ({
   submit: useSubmitEntryDraft("game-1", mode),
   game: useGame("game-1").game,
-  toasts: useToast().toasts,
 });
 
 let store: AppStore;
@@ -56,6 +55,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   <SwrIsolation>
     <Provider store={store}>
       <PendingWritesOwner>{children}</PendingWritesOwner>
+      <Toaster />
     </Provider>
   </SwrIsolation>
 );
@@ -202,9 +202,9 @@ describe("useSubmitEntryDraft update path", () => {
       await result.current.submit();
     });
 
-    expect(result.current.toasts[0]).toMatchObject({
-      title: "這筆紀錄的類型無法變更",
-    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "這筆紀錄的類型無法變更",
+    );
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
     expect(store.getState().pendingWrites.pending).toHaveLength(0);
     expect(puts).toHaveLength(0);

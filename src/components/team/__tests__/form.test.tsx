@@ -40,7 +40,7 @@ describe("TeamForm", () => {
     expect(
       screen.getAllByText(ERROR_MESSAGES.UNKNOWN.description),
     ).toHaveLength(1);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
   it("loads defaults that arrive after mount", async () => {

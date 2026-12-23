@@ -20,7 +20,7 @@ export const SetSummaryDrawer = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => (
-  <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
+  <Drawer open={open} onOpenChange={onOpenChange}>
     <LargeDrawerContent bottomSpacing={24}>
       <DrawerHandle />
       <DrawerHeader className="px-(--page-gutter) pb-3.25 text-left">

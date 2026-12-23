@@ -148,16 +148,17 @@ function InvitationItem({
         <ItemTitle className="h-(--control-size) max-w-full">
           {player.teamName && (
             <Dialog>
-              <DialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="max-w-full min-w-0 gap-1 px-0 text-body-list"
-                  aria-label={`查看完整隊名：${player.teamName}`}
-                >
-                  <TeamName>{player.teamName}</TeamName>
-                  <RiInformationLine aria-hidden className="shrink-0" />
-                </Button>
+              <DialogTrigger
+                aria-label={`查看完整隊名：${player.teamName}`}
+                render={
+                  <Button
+                    variant="ghost"
+                    className="max-w-full min-w-0 gap-1 px-0 text-body-list"
+                  />
+                }
+              >
+                <TeamName>{player.teamName}</TeamName>
+                <RiInformationLine aria-hidden className="shrink-0" />
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>

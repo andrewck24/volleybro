@@ -157,7 +157,9 @@ describe("Substitutes.onSubmit", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /確認/ }));
 
-    expect(await screen.findByText("換人與目前陣容不符")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "換人與目前陣容不符",
+    );
     expect(puts).toHaveLength(0);
   });
 });
@@ -252,9 +254,9 @@ describe("Substitutes while editing a substitution", () => {
     await userEvent.click(screen.getByRole("button", { name: /選手三/ }));
     await userEvent.click(screen.getByRole("button", { name: /確認/ }));
 
-    expect(
-      await screen.findByText("這次修改會讓比分 2:1 時的換人無效"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "這次修改會讓比分 2:1 時的換人無效",
+    );
     expect(puts).toHaveLength(0);
   });
 });

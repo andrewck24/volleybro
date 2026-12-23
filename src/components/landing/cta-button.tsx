@@ -119,18 +119,20 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
   if (platform === "iOS") {
     return (
       <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            {...props}
-            variant="outline"
-            className={cn(
-              "border-0 bg-primary-foreground text-primary inset-ring-0",
-              className,
-            )}
-          >
-            {label}
-            <RiArrowRightLine />
-          </Button>
+        <AlertDialogTrigger
+          render={
+            <Button
+              {...props}
+              variant="outline"
+              className={cn(
+                "border-0 bg-primary-foreground text-primary inset-ring-0",
+                className,
+              )}
+            />
+          }
+        >
+          {label}
+          <RiArrowRightLine />
         </AlertDialogTrigger>
         <IOSInstallInstruction />
       </AlertDialog>
@@ -177,7 +179,7 @@ const IOSInstallInstruction = () => {
         </ul>
       </AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogAction autoFocus>
+        <AlertDialogAction>
           <RiCheckLine />
           完成
         </AlertDialogAction>

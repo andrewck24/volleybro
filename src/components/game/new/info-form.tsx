@@ -139,24 +139,28 @@ const BasicInfoFields = ({ form }: { form: UseFormReturn<TMatchInfoForm> }) => {
           <FormItem className="flex flex-col">
             <FormLabel>比賽日期</FormLabel>
             <Popover>
-              <PopoverTrigger asChild>
-                <FormControl>
-                  <Item asChild variant="outline">
-                    <button type="button">
-                      <ItemContent
-                        className={cn(!field.value && "text-muted-foreground")}
-                      >
-                        {field.value
-                          ? format(field.value, "PPP")
-                          : "Pick a date"}
-                      </ItemContent>
-                      <ItemActions>
-                        <RiCalendarLine className="size-4 opacity-50" />
-                      </ItemActions>
-                    </button>
-                  </Item>
-                </FormControl>
-              </PopoverTrigger>
+              <FormControl>
+                <PopoverTrigger
+                  render={
+                    <Item asChild variant="outline">
+                      <button type="button">
+                        <ItemContent
+                          className={cn(
+                            !field.value && "text-muted-foreground",
+                          )}
+                        >
+                          {field.value
+                            ? format(field.value, "PPP")
+                            : "Pick a date"}
+                        </ItemContent>
+                        <ItemActions>
+                          <RiCalendarLine className="size-4 opacity-50" />
+                        </ItemActions>
+                      </button>
+                    </Item>
+                  }
+                />
+              </FormControl>
               <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
                   showOutsideDays
