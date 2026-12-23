@@ -1,4 +1,5 @@
 import { ActionButton } from "@/components/layout/nav/action-button";
+import { Toaster } from "@/components/ui/toaster";
 import { format } from "date-fns";
 import {
   act,
@@ -293,5 +294,30 @@ describe("ActionButton / NewGameForm creation failure", () => {
       within(screen.getByRole("dialog")).getByText("陣容配置 2"),
     ).toBeInTheDocument();
     expect(mockRouterPush).not.toHaveBeenCalled();
+  });
+
+  it("returns focus to the submit button when the error message is closed", async () => {
+    server.use(
+      http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
+      http.post("/api/games", () => new HttpResponse(null, { status: 500 })),
+    );
+    const user = userEvent.setup();
+    render(
+      <SwrIsolation>
+        <Toaster />
+        <ActionButton teamId="team-1" />
+      </SwrIsolation>,
+    );
+    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    const submit = await screen.findByRole("button", { name: "創建賽事紀錄" });
+    await user.click(submit);
+    const message = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(submit).toBeEnabled());
+    act(() => submit.blur());
+    expect(document.body).toHaveFocus();
+
+    await user.click(within(message).getByRole("button", { name: "關閉通知" }));
+
+    await waitFor(() => expect(submit).toHaveFocus());
   });
 });
