@@ -130,17 +130,25 @@ const discarded: CaseReducer<
 
 const rehydrated: CaseReducer<
   PendingWritesState,
-  PayloadAction<{ items: PersistedPendingEntry[] }>
+  PayloadAction<{ items: PersistedPendingEntry[]; reconcile?: boolean }>
 > = (state, action) => {
-  const known = new Set(state.pending.map((p) => p.entry.id));
-  const restored = action.payload.items
-    .filter((item) => !known.has(item.entry.id))
-    .map((item) => ({
-      ...item,
-      attempts: 0,
-      nextAttemptAt: mayBeAttemptedAgain(item.lastError) ? Date.now() : null,
-    }));
-  state.pending = [...restored, ...state.pending];
+  const known = new Map(state.pending.map((p) => [writeKey(p.entry), p]));
+  const restored = action.payload.items.map((item) => {
+    const key = writeKey(item.entry);
+    const current = known.get(key);
+    known.delete(key);
+    return (
+      current ?? {
+        ...item,
+        attempts: 0,
+        nextAttemptAt: mayBeAttemptedAgain(item.lastError) ? Date.now() : null,
+      }
+    );
+  });
+  state.pending =
+    action.payload.reconcile && !state.storageUnavailable
+      ? restored
+      : [...restored, ...known.values()];
 };
 
 const storageUnavailable: CaseReducer<PendingWritesState> = (state) => {

@@ -1,3 +1,5 @@
+import { hasExpired, writeKey } from "@/lib/features/game/pending-writes";
+import { PersistedQueueSchema } from "@/lib/features/game/types";
 import type {
   PendingEntry,
   PersistedPendingEntry,
@@ -11,7 +13,7 @@ const PROBE_VALUE = "1";
 
 export type PendingWritesStorage = {
   load(): Promise<unknown>;
-  save(snapshot: PersistedQueue): void;
+  save(snapshot: PersistedQueue, previous?: PersistedQueue): void;
   clear(): Promise<void>;
   probe(): Promise<void>;
 };
@@ -55,18 +57,51 @@ export const recalledRecorder = (): string | undefined => {
   }
 };
 
+function loadSnapshot(): unknown {
+  const raw = localStorage.getItem(PENDING_WRITES_KEY);
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export const localStoragePendingWrites: PendingWritesStorage = {
   async load() {
-    const raw = localStorage.getItem(PENDING_WRITES_KEY);
-    if (raw === null) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return raw;
-    }
+    return loadSnapshot();
   },
-  save(snapshot) {
-    localStorage.setItem(PENDING_WRITES_KEY, JSON.stringify(snapshot));
+  save(snapshot, previous) {
+    if (!previous) {
+      localStorage.setItem(PENDING_WRITES_KEY, JSON.stringify(snapshot));
+      return;
+    }
+    const stored = PersistedQueueSchema.safeParse(loadSnapshot());
+    if (stored.success && stored.data.version !== PENDING_WRITES_VERSION)
+      return;
+    const now = Date.now();
+    const shared = new Map(
+      (stored.success ? stored.data.items : [])
+        .filter((item) => !hasExpired(item, now))
+        .map((item) => [writeKey(item.entry), item]),
+    );
+    const before = new Map(
+      previous.items.map((item) => [writeKey(item.entry), item]),
+    );
+    const after = new Map(
+      snapshot.items.map((item) => [writeKey(item.entry), item]),
+    );
+    for (const key of before.keys()) {
+      if (!after.has(key)) shared.delete(key);
+    }
+    for (const [key, item] of after) {
+      if (JSON.stringify(before.get(key)) !== JSON.stringify(item))
+        shared.set(key, item);
+    }
+    localStorage.setItem(
+      PENDING_WRITES_KEY,
+      JSON.stringify({ ...snapshot, items: [...shared.values()] }),
+    );
   },
   async clear() {
     localStorage.removeItem(PENDING_WRITES_KEY);

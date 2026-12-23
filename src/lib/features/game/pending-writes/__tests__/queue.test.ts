@@ -473,3 +473,42 @@ it("keeps the recorder in memory until the same session arrives during a send", 
     leave();
   }
 });
+
+it("stops at ten seconds and waits at most ten more without failing the writes it stopped", async () => {
+  const { queue, store, sent, answers } = await setup();
+  queue.enqueue(game, 0, rally("in-flight"), false);
+  queue.enqueue(game, 1, rally("still-queued"), false);
+  const reply = deferred();
+  answers.push(reply.promise.then(() => failure("offline")));
+
+  const signOut = queue.beginSignOut(cache)!;
+  expect(await signOut.count()).toBe(2);
+  const sending = signOut.send();
+  await jest.advanceTimersByTimeAsync(9999);
+  expect(sent.map(({ ids }) => ids)).toEqual([["in-flight"]]);
+  await jest.advanceTimersByTimeAsync(1);
+  expect(await sending).toBe(2);
+
+  let settled = false;
+  const settling = signOut.settle().then(() => {
+    settled = true;
+  });
+  await jest.advanceTimersByTimeAsync(9999);
+  expect(settled).toBe(false);
+  await jest.advanceTimersByTimeAsync(1);
+  await settling;
+  queue.forgetRecorder();
+  signOut.release();
+  reply.release();
+  await jest.advanceTimersByTimeAsync(0);
+  expect(sent.map(({ ids }) => ids)).toEqual([["in-flight"]]);
+  expect(
+    store.getState().pendingWrites.pending.map(({ attempts, lastError }) => ({
+      attempts,
+      lastError,
+    })),
+  ).toEqual([
+    { attempts: 0, lastError: undefined },
+    { attempts: 0, lastError: undefined },
+  ]);
+});

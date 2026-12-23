@@ -1,3 +1,6 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
+import { lastRally } from "@test/support/fixtures/finished-set";
 import { Provider } from "react-redux";
 import {
   recalledRecorder,
@@ -129,6 +132,125 @@ describe("User sign-out", () => {
     },
   );
 
+  it("sends the matches on this device before asking the server to sign out", async () => {
+    const store = makeStore();
+    const otherTab = makeStore();
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "first",
+        setIndex: 0,
+        userId: "user-1",
+        entry: { ...lastRally, id: "first", at: "2026-01-01T10:00:00.000Z" },
+      }),
+    );
+    otherTab.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "second",
+        setIndex: 1,
+        userId: "user-1",
+        entry: { ...lastRally, id: "second", at: "2026-01-01T10:00:00.000Z" },
+      }),
+    );
+    const session = deferred();
+    const request = deferred();
+    const writes: string[] = [];
+    const writesWhenSignedOut: string[] = [];
+    server.use(
+      http.get("/api/auth/get-session", async () => {
+        await session.promise;
+        return HttpResponse.json({ user: { id: "user-1" } });
+      }),
+      http.put(
+        "/api/games/:id/sets/entries",
+        async ({ params, request: put }) => {
+          await request.promise;
+          writes.push(
+            `${params.id}:${new URL(put.url).searchParams.get("si")}`,
+          );
+          return HttpResponse.json({ entries: await put.json() });
+        },
+      ),
+      http.post("/api/auth/sign-out", () => {
+        writesWhenSignedOut.push(...writes);
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    render(
+      <SwrIsolation>
+        <Provider store={store}>
+          <PendingWriteSender />
+          <User />
+        </Provider>
+      </SwrIsolation>,
+    );
+    await confirmSignOut();
+    const sending = await screen.findByRole("button", {
+      name: "正在送出 2 筆紀錄…",
+    });
+    expect(sending).toHaveAttribute("aria-disabled", "true");
+    expect(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "取消",
+      }),
+    ).toBeEnabled();
+    expect(mockRouterPush).not.toHaveBeenCalled();
+    session.release();
+    request.release();
+
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+    );
+    expect(writesWhenSignedOut.sort()).toEqual(["first:0", "second:1"]);
+    expect(store.getState().pendingWrites.pending).toEqual([]);
+  });
+
+  it("keeps unsent records on the device when the recorder chooses to sign out anyway", async () => {
+    const store = makeStore();
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "first",
+        setIndex: 0,
+        userId: "user-1",
+        entry: { ...lastRally, id: "unsent", at: "2026-01-01T10:00:00.000Z" },
+      }),
+    );
+    server.use(
+      http.get("/api/auth/get-session", () => HttpResponse.json(null)),
+    );
+    render(
+      <SwrIsolation>
+        <Provider store={store}>
+          <PendingWriteSender />
+          <User />
+        </Provider>
+      </SwrIsolation>,
+    );
+    await confirmSignOut();
+
+    const remaining = await screen.findByRole("alertdialog", {
+      name: "還有 1 筆紀錄沒有送出",
+    });
+    expect(within(remaining).getByRole("status")).toHaveTextContent(
+      "還有 1 筆紀錄沒有送出",
+    );
+    expect(
+      within(remaining).getByRole("button", { name: "再試一次" }),
+    ).toHaveFocus();
+    await userEvent.click(
+      within(remaining).getByRole("button", { name: "仍要登出" }),
+    );
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+    );
+
+    expect(store.getState().pendingWrites.pending).toMatchObject([
+      { entry: { id: "unsent" }, userId: "user-1", attempts: 0 },
+    ]);
+    expect(
+      JSON.parse(localStorage.getItem("pending-writes")!).items,
+    ).toMatchObject([{ entry: { id: "unsent" }, userId: "user-1" }]);
+  });
+
   it("clears SWR cache before clearing active-team preference", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     rememberRecorder("user-1");
@@ -176,7 +298,7 @@ describe("User sign-out", () => {
     expect(recalledRecorder()).toBeUndefined();
   });
 
-  it("S8: the preference is not saved again while sign-out is still in progress, next to a consumer of the active team", async () => {
+  it("does not restore the active team while clearing the signed-out account", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     answerTeamRequests({
       joinedTeamIds: ["team-2", "team-1"],
@@ -208,7 +330,9 @@ describe("User sign-out", () => {
     signOut.release();
 
     await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
-    expect(setItem).not.toHaveBeenCalled();
+    expect(setItem.mock.calls.map(([key]) => key)).not.toContain(
+      "active-team-preference",
+    );
     expect(storedActiveTeamPreference()).toBeNull();
   });
 });

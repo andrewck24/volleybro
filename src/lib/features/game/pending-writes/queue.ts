@@ -5,12 +5,20 @@ import {
   writeKey,
   writesToSend,
 } from "@/lib/features/game/pending-writes";
+import { restorePendingWrites } from "@/lib/features/game/pending-writes-persistence";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
+  localStoragePendingWrites,
   recalledRecorder,
   rememberRecorder,
   forgetRecorder as clearStoredRecorder,
 } from "@/lib/features/game/pending-writes-storage";
+import {
+  isPausedForSignOut,
+  pauseOtherSenders,
+  waitForOtherWriteRequests,
+  watchSignOutPause,
+} from "@/lib/features/game/pending-writes/sign-out-barrier";
 import { setCompletionActions } from "@/lib/features/game/set-completion-slice";
 import type {
   EntryView,
@@ -43,6 +51,23 @@ type FlushFailedPayload = Parameters<
 >[0];
 export type FlushResult = { ok: true } | { ok: false; error: unknown };
 
+const SIGN_OUT_WAIT_MS = 10_000;
+
+function waitAtMost(task: Promise<unknown>) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SIGN_OUT_WAIT_MS);
+  });
+  return Promise.race([task, deadline]).finally(() => clearTimeout(timer));
+}
+
+export type PendingSignOut = {
+  count: () => Promise<number>;
+  send: () => Promise<number>;
+  settle: () => Promise<void>;
+  release: () => void;
+};
+
 export function createPendingWriteQueue({
   store,
   transport,
@@ -61,10 +86,13 @@ export function createPendingWriteQueue({
         cache: CacheWriter;
         confirm: () => Promise<string | undefined>;
         schedule: () => void;
+        refresh: (reconnected: boolean) => Promise<void>;
         retain: () => () => void;
         stop: () => void;
       }
     | undefined;
+
+  let signOutPause: ReturnType<typeof pauseOtherSenders> | undefined;
 
   function recorder({ userId }: GameScope) {
     if (currentRecorder === null) return undefined;
@@ -109,26 +137,48 @@ export function createPendingWriteQueue({
     entry: PendingEntryContent,
     isEdit: boolean,
   ) {
+    const userId = recorder(game);
+    if (
+      isEdit &&
+      store
+        .getState()
+        .pendingWrites.pending.some(
+          (item) =>
+            item.gameId === game.gameId &&
+            item.setIndex === setIndex &&
+            item.entry.id === entry.id &&
+            !isQueuedBy(item, userId),
+        )
+    )
+      return false;
     dispatch(
       pendingWritesActions.enqueued({
         gameId: game.gameId,
-        userId: recorder(game),
+        userId,
         setIndex,
         entry,
         isEdit,
       }),
     );
+    return true;
+  }
+
+  function groupWrites(userId: string) {
+    const games = new Map<string, Map<number, PendingEntry[]>>();
+    for (const item of writesFor(userId)) {
+      const sets = games.get(item.gameId) ?? new Map<number, PendingEntry[]>();
+      const entries = sets.get(item.setIndex) ?? [];
+      entries.push(item);
+      sets.set(item.setIndex, entries);
+      games.set(item.gameId, sets);
+    }
+    return games;
   }
 
   async function runFlush(game: SendScope): Promise<FlushResult> {
     const { gameId, userId, canSend } = game;
-    const bySetIndex = new Map<number, PendingEntry[]>();
-    for (const p of writesFor(userId)) {
-      if (p.gameId !== gameId) continue;
-      const items = bySetIndex.get(p.setIndex) ?? [];
-      items.push(p);
-      bySetIndex.set(p.setIndex, items);
-    }
+    const bySetIndex = groupWrites(userId).get(gameId);
+    if (!bySetIndex) return { ok: true };
 
     let failure: FlushResult = { ok: true };
     for (const [si, queued] of bySetIndex) {
@@ -150,14 +200,16 @@ export function createPendingWriteQueue({
       );
       if (!result) break;
       if (result.ok) {
-        applySuccess(
-          game,
-          si,
-          result.value.entries,
-          result.value.setCompletionConfirmed,
-        );
+        if (currentRecorder === userId) {
+          applySuccess(
+            game,
+            si,
+            result.value.entries,
+            result.value.setCompletionConfirmed,
+          );
+        }
         dispatch(pendingWritesActions.flushSucceeded({ keys }));
-      } else {
+      } else if (canSend()) {
         dispatch(
           pendingWritesActions.flushFailed({
             keys,
@@ -173,7 +225,7 @@ export function createPendingWriteQueue({
   }
 
   type Flight = {
-    kind: "flush" | "retry" | "completion";
+    kind: "flush" | "retry" | "completion" | "drain";
     isWaiting: boolean;
     result: Promise<FlushResult>;
   };
@@ -183,10 +235,16 @@ export function createPendingWriteQueue({
     game: GameScope,
     kind: Flight["kind"],
     send: (scope: SendScope) => Promise<FlushResult>,
+    drain?: { userId: string; isActive: () => boolean },
   ) {
     const { gameId } = game;
     const previous = inFlight.get(gameId);
-    if (previous && previous.kind !== "completion" && kind !== "completion") {
+    if (
+      previous &&
+      previous.kind !== "completion" &&
+      kind !== "completion" &&
+      kind !== "drain"
+    ) {
       if (kind === "retry" && previous.isWaiting) previous.kind = "retry";
       return previous.result;
     }
@@ -202,9 +260,15 @@ export function createPendingWriteQueue({
       if (confirming) await confirming;
       flight.isWaiting = false;
       const userId = confirmedUserId;
-      const canSend = () => userId !== undefined && userId === confirmedUserId;
+      const canSend = () =>
+        userId !== undefined &&
+        userId === confirmedUserId &&
+        (drain
+          ? userId === drain.userId && drain.isActive()
+          : !signOutPause && !isPausedForSignOut());
       if (
         !userId ||
+        !canSend() ||
         (kind === "completion" &&
           expectedRecorder !== undefined &&
           expectedRecorder !== userId)
@@ -287,12 +351,14 @@ export function createPendingWriteQueue({
           error: new Error("Sending stopped before the retry"),
         };
       if (!result.ok) return { ok: false, error: result.error };
-      applySuccess(
-        current,
-        setIndex,
-        result.value.entries,
-        result.value.setCompletionConfirmed ?? true,
-      );
+      if (currentRecorder === current.userId) {
+        applySuccess(
+          current,
+          setIndex,
+          result.value.entries,
+          result.value.setCompletionConfirmed ?? true,
+        );
+      }
       dispatch(pendingWritesActions.flushSucceeded({ keys }));
       return { ok: true };
     });
@@ -301,6 +367,104 @@ export function createPendingWriteQueue({
   function discard({ gameId, cache }: GameScope, entryId: string) {
     dispatch(pendingWritesActions.discarded({ gameId, entryId }));
     cache.revalidate(gameId);
+  }
+
+  function beginSignOut(
+    cache: CacheWriter,
+    fallbackUserId?: string,
+  ): PendingSignOut | undefined {
+    if (signOutPause || isPausedForSignOut()) return;
+    const pause = pauseOtherSenders();
+    signOutPause = pause;
+    sender?.schedule();
+    let expectedUser =
+      confirmedUserId ??
+      fallbackUserId ??
+      currentRecorder ??
+      recalledRecorder();
+    let drain: { isActive: boolean } | undefined;
+    const isActive = () =>
+      signOutPause === pause && !isPausedForSignOut(pause.id);
+
+    function countPending() {
+      if (!expectedUser) return 0;
+      let count = 0;
+      for (const sets of groupWrites(expectedUser).values()) {
+        for (const entries of sets.values())
+          count += writesToSend(entries).length;
+      }
+      return count;
+    }
+
+    async function count() {
+      await restorePendingWrites(dispatch, localStoragePendingWrites, true);
+      expectedUser = confirmedUserId ?? expectedUser;
+      if (
+        countPending() === 0 &&
+        store.getState().pendingWrites.pending.length > 0 &&
+        !confirmedUserId &&
+        confirming
+      ) {
+        await waitAtMost(confirming);
+        expectedUser = confirmedUserId ?? expectedUser;
+      }
+      return countPending();
+    }
+
+    async function send() {
+      const attempt = { isActive: true };
+      drain = attempt;
+      const controller = new AbortController();
+      await waitAtMost(
+        (async () => {
+          if (confirming) await confirming;
+          else if (!confirmedUserId) await sender?.refresh(false);
+          const userId = confirmedUserId;
+          if (!userId || !isActive() || !attempt.isActive) return;
+          expectedUser = userId;
+          await waitForOtherWriteRequests(controller.signal)?.catch(
+            () => undefined,
+          );
+          if (!isActive() || !attempt.isActive) return;
+          await restorePendingWrites(dispatch, localStoragePendingWrites, true);
+          await Promise.allSettled(
+            [...groupWrites(userId)].map(([gameId]) =>
+              sendInOrder({ gameId, cache }, "drain", runFlush, {
+                userId,
+                isActive: () => attempt.isActive && isActive(),
+              }),
+            ),
+          );
+        })(),
+      );
+      attempt.isActive = false;
+      controller.abort();
+      return countPending();
+    }
+
+    async function settle() {
+      if (drain) drain.isActive = false;
+      const controller = new AbortController();
+      try {
+        await waitAtMost(
+          Promise.allSettled([
+            ...[...inFlight.values()].map(({ result }) => result),
+            waitForOtherWriteRequests(controller.signal),
+          ]),
+        );
+      } finally {
+        controller.abort();
+      }
+    }
+
+    function release() {
+      if (drain) drain.isActive = false;
+      if (signOutPause !== pause) return;
+      signOutPause = undefined;
+      pause.release();
+      if (currentRecorder !== null) void sender?.refresh(true);
+    }
+    return { count, send, settle, release };
   }
 
   function startGame(scope: GameScope) {
@@ -319,7 +483,14 @@ export function createPendingWriteQueue({
     sender?.stop();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let mounts = 0;
-    const active = { cache, confirm, schedule, retain, stop };
+    const active = {
+      cache,
+      confirm,
+      schedule,
+      refresh: confirmRecorder,
+      retain,
+      stop,
+    };
     sender = active;
 
     function retain() {
@@ -334,7 +505,8 @@ export function createPendingWriteQueue({
 
     function flushReady(reconnected = false) {
       const userId = confirmedUserId;
-      if (!userId || sender !== active) return;
+      if (!userId || sender !== active || signOutPause || isPausedForSignOut())
+        return;
       const now = Date.now();
       const games = new Set<string>();
       for (const item of writesFor(userId)) {
@@ -355,7 +527,8 @@ export function createPendingWriteQueue({
     function schedule() {
       clearTimeout(timer);
       const userId = confirmedUserId;
-      if (!userId || sender !== active) return;
+      if (!userId || sender !== active || signOutPause || isPausedForSignOut())
+        return;
       let earliest = Infinity;
       for (const item of writesFor(userId)) {
         const flight = inFlight.get(item.gameId);
@@ -371,6 +544,7 @@ export function createPendingWriteQueue({
     }
 
     function confirmRecorder(reconnected: boolean) {
+      if (isPausedForSignOut(signOutPause?.id)) return Promise.resolve();
       confirmedUserId = undefined;
       schedule();
       const check = confirm()
@@ -386,17 +560,28 @@ export function createPendingWriteQueue({
           schedule();
         });
       confirming = check;
+      return check;
     }
 
     const reconnect = () => confirmRecorder(true);
     const unsubscribe = store.subscribe(schedule);
-    confirmRecorder(false);
+    const unwatchPause = watchSignOutPause((isPaused) => {
+      if (isPaused) {
+        confirmedUserId = undefined;
+        confirming = undefined;
+        schedule();
+      } else {
+        void confirmRecorder(true);
+      }
+    });
+    void confirmRecorder(false);
     window.addEventListener("online", reconnect);
     function stop() {
       sender = undefined;
       confirming = undefined;
       confirmedUserId = undefined;
       unsubscribe();
+      unwatchPause();
       clearTimeout(timer);
       window.removeEventListener("online", reconnect);
     }
@@ -407,6 +592,7 @@ export function createPendingWriteQueue({
   return {
     startGame,
     startSender,
+    beginSignOut,
     enqueue,
     flush,
     retry,

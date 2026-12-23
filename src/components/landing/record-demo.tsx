@@ -34,7 +34,7 @@ const noStorage: PendingWritesStorage = {
 };
 
 const stubQueue: PendingWritesApi = {
-  enqueue: () => {},
+  enqueue: () => true,
   flush: async () => ({ ok: true }),
   retry: async () => ({ ok: true }),
   discard: () => {},
