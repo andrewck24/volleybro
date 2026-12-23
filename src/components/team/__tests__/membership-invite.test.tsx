@@ -122,7 +122,9 @@ it.each([
     }
     await userEvent.click(previousAction);
 
-    expect(await screen.findByText(message)).toBeVisible();
+    expect(
+      await screen.findByRole("alertdialog", { name: message }),
+    ).toBeVisible();
     await waitFor(() => expect(previousAction).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: currentAction })).toBeVisible();
   },
