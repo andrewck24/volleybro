@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
+
+function lint(path) {
+  const { status, stdout, stderr, error } = spawnSync(
+    process.execPath,
+    [
+      "node_modules/oxlint/bin/oxlint",
+      "--no-ignore=vcs",
+      "--deny-warnings",
+      "--format=json",
+      path,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.ifError(error);
+  assert.equal(status, 1, stderr);
+  return JSON.parse(stdout).diagnostics;
+}
 
 test("Oxlint runs every JavaScript plugin on a matching file", async (t) => {
   await mkdir(".scratch", { recursive: true });
@@ -29,24 +46,42 @@ export function Probe() {
 `,
   );
 
-  const { status, stdout, stderr, error } = spawnSync(
-    process.execPath,
-    [
-      "node_modules/oxlint/bin/oxlint",
-      "--no-ignore=vcs",
-      "--deny-warnings",
-      "--format=json",
-      sample,
-    ],
-    { encoding: "utf8" },
-  );
-  assert.ifError(error);
-  assert.equal(status, 1, stderr);
-  const { diagnostics } = JSON.parse(stdout);
+  const diagnostics = lint(sample);
   assert.deepEqual(diagnostics.map(({ code }) => code).sort(), [
     "local(no-comments)",
     "next(no-location-assign-relative-destination)",
     "storybook(use-storybook-testing-library)",
     "testing-library(no-debugging-utils)",
   ]);
+});
+
+test("a directive cannot turn off the rule that forbids comments", async (t) => {
+  await mkdir(".scratch", { recursive: true });
+  const directory = await mkdtemp(join(".scratch", "oxlint-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+
+  const samples = {
+    "block.ts": "/* oxlint-disable */\nexport const a = 1;\n",
+    "named.ts": "/* oxlint-disable local/no-comments */\nexport const a = 1;\n",
+    "same-line.ts": "export const a = 1; // oxlint-disable-line\n",
+    "next-line.ts":
+      "// oxlint-disable-next-line local/no-comments\nexport const a = 1;\n",
+    "later-block.ts": "export const a = 1;\n/* oxlint-disable */\n",
+    "later-line.ts":
+      "export const a = 1;\nexport const b = 1; // oxlint-disable-line\n",
+    "enable.ts": "export const a = 1;\n/* oxlint-enable */\n",
+  };
+  for (const [name, source] of Object.entries(samples))
+    await writeFile(join(directory, name), source);
+
+  const reports = lint(directory).map(({ code, filename }) => [
+    basename(filename),
+    code,
+  ]);
+  assert.deepEqual(
+    reports.sort(),
+    Object.keys(samples)
+      .sort()
+      .map((name) => [name, "local(no-comments)"]),
+  );
 });

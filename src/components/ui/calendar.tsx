@@ -55,16 +55,16 @@ const Calendar = ({
   ...props
 }: CalendarProps) => {
   const [navView, setNavView] = React.useState<NavView>("days");
-  const [currentYear, setCurrentYear] = React.useState(() =>
-    new Date().getFullYear(),
-  );
   const [displayYears, setDisplayYears] = React.useState<{
     from: number;
     to: number;
-  }>(() => ({
-    from: currentYear - Math.floor(yearRange / 2 - 1),
-    to: currentYear + Math.ceil(yearRange / 2),
-  }));
+  }>(() => {
+    const currentYear = new Date().getFullYear();
+    return {
+      from: currentYear - Math.floor(yearRange / 2 - 1),
+      to: currentYear + Math.ceil(yearRange / 2),
+    };
+  });
 
   const { onNextClick, onPrevClick, startMonth, endMonth } = props;
 
@@ -201,10 +201,7 @@ const Calendar = ({
           <CaptionLabel
             showYearSwitcher={showYearSwitcher}
             navView={navView}
-            onToggleView={() => {
-              if (navView === "days") setCurrentYear(new Date().getFullYear());
-              setNavView(navView === "days" ? "years" : "days");
-            }}
+            setNavView={setNavView}
             displayYears={displayYears}
             {...props}
           />
@@ -212,7 +209,6 @@ const Calendar = ({
         MonthGrid: ({ className, children, ...props }) => (
           <MonthGrid
             className={className}
-            currentYear={currentYear}
             displayYears={displayYears}
             startMonth={startMonth}
             endMonth={endMonth}
@@ -391,13 +387,13 @@ const CaptionLabel = ({
   children,
   showYearSwitcher,
   navView,
-  onToggleView,
+  setNavView,
   displayYears,
   ...props
 }: {
   showYearSwitcher?: boolean;
   navView: NavView;
-  onToggleView: () => void;
+  setNavView: React.Dispatch<React.SetStateAction<NavView>>;
   displayYears: { from: number; to: number };
 } & React.HTMLAttributes<HTMLSpanElement>) => {
   if (!showYearSwitcher) return <span {...props}>{children}</span>;
@@ -405,7 +401,7 @@ const CaptionLabel = ({
     <Button
       className="w-full truncate text-sm font-medium"
       variant="ghost"
-      onClick={onToggleView}
+      onClick={() => setNavView((prev) => (prev === "days" ? "years" : "days"))}
     >
       {navView === "days"
         ? children
@@ -417,7 +413,6 @@ const CaptionLabel = ({
 const MonthGrid = ({
   className,
   children,
-  currentYear,
   displayYears,
   startMonth,
   endMonth,
@@ -427,7 +422,6 @@ const MonthGrid = ({
 }: {
   className?: string;
   children: React.ReactNode;
-  currentYear: number;
   displayYears: { from: number; to: number };
   startMonth?: Date;
   endMonth?: Date;
@@ -437,7 +431,6 @@ const MonthGrid = ({
   if (navView === "years") {
     return (
       <YearGrid
-        currentYear={currentYear}
         displayYears={displayYears}
         startMonth={startMonth}
         endMonth={endMonth}
@@ -457,7 +450,6 @@ const MonthGrid = ({
 
 const YearGrid = ({
   className,
-  currentYear,
   displayYears,
   startMonth,
   endMonth,
@@ -466,13 +458,13 @@ const YearGrid = ({
   ...props
 }: {
   className?: string;
-  currentYear: number;
   displayYears: { from: number; to: number };
   startMonth?: Date;
   endMonth?: Date;
   setNavView: React.Dispatch<React.SetStateAction<NavView>>;
   navView: NavView;
 } & React.HTMLAttributes<HTMLDivElement>) => {
+  const [currentYear] = React.useState(() => new Date().getFullYear());
   const { goToMonth, selected } = useDayPicker();
 
   return (

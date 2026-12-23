@@ -19,7 +19,7 @@ New code carries no comments, doc comments included. A comment is a claim nothin
 - **Work left undone** becomes a GitHub issue, linked from the pull request body. Source carries no TODO, FIXME, HACK or XXX marker.
 - **A lint rule that does not fit** is answered by removing the reason: a Testing Library query instead of node access, a generic instead of `any`, a stable dependency instead of an empty array. Only when the rule cannot apply to a file without weakening what it proves, turn the rule off for that file in `.oxlintrc.json` with a file-specific override.
 
-Oxlint enforces this rule in JavaScript and TypeScript. The lint gate also searches those files for Oxlint disable and enable directives, including in untracked files, and the staged-file check runs the same search against the index. In other files (CSS, MDX, Astro) review enforces it.
+Oxlint enforces this rule in JavaScript and TypeScript. A disable or enable directive cannot turn it off: the rule reports it on line 1, before the directive takes effect. In other files (CSS, MDX, Astro) review enforces it.
 
 ## No volatile references in source
 

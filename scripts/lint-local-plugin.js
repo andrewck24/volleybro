@@ -5,8 +5,9 @@ const noComments = {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
           if (comment.type === "Shebang") continue;
+          const directive = /oxlint-(?:dis|en)able/.test(comment.value);
           context.report({
-            loc: comment.loc,
+            loc: directive ? { line: 1, column: 0 } : comment.loc,
             message: "Comments are not allowed.",
           });
         }

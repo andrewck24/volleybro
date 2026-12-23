@@ -9,7 +9,6 @@
   },
   "lint-staged": {
     "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
-      "node scripts/check-lint-directives.js --cached",
       "oxlint --deny-warnings --no-error-on-unmatched-pattern --fix",
       "prettier --write"
     ],
@@ -26,8 +25,8 @@
     "verify:all": "node scripts/verify.ts --all",
     "pr:wait": "node scripts/pr-wait.ts",
     "capture": "node scripts/capture/index.ts",
-    "lint": "node scripts/check-lint-directives.js && oxlint --deny-warnings .",
-    "lint:fix": "node scripts/check-lint-directives.js && oxlint --deny-warnings --fix .",
+    "lint": "oxlint --deny-warnings .",
+    "lint:fix": "oxlint --deny-warnings --fix .",
     "knip": "knip",
     "test": "jest --selectProjects backend frontend",
     "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects integration",
