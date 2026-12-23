@@ -72,7 +72,7 @@ export const MatchInfoForm = ({
         className,
       )}
     >
-      <Card className="flex-1 overflow-y-auto px-0 py-0">
+      <Card className="flex-1 overflow-y-auto px-0 py-0 *:shrink-0">
         <BasicInfoFields form={form} />
         <FormField
           control={form.control}

@@ -64,7 +64,7 @@ export const PointsField = ({
             onChange={(event) =>
               setDraft({ ...draft, custom: event.target.value })
             }
-            className="h-11 ring-foreground/50"
+            className="ring-foreground/50"
           />
           <p
             id={`${id}-message`}
