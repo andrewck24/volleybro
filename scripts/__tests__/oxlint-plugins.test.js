@@ -4,6 +4,13 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 
+async function makeDirectory(t) {
+  await mkdir(".scratch", { recursive: true });
+  const directory = await mkdtemp(join(".scratch", "oxlint-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+
 function lint(path) {
   const { status, stdout, stderr, error } = spawnSync(
     process.execPath,
@@ -22,9 +29,7 @@ function lint(path) {
 }
 
 test("Oxlint runs every JavaScript plugin on a matching file", async (t) => {
-  await mkdir(".scratch", { recursive: true });
-  const directory = await mkdtemp(join(".scratch", "oxlint-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = await makeDirectory(t);
 
   const tests = join(directory, "__tests__");
   await mkdir(tests);
@@ -56,9 +61,7 @@ export function Probe() {
 });
 
 test("a directive cannot turn off the rule that forbids comments", async (t) => {
-  await mkdir(".scratch", { recursive: true });
-  const directory = await mkdtemp(join(".scratch", "oxlint-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  const directory = await makeDirectory(t);
 
   const samples = {
     "block.ts": "/* oxlint-disable */\nexport const a = 1;\n",
@@ -70,6 +73,7 @@ test("a directive cannot turn off the rule that forbids comments", async (t) => 
     "later-line.ts":
       "export const a = 1;\nexport const b = 1; // oxlint-disable-line\n",
     "enable.ts": "export const a = 1;\n/* oxlint-enable */\n",
+    "eslint.ts": "/* eslint-disable */\nexport const a = 1;\n",
   };
   for (const [name, source] of Object.entries(samples))
     await writeFile(join(directory, name), source);
