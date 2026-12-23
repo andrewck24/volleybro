@@ -12,7 +12,7 @@
 
 G2 evidence lives in the GitHub PR. `WORKFLOW.md` owns its required fields, what counts as acceptance, and [the merge and cleanup steps](../../WORKFLOW.md#5-merge-reconcile-and-clean-up). Record the acceptance and the PR on the execution issue. Do not keep a copy of the complete specification in the repository.
 
-Platform credentials, Cloudflare resource creation and production activation need separate approval when the accepted G1 does not cover them. Production activation always needs it, after G2.
+Platform credentials and Cloudflare resource creation need separate approval when the accepted G1 does not cover them; production activation always does, after G2.
 
 ## Same-branch knowledge promotion
 
