@@ -1,11 +1,23 @@
 "use client";
-import { useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 export const useIgnorePinch = () => {
   const isPinchingRef = useRef(false);
 
+  useEffect(() => {
+    const trackPinch = (e: PointerEvent) => {
+      isPinchingRef.current = !e.isPrimary;
+    };
+
+    window.addEventListener("pointerdown", trackPinch, true);
+    return () => window.removeEventListener("pointerdown", trackPinch, true);
+  }, []);
+
   const handlePointerDown = (e: ReactPointerEvent) => {
-    isPinchingRef.current = !e.isPrimary;
     if (!isPinchingRef.current) return;
     e.preventDefault();
     e.stopPropagation();

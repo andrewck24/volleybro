@@ -83,6 +83,20 @@ describe("DrawerContent", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  it("stays open when the other finger of a pinch is outside it", () => {
+    const onOpenChange = openDrawer();
+
+    point("pointerdown", 100);
+    fireEvent(
+      document.body,
+      pointerEvent("pointerdown", 100, { isPrimary: false }),
+    );
+    point("pointermove", 300);
+    point("pointerout", 300);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
   it("stays open when the second finger lands after a short drag", () => {
     const onOpenChange = openDrawer();
 
