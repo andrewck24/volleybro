@@ -295,7 +295,7 @@ test(
 );
 
 test(
-  "every switch is at least 44px high on a touch screen",
+  "on a touch screen switches are 44px high and scrolled-to content clears the toolbar",
   { skip: skipBrowser },
   () =>
     withPages({ hasTouch: true, isMobile: true }, async (page) => {
