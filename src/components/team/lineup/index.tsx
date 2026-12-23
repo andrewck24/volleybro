@@ -13,8 +13,38 @@ import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-positi
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import type { LineupView } from "@/lib/features/team/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { RiSaveLine } from "react-icons/ri";
+
+function clearRemovedPlayers(
+  lineup: LineupView,
+  rosterIds: ReadonlySet<string>,
+): LineupView {
+  const isRemoved = (id: string | null) => id !== null && !rosterIds.has(id);
+  const clearSub = (player: LineupView["starting"][number]) =>
+    player.sub && isRemoved(player.sub.id)
+      ? { ...player, sub: { ...player.sub, id: null } }
+      : player;
+
+  const liberos = lineup.liberos
+    .filter((player) => !isRemoved(player.id))
+    .map(clearSub);
+  const liberoReplaceMode = Math.min(
+    lineup.options.liberoReplaceMode,
+    liberos.length,
+  ) as LineupView["options"]["liberoReplaceMode"];
+
+  return {
+    options: { ...lineup.options, liberoReplaceMode },
+    starting: lineup.starting.map((player) =>
+      clearSub(isRemoved(player.id) ? { ...player, id: null } : player),
+    ),
+    liberos,
+    substitutes: lineup.substitutes
+      .filter((player) => !isRemoved(player.id))
+      .map(clearSub),
+  };
+}
 
 const Lineup = ({ teamId }: { teamId: string }) => {
   const dispatch = useAppDispatch();
@@ -48,10 +78,27 @@ const Lineup = ({ teamId }: { teamId: string }) => {
 
   const { lineups, status } = useAppSelector((state) => state.lineup);
   const { hasPairedReplacePosition } = useReplacePosition();
+  const storedLineups = team?.lineups;
+  const initializedFrom = useRef<{ teamId: string; lineups: LineupView[] }>(
+    null,
+  );
 
   useEffect(() => {
-    if (team && team.lineups) dispatch(lineupActions.initialize(team.lineups));
-  }, [team, dispatch]);
+    if (!storedLineups || !players || teamError || playersError) return;
+    if (
+      initializedFrom.current?.teamId === teamId &&
+      initializedFrom.current.lineups === storedLineups
+    )
+      return;
+
+    const rosterIds = new Set(players.map((player) => player.id));
+    initializedFrom.current = { teamId, lineups: storedLineups };
+    dispatch(
+      lineupActions.initialize(
+        storedLineups.map((lineup) => clearRemovedPlayers(lineup, rosterIds)),
+      ),
+    );
+  }, [teamId, storedLineups, players, teamError, playersError, dispatch]);
 
   if (teamError || playersError)
     return (
