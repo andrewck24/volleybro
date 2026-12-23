@@ -12,6 +12,9 @@ import {
 } from "@/components/ui/toast";
 import { toastManager } from "@/components/ui/use-toast";
 
+const isInToast = (element: Element | null) =>
+  !!element?.closest('[data-slot="ToastViewport"]');
+
 const useReturnFocusToLayer = (isClosing: boolean) => {
   const layerControlRef = useRef<HTMLElement | null>(null);
   const isFocusInToastRef = useRef(false);
@@ -19,14 +22,21 @@ const useReturnFocusToLayer = (isClosing: boolean) => {
   useEffect(() => {
     const trackFocus = ({ target }: FocusEvent) => {
       if (!(target instanceof HTMLElement)) return;
-      isFocusInToastRef.current =
-        target.closest('[data-slot="ToastViewport"]') !== null;
+      isFocusInToastRef.current = isInToast(target);
       if (isFocusInToastRef.current) return;
       const isInLayer = target.closest("[role=dialog], [role=alertdialog]");
       layerControlRef.current = isInLayer ? target : null;
     };
+    const forgetToastOnceLeft = () =>
+      setTimeout(() => {
+        isFocusInToastRef.current = isInToast(document.activeElement);
+      });
     document.addEventListener("focusin", trackFocus);
-    return () => document.removeEventListener("focusin", trackFocus);
+    document.addEventListener("focusout", forgetToastOnceLeft);
+    return () => {
+      document.removeEventListener("focusin", trackFocus);
+      document.removeEventListener("focusout", forgetToastOnceLeft);
+    };
   }, []);
 
   useEffect(() => {

@@ -80,6 +80,37 @@ describe("Toaster", () => {
     expect(screen.getByRole("dialog", { name: "抽屜" })).toBeInTheDocument();
   });
 
+  it("leaves focus alone when a message closes by itself after focus left it", async () => {
+    render(
+      <>
+        <Toaster />
+        <Drawer defaultOpen>
+          <DrawerContent>
+            <DrawerTitle>抽屜</DrawerTitle>
+          </DrawerContent>
+        </Drawer>
+      </>,
+    );
+    const drawer = await screen.findByRole("dialog", { name: "抽屜" });
+    await waitFor(() => expect(drawer).toHaveFocus());
+    let shown: ReturnType<typeof toast>;
+    act(() => {
+      shown = toast({ title: "連線異常", variant: "error" });
+    });
+    const message = await screen.findByRole("alertdialog", {
+      name: "連線異常",
+    });
+    const close = within(message).getByRole("button", { name: "關閉通知" });
+    act(() => close.focus());
+    act(() => close.blur());
+    await act(() => new Promise((resolve) => setTimeout(resolve)));
+
+    act(() => shown.dismiss());
+
+    await waitFor(() => expect(message).not.toBeInTheDocument());
+    expect(document.body).toHaveFocus();
+  });
+
   it("replaces the message on show and does not bring it back", async () => {
     render(<Toaster />);
     act(() => void toast({ title: "第一則", variant: "error" }));

@@ -1,7 +1,4 @@
-interface ChangeDetails {
-  reason: string;
-  cancel: () => void;
-}
+import type { ChangeDetails } from "@/components/ui/keep-open-under-popover";
 
 const OPEN_LAYERS = [
   "DrawerContent",

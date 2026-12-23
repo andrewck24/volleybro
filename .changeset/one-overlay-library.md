@@ -11,6 +11,7 @@
 #### Accessibility
 
 - Close the drawer or dialog under a message with `Esc` and leave the message on screen. `Esc` closed the message first.
+- Put focus on a dialog itself when it opens by touch. It went to the first control.
 - Leave the date picker with `Tab` after its last control. `Tab` stayed inside it.
 - Move to a message with `F6` instead of `F8`.
 
