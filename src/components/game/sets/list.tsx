@@ -1,5 +1,6 @@
 "use client";
 import { Figure } from "@/components/custom/stats/figures";
+import { NewSetButton } from "@/components/game/new-set-button";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
 import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
@@ -63,10 +64,13 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
           />
         ))}
       </Accordion>
-      <Button size="lg" onClick={() => handleOptionsOpen(game!.sets.length)}>
-        <RiAddLine />
+      <NewSetButton
+        game={game}
+        icon={<RiAddLine />}
+        onClick={() => handleOptionsOpen(game!.sets.length)}
+      >
         新增一局
-      </Button>
+      </NewSetButton>
       <Dialog open={optionsOpen} onOpenChange={setOptionsOpen}>
         <SetOptions gameId={gameId} setIndex={setIndex} isNewSet={isNewSet} />
       </Dialog>

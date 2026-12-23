@@ -2,8 +2,13 @@
 import { Panel } from "@/components/custom/panel";
 import { Options } from "@/components/game/set-options/panel/options";
 import { Substitutes } from "@/components/game/set-options/panel/substitutes";
+import {
+  TargetScoreDraftRow,
+  TargetScoreRow,
+} from "@/components/game/settings/target-score";
 import { PlayerInfo } from "@/components/team/lineup/panel/player-info";
 import { Positions } from "@/components/team/lineup/panel/positions";
+import { NEW_MATCH_SCORING, newSetTargetScore } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { getSetOptions } from "@/lib/features/game/helpers";
 import {
@@ -13,18 +18,25 @@ import {
 import { LineupOptionMode } from "@/lib/features/team/types";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 export const SetOptionsPanel = ({
   gameId,
   setIndex,
   isNewSet,
+  onSaved,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
+  const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
+  const targetScore =
+    draftTargetScore ??
+    newSetTargetScore(game?.info.scoring ?? NEW_MATCH_SCORING, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
   const form = useForm<SetOptionsFormValues>({
     resolver: zodResolver(SetOptionsFormSchema),
@@ -52,7 +64,22 @@ export const SetOptionsPanel = ({
           form={form}
           gameId={gameId}
           setIndex={setIndex}
-          isNewSet={isNewSet}
+          newSetTargetScore={isNewSet ? targetScore : null}
+          targetScoreRow={
+            isNewSet ? (
+              <TargetScoreDraftRow
+                setIndex={setIndex}
+                value={targetScore}
+                onChange={setDraftTargetScore}
+              />
+            ) : (
+              <TargetScoreRow
+                gameId={gameId}
+                setIndex={setIndex}
+                onSaved={onSaved}
+              />
+            )
+          }
         />
       )}
     </Panel>
