@@ -338,10 +338,11 @@ describe("usePullToRefresh", () => {
 
     it("uses the latest refresh and error callbacks during a pending gesture", async () => {
       const cause = new Error("latest refresh failed");
+      const initialProps = { onRefresh: jest.fn(), onError: jest.fn() };
       const { result, rerender } = renderHook(
-        ({ onRefresh, onError }) =>
+        ({ onRefresh, onError }: typeof initialProps) =>
           usePullToRefresh(ref, onRefresh, { threshold: 80, onError }),
-        { initialProps: { onRefresh: jest.fn(), onError: jest.fn() } },
+        { initialProps },
       );
 
       act(() => {
