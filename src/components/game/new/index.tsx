@@ -54,10 +54,6 @@ export const NewGameForm = ({
     useTeamPlayers(teamId);
 
   const [lineupIndex, setLineupIndex] = useState(0);
-  const handleViewChange = (view: string) => {
-    if (!document.startViewTransition) return setView(view);
-    document.startViewTransition(() => setView(view));
-  };
 
   const [edited, setInfo] = useState<TMatchInfoForm>();
   const defaults = useMemo(() => newGameFormDefaults(team?.name), [team?.name]);
@@ -147,7 +143,7 @@ export const NewGameForm = ({
                   1. 編輯賽事資訊
                 </CardTitle>
               </CardHeader>
-              <MatchInfo info={info} onClick={() => handleViewChange("form")} />
+              <MatchInfo info={info} onClick={() => setView("form")} />
               <CardHeader>
                 <CardTitle className="pt-2 text-lg leading-0">
                   2. 確認出賽名單
@@ -194,7 +190,7 @@ export const NewGameForm = ({
                 type="button"
                 variant="glass"
                 size="icon"
-                onClick={() => handleViewChange("")}
+                onClick={() => setView("")}
               >
                 <RiArrowLeftSLine />
                 <span className="sr-only">返回</span>
@@ -210,7 +206,7 @@ export const NewGameForm = ({
             <MatchInfoForm
               info={info}
               setInfo={setInfo}
-              handleViewChange={handleViewChange}
+              handleViewChange={setView}
             />
           </DialogBody>
         </>
