@@ -39,7 +39,6 @@ import {
 } from "@/lib/features/team/types";
 import { useAppDispatch } from "@/lib/redux/hooks";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import {
   RiAlertLine,
@@ -114,11 +113,7 @@ export const LiberoReplaceTrigger = () => {
   );
 };
 
-export const LiberoReplaceDialog = ({
-  onSuccess,
-}: {
-  onSuccess: () => void;
-}) => {
+const LiberoReplaceForm = ({ onSuccess }: { onSuccess: () => void }) => {
   const dispatch = useAppDispatch();
   const { liberoReplaceMode, liberoReplacePosition } = useReplacePosition();
 
@@ -129,13 +124,6 @@ export const LiberoReplaceDialog = ({
       position: liberoReplacePosition,
     },
   });
-
-  useEffect(() => {
-    form.reset({
-      mode: String(liberoReplaceMode) as LiberoReplaceFormValues["mode"],
-      position: liberoReplacePosition,
-    });
-  }, [form, liberoReplaceMode, liberoReplacePosition]);
 
   const onSubmit = (data: LiberoReplaceFormValues) => {
     const modeNumber = parseInt(data.mode, 10) as 0 | 1 | 2;
@@ -149,72 +137,78 @@ export const LiberoReplaceDialog = ({
   };
 
   return (
-    <DialogContent>
-      <Form
-        form={form}
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="min-h-0 flex-1 gap-0"
-      >
-        <DialogHeader>
-          <DialogTitle>自由球員替換模式</DialogTitle>
-        </DialogHeader>
-        <DialogBody>
-          <DialogDescription>
-            選擇自由球員替換模式與替換對象。
-          </DialogDescription>
-          <FormField
-            control={form.control}
-            name="mode"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>替換模式</FormLabel>
-                <Select
-                  items={REPLACE_MODE_LABELS}
-                  onValueChange={field.onChange}
-                  value={field.value}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="選擇替換模式" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="0">{REPLACE_MODE_LABELS[0]}</SelectItem>
-                    <SelectItem value="1">{REPLACE_MODE_LABELS[1]}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="position"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>替換對象</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="選擇替換對象" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="MB">MB</SelectItem>
-                    <SelectItem value="OH">OH</SelectItem>
-                    <SelectItem value="OP">OP</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormItem>
-            )}
-          />
-        </DialogBody>
-        <DialogFooter>
-          <Button type="submit" size="lg">
-            <RiCheckLine />
-            確定
-          </Button>
-        </DialogFooter>
-      </Form>
-    </DialogContent>
+    <Form
+      form={form}
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="min-h-0 flex-1 gap-0"
+    >
+      <DialogHeader>
+        <DialogTitle>自由球員替換模式</DialogTitle>
+      </DialogHeader>
+      <DialogBody>
+        <DialogDescription>選擇自由球員替換模式與替換對象。</DialogDescription>
+        <FormField
+          control={form.control}
+          name="mode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>替換模式</FormLabel>
+              <Select
+                items={REPLACE_MODE_LABELS}
+                onValueChange={field.onChange}
+                value={field.value}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="選擇替換模式" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="0">{REPLACE_MODE_LABELS[0]}</SelectItem>
+                  <SelectItem value="1">{REPLACE_MODE_LABELS[1]}</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="position"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>替換對象</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="選擇替換對象" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="MB">MB</SelectItem>
+                  <SelectItem value="OH">OH</SelectItem>
+                  <SelectItem value="OP">OP</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormItem>
+          )}
+        />
+      </DialogBody>
+      <DialogFooter>
+        <Button type="submit" size="lg">
+          <RiCheckLine />
+          確定
+        </Button>
+      </DialogFooter>
+    </Form>
   );
 };
+
+export const LiberoReplaceDialog = ({
+  onSuccess,
+}: {
+  onSuccess: () => void;
+}) => (
+  <DialogContent>
+    <LiberoReplaceForm onSuccess={onSuccess} />
+  </DialogContent>
+);
