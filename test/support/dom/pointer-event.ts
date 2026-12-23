@@ -1,9 +1,9 @@
 export const pointerEvent = (
   type: string,
   clientX: number,
-  { clientY = 0, isPrimary = true } = {},
+  { isPrimary = true } = {},
 ) =>
   Object.assign(
-    new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY }),
+    new MouseEvent(type, { bubbles: true, cancelable: true, clientX }),
     { isPrimary },
   );
