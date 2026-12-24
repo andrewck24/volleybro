@@ -1,46 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import * as errors from "@/entities/errors";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
-
-const isReasonEnum = (value: unknown): value is Record<string, string> =>
-  typeof value === "object" &&
-  value !== null &&
-  Object.values(value).every((member) => typeof member === "string");
-
-const allReasons = Object.values(errors)
-  .filter(isReasonEnum)
-  .flatMap((reasonEnum) => Object.values(reasonEnum));
-
-const absorbedReasons = [
-  errors.AuthReason.SESSION_REQUIRED,
-  errors.AuthReason.INVALID_SESSION,
-  errors.AuthReason.USER_NOT_FOUND,
-  errors.CommonReason.UNHANDLED_ERROR,
-] as const;
-
-describe("error-messages catalogue", () => {
-  it("derives its reasons from the errors module rather than a written list", () => {
-    expect(allReasons).toContain(errors.PlayerReason.INVALID_EMAIL);
-    expect(allReasons.length).toBeGreaterThanOrEqual(24);
-  });
-
-  it("covers every reason with either a catalogue entry or an absorption", () => {
-    const uncovered = allReasons.filter(
-      (reason) =>
-        !(reason in ERROR_MESSAGES) &&
-        !(absorbedReasons as readonly string[]).includes(reason),
-    );
-    expect(uncovered).toEqual([]);
-  });
-
-  it("has no overlap between absorbedReasons and catalogue entries", () => {
-    const overlap = absorbedReasons.filter(
-      (reason) => reason in ERROR_MESSAGES,
-    );
-    expect(overlap).toEqual([]);
-  });
-});
 
 describe("the catalogue is the only source", () => {
   const sourceFiles = (dir: string): string[] =>

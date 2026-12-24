@@ -204,7 +204,7 @@ test("a Jest lane that died with a worker SIGSEGV reruns exactly once", async ()
 test("an ordinary failure or a pass does not rerun the lane", async () => {
   for (const first of [
     { ok: false, output: "Expected 2, received 3" },
-    { ok: true, output: "signal=SIGSEGV" },
+    { ok: true, output: "terminated by another process: signal=SIGSEGV" },
   ]) {
     const run = attempts(first);
     const result = await withSegfaultRerun("app-test", run.runOnce);
