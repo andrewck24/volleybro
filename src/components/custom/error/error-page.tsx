@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/empty";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useShownReadErrorKind } from "@/hooks/use-inline-read-errors";
 import {
   ERROR_PAGE_MESSAGES,
   type ErrorPageState,
@@ -44,6 +45,11 @@ const WRAPPING_BUTTON = "h-auto min-h-control-lg w-full px-2 whitespace-normal";
 const HOME: PageLink = { href: "/home", label: "回到首頁" };
 const SIGN_IN: PageLink = { href: "/auth/sign-in", label: "重新登入" };
 
+const readKindOf = (state: ErrorPageState) =>
+  state === "dataNotFound" || state === "connection" || state === "server"
+    ? state
+    : undefined;
+
 const isShownOnArrival = (state: ErrorPageState) =>
   state === "pageNotFound" || state === "signInFailed";
 
@@ -61,6 +67,7 @@ export function ErrorPage({
   const isVisible = useContext(InlineReadErrorVisibility);
   const isHydrated = useHydrated();
   const pathname = usePathname();
+  useShownReadErrorKind(readKindOf(state));
   const { title, description } = ERROR_PAGE_MESSAGES[state];
   useDocumentTitle(
     `${title} | VolleyBro`,

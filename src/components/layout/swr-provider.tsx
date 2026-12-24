@@ -9,8 +9,18 @@ import {
   ApiClientError,
   UNAUTHORIZED_STATUS,
 } from "@/lib/api/api-client";
-import { handle401Redirect, showErrorToast } from "@/lib/api/error-toast";
+import { handle401Redirect, resolveErrorDisplay } from "@/lib/api/error-toast";
+import { kindOfReadError, type ReadErrorKind } from "@/lib/api/read-error";
 import { useToast } from "@/components/ui/use-toast";
+
+const countIn = <Key,>(counts: Map<Key, number>, key: Key) => {
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+  return () => {
+    const remaining = (counts.get(key) ?? 1) - 1;
+    if (remaining) counts.set(key, remaining);
+    else counts.delete(key);
+  };
+};
 
 export function SWRProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -36,6 +46,10 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const inlineErrors = useRef(new Map<unknown, number>());
+  const shownKinds = useRef(new Map<ReadErrorKind, number>());
+  const lastReadToast = useRef<{ kind: ReadErrorKind; dismiss: () => void }>(
+    null,
+  );
   const pendingErrors = useRef(new Map<unknown, string | undefined>());
   const failingReads = useRef(new Set<string>());
   const toastedErrors = useRef(new WeakSet<ApiClientError>());
@@ -55,14 +69,14 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
     failingReads.current.delete(key);
   }, []);
 
-  const registerInline = useCallback((error: unknown) => {
-    const errors = inlineErrors.current;
-    errors.set(error, (errors.get(error) ?? 0) + 1);
-    return () => {
-      const remaining = (errors.get(error) ?? 1) - 1;
-      if (remaining) errors.set(error, remaining);
-      else errors.delete(error);
-    };
+  const registerInline = useCallback(
+    (error: unknown) => countIn(inlineErrors.current, error),
+    [],
+  );
+
+  const registerShownKind = useCallback((kind: ReadErrorKind) => {
+    if (lastReadToast.current?.kind === kind) lastReadToast.current.dismiss();
+    return countIn(shownKinds.current, kind);
   }, []);
 
   useEffect(
@@ -72,6 +86,8 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
       pending.clear();
       for (const [error, key] of errors) {
         if (inlineErrors.current.has(error)) continue;
+        const kind = kindOfReadError(error);
+        if (shownKinds.current.has(kind)) continue;
         if (error instanceof ApiClientError) {
           if (toastedErrors.current.has(error)) continue;
           toastedErrors.current.add(error);
@@ -80,15 +96,19 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
           if (failingReads.current.has(key)) continue;
           failingReads.current.add(key);
         }
-        showErrorToast(error, toastRef.current);
+        const { dismiss } = toastRef.current({
+          ...resolveErrorDisplay(error),
+          variant: "error",
+        });
+        lastReadToast.current = { kind, dismiss };
       }
     },
     [errorRevision],
   );
 
   const readErrors = useMemo(
-    () => ({ report, registerInline }),
-    [report, registerInline],
+    () => ({ report, registerInline, registerShownKind }),
+    [report, registerInline, registerShownKind],
   );
 
   return (

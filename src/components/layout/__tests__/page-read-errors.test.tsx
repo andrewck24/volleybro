@@ -19,6 +19,7 @@ import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
 import { PlayerRole } from "@/entities/player";
 import { Position } from "@/entities/team";
+import { apiClient } from "@/lib/api/api-client";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -288,6 +289,65 @@ describe("page read failures", () => {
       expect(screen.queryByText("沒有這支隊伍的權限")).not.toBeInTheDocument();
     },
   );
+
+  describe("beside an error page", () => {
+    const otherPath = "/api/elsewhere";
+    const OtherRead = () => {
+      const { error } = useSWR(otherPath, (url: string) => apiClient(url), {
+        shouldRetryOnError: false,
+      });
+      return error ? <p>另一個讀取失敗</p> : null;
+    };
+    const renderBoth = () =>
+      renderPage(
+        <>
+          <PlayerInfo teamId={teamId} playerId={playerId} />
+          <OtherRead />
+        </>,
+      );
+
+    it.each([
+      ["first", "/api/players/player-1"],
+      ["last", otherPath],
+    ])(
+      "raises no toast for another read of the same kind when the page fails %s",
+      async (_order, held) => {
+        const response = deferred();
+        answerEveryRead();
+        server.use(
+          ...["/api/players/player-1", otherPath].map((path) =>
+            http.get(path, async () => {
+              if (path === held) await response.promise;
+              return retryableError();
+            }),
+          ),
+        );
+        renderBoth();
+        if (held === otherPath)
+          await screen.findByRole("heading", { name: "伺服器暫時無法回應" });
+        else await waitFor(() => expect(anyToast()).toHaveLength(1));
+
+        response.release();
+
+        await screen.findByText("另一個讀取失敗");
+        await screen.findByRole("heading", { name: "伺服器暫時無法回應" });
+        await waitFor(() => expect(anyToast()).toHaveLength(0));
+      },
+    );
+
+    it("still reports another read that failed differently", async () => {
+      answerEveryRead();
+      server.use(
+        http.get("/api/players/player-1", missing),
+        http.get(otherPath, retryableError),
+      );
+      renderBoth();
+
+      await screen.findByRole("heading", { name: "找不到這筆資料" });
+      await screen.findByText("另一個讀取失敗");
+      await waitFor(() => expect(anyToast()).toHaveLength(1));
+    });
+  });
 
   it("shows the error page when the entry to the team tab cannot read the user", async () => {
     server.use(http.get("/api/users", retryableError));
