@@ -6,7 +6,7 @@
 
 web
 
-An installable Progressive Web App (Serwist): the same web app runs in a phone browser at the sideline, installed to the home screen, or on a laptop after the match.
+An installable Progressive Web App: use it in a phone browser, from the home screen or on a laptop after the match.
 
 ## Users
 
@@ -16,42 +16,26 @@ An installable Progressive Web App (Serwist): the same web app runs in a phone b
 
 ## Product Purpose
 
-Replace the paper scoresheet — or no record at all — with a recording flow fast enough to keep up with live play, so a coach can keep coaching. Success: a recorder captures a whole match without falling behind, and the statistics exist the moment the match ends, with no separate tidy-up.
+Help volleyball teams capture, understand, and improve their performance without interrupting the game. Success means recording a whole match without falling behind, retaining a reliable history, and having useful statistics ready without a separate data-entry step.
 
 ## Positioning
 
-- Each rally is three taps: pick the player, log our side's move, log the opponent's response.
-- Statistics are a by-product of recording, never a second data-entry step.
-- Sending never waits for the network: a rally is applied locally at once and synced in the background.
-- Set and match results are derived from the rallies by the server, never entered by hand.
-
-The alternatives users have today are a paper scoresheet tidied up by hand after the match, or no record at all.
+- Fast, one-handed rally recording with minimal unnecessary steps.
+- Statistics follow from recorded play, not a separate scoring or analysis task.
+- Rallies can be recorded offline and sync when the connection returns.
+- Results normally follow the scoring rules; the recorder can explicitly end a set or match and correct its result.
 
 ## Operating Context
 
 - Live matches at the sideline: one hand, divided attention, unreliable gym connectivity.
-- 6-player indoor volleyball: 25-point sets with a two-point lead, 15 in a deciding set; lineups, rotation, substitutions and a libero.
+- Indoor six-player volleyball, including casual matches with configurable targets and formats; lineups, rotation, substitutions and a libero.
 - Teams are organised around a roster of players; a player may or may not be linked to a user account (terms defined in `GLOSSARY.md`).
 
 ## Capabilities and Constraints
 
-Shipped:
-
-- Rally recording (three-step entry, inline substitutions), offline-tolerant sending with a persisted pending-writes queue.
-- Match analysis: match overview, team statistics by skill (serving, blocking, attack, reception, defense, setting, unforced errors), set-by-set scoring, the full rally list.
-- Team management: teams, invitations by user search, roles (owner / admin / member), per-match lineups.
-- Sign-in with Google only.
-
-Planned, not shipped (may be described with an `開發中` marker, never as available):
-
-- Per-player and cross-match statistics with advanced charts.
-- Several devices recording the same match at once, with a read-only live view for members.
-
-Constraints:
-
-- The product is in public preview (shown as `Beta`); the 1.0 public release has not happened.
-- Interface language is Traditional Chinese (zh-TW) only; i18n is a later milestone.
-- The domain glossary in `GLOSSARY.md` is authoritative for product terms.
+- Rally recording, match statistics and team management are the current product capabilities. See [Blueprint Features](blueprint/content/features/index.mdx) for actual behavior and limits; consult the latest release before claiming a change is available.
+- Public preview (Beta); Traditional Chinese (zh-TW) interface; Google sign-in.
+- [GLOSSARY.md](GLOSSARY.md) is authoritative for domain terms.
 
 ## Brand Commitments
 
@@ -63,15 +47,15 @@ Constraints:
 
 - Real app screenshots, light and dark: `docs/images/readme/` (`game-demo-*`, `team-demo-*`), used by the READMEs.
 - The real recording and statistics components can be rendered with fixture data as live demonstrations.
-- **No public usage evidence exists**: no testimonials, team names, user counts, ratings or press. Future work must not fabricate any of these.
+- Public issue feedback can inform product decisions, but is not a testimonial or proof of adoption. Use only verified evidence; never invent team endorsements, user counts, ratings or press.
 
 ## Product Principles
 
 1. Never make the recorder fall behind the match: fewer taps beats more options.
-2. Record once; everything else — statistics, set results, history — is derived.
+2. Record once; derive statistics from entries and preserve explicit decisions and corrections without losing recorded play.
 3. Be honest about state: planned features say so, and sync status never claims more than the queue knows.
 4. The phone at the sideline is the reference device; the laptop after the match is second.
 
 ## Accessibility & Inclusion
 
-Target WCAG 2.x AA, including text and non-text contrast. Known gap: some colour-token pairings fail AA and are tracked as their own issue. Motion must respect `prefers-reduced-motion`.
+Target WCAG 2.x AA, including text and non-text contrast. Motion must respect `prefers-reduced-motion`. Track specific accessibility gaps in Issues.

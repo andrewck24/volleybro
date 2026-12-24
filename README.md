@@ -43,7 +43,7 @@
 
 ## About The Project
 
-Recording a volleyball match on paper means a coach is writing instead of coaching. VolleyBro replaces the scoresheet with a tap-driven interface designed to keep up with live play: every rally is three taps, statistics accumulate as you go, and the whole thing works on the phone already in your pocket.
+VolleyBro helps volleyball teams capture, understand, and improve their performance without interrupting the game. Its rally-by-rally recording interface is designed to keep up with live play, with statistics that accumulate as you go. See [PRODUCT.md](./PRODUCT.md) for the product purpose and principles.
 
 It is a Progressive Web App — installable, offline-capable, and equally usable on a phone at the net or a laptop reviewing footage afterwards.
 
@@ -65,7 +65,7 @@ It is a Progressive Web App — installable, offline-capable, and equally usable
 
 ### 🏐 Match Recording
 
-Three taps per rally — pick the player who made the play, log your side's action, log the opponent's response. Scores, rotation, and per-skill statistics update as you record. Substitutions are recorded inline without leaving the flow.
+Choose the player, record the action and outcome, and submit the rally. Scores, rotation, and per-skill statistics update as you record. Substitutions are recorded inline without leaving the flow.
 
 <div align="center">
   <picture>
@@ -113,26 +113,13 @@ A single rally moves through three tap-driven steps held in Redux as a draft; an
   <img src="docs/diagrams/rally-draft.svg" alt="Entry draft: pick a player, our move, then the opponent move and outcome; an opponent error skips our move; the preview sends the draft" width="800">
 </p>
 
-Sending never waits on the network. The rally is applied optimistically to the SWR game cache and appended to a pending-writes queue persisted in localStorage; the queue flushes batches to the server, retries retryable failures with backoff, and applies the server's response back to the cache.
+Creating a rally does not wait for the network. The pending-writes queue is persisted in localStorage and laid over the server's accepted data so unsent entries remain visible. Eligible entries sync from signed-in pages when the connection returns. See [Persistence][blueprint-persistence-url] for the entry write path.
 
-<p align="center">
-  <img src="docs/diagrams/rally-write.svg" alt="Write path: send updates the SWR cache optimistically and enqueues the rally; the pending-writes queue flushes batches through the route handler, controller, RecordEntries use case, and game repository to MongoDB, and the response is applied back to the cache" width="800">
-</p>
-
-Set and match completion are **derived, never entered by hand** — after each write, the server folds the append-only entry list to decide whether a set is still in progress, at set point, or won (the set's own target score, 25 by default and 15 in a deciding set, with a two-point lead), and records the result. Nothing has to be manually closed out.
+Set and match results normally follow the recorded rallies and the match's configurable scoring rules. Since v0.20.0, the recorder can also end a set or match by hand, choose the result (including a match draw), and undo it without losing rallies. See [Rally recording][blueprint-rally-url] for the detailed behavior.
 
 ### Sync & Live View (Planned)
 
-Multiple people often record the same match, and teammates want to follow along. The designed architecture uses HTTP POST for writes and Server-Sent Events for fan-out, with an **intent anchor** to make concurrent recording safe.
-
-> [!NOTE]
-> This section describes an agreed design that is **not yet implemented**. See the [Blueprint][blueprint-url] for current feature status.
-
-<p align="center">
-  <img src="docs/diagrams/sync-live-view.svg" alt="Planned sync: recorders post rallies with an intent anchor; a server guard writes valid ones to MongoDB, a change stream feeds an SSE route that fans entries out to other recorders and live viewers, and a stale anchor returns 409 and opens a conflict panel" width="800">
-</p>
-
-The anchor is the state a recorder saw _when they started typing_, not when they hit send. That distinction matters: without it, an SSE update landing mid-input would make the client believe it is writing the next rally when the server already has one at that position. A stale anchor returns `409` and opens a blocking conflict panel rather than silently overwriting a teammate's work.
+Concurrent recording and a read-only live view for team members are planned capabilities, not implemented or committed to a delivery date. See [Blueprint][blueprint-url] for current feature status.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -261,4 +248,6 @@ All rights reserved. See [LICENSE](./LICENSE) for the full terms.
 [changelog-url]: ./CHANGELOG.md
 [issues-url]: https://github.com/AndrewCK24/volleybro/issues
 [discussions-url]: https://github.com/AndrewCK24/volleybro/discussions
+[blueprint-persistence-url]: https://volleybro-blueprint.andrewck24.workers.dev/features/game-recording/persistence
+[blueprint-rally-url]: https://volleybro-blueprint.andrewck24.workers.dev/features/game-recording/rally-recording
 [blueprint-url]: https://volleybro-blueprint.andrewck24.workers.dev

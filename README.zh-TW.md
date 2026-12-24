@@ -43,7 +43,7 @@
 
 ## 關於專案
 
-用紙筆記錄比賽，意味著教練在寫字而不是在執教。VolleyBro 以點擊式介面取代紙本記錄表，設計目標是跟得上實際比賽節奏：一球三次點擊，數據隨記錄即時累積，而且就在口袋裡的手機上完成。
+VolleyBro 讓排球隊伍在不影響比賽節奏的情況下，記錄、理解並改善球隊表現。逐球記錄介面的設計目標是跟得上實際比賽節奏，數據隨記錄即時累積。產品目的與原則詳見 [PRODUCT.md](./PRODUCT.md)。
 
 它是一個漸進式網頁應用程式（PWA）——可安裝、支援離線，在場邊用手機或賽後用筆電回顧同樣順手。
 
@@ -65,7 +65,7 @@
 
 ### 🏐 比賽記錄
 
-一球三次點擊——選擇做出動作的球員、記錄我方動作、記錄對方回應與結果。比分、輪轉與各項技術數據隨記錄即時更新；替補可在記錄流程中直接完成，不需離開畫面。
+選擇球員、記錄動作與結果，再送出該筆 Rally。比分、輪轉與各項技術數據隨記錄即時更新；換人可在記錄流程中直接完成，不需離開畫面。
 
 <div align="center">
   <picture>
@@ -113,26 +113,13 @@
   <img src="docs/diagrams/rally-draft.svg" alt="記錄草稿：選擇球員、我方動作，再選對方動作與結果；對方失誤時略過我方動作；由預覽送出草稿" width="800">
 </p>
 
-送出時不需等待網路。這一球會先以樂觀更新寫入 SWR 的比賽快取，並加入保存在 localStorage 的待送佇列；佇列會批次送往伺服器、對可重試的失敗以退避重試，並把伺服器回應套用回快取。
+新增 Rally 不需等待網路。待送佇列保存在 localStorage，並與伺服器已接受的資料合併呈現，讓未送出的記錄仍然可見。網路恢復後，符合條件的記錄會從登入中的頁面自動同步。寫入流程詳見[資料持久化][blueprint-persistence-url]。
 
-<p align="center">
-  <img src="docs/diagrams/rally-write.svg" alt="寫入路徑：送出後先樂觀更新 SWR 快取並加入佇列；待送佇列批次經由 route handler、controller、RecordEntries use case 與 game repository 寫入 MongoDB，回應再套用回快取" width="800">
-</p>
-
-一局與整場比賽是否結束屬於**推導結果，從不手動輸入**——每次寫入後，伺服器端會對僅供追加的記錄串列做一次 fold，判斷該局仍在進行中、來到局點，或已分出勝負（達到該局自己的目標分數且領先 2 分；預設 25 分，決勝局為 15 分），並記錄結果。不需要手動結束任何一局。
+局與比賽的結果通常由已記錄的 Rally 與可自訂的賽制推導。自 v0.20.0 起，記錄者也可以手動結束本局或整場比賽、選擇結果（整場比賽包含和局），並恢復記錄而不遺失 Rally。詳細行為見[逐球記錄][blueprint-rally-url]。
 
 ### 同步協作與 Live View（規劃中）
 
-同一場比賽常常有多人同時記錄，隊友也希望能即時跟上。目前的設計以 HTTP POST 負責寫入、Server-Sent Events 負責廣播，並透過**意圖錨點**確保並行記錄的安全性。
-
-> [!NOTE]
-> 本節描述的是已定案但**尚未實作**的設計，各功能目前狀態詳見[產品藍圖][blueprint-url]。
-
-<p align="center">
-  <img src="docs/diagrams/sync-live-view.svg" alt="規劃中的同步：記錄者帶著意圖錨點送出；伺服器守門檢查通過後寫入 MongoDB，change stream 經由 SSE route 廣播給其他記錄者與觀看者；錨點過期時回傳 409 並開啟衝突面板" width="800">
-</p>
-
-錨點記錄的是使用者**開始輸入當下**所看到的狀態，而非按下送出當下。這個差別很關鍵：若非如此，當 SSE 更新在輸入過程中抵達，客戶端會誤以為自己正在寫入下一球，而伺服器其實已在該位置有記錄。錨點過期會回傳 `409` 並開啟阻擋式的衝突解決面板，而不是無聲地覆蓋隊友的記錄。
+多人同時記錄與隊員的唯讀即時觀賽是尚未實作的功能方向，目前沒有承諾交付日期。各功能狀態詳見[產品藍圖][blueprint-url]。
 
 <p align="right">(<a href="#readme-top">回到頂端</a>)</p>
 
@@ -261,4 +248,6 @@ All rights reserved. 完整條款請見 [LICENSE](./LICENSE)。
 [changelog-url]: ./CHANGELOG.md
 [issues-url]: https://github.com/AndrewCK24/volleybro/issues
 [discussions-url]: https://github.com/AndrewCK24/volleybro/discussions
+[blueprint-persistence-url]: https://volleybro-blueprint.andrewck24.workers.dev/features/game-recording/persistence
+[blueprint-rally-url]: https://volleybro-blueprint.andrewck24.workers.dev/features/game-recording/rally-recording
 [blueprint-url]: https://volleybro-blueprint.andrewck24.workers.dev
