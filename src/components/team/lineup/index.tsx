@@ -265,7 +265,7 @@ export function LineupSkeleton() {
       </div>
 
       <div className="flex w-full flex-col px-4 pt-2">
-        <Skeleton className="h-(--control-size-lg) w-full" />{" "}
+        <Skeleton className="h-control-lg w-full" />{" "}
       </div>
     </>
   );

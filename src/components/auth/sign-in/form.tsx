@@ -9,7 +9,7 @@ import { FcGoogle } from "react-icons/fc";
 import { RiErrorWarningLine } from "react-icons/ri";
 
 const GOOGLE_BRAND_BUTTON =
-  "h-auto min-h-(--control-size-lg) w-full bg-[#131314] px-4 py-2 text-base whitespace-normal text-[#e3e3e3] inset-ring-[#8e918f] hover:bg-[#2b2b2d] dark:bg-white dark:text-[#1f1f1f] dark:inset-ring-[#747775] dark:hover:bg-[#f2f2f2] focus-visible:ring-2 focus-visible:ring-primary-text dark:focus-visible:ring-primary-text [&>svg]:size-5";
+  "h-auto min-h-control-lg w-full bg-[#131314] px-4 py-2 text-base whitespace-normal text-[#e3e3e3] inset-ring-[#8e918f] hover:bg-[#2b2b2d] dark:bg-white dark:text-[#1f1f1f] dark:inset-ring-[#747775] dark:hover:bg-[#f2f2f2] focus-visible:ring-2 focus-visible:ring-primary-text dark:focus-visible:ring-primary-text [&>svg]:size-5";
 
 const SIGN_IN_FAILED_MESSAGE = "登入失敗，請再按一次下方按鈕。";
 
