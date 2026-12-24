@@ -6,6 +6,14 @@ export const metadata: Metadata = {
   title: ERROR_PAGE_MESSAGES.pageNotFound.title,
 };
 
-const UnknownTeamAddressPage = () => <UnknownTeamAddress />;
+const UnknownTeamAddressPage = async (props: {
+  params: Promise<{ teamId: string; unknown: string[] }>;
+}) => {
+  const { teamId, unknown } = await props.params;
+
+  return (
+    <UnknownTeamAddress address={`/team/${teamId}/${unknown.join("/")}`} />
+  );
+};
 
 export default UnknownTeamAddressPage;

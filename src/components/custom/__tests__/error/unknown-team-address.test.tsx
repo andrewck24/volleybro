@@ -10,19 +10,29 @@ jest.mock("next/navigation", () => ({
   },
 }));
 
+const address = "/team/507f1f77bcf86cd799439011/schedule";
+
 describe("UnknownTeamAddress", () => {
-  it("is not found while the address is under the team tab", () => {
-    mockPathname = "/team/507f1f77bcf86cd799439011/schedule";
-    jest.spyOn(console, "error").mockImplementation(() => {});
+  it.each([address, "/team/507f1f77bcf86cd799439011/%E6%88%90%E5%93%A1"])(
+    "is not found at its own address %s",
+    (path) => {
+      mockPathname = path;
+      jest.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(() => render(<UnknownTeamAddress />)).toThrow(notFoundSignal);
-  });
+      expect(() =>
+        render(<UnknownTeamAddress address={decodeURIComponent(path)} />),
+      ).toThrow(notFoundSignal);
+    },
+  );
 
-  it("stays out of the way once the address has left the team tab, although the tab keeps it", () => {
-    mockPathname = "/home";
+  it.each(["/home", "/team/new"])(
+    "stays out of the way at %s, although the team tab keeps it",
+    (path) => {
+      mockPathname = path;
 
-    const { container } = render(<UnknownTeamAddress />);
+      const { container } = render(<UnknownTeamAddress address={address} />);
 
-    expect(container).toBeEmptyDOMElement();
-  });
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 });
