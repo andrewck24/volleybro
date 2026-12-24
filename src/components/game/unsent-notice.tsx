@@ -2,12 +2,12 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, Link } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { refusedWriteAdvice } from "@/hooks/use-editing-guard";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import {
   failedWriteAction,
   isRejectedWrite,
 } from "@/lib/features/game/pending-writes";
+import { refusedWriteAdvice } from "@/lib/features/game/refused-write-advice";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RiErrorWarningLine } from "react-icons/ri";

@@ -1,3 +1,4 @@
+import { UnsentNotice } from "@/components/game/unsent-notice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { AppStore } from "@/lib/redux/store";
 import {
@@ -10,6 +11,8 @@ import {
   openRecordingPage,
   openSetsList,
 } from "@test/support/react/open-game-page";
+import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
+import { renderGame } from "@test/support/react/render-game";
 import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
@@ -112,6 +115,23 @@ describe.each([
     await waitFor(() =>
       expect(screen.queryByText(title)).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("a notice already due when it appears", () => {
+  it("is added to an existing live region, so a screen reader hears it", async () => {
+    const { store, rerender, gameLoaded } = renderGame(null, ended as never);
+    await gameLoaded();
+    stop(store);
+
+    rerender(
+      <PendingWritesOwner>
+        <UnsentNotice gameId="game-1" setIndex={0} />
+      </PendingWritesOwner>,
+    );
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(await screen.findByText(title)).toBeVisible();
   });
 });
 

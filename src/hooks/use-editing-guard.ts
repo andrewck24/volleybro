@@ -1,6 +1,5 @@
 "use client";
 import { useToast } from "@/components/ui/use-toast";
-import { messageForReason } from "@/lib/api/error-toast";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
   isBlockedSet,
@@ -8,6 +7,7 @@ import {
   isRejectedWrite,
   unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
+import { refusedWriteAdvice } from "@/lib/features/game/refused-write-advice";
 import type {
   PendingEntry,
   PendingWritesState,
@@ -15,16 +15,6 @@ import type {
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 
 const UNSAVED_EDIT_TITLE = "編輯未儲存";
-
-export const refusedWriteAdvice = (
-  { lastError, isEdit }: PendingEntry,
-  place = "",
-): string => {
-  const refusal = messageForReason(lastError?.reason ?? "").title;
-  const advice =
-    isEdit === true ? "捨棄這筆修改。" : "修正這一球，之後的紀錄才會送出。";
-  return `${refusal}，請${place}${advice}`;
-};
 
 const unsavedEditDescription = (
   state: PendingWritesState,
