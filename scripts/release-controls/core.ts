@@ -155,6 +155,7 @@ const KNOWN_UNRELATED_PATTERNS = [
   /^commitlint(?:\.[a-z]+)?\.config\./,
   /^\.oxlintrc\.json$/,
   /^knip\.json$/,
+  /^\.knip-suppressions(?:\.production)?\.json$/,
   /^\.(?:worktreeinclude|markdownlint[^/]*|diagram-design)$/,
 ];
 const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {
