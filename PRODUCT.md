@@ -34,7 +34,7 @@ Help volleyball teams capture, understand, and improve their performance without
 ## Capabilities and Constraints
 
 - Rally recording, match statistics and team management are the current product capabilities. See [Blueprint Features](blueprint/content/features/index.mdx) for actual behavior and limits; consult the latest release before claiming a change is available.
-- Public preview (Beta); Traditional Chinese (zh-TW) interface; Google sign-in.
+- Public preview (Beta); Traditional Chinese (zh-TW) only; Google-only sign-in.
 - [GLOSSARY.md](GLOSSARY.md) is authoritative for domain terms.
 
 ## Brand Commitments
