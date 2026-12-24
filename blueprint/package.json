@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "start": "astro preview",
+    "preview": "astro preview",
     "type-check": "astro check",
     "test": "jest",
     "deploy:content": "node build/deploy-content.mjs",

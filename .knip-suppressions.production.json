@@ -15,11 +15,6 @@
       "exports": {
         "EmptyContent": {}
       }
-    },
-    "blueprint/package.json": {
-      "binaries": {
-        "astro": {}
-      }
     }
   }
 }
