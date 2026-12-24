@@ -39,7 +39,7 @@ const ICONS: Record<ErrorPageState, IconType> = {
   unexpected: RiAlertLine,
 };
 
-const WRAPPING_BUTTON = "h-auto min-h-control-lg w-full whitespace-normal";
+const WRAPPING_BUTTON = "h-auto min-h-control-lg w-full px-2 whitespace-normal";
 
 const HOME: PageLink = { href: "/home", label: "回到首頁" };
 const SIGN_IN: PageLink = { href: "/auth/sign-in", label: "重新登入" };
@@ -79,7 +79,7 @@ export function ErrorPage({
         : waysBack;
 
   return (
-    <Empty className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full">
+    <Empty className="justify-[safe_center] min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full overflow-y-auto">
       <EmptyHeader role={isShownOnArrival(state) ? undefined : "alert"}>
         <EmptyMedia variant="icon">
           <Icon />
