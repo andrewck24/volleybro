@@ -113,7 +113,11 @@ VolleyBro 讓排球隊伍在不影響比賽節奏的情況下，記錄、理解�
   <img src="docs/diagrams/rally-draft.svg" alt="記錄草稿：選擇球員、我方動作，再選對方動作與結果；對方失誤時略過我方動作；由預覽送出草稿" width="800">
 </p>
 
-新增 Rally 不需等待網路。待送佇列保存在 localStorage，並與伺服器已接受的資料合併呈現，讓未送出的記錄仍然可見。網路恢復後，符合條件的記錄會從登入中的頁面自動同步。寫入流程詳見[資料持久化][blueprint-persistence-url]。
+送出時不需等待網路：這筆 Rally 會立刻顯示在畫面上，同時存進裝置的待送佇列。有網路且登入有效時，佇列會自動分批送往伺服器，再以伺服器的回應更新畫面。完整規則見[資料持久化][blueprint-persistence-url]。
+
+<p align="center">
+  <img src="docs/diagrams/rally-write.svg" alt="寫入路徑：送出後先樂觀更新 SWR 快取並加入佇列；待送佇列批次經由 route handler、controller、RecordEntries use case 與 game repository 寫入 MongoDB，回應再套用回快取" width="800">
+</p>
 
 局與比賽的結果通常由已記錄的 Rally 與可自訂的賽制推導。自 v0.20.0 起，記錄者也可以手動結束本局或整場比賽、選擇結果（整場比賽包含和局），並恢復記錄而不遺失 Rally。變更結果需連線。詳細行為見[逐球記錄][blueprint-rally-url]。
 

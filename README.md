@@ -113,7 +113,11 @@ A single rally moves through three tap-driven steps held in Redux as a draft; an
   <img src="docs/diagrams/rally-draft.svg" alt="Entry draft: pick a player, our move, then the opponent move and outcome; an opponent error skips our move; the preview sends the draft" width="800">
 </p>
 
-Creating a rally does not wait for the network. The pending-writes queue is persisted in localStorage and laid over the server's accepted data so unsent entries remain visible. Eligible entries sync from signed-in pages when the connection returns. See [Persistence][blueprint-persistence-url] for the entry write path.
+Sending never waits for the network: the rally appears on screen at once and is saved in a pending-writes queue on the device. While there is a connection and a valid session, the queue automatically sends its entries to the server in batches and the screen is updated from the server's response. See [Persistence][blueprint-persistence-url] for the full rules.
+
+<p align="center">
+  <img src="docs/diagrams/rally-write.svg" alt="Write path: send updates the SWR cache optimistically and enqueues the rally; the pending-writes queue flushes batches through the route handler, controller, RecordEntries use case, and game repository to MongoDB, and the response is applied back to the cache" width="800">
+</p>
 
 Set and match results normally follow the recorded rallies and the match's configurable scoring rules. Since v0.20.0, the recorder can also end a set or match by hand, choose the result (including a match draw), and undo it without losing rallies. Changing results requires a connection. See [Rally recording][blueprint-rally-url] for the detailed behavior.
 
