@@ -8,20 +8,31 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import type { LineupListPlayer } from "@/lib/features/game/types";
+import type { ReactNode } from "react";
 
-export const PlayersList = ({ players }: { players: LineupListPlayer[] }) => {
+type RosterPlayer = Pick<LineupListPlayer, "id" | "name"> &
+  Partial<Pick<LineupListPlayer, "number" | "list">>;
+
+export const PlayersList = ({
+  players,
+  action,
+}: {
+  players: RosterPlayer[];
+  action?: (player: RosterPlayer) => ReactNode;
+}) => {
   return (
     <ItemGroup className="flex flex-col">
       {players.map((player) => (
-        <Item key={player.id}>
-          <ItemContent>
-            <ItemTitle className="h-6">{player.name}</ItemTitle>
-            <ItemDescription className="h-6">
+        <Item key={player.id} role="listitem">
+          <ItemContent className="min-w-0">
+            <ItemTitle className="wrap-anywhere">{player.name}</ItemTitle>
+            <ItemDescription>
               {player.number != null && `#${player.number}`}
             </ItemDescription>
           </ItemContent>
           <ItemActions>
             <ListBadge list={player.list} />
+            {action?.(player)}
           </ItemActions>
         </Item>
       ))}
@@ -29,8 +40,8 @@ export const PlayersList = ({ players }: { players: LineupListPlayer[] }) => {
   );
 };
 
-const ListBadge = ({ list }: { list: LineupListPlayer["list"] }) => {
-  if (list === "substitutes") return null;
+const ListBadge = ({ list }: { list?: LineupListPlayer["list"] }) => {
+  if (!list || list === "substitutes") return null;
 
   return (
     <Badge variant={list === "starting" ? "default" : "court"}>

@@ -44,6 +44,7 @@ export const PlayerInfo = ({
         <Button
           variant="glass"
           size="icon"
+          aria-label="返回設定"
           onClick={() =>
             dispatch(lineupActions.setOptionMode(LineupOptionMode.NONE))
           }

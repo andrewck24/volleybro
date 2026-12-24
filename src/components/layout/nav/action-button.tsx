@@ -1,16 +1,8 @@
 "use client";
 
-import { LargeDrawerContent } from "@/components/game/large-drawer";
 import { NewGameForm } from "@/components/game/new";
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerHandle,
-  DrawerKeyboardProvider,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 import { RiAddBoxLine } from "react-icons/ri";
 
 export const ActionButton = ({
@@ -19,26 +11,12 @@ export const ActionButton = ({
 }: {
   teamId?: string;
   className?: string;
-}) => {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <Drawer open={open} onOpenChange={setOpen}>
-      <DrawerTrigger
-        disabled={!teamId}
-        render={<AddButton className={className} disabled={!teamId} />}
-      />
-      <DrawerKeyboardProvider>
-        <LargeDrawerContent className="max-w-page">
-          <DrawerHandle />
-          {teamId && (
-            <NewGameForm teamId={teamId} onSuccess={() => setOpen(false)} />
-          )}
-        </LargeDrawerContent>
-      </DrawerKeyboardProvider>
-    </Drawer>
-  );
-};
+}) => (
+  <NewGameForm
+    teamId={teamId}
+    trigger={<AddButton className={className} disabled={!teamId} />}
+  />
+);
 
 const AddButton = ({
   className,

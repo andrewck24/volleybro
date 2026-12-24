@@ -13,6 +13,7 @@ import {
   type SetOptionsFormValues,
 } from "@/lib/features/game/types";
 import { Position, type Lineup } from "@/entities/team";
+import { MatchCategory, MatchDivision, MatchPhase } from "@/entities/game";
 
 const TEAM_ID = "507f1f77bcf86cd799439011";
 const PLAYER_ID = "507f1f77bcf86cd799439012";
@@ -41,6 +42,10 @@ describe("what the new-game form submits", () => {
       {
         ...newGameFormDefaults("My Team"),
         name: "Final",
+        number: 3,
+        phase: MatchPhase.FINAL,
+        division: MatchDivision.WOMEN,
+        category: MatchCategory.SENIOR,
         teams: { home: { name: "My Team" }, away: { name: "Rivals" } },
         location: { city: "Taipei", hall: "Arena" },
         time: { date: new Date(), start: "10:00", end: "12:00" },

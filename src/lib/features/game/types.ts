@@ -295,9 +295,9 @@ export const MatchInfoFormSchema = z.object({
     away: z.object({ name: z.string() }),
   }),
   number: z.coerce.number().int().optional(),
-  phase: z.enum(["0", "1", "2", "3", "4"]).optional(),
-  division: z.enum(["0", "1", "2", "3"]).optional(),
-  category: z.enum(["0", "1", "2", "3"]).optional(),
+  phase: z.nativeEnum(MatchPhase).optional(),
+  division: z.nativeEnum(MatchDivision).optional(),
+  category: z.nativeEnum(MatchCategory).optional(),
   scoring: z.object({
     setCount: z.union([z.literal(1), z.literal(3), z.literal(5), z.null()]),
     targetScore: TargetScoreFieldSchema,

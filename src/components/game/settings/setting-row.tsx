@@ -18,6 +18,7 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
+import { useEditorViewport } from "@/hooks/use-editor-viewport";
 import { cn } from "@/lib/utils";
 import {
   useEffect,
@@ -38,23 +39,34 @@ export type EditorControls = {
 export const SettingRow = ({
   label,
   value,
+  onOpen,
+  onCloseRequest,
+  fitVisibleViewport = false,
   isDestructive = false,
   children,
 }: {
   label: string;
   value: string;
+  onOpen?: () => void;
+  onCloseRequest?: () => boolean;
+  fitVisibleViewport?: boolean;
   isDestructive?: boolean;
   children: (controls: EditorControls) => ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const { popup, viewport } = useEditorViewport(isOpen && fitVisibleViewport);
 
   const handleOpenChange = (
     open: boolean,
     details: DialogRootChangeDetails,
   ) => {
-    if (isSaving) details.cancel();
-    else setIsOpen(open);
+    if (isSaving || (!open && onCloseRequest?.() === false)) {
+      details.cancel();
+      return;
+    }
+    if (open) onOpen?.();
+    setIsOpen(open);
   };
 
   return (
@@ -78,7 +90,16 @@ export const SettingRow = ({
           </Item>
         }
       />
-      <DialogContent size="lg">
+      <DialogContent
+        ref={popup}
+        size="lg"
+        className={
+          fitVisibleViewport
+            ? "[&_[data-slot=DialogHeader]]:gap-1 [&_[data-slot=DialogHeader]_button]:px-1"
+            : undefined
+        }
+        style={viewport && { ...viewport, transitionProperty: "none" }}
+      >
         {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 "use client";
+import { substituteLimit } from "@/lib/features/team/lineup";
 import { PanelContent } from "@/components/custom/panel";
 import { PickerRow } from "@/components/custom/picker-row";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,8 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
   const lineup = lineups[status.lineupIndex];
   const liberoCount = lineup?.liberos.length ?? 0;
   const substituteCount = lineup?.substitutes.length ?? 0;
-  const substituteLimit = liberoCount < 2 ? 6 - liberoCount : 6;
-  const isSubstituteFull = substituteCount >= substituteLimit;
+  const limit = substituteLimit(liberoCount);
+  const isSubstituteFull = substituteCount >= limit;
   const isEditingStarting = !!status.editingMember.zone;
 
   const handleSubstituteClick = (player: PlayerView, index: number) => {
@@ -64,7 +65,7 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
         >
           <RiArrowLeftSLine />
         </Button>
-        <CardTitle>{`替補名單 (${substituteCount}/${substituteLimit})`}</CardTitle>
+        <CardTitle>{`替補名單 (${substituteCount}/${limit})`}</CardTitle>
       </CardHeader>
       {lineup?.substitutes.map((lineupPlayer, index) => {
         const player = players.find((p) => p.id === lineupPlayer.id);

@@ -1,5 +1,7 @@
 import Game from "@/components/game";
 import { SetsList } from "@/components/game/sets/list";
+import { Position } from "@/entities/team";
+import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
@@ -155,6 +157,58 @@ describe("SetOptions dialog", () => {
 
     expect(court()).toEqual(OTHER_SET_COURT);
     expect(homeServe()).toBeChecked();
+  });
+
+  it("starts the first set after filling the removed starter's libero replacement position", async () => {
+    const original = firstSet!.startingLineups.home;
+    const lineup = withLineupPlayerRemoved(
+      {
+        ...original,
+        liberos: [...original.liberos, { id: "s2", position: Position.L }],
+        substitutes: [{ id: "s1" }],
+        options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
+      },
+      "starting",
+      2,
+    );
+    const fromNewMatch = {
+      ...game,
+      teams: { ...game.teams, home: { ...game.teams.home, lineup } },
+      sets: [],
+    };
+    let submitted: unknown;
+    server.use(
+      http.post("/api/games/game-1/sets", async ({ request }) => {
+        submitted = await request.json();
+        return HttpResponse.json(fromNewMatch);
+      }),
+    );
+
+    const { user } = await setUp(<SetsList gameId="game-1" />, fromNewMatch);
+    await openNewSet(user);
+    expect(dialog().getByRole("button", { name: "開始新一局" })).toBeDisabled();
+
+    await user.click(
+      dialog().getByText((_text, card) => card?.textContent === "", {
+        selector: "[data-player-card]",
+      }),
+    );
+    await user.click(dialog().getByText("s1"));
+    await user.click(dialog().getByRole("button", { name: "返回設定" }));
+    const start = dialog().getByRole("button", { name: "開始新一局" });
+    expect(start).toBeEnabled();
+    await user.click(start);
+
+    await waitFor(() =>
+      expect(submitted).toMatchObject({
+        lineup: {
+          starting: expect.arrayContaining([
+            { id: "s1", position: Position.OP },
+          ]),
+          options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
+        },
+      }),
+    );
   });
 
   it("loads the lineup of the set it is opened for", async () => {
