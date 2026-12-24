@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+import { Radio as RadioPrimitive } from "@base-ui/react/radio";
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
 const SEGMENT_BOX = "h-7 w-11 rounded-md";
@@ -29,13 +31,11 @@ const SegmentedPicker = ({
   );
 
   return (
-    <RadioGroupPrimitive.Root
+    <RadioGroupPrimitive
       data-slot="SegmentedPicker"
       aria-label={label}
-      orientation="horizontal"
-      loop
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={(next: string) => onValueChange(next)}
       className={cn(
         "relative inline-flex rounded-lg bg-background p-0.5",
         className,
@@ -49,18 +49,20 @@ const SegmentedPicker = ({
         />
       )}
       {children}
-    </RadioGroupPrimitive.Root>
+    </RadioGroupPrimitive>
   );
 };
 
 const SegmentedPickerItem = ({
   className,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) => (
-  <RadioGroupPrimitive.Item
+}: StyledProps<typeof RadioPrimitive.Root>) => (
+  <RadioPrimitive.Root
+    nativeButton
+    render={<button type="button" />}
     data-slot="SegmentedPickerItem"
     className={cn(
-      `touch-target relative z-10 inline-flex ${SEGMENT_BOX} items-center justify-center text-sm font-medium text-foreground transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden data-[state=checked]:text-primary-foreground motion-reduce:transition-none`,
+      `touch-target relative z-10 inline-flex ${SEGMENT_BOX} items-center justify-center text-sm font-medium text-foreground transition-colors duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-hidden data-checked:text-primary-foreground motion-reduce:transition-none`,
       className,
     )}
     {...props}

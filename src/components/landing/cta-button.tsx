@@ -1,5 +1,5 @@
 "use client";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button, Link, type ButtonProps } from "@/components/ui/button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,6 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { isStandalone } from "@/lib/pwa";
 import { cn } from "@/lib/utils";
-import NextLink from "next/link";
 import { useEffect, useState } from "react";
 import {
   RiAddBoxLine,
@@ -30,7 +29,15 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
+type CTAButtonProps = Pick<ButtonProps, "size" | "className" | "children"> & {
+  "data-testid"?: string;
+};
+
+export const CTAButton = ({
+  className,
+  children,
+  ...props
+}: CTAButtonProps) => {
   const label = children ?? "開始使用";
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -99,20 +106,18 @@ export const CTAButton = ({ className, children, ...props }: ButtonProps) => {
     (platform === "mobile" && !isInstallable)
   ) {
     return (
-      <Button
-        asChild
+      <Link
         {...props}
+        href="/home"
         variant="outline"
         className={cn(
           "border-0 bg-primary-foreground text-primary inset-ring-0",
           className,
         )}
       >
-        <NextLink href="/home">
-          {label}
-          <RiArrowRightLine />
-        </NextLink>
-      </Button>
+        {label}
+        <RiArrowRightLine />
+      </Link>
     );
   }
 

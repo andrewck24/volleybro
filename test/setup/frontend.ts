@@ -56,6 +56,17 @@ global.ResizeObserver = jest.fn().mockImplementation((_callback) => ({
   unobserve: jest.fn(),
 }));
 
+class JsdomPointerEvent extends MouseEvent implements Partial<PointerEvent> {
+  readonly pointerType: string;
+
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerType = init.pointerType ?? "";
+  }
+}
+
+globalThis.PointerEvent ??= JsdomPointerEvent as typeof PointerEvent;
+
 if (!HTMLElement.prototype.setPointerCapture) {
   HTMLElement.prototype.setPointerCapture = jest.fn();
   HTMLElement.prototype.releasePointerCapture = jest.fn();

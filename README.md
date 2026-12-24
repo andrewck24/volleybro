@@ -52,7 +52,7 @@ It is a Progressive Web App — installable, offline-capable, and equally usable
 | Layer     | Technology                                                                  |
 | --------- | --------------------------------------------------------------------------- |
 | Framework | Next.js 16 (App Router) · React 19 · TypeScript 6                           |
-| UI        | Tailwind CSS 4 · Shadcn/UI (Base UI · Radix) · Motion · Recharts            |
+| UI        | Tailwind CSS 4 · Shadcn/UI (Base UI) · Motion · Recharts                    |
 | State     | Redux Toolkit (recording UI) · SWR (server state) · React Hook Form (forms) |
 | Backend   | MongoDB Atlas · Mongoose · InversifyJS (DI)                                 |
 | Auth      | Better Auth with Google OAuth                                               |

@@ -37,15 +37,13 @@ export const DarkMode = () => {
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger
         render={
-          <Item asChild variant="muted">
-            <button type="button">
-              <ItemMedia>
-                <RiMoonLine />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>深色模式</ItemTitle>
-              </ItemContent>
-            </button>
+          <Item variant="muted" render={<button type="button" />}>
+            <ItemMedia>
+              <RiMoonLine />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>深色模式</ItemTitle>
+            </ItemContent>
           </Item>
         }
       />

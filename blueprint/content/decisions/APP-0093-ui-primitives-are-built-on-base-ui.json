@@ -2,8 +2,11 @@
   "schemaVersion": 2,
   "id": "APP-0093",
   "title": "UI primitives are built on Base UI",
-  "capabilities": ["platform/design-system"],
-  "decision": "The components in src/components/ui move to @base-ui/react in two steps. Dialog, AlertDialog, Drawer, Popover, Select and Toast move together in the first, and vaul, its patch and their Radix packages are removed. Accordion, Tabs, RadioGroup, Avatar, Label, Separator and Slot stay on Radix until they follow in a second step. Our components keep their names and slots. A trigger or close button that needs another element uses Base UI's render prop, and no adapter keeps asChild alive on the six. They ship with the page and are not loaded lazily. The rally drawer uses Base UI's Drawer directly, because it is never closed, has two snap points and leaves the page beneath usable.",
+  "capabilities": [
+    "platform/design-system",
+    "platform/design-system/components"
+  ],
+  "decision": "The components in src/components/ui are built on @base-ui/react. They moved in two steps, both done. Dialog, AlertDialog, Drawer, Popover, Select and Toast moved together in the first, and vaul, its patch and their Radix packages were removed. Accordion, Tabs, RadioGroup and Avatar followed in the second, Label and Separator became plain elements, and no Radix package remains in the app. Our components keep their names and slots. A component that renders another element takes Base UI's render prop. They ship with the page and are not loaded lazily. The rally drawer uses Base UI's Drawer directly, because it is never closed, has two snap points and leaves the page beneath usable.",
   "context": "vaul, which every drawer used, is unmaintained and needed a patch. Moving only the drawers to Base UI broke Esc: each library orders Esc and outside presses only among its own layers, so with a Radix popover or dialog above a Base UI drawer one press closed both layers. This was reproduced in Chromium and WebKit with the date popover in the new-game drawer and with the rally edit dialog above a finished set's rally list. With all of them on one library, one Esc closes one layer in both browsers. The primitives that open no layer do not take part in that order, so they work beside Base UI in the meantime.",
   "alternatives": [
     {
@@ -29,7 +32,7 @@
   ],
   "consequences": [
     "In the production build, the JavaScript of a page grows by at most 37.7 KB gzip.",
-    "Until the second step, both libraries are installed.",
+    "The app has one component library and one way to swap an element.",
     "A new kind of layer has to come from Base UI too, or Esc closes it together with the layer beneath."
   ],
   "revisitTriggers": [

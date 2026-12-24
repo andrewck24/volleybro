@@ -43,18 +43,19 @@ export function PlayersList({ teamId }: PlayersListProps) {
   return (
     <ItemGroup className="flex flex-col">
       {orderedPlayers.map((player) => (
-        <Item key={player.id} asChild>
-          <Link href={`/team/${teamId}/players/${player.id}`}>
-            <ItemMedia variant="image">
-              <ItemAvatar alt={player.name} fallback={<FiUser />} />
-            </ItemMedia>
-            <ItemContent>
-              <ItemTitle className="h-6">{player.name}</ItemTitle>
-              <ItemDescription className="h-6">
-                {player.number != null && `#${player.number}`}
-              </ItemDescription>
-            </ItemContent>
-          </Link>
+        <Item
+          key={player.id}
+          render={<Link href={`/team/${teamId}/players/${player.id}`} />}
+        >
+          <ItemMedia variant="image">
+            <ItemAvatar alt={player.name} fallback={<FiUser />} />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle className="h-6">{player.name}</ItemTitle>
+            <ItemDescription className="h-6">
+              {player.number != null && `#${player.number}`}
+            </ItemDescription>
+          </ItemContent>
         </Item>
       ))}
     </ItemGroup>
