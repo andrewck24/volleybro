@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTeamPlayers } from "@/hooks/use-data";
+import { errorInsteadOf } from "@/lib/api/read-error";
 import Link from "next/link";
 import { FiUser } from "react-icons/fi";
 
@@ -23,7 +24,9 @@ export function PlayersList({ teamId }: PlayersListProps) {
   const { players, isLoading, error, mutate } = useTeamPlayers(teamId);
 
   if (isLoading) return <PlayersListSkeleton />;
-  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
+  const readError = errorInsteadOf(players, error);
+  if (readError)
+    return <ServerErrorState error={readError} onRetry={() => mutate()} />;
 
   if (!players || players.length === 0) {
     return (

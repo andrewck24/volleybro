@@ -23,6 +23,7 @@ import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { errorInsteadOf } from "@/lib/api/read-error";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RiEditBoxLine, RiGroupLine, RiInformationLine } from "react-icons/ri";
@@ -47,18 +48,21 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [leaveError, setLeaveError] = useState<ErrorMessage | null>(null);
 
+  const blockingTeamError = errorInsteadOf(team, teamError);
+  const blockingPlayersError = errorInsteadOf(players, playersError);
+
   if (
-    !teamError &&
-    !playersError &&
+    !blockingTeamError &&
+    !blockingPlayersError &&
     (isTeamLoading || isPlayersLoading || isUserLoading)
   )
     return <TeamInfoSkeleton />;
 
-  if (teamError || playersError || !team || !players)
+  if (blockingTeamError || blockingPlayersError || !team || !players)
     return (
       <ServerErrorState
-        error={teamError}
-        additionalError={playersError}
+        error={blockingTeamError}
+        additionalError={blockingPlayersError}
         onRetry={() => {
           mutateTeam();
           mutate();

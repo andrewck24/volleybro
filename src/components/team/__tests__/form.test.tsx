@@ -132,24 +132,4 @@ describe("EditTeamWorkspace", () => {
 
     expect(await screen.findByDisplayValue("Test Team")).toBeInTheDocument();
   });
-
-  it("renders not-found alert with 返回 when the team does not exist", async () => {
-    server.use(
-      http.get("/api/teams/team-123", () =>
-        HttpResponse.json(
-          { code: "NOT_FOUND", reason: "RESOURCE_NOT_FOUND" },
-          { status: 404 },
-        ),
-      ),
-    );
-
-    render(
-      <SwrIsolation>
-        <EditTeamWorkspace teamId="team-123" />
-      </SwrIsolation>,
-    );
-
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "返回" })).toBeInTheDocument();
-  });
 });

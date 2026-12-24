@@ -1,5 +1,6 @@
 "use client";
 
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { MembershipSection } from "@/components/team/players/membership-section";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { POSITION_OPTIONS } from "@/lib/constants/labels";
 import type { PlayerView } from "@/lib/features/team/types";
 import {
@@ -54,6 +56,7 @@ import { useSWRConfig } from "swr";
 interface EditFormProps {
   teamId: string;
   playerId: string;
+  isDialog?: boolean;
   onStateChange?: (isDirty: boolean) => void;
   onSuccess?: () => void;
 }
@@ -61,20 +64,27 @@ interface EditFormProps {
 export function EditForm({
   teamId,
   playerId,
+  isDialog = false,
   onStateChange,
   onSuccess,
 }: EditFormProps) {
-  const { player, isLoading, error, mutate } = usePlayer(playerId);
+  const { player, error, mutate } = usePlayer(playerId);
   const { user } = useUser();
-  const { team } = useTeam(teamId);
-  const { players: teamPlayers } = useTeamPlayers(teamId);
+  const { team, error: teamError } = useTeam(teamId);
+  const { players: teamPlayers, error: teamPlayersError } =
+    useTeamPlayers(teamId);
 
   let content;
-  if (isLoading) {
-    content = <PlayerEditFormSkeleton />;
-  } else if (error) {
-    content = <ServerErrorState error={error} onRetry={() => mutate()} />;
-  } else if (!player) {
+  const readError = errorInsteadOf(player, error);
+  if (readError && !isDialog) {
+    content = (
+      <ReadErrorPage
+        errors={[readError, teamError, teamPlayersError]}
+        onRetry={() => mutate()}
+        isParentMissing={isMissing(teamError)}
+      />
+    );
+  } else if (isMissing(readError)) {
     content = (
       <Empty>
         <EmptyMedia variant="icon">
@@ -85,6 +95,10 @@ export function EditForm({
         </EmptyHeader>
       </Empty>
     );
+  } else if (readError) {
+    content = <ServerErrorState error={readError} onRetry={() => mutate()} />;
+  } else if (!player) {
+    content = <PlayerEditFormSkeleton />;
   } else {
     const currentUserPlayer = teamPlayers?.find((p) => p.userId === user?.id);
     const showMembership =

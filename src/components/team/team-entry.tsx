@@ -1,6 +1,6 @@
 "use client";
 
-import { ServerErrorState } from "@/components/custom/error/server-error-state";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { GuidesForNewUser } from "@/components/custom/guides/new-user";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveTeamId } from "@/hooks/use-data";
@@ -28,9 +28,7 @@ export const TeamEntry = () => {
   }
 
   if (error) {
-    return (
-      <ServerErrorState error={error} className="m-2" onRetry={() => retry()} />
-    );
+    return <ReadErrorPage errors={[error]} onRetry={() => retry()} />;
   }
 
   return <GuidesForNewUser />;

@@ -84,4 +84,30 @@ describe("EditTeamModalPage", () => {
     expect(patchBody).toEqual({ name: "New Name", nickname: "TT" });
     await waitFor(() => expect(teamFetches).toBe(2));
   });
+
+  it("offers a retry instead of an empty form when the team cannot be read", async () => {
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () =>
+        HttpResponse.json(
+          { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+          { status: 500 },
+        ),
+      ),
+    );
+    render(
+      <SwrIsolation>
+        <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+      </SwrIsolation>,
+    );
+
+    const retry = await screen.findByRole("button", { name: "再試一次" });
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () => HttpResponse.json(team)),
+    );
+    await userEvent.click(retry);
+
+    expect(await screen.findByDisplayValue(team.name)).toBeVisible();
+  });
 });

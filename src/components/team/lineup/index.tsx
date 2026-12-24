@@ -1,6 +1,7 @@
 "use client";
 import { LoadingCourt } from "@/components/custom/court";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { LineupCourt } from "@/components/team/lineup/court";
 import { LineupPanel } from "@/components/team/lineup/panel";
@@ -22,6 +23,7 @@ import { useTeam, useTeamPlayers } from "@/hooks/use-data";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay, showErrorToast } from "@/lib/api/error-toast";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import type { LineupView, PlayerView } from "@/lib/features/team/types";
@@ -66,7 +68,12 @@ function clearRemovedPlayers(lineups: LineupView[], players: PlayerView[]) {
   );
 }
 
-const LineupEditor = ({ teamId }: { teamId: string }) => {
+interface LineupProps {
+  teamId: string;
+  isDialog?: boolean;
+}
+
+const LineupEditor = ({ teamId, isDialog = false }: LineupProps) => {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const [staleLineupOpen, setStaleLineupOpen] = useState(false);
@@ -166,7 +173,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
   }, []);
 
   useEffect(() => {
-    if (!storedLineups || !players || teamError || playersError) return;
+    if (!storedLineups || !players) return;
     if (
       initializedFrom.current?.teamId === teamId &&
       (initializedFrom.current.lineups === storedLineups || status.edited)
@@ -177,27 +184,31 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
     dispatch(
       lineupActions.initialize(clearRemovedPlayers(storedLineups, players)),
     );
-  }, [
-    teamId,
-    storedLineups,
-    players,
-    teamError,
-    playersError,
-    status.edited,
-    dispatch,
-  ]);
+  }, [teamId, storedLineups, players, status.edited, dispatch]);
 
-  if (teamError || playersError)
-    return (
+  const blockingTeamError = errorInsteadOf(team, teamError);
+  const blockingPlayersError = errorInsteadOf(players, playersError);
+  if (blockingTeamError || blockingPlayersError) {
+    const handleRetry = () => {
+      mutate();
+      mutatePlayers();
+    };
+    return isDialog ? (
       <ServerErrorState
-        error={teamError}
-        additionalError={playersError}
-        onRetry={() => {
-          mutate();
-          mutatePlayers();
-        }}
+        error={blockingTeamError}
+        additionalError={blockingPlayersError}
+        onRetry={handleRetry}
+      />
+    ) : (
+      <ReadErrorPage
+        errors={[blockingTeamError, blockingPlayersError]}
+        onRetry={handleRetry}
+        isParentMissing={
+          isMissing(blockingTeamError) || isMissing(blockingPlayersError)
+        }
       />
     );
+  }
 
   if (!team || !players || !lineups.length) {
     return <LineupSkeleton />;
@@ -271,6 +282,6 @@ function LineupSkeleton() {
   );
 }
 
-export default function Lineup({ teamId }: { teamId: string }) {
-  return <LineupEditor key={teamId} teamId={teamId} />;
+export default function Lineup({ teamId, isDialog }: LineupProps) {
+  return <LineupEditor key={teamId} teamId={teamId} isDialog={isDialog} />;
 }

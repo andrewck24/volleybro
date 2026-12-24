@@ -1,19 +1,14 @@
 "use client";
 
-import { ServerErrorState } from "@/components/custom/error/server-error-state";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerStatus } from "@/entities/player";
 import { usePlayer, useTeam } from "@/hooks/use-data";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import {
   OWNER_LABEL,
   POSITION_LABELS,
@@ -22,8 +17,8 @@ import {
 import { FiEdit2, FiUser } from "react-icons/fi";
 
 export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
-  const { player, isLoading, error, mutate } = usePlayer(playerId);
-  const { team } = useTeam(teamId);
+  const { player, error, mutate } = usePlayer(playerId);
+  const { team, error: teamError } = useTeam(teamId);
 
   const positionLabel = player?.position
     ? POSITION_LABELS[player?.position]
@@ -35,19 +30,16 @@ export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
         ? ROLE_LABELS[player.role]
         : undefined;
 
-  if (isLoading) return <PlayerInfoSkeleton />;
-  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
-  if (!player)
+  const readError = errorInsteadOf(player, error);
+  if (readError)
     return (
-      <Empty>
-        <EmptyMedia variant="icon">
-          <FiUser />
-        </EmptyMedia>
-        <EmptyHeader>
-          <EmptyTitle>找不到球員</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <ReadErrorPage
+        errors={[readError, teamError]}
+        onRetry={() => mutate()}
+        isParentMissing={isMissing(teamError)}
+      />
     );
+  if (!player) return <PlayerInfoSkeleton />;
 
   return (
     <Card className="py-8">
