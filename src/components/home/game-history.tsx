@@ -225,10 +225,10 @@ function SetScores({ teams }: { teams: GameSummaryView["teams"] }) {
         <div key={side} className={cn(ROW, "w-max gap-1.5")}>
           {teams[side].scores.map(
             (score, index) =>
-              score && (
+              score !== null && (
                 <span
                   key={index}
-                  className="flex w-6 shrink-0 items-center justify-center text-lg"
+                  className="flex w-6 shrink-0 items-center justify-center text-lg tabular-nums"
                 >
                   {score}
                 </span>
