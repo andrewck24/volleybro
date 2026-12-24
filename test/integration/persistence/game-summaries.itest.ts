@@ -3,6 +3,9 @@ import { MoveType, Side, type Game, type Set } from "@/entities/game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
+import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
+import { byScore } from "@test/support/fixtures/results";
+import { Types } from "mongoose";
 import { oid } from "../support/seed";
 
 const games = () => container.get<IGameRepository>(TYPES.GameRepository);
@@ -28,7 +31,7 @@ const rally = (seq: number, home: number, away: number) =>
 
 const createGame = (teamId: string, name: string) =>
   games().create({
-    win: false,
+    result: null,
     teamId,
     info: {
       name,
@@ -58,7 +61,7 @@ describe("game summaries", () => {
     for (const [setIndex, [home, away]] of finals.entries()) {
       const ref = { gameId: game.id, setIndex };
       await games().addSet(ref, {
-        win: null,
+        result: null,
         targetScore: 25,
         startingLineups: lineups,
         lineups,
@@ -88,6 +91,71 @@ describe("game summaries", () => {
       sets: 1,
       scores: [20, 25, 23],
     });
+  });
+
+  it("marks a match ended before the score decided it", async () => {
+    const game = await createGame(teamId, "Cut short");
+    const lineup = { starting: [], liberos: [], substitutes: [] };
+    const ref = { gameId: game.id, setIndex: 0 };
+    await games().addSet(ref, {
+      result: null,
+      targetScore: 25,
+      startingLineups: { home: lineup },
+      lineups: { home: lineup },
+      options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
+      entries: [],
+    } as unknown as Set);
+    await games().upsertEntries(
+      ref,
+      [{ entry: rally(0, 12, 8), at: new Date("2026-03-01T10:00:00Z") }],
+      oid(),
+    );
+
+    expect((await games().findGameSummaries(teamId)).data[0]!.isEarly).toBe(
+      false,
+    );
+
+    await games().changeMatchResult(game.id, {
+      expected: { sets: [null], match: null },
+      requested: { winner: "home", sets: [{ setIndex: 0, winner: "home" }] },
+    });
+
+    const [summary] = (await games().findGameSummaries(teamId)).data;
+    expect(summary).toMatchObject({
+      isEarly: true,
+      result: { winner: "home", endedBy: "manual" },
+    });
+  });
+
+  it("reads results stored before the result field, unless one is stored", async () => {
+    const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
+    const insert = (name: string, stored: object) =>
+      GameModel.collection.insertOne({
+        teamId: new Types.ObjectId(teamId),
+        info: { name, scoring: { setCount: 3 } },
+        teams: { home: {}, away: {} },
+        sets: [true, true, false].map((win) => ({
+          win,
+          startingLineups: lineup,
+          entries: [],
+        })),
+        ...stored,
+      });
+    await insert("Old", { win: true });
+    await insert("Judged again", { win: true, result: null });
+
+    const { data } = await games().findGameSummaries(teamId);
+
+    expect(
+      data.map(({ info, result, teams }) => ({
+        name: info.name,
+        result,
+        sets: [teams.home.sets, teams.away.sets],
+      })),
+    ).toEqual([
+      { name: "Judged again", result: null, sets: [2, 1] },
+      { name: "Old", result: byScore(true), sets: [2, 1] },
+    ]);
   });
 
   it("lists the team's games newest first, one page at a time", async () => {

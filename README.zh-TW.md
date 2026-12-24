@@ -57,7 +57,7 @@
 | 後端     | MongoDB Atlas · Mongoose · InversifyJS（依賴注入）                    |
 | 認證     | Better Auth + Google OAuth                                            |
 | PWA      | Serwist（`@serwist/turbopack`）                                       |
-| 品質     | Jest · React Testing Library · Storybook · ESLint · Prettier          |
+| 品質     | Jest · React Testing Library · Storybook · Oxlint · Prettier          |
 
 <p align="right">(<a href="#readme-top">回到頂端</a>)</p>
 

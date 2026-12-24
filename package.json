@@ -8,8 +8,8 @@
     "node": "24.x"
   },
   "lint-staged": {
-    "*.{js,jsx,mjs,ts,tsx}": [
-      "eslint --fix",
+    "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}": [
+      "oxlint --deny-warnings --no-error-on-unmatched-pattern --fix",
       "prettier --write"
     ],
     "*.{json,md,mdx,css,yml,yaml}": "prettier --write"
@@ -25,8 +25,8 @@
     "verify:all": "node scripts/verify.ts --all",
     "pr:wait": "node scripts/pr-wait.ts",
     "capture": "node scripts/capture/index.ts",
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix",
+    "lint": "oxlint --deny-warnings .",
+    "lint:fix": "oxlint --deny-warnings --fix .",
     "knip": "knip",
     "test": "jest --selectProjects backend frontend",
     "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --selectProjects integration",
@@ -36,6 +36,7 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "release:version": "changeset version && node .changeset/changelog-postprocess.js",
+    "backfill:results": "node --experimental-transform-types scripts/backfill-results.ts",
     "blueprint": "node scripts/blueprint.ts",
     "generate-icons": "node scripts/generate-icons.ts",
     "check:workflow": "node scripts/check-workflow.ts",
@@ -79,6 +80,7 @@
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@jest/globals": "^30.5.2",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@playwright/test": "1.66.1",
     "@storybook/addon-a11y": "^11.0.7",
     "@storybook/addon-docs": "^11.0.7",
@@ -96,9 +98,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
-    "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.3",
-    "eslint-plugin-jest-dom": "^5.12.4",
     "eslint-plugin-storybook": "^11.0.7",
     "eslint-plugin-testing-library": "^7.16.3",
     "husky": "^9.1.7",
@@ -115,6 +114,7 @@
     "mongodb-memory-server": "^12.1.0",
     "msw": "^3.0.13",
     "next-themes": "^0.4.6",
+    "oxlint": "1.99.0",
     "png-to-ico": "^3.0.2",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",

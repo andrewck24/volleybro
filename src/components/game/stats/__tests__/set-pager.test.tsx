@@ -9,7 +9,7 @@ const gameWithSets = (setCount: number) => ({
   id: "game-1",
   sets: Array.from({ length: setCount }, () => ({
     options: { serve: "home" },
-    win: null,
+    result: null,
     entries: [],
   })),
 });

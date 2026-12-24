@@ -19,6 +19,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
+import { cn } from "@/lib/utils";
 import {
   useEffect,
   useRef,
@@ -41,6 +42,7 @@ export const SettingRow = ({
   onOpen,
   onCloseRequest,
   fitVisibleViewport = false,
+  isDestructive = false,
   children,
 }: {
   label: string;
@@ -48,6 +50,7 @@ export const SettingRow = ({
   onOpen?: () => void;
   onCloseRequest?: () => boolean;
   fitVisibleViewport?: boolean;
+  isDestructive?: boolean;
   children: (controls: EditorControls) => ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -73,7 +76,11 @@ export const SettingRow = ({
           <Item asChild size="lg">
             <button type="button">
               <ItemContent className="gap-0">
-                <ItemTitle>{label}</ItemTitle>
+                <ItemTitle
+                  className={cn(isDestructive && "text-destructive-text")}
+                >
+                  {label}
+                </ItemTitle>
                 <ItemDescription>{value}</ItemDescription>
               </ItemContent>
               <ItemActions>

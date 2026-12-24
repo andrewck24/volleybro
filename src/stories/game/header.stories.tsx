@@ -35,7 +35,7 @@ const lineup = {
 
 const game: GameView = {
   id: gameId,
-  win: null,
+  result: null,
   teamId: "team-1",
   info: {
     scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
@@ -46,21 +46,21 @@ const game: GameView = {
   },
   sets: [
     {
-      win: true,
+      result: { winner: "home", endedBy: "score" },
       startingLineups: { home: lineup },
       lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
-      win: false,
+      result: { winner: "away", endedBy: "score" },
       startingLineups: { home: lineup },
       lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
-      win: null,
+      result: null,
       startingLineups: { home: lineup },
       lineups: { home: lineup },
       options: { serve: "home" },

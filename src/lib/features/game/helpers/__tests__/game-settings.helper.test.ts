@@ -11,6 +11,6 @@ describe("withKnownEntries", () => {
       createScoredSet(25, 10, { win: null }),
     ) as unknown as GameView;
 
-    expect(withKnownEntries(saved, saved).sets[0]!.win).toBeNull();
+    expect(withKnownEntries(saved, saved).sets[0]!.result).toBeNull();
   });
 });

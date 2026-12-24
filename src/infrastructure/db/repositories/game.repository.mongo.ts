@@ -1,13 +1,29 @@
 import type {
   EntryRef,
+  AddSetOptions,
   IGameRepository,
   ScoringChange,
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
+  applyMatchResult,
+  applyNewSet,
+  applySetResult,
+  isExpectedMatchResult,
+  isExpectedSetResult,
+  isNewSetConfirmed,
+  newSetConfirmation,
+  matchResultExpectation,
+  unfinishedSetIndexes,
+  setResultExpectation,
+  type MatchResultCommand,
+  type SetResultCommand,
+} from "@/entities/result-command";
+import {
   ConflictError,
   NotFoundError,
   ValidationError,
+  CommonReason,
   GameReason,
 } from "@/entities/errors";
 import {
@@ -17,7 +33,6 @@ import {
   type Game,
   type GameResults,
   type GameSummary,
-  type MatchScoring,
   type Set,
   assertSetCanBeAdded,
   assertSetCountAllowed,
@@ -35,10 +50,18 @@ import {
   toGame,
   toGameDoc,
   mapSetRead,
+  toGameSummary,
   toLineupWrite,
   type RawGame,
+  type RawSummary,
   type RawSet,
 } from "@/infrastructure/db/repositories/game.mapping.mongo";
+import {
+  atVer,
+  MAX_ATTEMPTS,
+  unchangedSince,
+  type VersionedGame,
+} from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
 import { type Lineup } from "@/entities/team";
 import { OBJECT_ID_RE } from "@/lib/api/guards";
@@ -50,33 +73,13 @@ const toRawEntry = (entry: Entry) =>
     entry as unknown as Record<string, unknown>,
   ) as unknown as RawEntry;
 
-const MAX_ATTEMPTS = 5;
+type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
 
-const atVer = (path: string, ver: number) => ({
-  [`${path}.ver`]: ver ? ver : { $not: { $gt: 0 } },
-});
-
-type RawSnapshot = {
-  _id: mongoose.Types.ObjectId;
-  info?: { scoring?: Partial<MatchScoring> };
-  sets?: RawSet[];
-};
-
-const unchangedSince = ({ _id, info, sets = [] }: RawSnapshot) => ({
-  _id,
-  sets: { $size: sets.length },
-  "info.scoring.setCount": info?.scoring?.setCount ?? null,
-  "info.scoring.targetScore": info?.scoring?.targetScore ?? null,
-  "info.scoring.decidingSetPoints": info?.scoring?.decidingSetPoints ?? null,
-  ...Object.assign(
-    {},
-    ...sets.map(({ ver }, i) => atVer(`sets.${i}`, ver ?? 0)),
+const resultWrites = ({ sets, result }: GameResults) => ({
+  result,
+  ...Object.fromEntries(
+    sets.map((setResult, i) => [`sets.${i}.result`, setResult]),
   ),
-});
-
-const resultWrites = ({ sets, win }: GameResults) => ({
-  win,
-  ...Object.fromEntries(sets.map((setWin, i) => [`sets.${i}.win`, setWin])),
 });
 
 const isSameScoring = (
@@ -109,6 +112,14 @@ function requireFound<T>(
     ? new NotFoundError(GameReason.GAME_NOT_FOUND, "Game not found")
     : new NotFoundError(GameReason.SET_NOT_FOUND, "Set not found");
 }
+
+const resultChanged = (current: unknown) =>
+  new ConflictError(
+    GameReason.RESULT_CHANGED,
+    "The result is no longer the expected one",
+    undefined,
+    current,
+  );
 
 export class GameRepositoryImpl implements IGameRepository {
   private readonly model = GameModel;
@@ -167,7 +178,7 @@ export class GameRepositoryImpl implements IGameRepository {
   async addSet(
     { gameId, setIndex }: EntryRef,
     set: Set,
-    { clearTeamLineup = false } = {},
+    { clearTeamLineup = false, confirmed }: AddSetOptions = {},
   ): Promise<Game> {
     try {
       const [doc] = toGameDoc({ sets: [set] }).sets as unknown[];
@@ -175,8 +186,24 @@ export class GameRepositoryImpl implements IGameRepository {
         const { game, unchanged } = await this.findSnapshot(gameId);
         assertSetCanBeAdded(game, setIndex);
 
+        if (!isNewSetConfirmed(game, confirmed))
+          throw resultChanged(newSetConfirmation(game));
+
+        const next = applyNewSet(game);
         const { matchedCount } = await this.model.updateOne(unchanged, {
-          $push: { sets: doc },
+          $set: {
+            [`sets.${setIndex}`]: doc,
+            ...(next !== game && {
+              "info.scoring.setCount": next.info.scoring.setCount,
+              ...resultWrites(deriveGameResults(next)),
+            }),
+          },
+          ...(next !== game &&
+            setIndex > 0 && {
+              $inc: Object.fromEntries(
+                game.sets.map((_, i) => [`sets.${i}.ver`, 1]),
+              ),
+            }),
           ...(clearTeamLineup && { $unset: { "teams.home.lineup": "" } }),
         });
         return matchedCount === 1;
@@ -371,9 +398,11 @@ export class GameRepositoryImpl implements IGameRepository {
               ...change.values,
               ...resultWrites(deriveGameResults(change.game)),
             },
-            $inc: Object.fromEntries(
-              change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
-            ),
+            ...(change.setIndexes.length > 0 && {
+              $inc: Object.fromEntries(
+                change.setIndexes.map((i) => [`sets.${i}.ver`, 1]),
+              ),
+            }),
           },
           { projection: { _id: 1 } },
         )
@@ -452,6 +481,56 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
+  async changeSetResult(
+    { gameId, setIndex }: EntryRef,
+    { expected, requested }: SetResultCommand,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        requireFound(game.sets[setIndex], "set");
+
+        const next = applySetResult(game, setIndex, requested);
+        if (next === game) return null;
+        if (!isExpectedSetResult(game, setIndex, expected))
+          throw resultChanged(setResultExpectation(game, setIndex));
+
+        return { game: next, values: {}, setIndexes: [...game.sets.keys()] };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async changeMatchResult(
+    gameId: string,
+    { expected, requested }: MatchResultCommand,
+  ): Promise<Game> {
+    try {
+      return await this.changeSettings(gameId, (game) => {
+        const named = new Set(requested?.sets.map(({ setIndex }) => setIndex));
+        if ([...named].some((setIndex) => !game.sets[setIndex]))
+          throw new ValidationError(
+            CommonReason.INVALID_INPUT,
+            "The request names a set that does not exist",
+          );
+
+        const next = applyMatchResult(game, requested);
+        if (next === game) return null;
+        if (!isExpectedMatchResult(game, expected))
+          throw resultChanged(matchResultExpectation(game));
+        if (requested && unfinishedSetIndexes(game).some((i) => !named.has(i)))
+          throw new ConflictError(
+            GameReason.UNLISTED_SET,
+            "A set with rallies has no result in the request",
+          );
+
+        return { game: next, values: {}, setIndexes: [...game.sets.keys()] };
+      });
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
   async findGameSummaries(
     teamId: string,
     options: { lastId?: string; limit?: number } = {},
@@ -466,72 +545,32 @@ export class GameRepositoryImpl implements IGameRepository {
       }
 
       const results = await this.model
-        .aggregate<GameSummary>([
+        .aggregate<RawSummary>([
           { $match: matchFilter },
           { $sort: { _id: -1 } },
           { $limit: limit + 1 },
           {
             $addFields: {
-              setLastRallies: {
+              sets: {
                 $map: {
                   input: "$sets",
                   as: "set",
                   in: {
-                    $let: {
-                      vars: {
-                        rallies: {
+                    result: "$$set.result",
+                    win: "$$set.win",
+                    targetScore: "$$set.targetScore",
+                    lastRally: {
+                      $arrayElemAt: [
+                        {
                           $filter: {
                             input: "$$set.entries",
                             as: "entry",
                             cond: { $eq: ["$$entry.type", EntryType.RALLY] },
                           },
                         },
-                      },
-                      in: { $arrayElemAt: ["$$rallies", -1] },
+                        -1,
+                      ],
                     },
-                  },
-                },
-              },
-              setResults: {
-                $map: {
-                  input: "$sets",
-                  as: "set",
-                  in: "$$set.win",
-                },
-              },
-            },
-          },
-          {
-            $addFields: {
-              "teams.home.scores": {
-                $map: {
-                  input: "$setLastRallies",
-                  as: "lastRally",
-                  in: "$$lastRally.home.score",
-                },
-              },
-              "teams.away.scores": {
-                $map: {
-                  input: "$setLastRallies",
-                  as: "lastRally",
-                  in: "$$lastRally.away.score",
-                },
-              },
-              "teams.home.sets": {
-                $size: {
-                  $filter: {
-                    input: "$setResults",
-                    as: "win",
-                    cond: { $eq: ["$$win", true] },
-                  },
-                },
-              },
-              "teams.away.sets": {
-                $size: {
-                  $filter: {
-                    input: "$setResults",
-                    as: "win",
-                    cond: { $eq: ["$$win", false] },
                   },
                 },
               },
@@ -539,24 +578,27 @@ export class GameRepositoryImpl implements IGameRepository {
           },
           {
             $project: {
-              id: { $toString: "$_id" },
+              result: 1,
               win: 1,
               info: 1,
-              "teams.home.id": { $toString: "$teams.home._id" },
+              "sets.result": 1,
+              "sets.win": 1,
+              "sets.targetScore": 1,
+              "sets.lastRally.home.score": 1,
+              "sets.lastRally.away.score": 1,
+              "teams.home._id": 1,
               "teams.home.name": 1,
-              "teams.home.sets": 1,
-              "teams.home.scores": 1,
-              "teams.away.id": { $toString: "$teams.away._id" },
+              "teams.away._id": 1,
               "teams.away.name": 1,
-              "teams.away.sets": 1,
-              "teams.away.scores": 1,
             },
           },
         ])
         .exec();
 
       const hasMore = results.length > limit;
-      const data = hasMore ? results.slice(0, limit) : results;
+      const data = (hasMore ? results.slice(0, limit) : results).map(
+        toGameSummary,
+      );
 
       return {
         data,

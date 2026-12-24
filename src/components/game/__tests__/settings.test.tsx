@@ -17,6 +17,7 @@ import {
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { byScore } from "@test/support/fixtures/results";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
@@ -30,7 +31,7 @@ const withTarget = (
 ) => ({
   ...game,
   sets: game.sets.map((set, i) =>
-    i === setIndex ? { ...set, targetScore, win } : set,
+    i === setIndex ? { ...set, targetScore, result: byScore(win) } : set,
   ),
 });
 
@@ -516,10 +517,10 @@ describe("the target score of other sets", () => {
         createScoredSet(21, 10, { targetScore: 21, win: true }),
         createScoredSet(25, 10, { win: true }),
       ),
-      win: true,
+      result: byScore(true),
     } as ScoredGame;
     const puts = answerTarget(() =>
-      HttpResponse.json({ ...withTarget(decided, 0, 25, null), win: null }),
+      HttpResponse.json({ ...withTarget(decided, 0, 25, null), result: null }),
     );
     const { user } = await openSetsList(decided);
 
@@ -608,9 +609,11 @@ const withFormat = (
   scoring: Scoring,
   win: boolean | null = null,
 ) =>
-  ({ ...game, win, info: { ...game.info, scoring } }) as unknown as ReturnType<
-    typeof createScoredGame
-  >;
+  ({
+    ...game,
+    result: byScore(win),
+    info: { ...game.info, scoring },
+  }) as unknown as ReturnType<typeof createScoredGame>;
 
 const answerScoring = (...responders: (() => Response)[]) => {
   const puts: { expected: Scoring; requested: Scoring }[] = [];
@@ -759,12 +762,12 @@ describe("editing the match format", () => {
 
     await waitFor(() => expect(format(/^賽制/)).toHaveFocus());
     await user.keyboard("{Escape}");
-    await waitFor(() =>
-      expect(format(/^新的一局/)).toHaveAccessibleName(
-        "新的一局 比賽已分出勝負",
-      ),
-    );
-    expect(format(/^新的一局/)).toBeDisabled();
+    await user.click(format("新的一局"));
+    expect(
+      screen.getByRole("alertdialog", {
+        name: "要新增第 4 局，並改成不限局數嗎？",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("shows the format another person saved before replacing it", async () => {
@@ -820,32 +823,61 @@ describe("editing the match format", () => {
 });
 
 describe("the buttons that add a set", () => {
-  it("say that an undecided match has all the sets of its format", async () => {
-    await openSetsList(
+  it.each([
+    [
+      "while a set is still in progress",
+      createScoredGame(createScoredSet(13, 9)),
+      "第 1 局還在進行中，要直接新增第 2 局嗎？",
+    ],
+    [
+      "when the format has no further set",
       withFormat(createScoredGame(createScoredSet(13, 9)), bestOf(1)),
-    );
+      "要新增第 2 局，並改成不限局數嗎？",
+    ],
+    [
+      "when the sets have decided the match",
+      createScoredGame(
+        createScoredSet(25, 10, { win: true }),
+        createScoredSet(25, 20, { win: true }),
+      ),
+      /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
+    ],
+  ])("ask first %s", async (_label, game, question) => {
+    const { user } = await openSetsList(game);
 
-    expect(format(/^新增一局/)).toBeDisabled();
-    expect(format(/^新增一局/)).toHaveAccessibleName("新增一局 已達賽制的局數");
+    await user.click(format("新增一局"));
+
+    const asked = screen.getByRole("alertdialog", { name: question });
+    await user.click(within(asked).getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(asked).not.toBeInTheDocument());
   });
+});
 
-  it("are enabled again once a change reopens the match", async () => {
+describe("playing without a set limit", () => {
+  it("offers the format without a deciding set and saves it as no set count", async () => {
     const game = withFormat(
-      createScoredGame(createScoredSet(25, 10, { win: true })),
-      bestOf(1),
-      true,
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
     );
-    answerScoring(() => HttpResponse.json(withFormat(game, bestOf(3))));
+    const puts = answerScoring(() => HttpResponse.json(game));
     const { user } = await openRecordingPage(game);
-    expect(format(/^新的一局/)).toBeDisabled();
-
     await openFormat(user);
-    await user.click(format("BO3"));
-    await user.click(done());
-    await user.click(screen.getByRole("button", { name: "恢復比賽" }));
-    await waitFor(() => expect(format(/^賽制/)).toHaveFocus());
-    await user.keyboard("{Escape}");
 
-    await waitFor(() => expect(format("新的一局")).toBeEnabled());
+    await user.click(format("不限局數"));
+
+    expect(
+      screen.queryByLabelText("決勝局目標分數自訂分數"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "決勝局目標分數" }),
+    ).not.toBeInTheDocument();
+    await user.click(done());
+    await waitFor(() =>
+      expect(puts).toEqual([
+        expect.objectContaining({
+          requested: expect.objectContaining({ setCount: null }),
+        }),
+      ]),
+    );
   });
 });

@@ -2,6 +2,7 @@ import { EntryType, MoveType as M, type EntryIdentity } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { applyEntry, deriveEntryPhase } from "@/lib/features/game/helpers";
 import type { GameView, RallyView } from "@/lib/features/game/types";
+import { byScore } from "@test/support/fixtures/results";
 
 const record = (
   { setIndex, entryIndex }: { setIndex: number; entryIndex: number },
@@ -33,7 +34,7 @@ describe("rally.helper.ts", () => {
 
   const createMockGame = (): GameView => ({
     id: "game-1",
-    win: null,
+    result: null,
     teamId: "team-1",
     info: {
       scoring: {
@@ -44,7 +45,7 @@ describe("rally.helper.ts", () => {
     },
     sets: [
       {
-        win: null,
+        result: null,
         targetScore: 25,
         startingLineups: {
           home: {
@@ -133,7 +134,7 @@ describe("rally.helper.ts", () => {
 
   const finishedSet = (game: GameView, win: boolean) => ({
     ...game.sets[0]!,
-    win,
+    result: byScore(win),
     entries: [
       {
         type: EntryType.RALLY as const,
@@ -243,7 +244,7 @@ describe("rally.helper.ts", () => {
 
         expect(result.phase.isSetInProgress).toBe(true);
         expect(result.phase.isSetPoint).toBe(false);
-        expect(result.game.sets[0]!.win).toBeFalsy();
+        expect(result.game.sets[0]!.result).toBeFalsy();
       });
 
       it("should mark the set as completed when home team reaches winning score with 2-point lead", () => {
@@ -262,7 +263,7 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[0]!.win).toBe(true);
+        expect(result.game.sets[0]!.result).toEqual(byScore(true));
       });
 
       it("should mark the set as completed when away team reaches winning score with 2-point lead", () => {
@@ -281,7 +282,7 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[0]!.win).toBe(false);
+        expect(result.game.sets[0]!.result).toEqual(byScore(false));
       });
 
       it("should detect a set point correctly", () => {
@@ -327,7 +328,7 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[4]!.win).toBe(true);
+        expect(result.game.sets[4]!.result).toEqual(byScore(true));
       });
     });
 
@@ -354,8 +355,8 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[2]!.win).toBe(true);
-        expect(result.game.win).toBe(true);
+        expect(result.game.sets[2]!.result).toEqual(byScore(true));
+        expect(result.game.result).toEqual(byScore(true));
       });
 
       it("should mark the game as completed when a team wins majority of sets (2-3)", () => {
@@ -382,8 +383,8 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[4]!.win).toBe(false);
-        expect(result.game.win).toBe(false);
+        expect(result.game.sets[4]!.result).toEqual(byScore(false));
+        expect(result.game.result).toEqual(byScore(false));
       });
 
       it("should not mark the game as completed when no team has won majority of sets yet (2-1)", () => {
@@ -409,7 +410,7 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.game.win).toBeNull();
+        expect(result.game.result).toBeNull();
       });
     });
 
@@ -419,7 +420,7 @@ describe("rally.helper.ts", () => {
         mockGame,
         true,
       );
-      const stored = { ...mockGame, win: false, sets: [older] };
+      const stored = { ...mockGame, result: byScore(false), sets: [older] };
       const edited = {
         ...mockRally,
         home: { ...mockRally.home, score: 25, num: 2 },
@@ -429,8 +430,8 @@ describe("rally.helper.ts", () => {
       const { game } = record({ setIndex: 0, entryIndex: 0 }, edited, stored);
 
       expect(game.sets[0]!.entries[0]).toMatchObject({ home: { num: 2 } });
-      expect(game.sets[0]!.win).toBe(true);
-      expect(game.win).toBe(false);
+      expect(game.sets[0]!.result).toEqual(byScore(true));
+      expect(game.result).toEqual(byScore(false));
     });
 
     describe("when updating rally", () => {
@@ -447,7 +448,7 @@ describe("rally.helper.ts", () => {
           type: EntryType.RALLY,
           ...winningRally,
         };
-        mockGame.sets[0]!.win = true;
+        mockGame.sets[0]!.result = byScore(true);
 
         const updatedRally = {
           ...winningRally,
@@ -461,7 +462,7 @@ describe("rally.helper.ts", () => {
         );
 
         expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.game.sets[0]!.win).toBeNull();
+        expect(result.game.sets[0]!.result).toBeNull();
       });
     });
   });

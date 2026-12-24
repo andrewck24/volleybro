@@ -21,7 +21,7 @@ jest.mock("next/navigation", () => ({
 
 const game = {
   id: "game-1",
-  sets: [{ win: null, entries: [] }],
+  sets: [{ result: null, entries: [] }],
 } as unknown as GameView;
 
 const renderDialog = () =>

@@ -1,3 +1,4 @@
+import type { NewSetConfirmation } from "@/entities/result-command";
 import type {
   EntryWrite,
   Game,
@@ -5,6 +6,10 @@ import type {
   RequestedScoring,
   Set,
 } from "@/entities/game";
+import type {
+  MatchResultCommand,
+  SetResultCommand,
+} from "@/entities/result-command";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
@@ -22,14 +27,15 @@ export type ScoringChange = SettingChange<
   Omit<RequestedScoring, "targetScore"> & { targetScore: number | null }
 >;
 
+export type AddSetOptions = {
+  clearTeamLineup?: boolean;
+  confirmed?: NewSetConfirmation;
+};
+
 export interface IGameRepository {
   findById(id: string): Promise<Game | null>;
   create(data: Omit<Game, "id">): Promise<Game>;
-  addSet(
-    ref: EntryRef,
-    set: Set,
-    options?: { clearTeamLineup?: boolean },
-  ): Promise<Game>;
+  addSet(ref: EntryRef, set: Set, options?: AddSetOptions): Promise<Game>;
   updateSet(
     ref: EntryRef,
     changes: { options: Set["options"]; lineup?: Lineup },
@@ -45,6 +51,8 @@ export interface IGameRepository {
     change: SettingChange<number>,
   ): Promise<Game>;
   changeScoring(gameId: string, change: ScoringChange): Promise<Game>;
+  changeSetResult(ref: EntryRef, command: SetResultCommand): Promise<Game>;
+  changeMatchResult(gameId: string, command: MatchResultCommand): Promise<Game>;
   findGameSummaries(
     teamId: string,
     options?: { lastId?: string; limit?: number },

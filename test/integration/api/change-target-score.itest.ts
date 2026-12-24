@@ -31,10 +31,12 @@ describe("PUT /api/games/:id/sets/target", () => {
     const res = await change(0, 25, 21);
 
     expect(res.status).toBe(200);
-    expect(res.json).toMatchObject({ sets: [{ targetScore: 21, win: true }] });
+    expect(res.json).toMatchObject({
+      sets: [{ targetScore: 21, result: { winner: "home" } }],
+    });
     expect((await storedGame(seeded)).sets[0]).toMatchObject({
       targetScore: 21,
-      win: true,
+      result: { winner: "home" },
     });
   });
 
@@ -45,20 +47,23 @@ describe("PUT /api/games/:id/sets/target", () => {
 
     expect((await storedGame(seeded)).sets[0]).toMatchObject({
       targetScore: 15,
-      win: null,
+      result: null,
     });
   });
 
   it("reopens a finished set and the match it decided, and keeps every entry", async () => {
     await playSets(seeded, [25, 20], [25, 20]);
     const before = await storedGame(seeded);
-    expect(before.win).toBe(true);
+    expect(before.result?.winner).toBe("home");
 
     expect((await change(0, 25, 30)).status).toBe(200);
 
     const after = await storedGame(seeded);
-    expect(after.win).toBeNull();
-    expect(after.sets.map(({ win }) => win)).toEqual([null, true]);
+    expect(after.result).toBeNull();
+    expect(after.sets.map(({ result }) => result?.winner)).toEqual([
+      undefined,
+      "home",
+    ]);
     expect(after.sets.map(({ entries }) => entries)).toEqual(
       before.sets.map(({ entries }) => entries),
     );
@@ -71,7 +76,7 @@ describe("PUT /api/games/:id/sets/target", () => {
     const output = await recordRally(seeded, 0, [26, 20], 1);
 
     expect(output.setCompletionConfirmed).toBe(true);
-    expect((await storedGame(seeded)).sets[0]!.win).toBe(true);
+    expect((await storedGame(seeded)).sets[0]!.result?.winner).toBe("home");
   });
 
   it("refuses a stale expected value and answers with the current one", async () => {
