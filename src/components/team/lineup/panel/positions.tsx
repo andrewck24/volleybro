@@ -9,7 +9,7 @@ import { LineupOptionMode } from "@/lib/features/team/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { RiArrowLeftSLine } from "react-icons/ri";
 
-export const positions = [
+const positions = [
   {
     text: "舉球 (二傳, Setter)",
     value: Position.S,

@@ -1,8 +1,5 @@
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
-import {
-  hasFailedWrite,
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
-} from "@/lib/features/game/pending-writes";
+import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -66,7 +63,9 @@ describe("EntriesEdit close control", () => {
     await user.click(await screen.findByTestId("preview-trigger"));
     const key = store.getState().game.editing.entryDraft.id;
     await waitFor(() =>
-      expect(hasFailedWrite(store.getState().pendingWrites, key)).toBe(true),
+      expect(failedWriteAction(store.getState().pendingWrites, key)).toBe(
+        "discard",
+      ),
     );
 
     await user.click(screen.getByRole("button", { name: "關閉" }));
@@ -74,7 +73,9 @@ describe("EntriesEdit close control", () => {
     await waitFor(() =>
       expect(store.getState().game.editing.entryDraft.id).toBe(""),
     );
-    expect(hasFailedWrite(store.getState().pendingWrites, key)).toBe(true);
+    expect(failedWriteAction(store.getState().pendingWrites, key)).toBe(
+      "discard",
+    );
   });
 });
 
@@ -165,9 +166,7 @@ describe("EntriesEdit after a write that first fails with a server error", () =>
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(
-        PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-      );
+      await jest.advanceTimersByTimeAsync(2000);
     });
 
     await waitFor(() =>

@@ -329,6 +329,5 @@ const gameSlice = createSlice({
 });
 
 export const gameActions = gameSlice.actions;
-export type GameActions = typeof gameActions;
 
 export default gameSlice.reducer;

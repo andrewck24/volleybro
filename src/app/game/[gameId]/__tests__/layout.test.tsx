@@ -4,10 +4,7 @@ import GameOverviewPage from "@/app/game/[gameId]/page";
 import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
 import GameSetsPage from "@/app/game/[gameId]/sets/page";
 import { gameActions } from "@/lib/features/game/game-slice";
-import {
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
-  writeKey,
-} from "@/lib/features/game/pending-writes";
+import { writeKey } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { scoringMoves } from "@/lib/scoring-moves";
 import { game, rally } from "@test/support/fixtures/editing-game";
@@ -169,9 +166,7 @@ it("sends a scheduled write on the overview after leaving the recording and sets
   expect(await screen.findByText("賽事總覽")).toBeVisible();
   expect(puts).toHaveLength(0);
 
-  await act(() =>
-    jest.advanceTimersByTimeAsync(PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!),
-  );
+  await act(() => jest.advanceTimersByTimeAsync(2000));
   await waitFor(() =>
     expect(store.getState().pendingWrites.pending).toEqual([]),
   );

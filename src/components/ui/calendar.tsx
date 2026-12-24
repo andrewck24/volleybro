@@ -16,7 +16,7 @@ import {
 const PADDING = "var(--spacing) * 6";
 const CELL_SIZE = `min(var(--control-size), (100vw - ${PADDING} - 1rem) / 7)`;
 
-export type CalendarProps = DayPickerProps & {
+type CalendarProps = DayPickerProps & {
   yearRange?: number;
 
   showYearSwitcher?: boolean;

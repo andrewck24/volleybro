@@ -1,9 +1,5 @@
 import { EntryType } from "@/entities/game";
-import {
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
-  deriveSyncStatus,
-  writeKey,
-} from "@/lib/features/game/pending-writes";
+import { deriveSyncStatus, writeKey } from "@/lib/features/game/pending-writes";
 import pendingWritesReducer, {
   pendingWritesActions,
 } from "@/lib/features/game/pending-writes-slice";
@@ -37,6 +33,8 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
 });
+
+const backgroundDelays = [2000, 5000, 15000];
 
 describe("pendingWrites reducer", () => {
   it("enqueues a fresh entry at attempt 0, due immediately", () => {
@@ -149,11 +147,9 @@ describe("pendingWrites reducer", () => {
     );
 
     expect(state.pending[0]!.attempts).toBe(1);
-    expect(state.pending[0]!.nextAttemptAt).toBe(
-      Date.now() + PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-    );
+    expect(state.pending[0]!.nextAttemptAt).toBe(Date.now() + 2000);
 
-    for (let i = 1; i < PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS.length; i++) {
+    for (let i = 1; i < backgroundDelays.length; i++) {
       state = pendingWritesReducer(
         state,
         pendingWritesActions.flushFailed({
@@ -162,7 +158,7 @@ describe("pendingWrites reducer", () => {
         }),
       );
       expect(state.pending[0]!.nextAttemptAt).toBe(
-        Date.now() + PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[i]!,
+        Date.now() + backgroundDelays[i]!,
       );
     }
 

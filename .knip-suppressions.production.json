@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "suppressions": {
+    "src/components/team/form.tsx": {
+      "exports": {
+        "TeamSchema": {}
+      }
+    },
+    "src/lib/features/game/types.ts": {
+      "exports": {
+        "MatchInfoFormSchema": {}
+      }
+    },
+    "src/components/ui/empty.tsx": {
+      "exports": {
+        "EmptyContent": {}
+      }
+    }
+  }
+}

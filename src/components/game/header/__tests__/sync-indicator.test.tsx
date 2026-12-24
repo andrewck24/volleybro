@@ -1,8 +1,5 @@
 import { PendingWriteSender } from "@/components/layout/pending-write-sender";
-import {
-  SYNCED_ACK_MS,
-  SyncIndicator,
-} from "@/components/game/header/sync-indicator";
+import { SyncIndicator } from "@/components/game/header/sync-indicator";
 import {
   PendingWritesContext,
   usePendingWrites,
@@ -275,7 +272,7 @@ describe("SyncIndicator", () => {
       ).toBeInTheDocument();
 
       act(() => {
-        jest.advanceTimersByTime(SYNCED_ACK_MS);
+        jest.advanceTimersByTime(1500);
       });
 
       expect(screen.queryByRole("button")).not.toBeInTheDocument();

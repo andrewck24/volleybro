@@ -14,7 +14,7 @@ import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 export const execFile = promisify(execFileCallback);
 export type CommandError = Error & { code?: number; stderr?: string };
 
-export type WorkflowStep = {
+type WorkflowStep = {
   name: string;
   status: string;
   conclusion: string | null;
@@ -155,6 +155,7 @@ const KNOWN_UNRELATED_PATTERNS = [
   /^commitlint(?:\.[a-z]+)?\.config\./,
   /^\.oxlintrc\.json$/,
   /^knip\.json$/,
+  /^\.knip-suppressions(?:\.production)?\.json$/,
   /^\.(?:worktreeinclude|markdownlint[^/]*|diagram-design)$/,
 ];
 const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {

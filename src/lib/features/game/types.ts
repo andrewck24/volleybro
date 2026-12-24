@@ -32,7 +32,7 @@ const PlayerStatsResponseSchema = z.object({
   [MoveType.SETTING]: StatEntryResponseSchema,
 });
 
-export const TeamStatsResponseSchema = PlayerStatsResponseSchema.extend({
+const TeamStatsResponseSchema = PlayerStatsResponseSchema.extend({
   [MoveType.UNFORCED]: StatEntryResponseSchema,
   rotation: z.number(),
   timeout: z.number(),
@@ -82,7 +82,7 @@ const LineupResponseSchema = z.object({
   substitutes: z.array(LineupPlayerResponseSchema),
 });
 
-export const GameTeamResponseSchema = z.object({
+const GameTeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   players: z.array(GamePlayerResponseSchema),
@@ -90,7 +90,7 @@ export const GameTeamResponseSchema = z.object({
   lineup: LineupResponseSchema.optional(),
 });
 
-export const MatchResponseSchema = z.object({
+const MatchResponseSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
   number: z.number().optional(),
@@ -173,7 +173,7 @@ const EntryRecordResponseSchema = z.object({
   editedAt: z.string().optional(),
 }) satisfies z.ZodType<EntryResponseRecord>;
 
-export const EntryResponseSchema = z.discriminatedUnion("type", [
+const EntryResponseSchema = z.discriminatedUnion("type", [
   z
     .object({ type: z.literal(EntryType.RALLY) })
     .merge(EntryIdentityResponseSchema)
@@ -207,7 +207,7 @@ const MatchResultResponseSchema = z.object({
   endedBy: z.enum(["score", "manual"]),
 }) satisfies z.ZodType<MatchResult>;
 
-export const SetResponseSchema = z.object({
+const SetResponseSchema = z.object({
   result: SetResultResponseSchema.nullable(),
   targetScore: z.number().optional(),
   startingLineups: z.object({
@@ -234,10 +234,10 @@ const GameSummaryTeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   sets: z.number(),
-  scores: z.array(z.number()),
+  scores: z.array(z.number().nullable()),
 });
 
-export const GameSummaryResponseSchema = z.object({
+const GameSummaryResponseSchema = z.object({
   id: z.string(),
   result: MatchResultResponseSchema.nullable(),
   isEarly: z.boolean(),
@@ -248,7 +248,7 @@ export const GameSummaryResponseSchema = z.object({
   }),
 });
 
-export const GameResponseSchema = z.object({
+const GameResponseSchema = z.object({
   id: z.string(),
   result: MatchResultResponseSchema.nullable(),
   teamId: z.string(),
@@ -263,11 +263,11 @@ export const GameResponseSchema = z.object({
 export type MatchView = z.infer<typeof MatchResponseSchema>;
 export type GamePlayerView = z.infer<typeof GamePlayerResponseSchema>;
 export type TeamStatsView = z.infer<typeof TeamStatsResponseSchema>;
-export type RallyDetailView = z.infer<typeof RallyDetailResponseSchema>;
+type RallyDetailView = z.infer<typeof RallyDetailResponseSchema>;
 export type RallyView = z.infer<typeof RallyResponseSchema>;
 export type SubstitutionView = z.infer<typeof SubstitutionResponseSchema>;
-export type TimeoutView = z.infer<typeof TimeoutResponseSchema>;
-export type ChallengeView = z.infer<typeof ChallengeResponseSchema>;
+type TimeoutView = z.infer<typeof TimeoutResponseSchema>;
+type ChallengeView = z.infer<typeof ChallengeResponseSchema>;
 export type EntryView = z.infer<typeof EntryResponseSchema>;
 
 export type EntryWriteResponse = {
@@ -276,7 +276,6 @@ export type EntryWriteResponse = {
 };
 
 export type GameView = z.infer<typeof GameResponseSchema>;
-export type GameTeamView = z.infer<typeof GameTeamResponseSchema>;
 export type SetView = z.infer<typeof SetResponseSchema>;
 export type GameSummaryView = z.infer<typeof GameSummaryResponseSchema>;
 

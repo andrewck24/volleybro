@@ -1,12 +1,20 @@
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Toaster } from "@/components/ui/toaster";
-import { toast } from "@/components/ui/use-toast";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { useToast } from "@/components/ui/use-toast";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 describe("Toaster", () => {
   it("closes only the message when Escape is pressed inside it", async () => {
     const user = userEvent.setup();
+    const { result } = renderHook(useToast);
     render(
       <>
         <Toaster />
@@ -19,7 +27,9 @@ describe("Toaster", () => {
     );
     const drawer = await screen.findByRole("dialog", { name: "抽屜" });
     await waitFor(() => expect(drawer).toHaveFocus());
-    act(() => void toast({ title: "連線異常", variant: "error" }));
+    act(
+      () => void result.current.toast({ title: "連線異常", variant: "error" }),
+    );
     const message = await screen.findByRole("alertdialog", {
       name: "連線異常",
     });
@@ -37,11 +47,14 @@ describe("Toaster", () => {
 
   it("shows one message at a time, a notice quietly and an error as an alert", async () => {
     render(<Toaster />);
-    act(() => void toast({ title: "已儲存" }));
+    const { result } = renderHook(useToast);
+    act(() => void result.current.toast({ title: "已儲存" }));
     const notice = await screen.findByRole("dialog", { name: "已儲存" });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
-    act(() => void toast({ title: "連線異常", variant: "error" }));
+    act(
+      () => void result.current.toast({ title: "連線異常", variant: "error" }),
+    );
     const error = await screen.findByRole("alertdialog", { name: "連線異常" });
     expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
     await waitFor(() => expect(notice).not.toBeInTheDocument());

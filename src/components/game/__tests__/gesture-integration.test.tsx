@@ -1,7 +1,7 @@
 import Game from "@/components/game";
 import { GamePanel } from "@/components/game/panel";
 import { EntryType, MoveType } from "@/entities/game";
-import { hasFailedWrite } from "@/lib/features/game/pending-writes";
+import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
@@ -472,11 +472,11 @@ describe("Game rally edit started from the summary drawer", () => {
 
     await waitFor(() =>
       expect(
-        hasFailedWrite(
+        failedWriteAction(
           store.getState().pendingWrites,
           store.getState().game.editing.entryDraft.id,
         ),
-      ).toBe(true),
+      ).toBe("discard"),
     );
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
     expect(store.getState().game.editing.entryDraft.home.num).toBe(

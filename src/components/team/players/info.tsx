@@ -104,7 +104,7 @@ interface PlayerInfoProps {
   playerId: string;
 }
 
-export function PlayerInfoSkeleton() {
+function PlayerInfoSkeleton() {
   return (
     <Card className="py-8">
       <CardHeader className="flex flex-row items-center gap-4">

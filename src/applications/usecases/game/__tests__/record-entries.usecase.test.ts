@@ -16,9 +16,11 @@ import {
   MoveType,
   type Entry,
   type Game,
-  type RallyEntry,
+  type EntryContent,
 } from "@/entities/game";
 import { beforeEach, describe, expect, it } from "@jest/globals";
+
+type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
 let mockAuthService: ReturnType<typeof createMockAuthenticationService>;

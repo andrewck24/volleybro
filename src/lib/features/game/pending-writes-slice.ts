@@ -172,6 +172,5 @@ const pendingWritesSlice = createSlice({
 });
 
 export const pendingWritesActions = pendingWritesSlice.actions;
-export type PendingWritesActions = typeof pendingWritesActions;
 
 export default pendingWritesSlice.reducer;

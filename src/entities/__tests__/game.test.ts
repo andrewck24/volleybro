@@ -3,10 +3,7 @@ import {
   EntryType,
   MoveType,
   type Player,
-  PlayerStatsClass,
-  SET_ALLOWANCES,
   Side,
-  TeamStatsClass,
   assertSetCanBeAdded,
   assertSetCountAllowed,
   deriveServingStatus,
@@ -24,8 +21,6 @@ import {
 import { Position, type Lineup } from "@/entities/team";
 import { byScore } from "@test/support/fixtures/results";
 
-type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;
-
 const player = (id: string | null): Player => ({
   id: id as string,
   name: "P",
@@ -38,66 +33,6 @@ const lineup = (overrides: Partial<Lineup> = {}): Lineup => ({
   liberos: [],
   substitutes: [],
   ...overrides,
-});
-
-describe("PlayerStatsClass", () => {
-  let stats: PlayerStatsClass;
-
-  beforeEach(() => {
-    stats = new PlayerStatsClass();
-  });
-
-  it("should initialize with zero values", () => {
-    const moveTypes: PlayerStatsMoveType[] = [
-      MoveType.SERVING,
-      MoveType.BLOCKING,
-      MoveType.ATTACK,
-      MoveType.RECEPTION,
-      MoveType.DEFENSE,
-      MoveType.SETTING,
-    ];
-
-    moveTypes.forEach((moveType) => {
-      expect(stats[moveType]).toEqual({
-        success: 0,
-        error: 0,
-      });
-    });
-  });
-});
-
-describe("TeamStatsClass", () => {
-  let stats: TeamStatsClass;
-
-  beforeEach(() => {
-    stats = new TeamStatsClass();
-  });
-
-  it("should initialize with zero stats values", () => {
-    const moveTypes = [
-      MoveType.SERVING,
-      MoveType.BLOCKING,
-      MoveType.ATTACK,
-      MoveType.RECEPTION,
-      MoveType.DEFENSE,
-      MoveType.SETTING,
-      MoveType.UNFORCED,
-    ];
-
-    moveTypes.forEach((moveType) => {
-      expect(stats[moveType]).toEqual({
-        success: 0,
-        error: 0,
-      });
-    });
-  });
-
-  it("should initialize game stats with correct values", () => {
-    expect(stats.rotation).toBe(0);
-    expect(stats.timeout).toBe(2);
-    expect(stats.substitution).toBe(6);
-    expect(stats.challenge).toBe(2);
-  });
 });
 
 describe("validateLineupPlayers", () => {
@@ -518,6 +453,43 @@ describe("set derivation", () => {
   });
 
   describe("deriveSetStats", () => {
+    it("starts both teams and every effort at zero before a rally", () => {
+      const stats = deriveSetStats([], set);
+      for (const side of [stats.home, stats.away]) {
+        expect(side).toMatchObject({
+          rotation: 0,
+          substitution: 0,
+          timeout: 0,
+          challenge: 0,
+        });
+        for (const move of [
+          MoveType.SERVING,
+          MoveType.BLOCKING,
+          MoveType.ATTACK,
+          MoveType.RECEPTION,
+          MoveType.DEFENSE,
+          MoveType.SETTING,
+          MoveType.UNFORCED,
+        ]) {
+          expect(side[move]).toEqual({ success: 0, error: 0 });
+        }
+      }
+    });
+
+    it("keeps unplayed efforts at zero for a player after a credited rally", () => {
+      const stats = deriveSetStats([rally(true, 1, 0, "p1")], set);
+      const played = stats.players.p1;
+      expect(played).toBeDefined();
+      for (const move of [
+        MoveType.SERVING,
+        MoveType.BLOCKING,
+        MoveType.RECEPTION,
+        MoveType.DEFENSE,
+        MoveType.SETTING,
+      ] as const) {
+        expect(played?.[move]).toEqual({ success: 0, error: 0 });
+      }
+    });
     const legal = () =>
       deriveSetStats([rally(false, 0, 1, "p1"), rally(true, 1, 1, "p2")], set);
 
@@ -586,7 +558,6 @@ describe("set derivation", () => {
       expect(stats.away.substitution).toBe(1);
       expect(stats.home.timeout).toBe(1);
       expect(stats.away.timeout).toBe(0);
-      expect(SET_ALLOWANCES.substitution - stats.home.substitution).toBe(5);
     });
   });
 });

@@ -212,6 +212,5 @@ const lineupSlice = createSlice({
 });
 
 export const lineupActions = lineupSlice.actions;
-export type LineupActions = typeof lineupActions;
 
 export default lineupSlice.reducer;

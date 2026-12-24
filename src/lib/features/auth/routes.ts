@@ -9,5 +9,3 @@ export const authRoutes: string[] = [
 export const apiAuthPrefix: string = "/api/auth";
 
 export const DEFAULT_SIGN_IN_REDIRECT: string = "/home";
-
-export const DEFAULT_SIGN_UP_REDIRECT: string = "/user/invitations";

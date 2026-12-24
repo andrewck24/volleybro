@@ -24,7 +24,7 @@ function parseTrailers(rawMessage: NullableMessage) {
 
 const ISSUE_REF = /^([\w.-]+\/[\w.-]+)?#[1-9]\d*$/;
 
-export function evaluateRefsTrailer(message: NullableMessage): Verdict {
+function evaluateRefsTrailer(message: NullableMessage): Verdict {
   const trailers = parseTrailers(message);
   const refs = trailers.get("refs") ?? [];
   const malformed = refs.find((ref) => !ISSUE_REF.test(ref));
@@ -73,7 +73,7 @@ function stripDiffAndComments(rawMessage: string) {
 const ATTRIBUTION_TRAILERS = new Set(["co-authored-by", "generated-by"]);
 const GENERATED_LINE = /^\W*generated[\s-](with|by)\b/i;
 
-export function evaluateAiAttribution(message: NullableMessage): Verdict {
+function evaluateAiAttribution(message: NullableMessage): Verdict {
   const raw = message ?? "";
 
   for (const [key, values] of parseTrailers(raw)) {
@@ -102,7 +102,7 @@ export function evaluateAiAttribution(message: NullableMessage): Verdict {
 
 const FOOTER_TOKEN = /^[A-Za-z][\w-]*: \S/;
 
-export function evaluateFooterLookalike(message: NullableMessage): Verdict {
+function evaluateFooterLookalike(message: NullableMessage): Verdict {
   const [, ...paragraphs] = stripDiffAndComments(message ?? "")
     .trim()
     .split(/\n\s*\n/);

@@ -24,7 +24,7 @@ import {
   RiRefreshLine,
 } from "react-icons/ri";
 
-export const SYNCED_ACK_MS = 1500;
+const SYNCED_ACK_MS = 1500;
 
 const STATUS_STYLE: Record<
   SyncStatus,

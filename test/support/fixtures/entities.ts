@@ -1,7 +1,5 @@
 import {
   type Game,
-  type Team as GameTeam,
-  type Match,
   MatchCategory,
   MatchDivision,
   MatchPhase,
@@ -9,17 +7,21 @@ import {
   type Set,
 } from "@/entities/game";
 import {
-  type InvitedPlayer,
+  type Player,
   PlayerRole,
   PlayerStatus,
   Position,
   type TeamMember,
-  type UnlinkedPlayer,
 } from "@/entities/player";
 import { createRecordedRally } from "./entries";
 import type { Team } from "@/entities/team";
 import type { User } from "@/entities/user";
 import { byScore } from "./results";
+
+type GameTeam = Game["teams"]["home"];
+type Match = Game["info"];
+type InvitedPlayer = Extract<Player, { status: PlayerStatus.INVITED }>;
+type UnlinkedPlayer = Extract<Player, { status: PlayerStatus.NONE }>;
 
 const playerBase = {
   id: "player-1",

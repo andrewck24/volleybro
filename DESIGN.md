@@ -207,7 +207,7 @@ The Blueprint logo components mirror the frozen mark geometry from `src/componen
 
 Away and error share a value today but remain separate semantic tokens. Use text variants on cards and neutral surfaces; use the paired foreground on a filled semantic surface. `court-foreground` on `court` reaches 6.67:1; near-white on coral fails AA, so never substitute `destructive-foreground`. Target at least 4.5:1 for normal text and 3:1 for meaningful icons; the executable contrast check guards the adopted pairs, not every possible feedback or chart pairing.
 
-Charts use `chartColors` from `src/lib/design-tokens`; the numeric keys map to the chart token family rather than literal colors.
+Charts use the CSS custom properties `--chart-1` through `--chart-5` rather than literal colors.
 
 Following HIG [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), never communicate a score outcome, selection, error or substitution direction through color alone. Pair color with a visible label, icon or shape, and expose its meaning to assistive technology. Token separation does not replace these cues.
 

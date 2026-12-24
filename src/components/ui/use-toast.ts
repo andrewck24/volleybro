@@ -35,4 +35,4 @@ function toast({
 
 const useToast = () => ({ toast, dismiss });
 
-export { toast, useToast };
+export { useToast };

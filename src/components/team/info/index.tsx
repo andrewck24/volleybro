@@ -165,7 +165,7 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
   );
 };
 
-export function TeamInfoSkeleton() {
+function TeamInfoSkeleton() {
   return (
     <Card>
       <Skeleton className="my-1 h-7 w-28" />

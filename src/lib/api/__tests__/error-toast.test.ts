@@ -1,3 +1,4 @@
+import { AuthReason, CommonReason } from "@/entities/errors";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
   handle401Redirect,
@@ -72,10 +73,18 @@ describe("resolveErrorDisplay", () => {
     expect(resolveErrorDisplay(null).title).toBe("發生未預期的錯誤");
   });
 
-  it("resolves status 401 to SESSION_EXPIRED regardless of reason", () => {
-    const error = makeApiClientError(401, "AUTHENTICATION", "unauthorized");
-    expect(resolveErrorDisplay(error).title).toBe("登入逾期");
-  });
+  it.each([
+    [401, "AUTHENTICATION", AuthReason.SESSION_REQUIRED, "登入逾期"],
+    [401, "AUTHENTICATION", AuthReason.INVALID_SESSION, "登入逾期"],
+    [404, "NOT_FOUND", AuthReason.USER_NOT_FOUND, "發生未預期的錯誤"],
+    [500, "UNEXPECTED", CommonReason.UNHANDLED_ERROR, "哎呀，發球掛網！"],
+  ] as const)(
+    "shows the shared error for status %i, code %s, reason %s",
+    (status, code, reason, title) => {
+      const error = makeApiClientError(status, code, "internal detail", reason);
+      expect(resolveErrorDisplay(error).title).toBe(title);
+    },
+  );
 
   it("resolves TIMEOUT and NETWORK_ERROR to the shared CONNECTION_ERROR before the 5xx branch", () => {
     const timeout = makeApiClientError(503, "TRANSIENT", "timeout", "TIMEOUT");

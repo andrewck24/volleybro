@@ -27,7 +27,7 @@ export type MatchScoring = {
   decidingSetPoints: number;
 };
 
-export type Match = {
+type Match = {
   id?: string;
   name?: string;
   number?: number;
@@ -58,14 +58,14 @@ export enum MoveType {
 
 type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;
 
-export type PlayerStats = {
+type PlayerStats = {
   [key in PlayerStatsMoveType]: {
     success: number;
     error: number;
   };
 };
 
-export class PlayerStatsClass implements PlayerStats {
+class PlayerStatsClass implements PlayerStats {
   [MoveType.SERVING]: { success: number; error: number };
   [MoveType.BLOCKING]: { success: number; error: number };
   [MoveType.ATTACK]: { success: number; error: number };
@@ -123,7 +123,7 @@ export type TeamStats = PlayerStats & {
   challenge: number;
 };
 
-export class TeamStatsClass implements TeamStats {
+class TeamStatsClass implements TeamStats {
   [MoveType.SERVING]: { success: number; error: number };
   [MoveType.BLOCKING]: { success: number; error: number };
   [MoveType.ATTACK]: { success: number; error: number };
@@ -151,14 +151,14 @@ export class TeamStatsClass implements TeamStats {
   }
 }
 
-export type Staff = {
+type Staff = {
   id: string;
   name: string;
   number: number;
   position: "" | "C" | "AC" | "T" | "M";
 };
 
-export type Team = {
+type Team = {
   id?: string;
   name: string;
   players?: Player[];
@@ -166,7 +166,7 @@ export type Team = {
   lineup?: Lineup;
 };
 
-export type RallyDetail = {
+type RallyDetail = {
   score: number;
   type: MoveType;
   num: number;
@@ -176,7 +176,7 @@ export type RallyDetail = {
   };
 };
 
-export type Rally = {
+type Rally = {
   win: boolean;
   home: RallyDetail;
   away: RallyDetail;
@@ -187,7 +187,7 @@ export enum Side {
   AWAY = 0,
 }
 
-export type Substitution = {
+type Substitution = {
   team: Side;
   players: {
     in: string;
@@ -195,11 +195,11 @@ export type Substitution = {
   };
 };
 
-export type Timeout = {
+type Timeout = {
   team: Side;
 };
 
-export type Challenge = {
+type Challenge = {
   team: Side;
   challengeType: string;
   success: boolean;
@@ -217,15 +217,13 @@ export type EntryIdentity = {
   seq: number;
 };
 
-export type RallyEntry = { type: EntryType.RALLY } & EntryIdentity & Rally;
-export type SubstitutionEntry = {
+type RallyEntry = { type: EntryType.RALLY } & EntryIdentity & Rally;
+type SubstitutionEntry = {
   type: EntryType.SUBSTITUTION;
 } & EntryIdentity &
   Substitution;
-export type TimeoutEntry = { type: EntryType.TIMEOUT } & EntryIdentity &
-  Timeout;
-export type ChallengeEntry = { type: EntryType.CHALLENGE } & EntryIdentity &
-  Challenge;
+type TimeoutEntry = { type: EntryType.TIMEOUT } & EntryIdentity & Timeout;
+type ChallengeEntry = { type: EntryType.CHALLENGE } & EntryIdentity & Challenge;
 
 export type EntryContent =
   RallyEntry | SubstitutionEntry | TimeoutEntry | ChallengeEntry;
@@ -240,29 +238,6 @@ export type EntryRecord = {
 export type Entry = EntryContent & EntryRecord;
 
 export type EntryWrite = { entry: EntryContent; at: Date };
-
-export const createRallyEntry = (rally: Rally & EntryIdentity): RallyEntry => ({
-  type: EntryType.RALLY,
-  ...rally,
-});
-export const createSubstitutionEntry = (
-  sub: Substitution & EntryIdentity,
-): SubstitutionEntry => ({
-  type: EntryType.SUBSTITUTION,
-  ...sub,
-});
-export const createTimeoutEntry = (
-  timeout: Timeout & EntryIdentity,
-): TimeoutEntry => ({
-  type: EntryType.TIMEOUT,
-  ...timeout,
-});
-export const createChallengeEntry = (
-  challenge: Challenge & EntryIdentity,
-): ChallengeEntry => ({
-  type: EntryType.CHALLENGE,
-  ...challenge,
-});
 
 export type SetLineups = {
   home: Lineup;
@@ -316,8 +291,8 @@ export type GameSummary = {
   isEarly: boolean;
   info: Match;
   teams: {
-    home: { id: string; name: string; sets: number; scores: number[] };
-    away: { id: string; name: string; sets: number; scores: number[] };
+    home: { id: string; name: string; sets: number; scores: (number | null)[] };
+    away: { id: string; name: string; sets: number; scores: (number | null)[] };
   };
 };
 
@@ -340,12 +315,6 @@ export type DerivableEntry = {
   away?: DerivableDetail;
   team?: Side;
 };
-
-export const SET_ALLOWANCES = {
-  substitution: 6,
-  timeout: 2,
-  challenge: 2,
-} as const;
 
 const isRally = (
   entry: DerivableEntry | undefined,
@@ -586,11 +555,7 @@ type JudgedGame = {
   sets: readonly JudgedSet[];
 };
 
-export const toScoredGame = ({
-  result,
-  info,
-  sets,
-}: JudgedGame): ScoredGame => ({
+const toScoredGame = ({ result, info, sets }: JudgedGame): ScoredGame => ({
   setCount: info.scoring.setCount,
   result,
   sets: sets.map(toScoredSet),
@@ -679,7 +644,7 @@ function mergeEntries<T extends EntryIdentity>(
   return next.sort((a, b) => a.seq - b.seq);
 }
 
-export type LineupEntry = {
+type LineupEntry = {
   type: EntryType;
   seq: number;
   team?: Side;

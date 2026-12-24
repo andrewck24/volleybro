@@ -22,18 +22,3 @@ export const POSITION_OPTIONS = {
   S: "舉球員 (S)",
   L: "自由人 (L)",
 };
-
-export function getLabel(
-  mapping: Record<string, string>,
-  value: string,
-): string {
-  return mapping[value] || value;
-}
-
-export function getRoleLabel(role: string): string {
-  return getLabel(ROLE_LABELS, role);
-}
-
-export function getPositionLabel(position: string): string {
-  return getLabel(POSITION_LABELS, position);
-}

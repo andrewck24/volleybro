@@ -146,5 +146,3 @@ export const LineupOptions = ({
     </PanelContent>
   );
 };
-
-export default LineupOptions;

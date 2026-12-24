@@ -260,7 +260,6 @@ const FormRadioItem = ({
 );
 
 export {
-  useFormField,
   Form,
   FormItem,
   FormLabel,

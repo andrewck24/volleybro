@@ -16,7 +16,7 @@ const LineupPlayerResponseSchema = z.object({
     .optional(),
 });
 
-export const LineupResponseSchema = z.object({
+const LineupResponseSchema = z.object({
   options: z.object({
     liberoReplaceMode: z.union([z.literal(0), z.literal(1), z.literal(2)]),
     liberoReplacePosition: z.enum([
@@ -31,7 +31,7 @@ export const LineupResponseSchema = z.object({
   substitutes: z.array(LineupPlayerResponseSchema),
 });
 
-export const PlayerResponseSchema = z.object({
+const PlayerResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   number: z.number().optional(),
@@ -45,7 +45,7 @@ export const PlayerResponseSchema = z.object({
   updatedAt: z.coerce.date(),
 });
 
-export const TeamResponseSchema = z.object({
+const TeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   nickname: z.string().optional(),
@@ -55,7 +55,7 @@ export const TeamResponseSchema = z.object({
   updatedAt: z.coerce.date().optional(),
 });
 
-export const UserPlayerResponseSchema = PlayerResponseSchema.extend({
+const UserPlayerResponseSchema = PlayerResponseSchema.extend({
   teamName: z.string().optional(),
 });
 

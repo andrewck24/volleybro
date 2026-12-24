@@ -1,7 +1,6 @@
 import { writeKey } from "@/lib/features/game/pending-writes";
 import { EntryType, MoveType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import { PENDING_WRITES_KEY } from "@/lib/features/game/pending-writes-storage";
 import type {
   PendingEntry,
   PendingWritesState,
@@ -30,7 +29,7 @@ const enqueue = (id: string) =>
   });
 
 const storedIds = () => {
-  const raw = localStorage.getItem(PENDING_WRITES_KEY);
+  const raw = localStorage.getItem("pending-writes");
   if (raw === null) return null;
   return (JSON.parse(raw) as PersistedQueue).items.map((i) => i.entry.id);
 };

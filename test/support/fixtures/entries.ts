@@ -3,11 +3,16 @@ import {
   MoveType,
   Side,
   type Entry,
-  type RallyEntry,
+  type EntryContent,
   type EntryRecord,
-  type SubstitutionEntry,
 } from "@/entities/game";
 import type { EntryView } from "@/lib/features/game/types";
+
+type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
+type SubstitutionEntry = Extract<
+  EntryContent,
+  { type: EntryType.SUBSTITUTION }
+>;
 
 export function toEntryView(entry: Entry): EntryView {
   return JSON.parse(JSON.stringify(entry)) as EntryView;
