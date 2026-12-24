@@ -2,7 +2,7 @@ import {
   InlineReadErrorVisibility,
   ReadErrorContext,
 } from "@/components/custom/error/read-error-context";
-import { useContext, useLayoutEffect } from "react";
+import { useContext, useEffect, useLayoutEffect } from "react";
 
 export const useInlineReadErrors = (errors: unknown[]) => {
   const readErrors = useContext(ReadErrorContext);
@@ -12,4 +12,16 @@ export const useInlineReadErrors = (errors: unknown[]) => {
     const unregister = errors.filter(Boolean).map(readErrors.registerInline);
     return () => unregister.forEach((release) => release());
   });
+};
+
+export const useHeldReadError = (
+  isHeld: boolean,
+  key: string,
+  error: unknown,
+) => {
+  const readErrors = useContext(ReadErrorContext);
+  useInlineReadErrors(isHeld ? [error] : []);
+  useEffect(() => {
+    if (!isHeld && error) readErrors?.report(error, key);
+  }, [isHeld, key, error, readErrors]);
 };

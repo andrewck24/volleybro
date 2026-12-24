@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useTeam, useTeamPlayers } from "@/hooks/use-data";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { showErrorToast } from "@/lib/api/error-toast";
-import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
+import { errorInsteadOf } from "@/lib/api/read-error";
 import { useCallback, useRef } from "react";
 
 const Team = ({ teamId, tab }: { teamId: string; tab: string }) => {
@@ -35,7 +35,6 @@ const Team = ({ teamId, tab }: { teamId: string; tab: string }) => {
         <ReadErrorPage
           errors={[readError, playersError]}
           onRetry={() => mutate()}
-          isParentMissing={isMissing(readError)}
         />
       ) : (
         <>

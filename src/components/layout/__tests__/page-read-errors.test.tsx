@@ -2,6 +2,7 @@ import Home from "@/components/home";
 import { TabContainer } from "@/components/layout/tab-container";
 import Menu from "@/components/user/menu";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
+import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
 import Game from "@/components/game";
 import GameOverview from "@/components/game/overview";
 import SetsOverview from "@/components/game/sets";
@@ -16,10 +17,12 @@ import { PlayerInfo } from "@/components/team/players/info";
 import { PlayersList } from "@/components/team/players/list";
 import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
+import { toastManager } from "@/components/ui/use-toast";
+import { PlayerRole } from "@/entities/player";
 import { Position } from "@/entities/team";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   createGame,
@@ -27,11 +30,13 @@ import {
   createTeam,
   createUser,
 } from "@test/support/fixtures/entities";
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { answerSignedInUser } from "@test/support/msw/user";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
-import { useSWRConfig } from "swr";
+import { useState } from "react";
+import useSWR, { useSWRConfig } from "swr";
 import { Provider } from "react-redux";
 
 let mockPathname = "/team";
@@ -64,11 +69,33 @@ const refused = () =>
 
 const RefreshAll = () => {
   const { mutate } = useSWRConfig();
-  return <button onClick={() => void mutate(() => true)}>全部重新整理</button>;
+  const [settled, setSettled] = useState(0);
+  const handleClick = async () => {
+    await mutate(() => true);
+    setSettled((count) => count + 1);
+  };
+  return (
+    <>
+      <button onClick={() => void handleClick()}>全部重新整理</button>
+      <output aria-label="重新整理次數">{settled}</output>
+    </>
+  );
 };
 
-const refreshAll = () =>
-  userEvent.click(screen.getByRole("button", { name: "全部重新整理" }));
+const refreshAll = async () => {
+  const marker = screen.getByRole("status", { name: "重新整理次數" });
+  const next = Number(marker.textContent) + 1;
+  await userEvent.click(screen.getByRole("button", { name: "全部重新整理" }));
+  await waitFor(() => expect(marker).toHaveTextContent(String(next)));
+};
+
+const dismissToast = async () => {
+  act(() => toastManager.close());
+  await waitFor(() => expect(anyToast()).toHaveLength(0));
+};
+
+const anyToast = () =>
+  screen.queryAllByText(/./, { selector: '[data-slot="ToastTitle"]' });
 
 const recording = (setIndex: number) => (
   <PendingWritesOwner>
@@ -127,6 +154,11 @@ const pages: [...Case, loaded: RegExp][] = [
     /基本資訊/,
   ],
 ];
+
+const RefusedRead = ({ path }: { path: string }) => {
+  const { error } = useSWR(path, null);
+  return error ? <p>讀取已被拒絕</p> : null;
+};
 
 const emptyLineup: LineupView = {
   options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
@@ -244,21 +276,16 @@ describe("page read failures", () => {
     });
 
     it("keeps loaded data and reports repeated failures once, until the data is gone", async () => {
-      let reads = 0;
-      const count = (answer: () => Response) => () => {
-        reads += 1;
-        return answer();
-      };
       answerEveryRead();
       renderPage(page());
       await screen.findByText(loaded);
 
-      server.use(http.get(path, count(retryableError)));
+      server.use(http.get(path, retryableError));
       await refreshAll();
       await waitFor(() => expect(toastTitles()).toHaveLength(1));
+      await dismissToast();
       await refreshAll();
-      await waitFor(() => expect(reads).toBe(2));
-      expect(toastTitles()).toHaveLength(1);
+      expect(anyToast()).toHaveLength(0);
       expect(screen.getByText(loaded)).toBeVisible();
 
       server.use(http.get(path, missing));
@@ -301,6 +328,152 @@ describe("page read failures", () => {
     ).toBeVisible();
     expect(screen.queryByText("哎呀，發球掛網！")).not.toBeInTheDocument();
   });
+
+  it.each(["/api/users", "/api/users/:userId/players"])(
+    "keeps the guide for a user without a team when %s fails to refresh",
+    async (path) => {
+      answerEveryRead();
+      renderPage(<TeamEntry />);
+      await screen.findByText("歡迎使用 VolleyBro !");
+
+      server.use(http.get(path, retryableError));
+      await refreshAll();
+
+      await waitFor(() => expect(toastTitles()).toHaveLength(1));
+      expect(screen.getByText("歡迎使用 VolleyBro !")).toBeVisible();
+    },
+  );
+
+  it.each<[name: string, path: string, page: () => React.ReactNode]>([
+    [
+      "player info",
+      "/api/teams/team-1",
+      () => <PlayerInfo teamId={teamId} playerId={playerId} />,
+    ],
+    [
+      "player edit",
+      "/api/teams/team-1",
+      () => <EditForm teamId={teamId} playerId={playerId} />,
+    ],
+    [
+      "player edit",
+      "/api/teams/team-1/players",
+      () => <EditForm teamId={teamId} playerId={playerId} />,
+    ],
+  ])(
+    "holds the toast while the %s page waits for its player and %s is refused",
+    async (_page, path, page) => {
+      const playerResponse = deferred();
+      answerEveryRead();
+      server.use(
+        http.get(path, refused),
+        http.get("/api/players/player-1", async () => {
+          await playerResponse.promise;
+          return refused();
+        }),
+      );
+      renderPage(
+        <>
+          {page()}
+          <RefusedRead path={path} />
+        </>,
+      );
+
+      await screen.findByText("讀取已被拒絕");
+      expect(anyToast()).toHaveLength(0);
+      playerResponse.release();
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+      expect(anyToast()).toHaveLength(0);
+    },
+  );
+
+  it("reports a refused team read once the player has loaded", async () => {
+    const playerResponse = deferred();
+    answerEveryRead();
+    server.use(
+      http.get("/api/teams/team-1", refused),
+      http.get("/api/players/player-1", async () => {
+        await playerResponse.promise;
+        return HttpResponse.json(createPlayer({ name: "Alice" }));
+      }),
+    );
+    renderPage(
+      <>
+        <PlayerInfo teamId={teamId} playerId={playerId} />
+        <RefusedRead path="/api/teams/team-1" />
+      </>,
+    );
+    await screen.findByText("讀取已被拒絕");
+    expect(anyToast()).toHaveLength(0);
+
+    playerResponse.release();
+
+    expect(await screen.findByText("Alice")).toBeVisible();
+    await waitFor(() => expect(anyToast()).toHaveLength(1));
+  });
+
+  it.each<[string, () => React.ReactNode, ownerPlayerId: string, string]>([
+    [
+      "player info",
+      () => <PlayerInfo teamId={teamId} playerId={playerId} />,
+      playerId,
+      "擁有者",
+    ],
+    [
+      "player edit",
+      () => <EditForm teamId={teamId} playerId={playerId} />,
+      "player-admin",
+      "移轉所有權給此球員",
+    ],
+  ])(
+    "reads the team and roster again when the %s page is retried",
+    async (_page, page, ownerPlayerId, shownAfterRetry) => {
+      answerEveryRead();
+      server.use(
+        http.get("/api/teams/team-1", retryableError),
+        http.get("/api/teams/team-1/players", retryableError),
+        http.get("/api/players/player-1", retryableError),
+      );
+      renderPage(page());
+      await screen.findByRole("heading", { name: "伺服器暫時無法回應" });
+
+      answerEveryRead();
+      server.use(
+        http.get("/api/teams/team-1", () =>
+          HttpResponse.json(createTeam({ ownerPlayerId })),
+        ),
+        http.get("/api/teams/team-1/players", () =>
+          HttpResponse.json([
+            createPlayer({ id: "player-admin", role: PlayerRole.ADMIN }),
+            createPlayer({ name: "Alice" }),
+          ]),
+        ),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "再試一次" }));
+
+      expect(await screen.findByText(shownAfterRetry)).toBeVisible();
+    },
+  );
+
+  it.each(["0x0", "0e1", " 0", "-0"])(
+    "says that the set %j cannot be found",
+    async (setIndex) => {
+      answerEveryRead();
+      renderPage(
+        <PendingWritesOwner>
+          {await GameEntryPage({
+            params: Promise.resolve({ gameId, setIndex }),
+          })}
+        </PendingWritesOwner>,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+    },
+  );
 
   it("says that a set the match does not have cannot be found", async () => {
     answerEveryRead();
@@ -357,5 +530,6 @@ describe("page read failures", () => {
       await screen.findByRole("heading", { name: "找不到球員" }),
     ).toBeVisible();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(anyToast()).toHaveLength(0);
   });
 });

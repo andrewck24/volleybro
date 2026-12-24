@@ -8,6 +8,7 @@ import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerStatus } from "@/entities/player";
 import { usePlayer, useTeam } from "@/hooks/use-data";
+import { useHeldReadError } from "@/hooks/use-inline-read-errors";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import {
   OWNER_LABEL,
@@ -18,7 +19,7 @@ import { FiEdit2, FiUser } from "react-icons/fi";
 
 export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
   const { player, error, mutate } = usePlayer(playerId);
-  const { team, error: teamError } = useTeam(teamId);
+  const { team, error: teamError, mutate: mutateTeam } = useTeam(teamId);
 
   const positionLabel = player?.position
     ? POSITION_LABELS[player?.position]
@@ -31,11 +32,13 @@ export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
         : undefined;
 
   const readError = errorInsteadOf(player, error);
+  useHeldReadError(!player || !!readError, `/api/teams/${teamId}`, teamError);
+
   if (readError)
     return (
       <ReadErrorPage
         errors={[readError, teamError]}
-        onRetry={() => mutate()}
+        onRetry={() => Promise.all([mutate(), mutateTeam()])}
         isParentMissing={isMissing(teamError)}
       />
     );

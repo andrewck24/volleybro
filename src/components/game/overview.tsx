@@ -7,19 +7,13 @@ import { Stats } from "@/components/game/stats";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGame } from "@/hooks/use-data";
-import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
+import { errorInsteadOf } from "@/lib/api/read-error";
 
 const GameOverview = ({ gameId }: { gameId: string }) => {
   const { game, error, isLoading, mutate } = useGame(gameId);
   const readError = errorInsteadOf(game, error);
   if (readError)
-    return (
-      <ReadErrorPage
-        errors={[readError]}
-        onRetry={() => mutate()}
-        isParentMissing={isMissing(readError)}
-      />
-    );
+    return <ReadErrorPage errors={[readError]} onRetry={() => mutate()} />;
   if (isLoading || !game) return <GameOverviewSkeleton />;
 
   return (

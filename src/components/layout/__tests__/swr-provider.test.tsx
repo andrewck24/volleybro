@@ -1,8 +1,11 @@
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
+import { toastManager } from "@/components/ui/use-toast";
 import { API_UNAUTHORIZED_EVENT, apiClient } from "@/lib/api/api-client";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import useSWR from "swr";
 
 import { server } from "@test/support/msw/server";
@@ -14,10 +17,35 @@ jest.mock("next/navigation", () => ({
 }));
 
 const Probe = () => {
-  useSWR("/api/probe", (url: string) => apiClient(url), {
+  const { mutate } = useSWR("/api/probe", (url: string) => apiClient(url), {
     shouldRetryOnError: false,
   });
-  return null;
+  const [settled, setSettled] = useState(0);
+  const handleClick = async () => {
+    await mutate().catch(() => {});
+    setSettled((count) => count + 1);
+  };
+  return (
+    <>
+      <button onClick={() => void handleClick()}>refresh</button>
+      <output>{settled}</output>
+    </>
+  );
+};
+
+const refresh = async () => {
+  const marker = screen.getByRole("status");
+  const next = Number(marker.textContent) + 1;
+  await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+  await waitFor(() => expect(marker).toHaveTextContent(String(next)));
+};
+
+const toastTitles = () =>
+  screen.queryAllByText(/./, { selector: '[data-slot="ToastTitle"]' });
+
+const dismissToast = async () => {
+  act(() => toastManager.close());
+  await waitFor(() => expect(toastTitles()).toHaveLength(0));
 };
 
 const renderProvider = (children: React.ReactNode = <span>child</span>) =>
@@ -55,6 +83,24 @@ describe("SWRProvider", () => {
       "哎呀，發球掛網！",
     );
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("reports a read again only after it has succeeded in between", async () => {
+    const failure = { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" };
+    respondWith(500, failure);
+    renderProvider(<Probe />);
+    await waitFor(() => expect(toastTitles()).toHaveLength(1));
+    await dismissToast();
+
+    await refresh();
+    expect(toastTitles()).toHaveLength(0);
+
+    respondWith(200, {});
+    await refresh();
+    respondWith(500, failure);
+    await refresh();
+
+    await waitFor(() => expect(toastTitles()).toHaveLength(1));
   });
 
   it("redirects only once when a 401 triggers both error paths", async () => {

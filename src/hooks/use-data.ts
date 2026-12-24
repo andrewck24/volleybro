@@ -204,6 +204,9 @@ export const useActiveTeamId = () => {
     teamId,
     isLoading,
     hasLoadedMemberships,
+    preferredTeamFailure: hasPreferredTeamFailure
+      ? { error: preferredTeamError, retry: mutatePreferredTeam }
+      : undefined,
     error:
       userError ??
       playersError ??

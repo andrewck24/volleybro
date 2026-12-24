@@ -33,6 +33,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { canManageTeam, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
+import {
+  useHeldReadError,
+  useInlineReadErrors,
+} from "@/hooks/use-inline-read-errors";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
@@ -70,17 +74,30 @@ export function EditForm({
 }: EditFormProps) {
   const { player, error, mutate } = usePlayer(playerId);
   const { user } = useUser();
-  const { team, error: teamError } = useTeam(teamId);
-  const { players: teamPlayers, error: teamPlayersError } =
-    useTeamPlayers(teamId);
+  const { team, error: teamError, mutate: mutateTeam } = useTeam(teamId);
+  const {
+    players: teamPlayers,
+    error: teamPlayersError,
+    mutate: mutateTeamPlayers,
+  } = useTeamPlayers(teamId);
 
   let content;
   const readError = errorInsteadOf(player, error);
+  const isPlayerUnresolved = !player || !!readError;
+  useInlineReadErrors([readError]);
+  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, teamError);
+  useHeldReadError(
+    isPlayerUnresolved,
+    `/api/teams/${teamId}/players`,
+    teamPlayersError,
+  );
+  const handleRetry = () =>
+    Promise.all([mutate(), mutateTeam(), mutateTeamPlayers()]);
   if (readError && !isDialog) {
     content = (
       <ReadErrorPage
         errors={[readError, teamError, teamPlayersError]}
-        onRetry={() => mutate()}
+        onRetry={handleRetry}
         isParentMissing={isMissing(teamError)}
       />
     );
@@ -96,7 +113,7 @@ export function EditForm({
       </Empty>
     );
   } else if (readError) {
-    content = <ServerErrorState error={readError} onRetry={() => mutate()} />;
+    content = <ServerErrorState error={readError} onRetry={handleRetry} />;
   } else if (!player) {
     content = <PlayerEditFormSkeleton />;
   } else {

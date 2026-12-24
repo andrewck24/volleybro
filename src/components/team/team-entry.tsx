@@ -10,8 +10,14 @@ import { useEffect } from "react";
 export const TeamEntry = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { teamId, isLoading, hasLoadedMemberships, error, retry } =
-    useActiveTeamId();
+  const {
+    teamId,
+    isLoading,
+    hasLoadedMemberships,
+    preferredTeamFailure,
+    error,
+    retry,
+  } = useActiveTeamId();
 
   useEffect(() => {
     if (pathname === "/team" && teamId) {
@@ -27,8 +33,14 @@ export const TeamEntry = () => {
     );
   }
 
-  if (error) {
-    return <ReadErrorPage errors={[error]} onRetry={() => retry()} />;
+  const failure = hasLoadedMemberships
+    ? preferredTeamFailure
+    : error && { error, retry };
+
+  if (failure) {
+    return (
+      <ReadErrorPage errors={[failure.error]} onRetry={() => failure.retry()} />
+    );
   }
 
   return <GuidesForNewUser />;
