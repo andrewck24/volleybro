@@ -214,8 +214,12 @@ describe("User sign-out", () => {
         entry: { ...lastRally, id: "unsent", at: "2026-01-01T10:00:00.000Z" },
       }),
     );
+    const session = deferred();
     server.use(
-      http.get("/api/auth/get-session", () => HttpResponse.json(null)),
+      http.get("/api/auth/get-session", async () => {
+        await session.promise;
+        return HttpResponse.json(null);
+      }),
     );
     render(
       <SwrIsolation>
@@ -226,6 +230,8 @@ describe("User sign-out", () => {
       </SwrIsolation>,
     );
     await confirmSignOut();
+    await screen.findByRole("button", { name: "正在送出 1 筆紀錄…" });
+    session.release();
 
     const remaining = await screen.findByRole("alertdialog", {
       name: "還有 1 筆紀錄沒有送出",
@@ -244,8 +250,15 @@ describe("User sign-out", () => {
     );
 
     expect(store.getState().pendingWrites.pending).toMatchObject([
-      { entry: { id: "unsent" }, userId: "user-1", attempts: 0 },
+      {
+        entry: { id: "unsent" },
+        userId: "user-1",
+        attempts: 0,
+      },
     ]);
+    expect(
+      store.getState().pendingWrites.pending[0]?.lastError,
+    ).toBeUndefined();
     expect(
       JSON.parse(localStorage.getItem("pending-writes")!).items,
     ).toMatchObject([{ entry: { id: "unsent" }, userId: "user-1" }]);

@@ -1,6 +1,7 @@
 import { EntryType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
+  deriveSyncStatus,
   writeKey,
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
 } from "@/lib/features/game/pending-writes";
@@ -31,7 +32,7 @@ const failure = (error: string) =>
 
 const stopSenders: (() => void)[] = [];
 
-async function setup() {
+async function setup(confirmRecorder?: () => Promise<string | undefined>) {
   const store = makeStore();
   const sent: {
     gameId: string;
@@ -57,7 +58,10 @@ async function setup() {
   let userId = "recorder";
   const open = async (scope = game as typeof game & { userId?: string }) => {
     userId = scope.userId ?? userId;
-    const start = queue.startSender(scope.cache, async () => userId);
+    const start = queue.startSender(
+      scope.cache,
+      confirmRecorder ?? (async () => userId),
+    );
     stopSenders.push(start);
     await Promise.resolve();
     await Promise.resolve();
@@ -511,4 +515,76 @@ it("stops at ten seconds and waits at most ten more without failing the writes i
     { attempts: 0, lastError: undefined },
     { attempts: 0, lastError: undefined },
   ]);
+});
+
+it("recovers on the existing schedule and shares one session check across due matches", async () => {
+  let checks = 0;
+  const { queue, sent } = await setup(async () => {
+    if (++checks <= 2) throw new Error("unreachable");
+    return "recorder";
+  });
+  queue.enqueue(game, 0, rally("first"), false);
+  queue.enqueue({ ...game, gameId: "other" }, 1, rally("second"), false);
+  await jest.advanceTimersByTimeAsync(0);
+  expect(sent).toEqual([]);
+  await jest.advanceTimersByTimeAsync(
+    PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
+  );
+  expect(sent.map(({ gameId, ids }) => [gameId, ids])).toEqual([
+    ["g", ["first"]],
+    ["other", ["second"]],
+  ]);
+  expect(checks).toBe(3);
+});
+
+it("checks the session again when a recorder retries by hand", async () => {
+  let connected = false;
+  const { queue, sent } = await setup(async () => {
+    if (!connected) throw new Error("unreachable");
+    return "recorder";
+  });
+  queue.enqueue(game, 0, rally("unsent"), false);
+  expect(await queue.flush(game)).toMatchObject({ ok: false });
+  connected = true;
+  expect(await queue.retry(game)).toEqual({ ok: true });
+  expect(sent.map(({ ids }) => ids)).toEqual([["unsent"]]);
+});
+
+it("shows unsent after failed session checks and exhausts the existing schedule", async () => {
+  let checks = 0;
+  const { queue, sent, store } = await setup(async () => {
+    checks++;
+    throw new Error("unreachable");
+  });
+  queue.enqueue(game, 0, rally("unsent"), false);
+  await jest.advanceTimersByTimeAsync(0);
+  await jest.advanceTimersByTimeAsync(
+    PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
+  );
+  expect(deriveSyncStatus(store.getState().pendingWrites, game.gameId)).toBe(
+    "unsent",
+  );
+  await jest.advanceTimersByTimeAsync(3_600_000);
+  expect(checks).toBe(2 + PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS.length);
+  expect(sent).toEqual([]);
+});
+
+it("reports an absent session like a 401 and sends only after sign-in", async () => {
+  let isSignedIn = false;
+  const { queue, sent, store, open } = await setup(async () =>
+    isSignedIn ? "recorder" : undefined,
+  );
+  queue.enqueue({ ...game, userId: "recorder" }, 0, rally("waiting"), false);
+  await jest.advanceTimersByTimeAsync(0);
+  expect(deriveSyncStatus(store.getState().pendingWrites, game.gameId)).toBe(
+    "failed",
+  );
+  expect(store.getState().pendingWrites.pending[0]?.lastError?.status).toBe(
+    401,
+  );
+  expect(sent).toEqual([]);
+  isSignedIn = true;
+  await open({ ...game, cache: { ...cache } });
+  await jest.advanceTimersByTimeAsync(0);
+  expect(sent.map(({ ids }) => ids)).toEqual([["waiting"]]);
 });
