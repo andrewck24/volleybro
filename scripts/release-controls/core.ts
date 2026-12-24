@@ -153,11 +153,18 @@ const KNOWN_UNRELATED_PATTERNS = [
   /^README\.zh-TW\.md$/,
   /^skills-lock\.json$/,
   /^commitlint(?:\.[a-z]+)?\.config\./,
+  /^\.oxlintrc\.json$/,
   /^knip\.json$/,
   /^\.(?:worktreeinclude|markdownlint[^/]*|diagram-design)$/,
 ];
 const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {
-  "package.json": ["version", "devDependencies", "scripts", "packageManager"],
+  "package.json": [
+    "version",
+    "devDependencies",
+    "scripts",
+    "packageManager",
+    "lint-staged",
+  ],
   "vercel.json": ["git"],
 };
 

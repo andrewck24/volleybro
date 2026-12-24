@@ -334,6 +334,7 @@ test("tooling-only paths are unrelated to production data", async (t) => {
     ".claude/settings.json",
     ".storybook/main.ts",
     ".husky/pre-commit",
+    ".oxlintrc.json",
     "AGENTS.md",
     "CLAUDE.md",
     "DESIGN.md",
@@ -348,7 +349,7 @@ test("tooling-only paths are unrelated to production data", async (t) => {
   ];
   const result = await classifyDiff(
     t,
-    { "a.txt": "1" },
+    { "a.txt": "1", "eslint.config.js": "x" },
     Object.fromEntries(paths.map((p) => [p, "x"])),
   );
   assert.deepEqual(result.unclassifiedPaths, []);
@@ -505,6 +506,7 @@ test("package.json tooling changes are unrelated, dependencies are a contract, u
       "package.json": json({
         version: "1.0.1",
         scripts: { a: "a", b: "b" },
+        "lint-staged": { "*.ts": "oxlint --fix" },
         packageManager: "pnpm@10.0.0",
         devDependencies: { a: "2.0.0" },
       }),
