@@ -16,7 +16,7 @@ export const LANE_COMMANDS = {
     "pnpm check:workflow",
     "pnpm typecheck",
     "pnpm lint",
-    "pnpm knip --production",
+    "pnpm knip --production --check-suppressions",
   ],
   workflow: ["pnpm test:workflow"],
   integration: ["pnpm test:integration"],

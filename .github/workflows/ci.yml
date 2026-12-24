@@ -111,7 +111,7 @@ jobs:
         run: BASE_SHA=$(git rev-parse HEAD^1) node scripts/release-controls.ts check-path-classification
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm knip --production
+      - run: pnpm knip --production --check-suppressions
 
   workflow-tests:
     name: Workflow tests (${{ matrix.shard }}/2)
