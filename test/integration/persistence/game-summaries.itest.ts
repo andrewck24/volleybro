@@ -127,7 +127,7 @@ describe("game summaries", () => {
     });
   });
 
-  it("reads results stored before the result field, unless one is stored", async () => {
+  it("reads results stored before the result field, unless one is stored, and no score for a set without a rally", async () => {
     const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
     const insert = (name: string, stored: object) =>
       GameModel.collection.insertOne({
