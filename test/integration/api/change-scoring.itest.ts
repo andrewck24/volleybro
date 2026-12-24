@@ -1,6 +1,11 @@
+import { PUT as changeMatchResult } from "@/app/api/games/[gameId]/result/route";
 import { PUT as changeScoring } from "@/app/api/games/[gameId]/scoring/route";
 import { GameReason } from "@/entities/errors";
 import type { RequestedScoring } from "@/entities/game";
+import {
+  matchResultExpectation,
+  type NewSetConfirmation,
+} from "@/entities/result-command";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
 import { addSet, playSets, storedGame } from "../support/recording";
@@ -38,18 +43,18 @@ describe("PUT /api/games/:id/scoring", () => {
   it("decides and reopens the match as the set count changes", async () => {
     await change(bestOf(3), bestOf(5));
     await playSets(seeded, [25, 20], [20, 25], [25, 20]);
-    expect((await storedGame(seeded)).win).toBeNull();
+    expect((await storedGame(seeded)).result).toBeNull();
 
     const res = await change(bestOf(5), bestOf(3));
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({
-      win: true,
+      result: { winner: "home" },
       info: { scoring: bestOf(3) },
     });
-    expect((await storedGame(seeded)).win).toBe(true);
+    expect((await storedGame(seeded)).result?.winner).toBe("home");
 
     expect((await change(bestOf(3), bestOf(5))).status).toBe(200);
-    expect((await storedGame(seeded)).win).toBeNull();
+    expect((await storedGame(seeded)).result).toBeNull();
   });
 
   it("leaves the targets, results and entries of existing sets as they are", async () => {
@@ -68,9 +73,9 @@ describe("PUT /api/games/:id/scoring", () => {
   it("changes the format of a match without sets", async () => {
     expect((await change(bestOf(3), bestOf(1))).status).toBe(200);
 
-    const { info, win } = await storedGame(seeded);
+    const { info, result } = await storedGame(seeded);
     expect(info.scoring.setCount).toBe(1);
-    expect(win).toBeNull();
+    expect(result).toBeNull();
   });
 
   it("refuses a format below the number of started sets", async () => {
@@ -107,26 +112,56 @@ describe("PUT /api/games/:id/scoring", () => {
 });
 
 describe("adding a set to a match that has no room for it", () => {
-  it("refuses a set in a decided match until a change reopens it", async () => {
+  it("asks before adding to a decided match the request did not know about", async () => {
     await playSets(seeded, [25, 20], [25, 20]);
 
     const refused = await addSet(seeded, 2);
-    expect(refused.status).toBe(400);
-    expect(refused.json).toMatchObject({ reason: GameReason.MATCH_DECIDED });
+
+    expect(refused.status).toBe(409);
+    expect(refused.json).toMatchObject({
+      reason: GameReason.RESULT_CHANGED,
+      current: { setCount: 3, result: { winner: "home", endedBy: "score" } },
+    });
     expect((await storedGame(seeded)).sets).toHaveLength(2);
 
-    await change(bestOf(3), bestOf(5));
-    expect((await addSet(seeded, 2)).status).toBe(201);
+    const { current } = refused.json as { current: NewSetConfirmation };
+    expect((await addSet(seeded, 2, 25, current)).status).toBe(201);
+    expect((await storedGame(seeded)).info.scoring.setCount).toBe(3);
   });
 
-  it("refuses a set beyond the set count of an undecided match", async () => {
+  it("removes the set limit when the added set exceeds the format", async () => {
     await change(bestOf(3), bestOf(1));
     await playSets(seeded, [10, 5]);
 
-    const res = await addSet(seeded, 1);
+    expect((await addSet(seeded, 1)).status).toBe(409);
+    const res = await addSet(seeded, 1, 25, { setCount: 1, result: null });
 
-    expect(res.status).toBe(400);
-    expect(res.json).toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
-    expect((await storedGame(seeded)).sets).toHaveLength(1);
+    expect(res.status).toBe(201);
+    const game = await storedGame(seeded);
+    expect(game.info.scoring.setCount).toBeNull();
+    expect(game.sets).toHaveLength(2);
+  });
+
+  it("clears a chosen match result and keeps its sets as ended on their own", async () => {
+    await playSets(seeded, [12, 8]);
+    const opened = matchResultExpectation(await storedGame(seeded));
+    await callRoute(changeMatchResult, {
+      gameId: seeded.gameId,
+      method: "PUT",
+      body: {
+        expected: opened,
+        requested: { winner: "draw", sets: [{ setIndex: 0, winner: "home" }] },
+      },
+    });
+
+    const res = await addSet(seeded, 1, 25, {
+      setCount: 3,
+      result: { winner: "draw", endedBy: "manual" },
+    });
+
+    expect(res.status).toBe(201);
+    const game = await storedGame(seeded);
+    expect(game.result).toBeNull();
+    expect(game.sets[0]!.result).toEqual({ winner: "home", endedBy: "set" });
   });
 });

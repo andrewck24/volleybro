@@ -1,5 +1,14 @@
 import { CommonReason, ValidationError } from "@/entities/errors";
-import { EntryType, type Game } from "@/entities/game";
+import {
+  EntryType,
+  isMatchEndedEarly,
+  readResult,
+  type Game,
+  type GameSummary,
+  type MatchResult,
+  type StoredResult,
+  type SetResult,
+} from "@/entities/game";
 import type { Types } from "mongoose";
 
 type RawRef = Types.ObjectId | null | undefined;
@@ -33,6 +42,8 @@ type RawEntry = {
   players?: { in?: RawRef; out?: RawRef };
 } & Record<string, unknown>;
 export type RawSet = {
+  result?: SetResult | null;
+  win?: boolean | null;
   startingLineups?: { home?: RawLineup; away?: RawLineup };
   lineups?: { home?: RawLineup; away?: RawLineup };
   entries?: RawEntry[];
@@ -123,7 +134,7 @@ export function mapEntryRead(raw: RawEntry) {
 }
 
 export function mapSetRead(rawSet: RawSet) {
-  const { ver: _ver, ...set } = rawSet;
+  const { ver: _ver, win, ...set } = rawSet;
   void _ver;
   if (!set.startingLineups?.home)
     throw new ValidationError(
@@ -132,6 +143,7 @@ export function mapSetRead(rawSet: RawSet) {
     );
   return {
     ...set,
+    result: readResult<SetResult>({ result: set.result, win }),
     startingLineups: {
       home: toLineupRead(set.startingLineups.home),
       away: set.startingLineups.away
@@ -153,11 +165,14 @@ export type RawGame = {
   teamId: Types.ObjectId;
   teams?: { home?: RawTeam; away?: RawTeam };
   sets?: RawSet[];
+  result?: MatchResult | null;
+  win?: boolean | null;
 } & Record<string, unknown>;
 
-export function toGame(obj: RawGame): Game {
+export function toGame({ win, ...obj }: RawGame): Game {
   return {
     ...obj,
+    result: readResult<MatchResult>({ result: obj.result, win }),
     id: obj._id.toString(),
     teamId: obj.teamId.toString(),
     teams: {
@@ -166,6 +181,57 @@ export function toGame(obj: RawGame): Game {
     },
     sets: (obj.sets ?? []).map((s) => mapSetRead(s)),
   } as unknown as Game;
+}
+
+type RawSummaryTeam = { _id?: Types.ObjectId; name: string };
+
+export type RawSummary = StoredResult<MatchResult> & {
+  _id: Types.ObjectId;
+  info: GameSummary["info"];
+  teams: { home: RawSummaryTeam; away: RawSummaryTeam };
+  sets?: (StoredResult<SetResult> & {
+    targetScore?: number;
+    lastRally?: { home: { score: number }; away: { score: number } };
+  })[];
+};
+
+export function toGameSummary({
+  _id,
+  info,
+  teams,
+  sets = [],
+  ...stored
+}: RawSummary): GameSummary {
+  const result = readResult<MatchResult>(stored);
+  const scored = sets.map((set) => ({
+    lastScore: set.lastRally
+      ? {
+          home: set.lastRally.home.score,
+          away: set.lastRally.away.score,
+        }
+      : null,
+    targetScore: set.targetScore,
+    result: readResult(set),
+  }));
+  const winners = scored.map((set) => set.result?.winner);
+  const summarize = (side: "home" | "away") => ({
+    id: String(teams[side]?._id),
+    name: teams[side]?.name,
+    sets: winners.filter((winner) => winner === side).length,
+    scores: sets.map((set) => set.lastRally?.[side].score ?? null) as number[],
+  });
+
+  return {
+    id: _id.toString(),
+    result,
+    isEarly: isMatchEndedEarly({
+      setCount: info?.scoring?.setCount,
+      result,
+      sets: scored,
+    }),
+    info,
+    teams: { home: summarize("home"), away: summarize("away") },
+  };
 }
 
 function normalizePlayerReference(id: string | null | undefined) {

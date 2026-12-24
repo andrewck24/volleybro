@@ -260,7 +260,7 @@ export const SummaryDrawerCard = ({
               <div
                 ref={listRef}
                 data-testid="summary-drawer-list"
-                className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain px-(--page-gutter) pt-0.75 pb-6"
+                className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain px-gutter pt-0.75 pb-6"
               >
                 {preview && (
                   <PreviewCard

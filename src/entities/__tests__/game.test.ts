@@ -16,9 +16,13 @@ import {
   deriveSetsWon,
   newSetTargetScore,
   getPreviousRally,
+  isMatchEndedEarly,
+  isSetEndedEarly,
+  type ScoredSet,
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
+import { byScore } from "@test/support/fixtures/results";
 
 type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;
 
@@ -282,19 +286,36 @@ describe("set derivation", () => {
     });
 
     it.each([
-      ["ended after its last rally", true, 1, false],
-      ["in progress before its last rally, so it can be edited", true, 0, true],
+      ["ended after its last rally", byScore(true), 1, false],
+      [
+        "in progress before its last rally, so it can be edited",
+        byScore(true),
+        0,
+        true,
+      ],
       ["in progress without a stored result", null, 1, true],
     ])(
       "treats a set without a target as %s",
-      (_label, win, entryIndex, isSetInProgress) => {
-        const set = { win, entries: [rally(true, 25, 10)] };
+      (_label, result, entryIndex, isSetInProgress) => {
+        const set = { result, entries: [rally(true, 25, 10)] };
         expect(deriveSetPhase(set, entryIndex)).toEqual({
           isSetInProgress,
           isSetPoint: false,
         });
       },
     );
+  });
+
+  it.each([
+    ["closed after its last rally", 1, false],
+    ["open at an earlier rally, so that rally can be edited", 0, true],
+  ])("treats a set ended by hand as %s", (_label, entryIndex, expected) => {
+    const set = {
+      targetScore: 25,
+      result: { winner: "away" as const, endedBy: "set" as const },
+      entries: [rally(true, 12, 8)],
+    };
+    expect(deriveSetPhase(set, entryIndex).isSetInProgress).toBe(expected);
   });
 
   describe("deriveSetsWon", () => {
@@ -330,32 +351,62 @@ describe("set derivation", () => {
     const won = { targetScore: 25, entries: [rally(true, 25, 10)] };
     const lost = { targetScore: 25, entries: [rally(false, 10, 25)] };
     const open = { targetScore: 25, entries: [rally(true, 1, 0)] };
+    const empty = { targetScore: 25, entries: [] };
+    const given = (winner: "home" | "away", endedBy: "set" | "match") => ({
+      winner,
+      endedBy,
+    });
     const gameOf = (
-      setCount: number,
+      setCount: number | null | undefined,
       sets: Parameters<typeof deriveGameResults>[0]["sets"],
-    ) => ({ info: { scoring: { setCount } }, sets });
+      result: Parameters<typeof deriveGameResults>[0]["result"] = null,
+    ) => ({ info: { scoring: { setCount } }, sets, result });
 
     it.each([
-      ["undecided without sets", 3, [], null],
-      ["undecided while one side has half or less", 3, [won, lost], null],
-      ["won once we have more than half", 3, [won, lost, won], true],
+      ["without sets", 3, [], null],
+      ["while one side has half or less", 3, [won, lost], null],
+      ["once we have more than half", 3, [won, lost, won], "home"],
+      ["once the opponent has more than half", 5, [lost, lost, lost], "away"],
+      ["by its only set", 1, [won], "home"],
+      ["at half of an even set count", 4, [won, won], null],
+      ["from the sets won, beyond the format", 3, [won, won, lost], "home"],
+      ["while a later set is in progress", 3, [won, won, open], null],
+      ["when the next set has no rally yet", 3, [won, won, empty], "home"],
       [
-        "lost once the opponent has more than half",
-        5,
-        [lost, lost, lost],
-        false,
-      ],
-      ["won by its only set", 1, [won], true],
-      ["undecided at half of an even set count", 4, [won, won], null],
-      [
-        "still won when a set started before the decision is lost",
+        "with a set ended by hand",
         3,
-        [won, won, lost],
-        true,
+        [won, { ...open, result: given("home", "set") }],
+        "home",
       ],
-      ["undecided when a deciding set is open again", 3, [won, open], null],
-    ])("leaves a match %s", (_label, setCount, sets, win) => {
-      expect(deriveGameResults(gameOf(setCount, sets)).win).toBe(win);
+      ["of a match stored without a set count", undefined, [won, won], "home"],
+      ["without a set limit, by the sets won", null, [won, won, lost], "home"],
+      ["without a set limit, level", null, [won, lost], "draw"],
+      [
+        "without a set limit, level with a set in progress",
+        null,
+        [won, lost, open],
+        null,
+      ],
+      ["without a set limit, before any set counts", null, [empty], null],
+    ])("judges a match %s", (_label, setCount, sets, winner) => {
+      expect(deriveGameResults(gameOf(setCount, sets)).result).toEqual(
+        winner && { winner, endedBy: "score" },
+      );
+    });
+
+    it.each([
+      ["a set is in progress", [open]],
+      ["a later rally decides otherwise", [lost, lost]],
+    ])("keeps a match result chosen by hand while %s", (_label, sets) => {
+      const chosen = { winner: "draw" as const, endedBy: "manual" as const };
+      expect(deriveGameResults(gameOf(3, sets, chosen)).result).toEqual(chosen);
+    });
+
+    it("keeps a set result chosen by hand whatever the rallies say", () => {
+      const chosen = given("away", "set");
+      expect(
+        deriveGameResults(gameOf(3, [{ ...won, result: chosen }])).sets,
+      ).toEqual([chosen]);
     });
 
     it("needs a two-point lead at and beyond the target", () => {
@@ -367,85 +418,86 @@ describe("set derivation", () => {
         deriveGameResults(
           gameOf(5, [at(20, 19), at(15, 14), at(15, 13), at(23, 10)]),
         ).sets,
-      ).toEqual([null, null, true, true]);
+      ).toEqual([null, null, byScore(true), byScore(true)]);
     });
 
-    it("ignores the stored result of a set that has a target", () => {
+    it("ignores a stored score result the rallies no longer support", () => {
       expect(
-        deriveGameResults(gameOf(3, [{ ...open, win: true }])).sets,
+        deriveGameResults(gameOf(3, [{ ...open, result: byScore(true) }])).sets,
       ).toEqual([null]);
     });
 
     it("keeps the stored result of a set without a target", () => {
-      const stored = (win: boolean | null) => ({
-        win,
+      const stored = (result: ReturnType<typeof byScore> | null) => ({
+        result,
         entries: [rally(true, 25, 10)],
       });
       expect(
-        deriveGameResults(gameOf(3, [stored(false), stored(null), lost])),
-      ).toEqual({ sets: [false, null, false], win: false });
+        deriveGameResults(
+          gameOf(3, [stored(byScore(false)), stored(null), lost]),
+        ),
+      ).toEqual({
+        sets: [byScore(false), null, byScore(false)],
+        result: null,
+      });
+    });
+  });
+
+  describe("ended early", () => {
+    const scored = (
+      home: number,
+      away: number,
+      result: ScoredSet["result"] = null,
+    ): ScoredSet => ({
+      lastScore: { home, away },
+      targetScore: 25,
+      result,
+    });
+    const bySet = { winner: "home" as const, endedBy: "set" as const };
+    const manual = { winner: "home" as const, endedBy: "manual" as const };
+
+    it.each([
+      ["a set ended before the score decided it", scored(12, 8, bySet), true],
+      ["a set whose score had already decided it", scored(25, 8, bySet), false],
+      ["a set that was played out", scored(25, 8, byScore(true)), false],
+    ])("reports %s", (_label, set, isEarly) => {
+      expect(isSetEndedEarly(set)).toBe(isEarly);
+    });
+
+    it.each([
+      ["ended before the sets decided it", 3, manual, [scored(25, 8)], true],
+      ["still in progress", 3, null, [scored(12, 8, bySet)], false],
+      [
+        "chosen by hand after the sets decided it",
+        1,
+        manual,
+        [scored(25, 8)],
+        false,
+      ],
+      [
+        "without a set limit, ended between sets",
+        null,
+        manual,
+        [scored(25, 8)],
+        false,
+      ],
+      ["played out", 1, byScore(true), [scored(25, 8)], false],
+    ])("reports a match %s", (_label, setCount, result, sets, isEarly) => {
+      expect(isMatchEndedEarly({ setCount, result, sets })).toBe(isEarly);
     });
   });
 
   describe("assertSetCanBeAdded", () => {
-    const won = { targetScore: 25, entries: [rally(true, 25, 10)] };
-    const lost = { targetScore: 25, entries: [rally(false, 10, 25)] };
-    const open = { targetScore: 25, entries: [rally(true, 1, 0)] };
-    const add = (setCount: number, sets: (typeof won)[], setIndex: number) =>
-      assertSetCanBeAdded({ info: { scoring: { setCount } }, sets }, setIndex);
-
-    it.each([
-      ["the first set of a match", 3, [], 0],
-      ["the deciding set", 3, [won, lost], 2],
-      ["a set while the one before it is open again", 3, [open], 1],
-    ])("allows %s", (_label, setCount, sets, setIndex) => {
-      expect(() => add(setCount, sets, setIndex)).not.toThrow();
+    it("allows a set right after the last one", () => {
+      expect(() => assertSetCanBeAdded({ sets: [1, 2] }, 2)).not.toThrow();
     });
 
     it.each([
-      [
-        "a set after a gap",
-        3,
-        [won],
-        2,
-        CommonReason.INVALID_INPUT,
-        "A set can only be added after the game's last set",
-      ],
-      [
-        "a set where one exists, before it looks at the result",
-        1,
-        [won],
-        0,
-        CommonReason.INVALID_INPUT,
-        "A set can only be added after the game's last set",
-      ],
-      [
-        "a set in a decided match that has sets left",
-        3,
-        [won, won],
-        2,
-        GameReason.MATCH_DECIDED,
-        "A set cannot be added to a decided match",
-      ],
-      [
-        "a set in a decided match that has none left, because it is decided",
-        1,
-        [won],
-        1,
-        GameReason.MATCH_DECIDED,
-        "A set cannot be added to a decided match",
-      ],
-      [
-        "a set beyond the set count of an undecided match",
-        1,
-        [open],
-        1,
-        GameReason.SET_COUNT_REACHED,
-        "The match format has no further set",
-      ],
-    ])("refuses %s", (_label, setCount, sets, setIndex, reason, message) => {
-      expect(() => add(setCount, sets, setIndex)).toThrow(
-        expect.objectContaining({ reason, message }),
+      ["a set after a gap", 3],
+      ["a set where one exists", 1],
+    ])("refuses %s", (_label, setIndex) => {
+      expect(() => assertSetCanBeAdded({ sets: [1, 2] }, setIndex)).toThrow(
+        expect.objectContaining({ reason: CommonReason.INVALID_INPUT }),
       );
     });
   });

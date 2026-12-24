@@ -17,7 +17,7 @@ import { lineupFor, oid, readRawGame, seedGame } from "../support/seed";
 const startedSet = (lineup: Lineup) => {
   const lineups = { home: lineup, away: { ...lineup, starting: [] } };
   return {
-    win: null,
+    result: null,
     targetScore: 25,
     startingLineups: lineups,
     lineups,
@@ -158,12 +158,14 @@ describe("game reads and writes", () => {
   describe("saving results", () => {
     it("judges the rallies stored when the result is written, not those it first read", async () => {
       const { gameId } = await seedPlayedSet();
-      await updateRaw(gameId, { $set: { "sets.0.win": false } });
+      await updateRaw(gameId, {
+        $set: { "sets.0.result": { winner: "away", endedBy: "score" } },
+      });
       beforeNextGuardedWrite(() => record(gameId, 0, 24, 20, editAt));
 
       await games().completeSet({ gameId, setIndex: 0 });
 
-      expect((await games().findById(gameId))!.sets[0]!.win).toBeNull();
+      expect((await games().findById(gameId))!.sets[0]!.result).toBeNull();
     });
 
     it("judges the match by the set count stored when the result is written", async () => {
@@ -174,7 +176,7 @@ describe("game reads and writes", () => {
 
       await games().completeSet({ gameId, setIndex: 0 });
 
-      expect((await games().findById(gameId))!.win).toBe(true);
+      expect((await games().findById(gameId))!.result?.winner).toBe("home");
     });
 
     it("keeps a match result that a set added in the meantime decided", async () => {
@@ -187,7 +189,7 @@ describe("game reads and writes", () => {
 
       await games().completeSet({ gameId, setIndex: 0 });
 
-      expect((await games().findById(gameId))!.win).toBe(true);
+      expect((await games().findById(gameId))!.result?.winner).toBe("home");
     });
 
     it("saves the result of every set whose stored result is out of date", async () => {
@@ -198,14 +200,20 @@ describe("game reads and writes", () => {
       await games().completeSet({ gameId, setIndex: 1 });
 
       const game = (await games().findById(gameId))!;
-      expect(game.sets.map(({ win }) => win)).toEqual([true, true]);
-      expect(game.win).toBe(true);
+      expect(game.sets.map(({ result }) => result?.winner)).toEqual([
+        "home",
+        "home",
+      ]);
+      expect(game.result?.winner).toBe("home");
     });
 
     it("keeps the stored results when the written set has no target score", async () => {
       const { gameId } = await seedPlayedSet();
       await updateRaw(gameId, {
-        $set: { "sets.0.win": true, win: true },
+        $set: {
+          "sets.0.result": { winner: "home", endedBy: "score" },
+          result: { winner: "home", endedBy: "score" },
+        },
         $unset: { "sets.0.targetScore": "" },
       });
       await record(gameId, 0, 10, 5, editAt);
@@ -213,8 +221,8 @@ describe("game reads and writes", () => {
       await games().completeSet({ gameId, setIndex: 0 });
 
       const game = (await games().findById(gameId))!;
-      expect(game.sets[0]!.win).toBe(true);
-      expect(game.win).toBe(true);
+      expect(game.sets[0]!.result?.winner).toBe("home");
+      expect(game.result?.winner).toBe("home");
     });
   });
 
@@ -301,7 +309,7 @@ describe("game reads and writes", () => {
       const [stored] = (await games().findById(gameId))!.sets;
       expect(stored).toMatchObject({
         targetScore: 21,
-        win: true,
+        result: { winner: "home" },
         entries: [{ home: { score: 21 } }],
       });
     });
@@ -314,7 +322,7 @@ describe("game reads and writes", () => {
 
       expect((await games().findById(gameId))!.sets[0]).toMatchObject({
         targetScore: 30,
-        win: null,
+        result: null,
       });
     });
 
@@ -344,7 +352,7 @@ describe("game reads and writes", () => {
 
       expect((await games().findById(gameId))!.sets[0]).toMatchObject({
         targetScore: 21,
-        win: true,
+        result: { winner: "home" },
       });
     });
 
@@ -367,14 +375,14 @@ describe("game reads and writes", () => {
 
     const written: Game = await games().addSet({ gameId, setIndex: 0 }, set);
 
-    expect(written).toMatchObject({ id: gameId, teamId, win: false });
+    expect(written).toMatchObject({ id: gameId, teamId, result: null });
     expect(written.teams.home.name).toBe("Home");
   });
 
   it("stores game snapshot and set lineups without ids", async () => {
     const lineup = lineupFor(Array.from({ length: 6 }, oid));
     const game = await games().create({
-      win: false,
+      result: null,
       teamId: oid(),
       info: {
         scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
@@ -496,7 +504,7 @@ describe("game reads and writes", () => {
       expect(await readRawGame(gameId)).toEqual(before);
     });
 
-    it("refuses an added set when a new format leaves no room for it first", async () => {
+    it("asks again when a new format leaves no room for the added set first", async () => {
       const { gameId, set } = await seedPlayedSet(10, 5);
       beforeNextGuardedWrite(
         () =>
@@ -509,12 +517,12 @@ describe("game reads and writes", () => {
 
       await expect(
         games().addSet({ gameId, setIndex: 1 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
+      ).rejects.toMatchObject({ reason: GameReason.RESULT_CHANGED });
 
       expect((await games().findById(gameId))!.sets).toHaveLength(1);
     });
 
-    it("refuses an added set when a rally decides the match first", async () => {
+    it("asks again when a rally decides the match first", async () => {
       const { gameId, set } = await seedPlayedSet(25, 20);
       await games().addSet({ gameId, setIndex: 1 }, set);
       await record(gameId, 1, 24, 20);
@@ -525,7 +533,7 @@ describe("game reads and writes", () => {
 
       await expect(
         games().addSet({ gameId, setIndex: 2 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.MATCH_DECIDED });
+      ).rejects.toMatchObject({ reason: GameReason.RESULT_CHANGED });
 
       expect((await games().findById(gameId))!.sets).toHaveLength(2);
     });

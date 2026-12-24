@@ -32,7 +32,9 @@ const describe = (scoring: Scoring) => {
   return [
     formatOf(scoring)?.name ?? `${setCount} 局`,
     `每局 ${targetScore ?? NEW_MATCH_SCORING.targetScore} 分`,
-    ...(setCount > 1 ? [`決勝局 ${decidingSetPoints} 分`] : []),
+    ...(setCount !== null && setCount > 1
+      ? [`決勝局 ${decidingSetPoints} 分`]
+      : []),
   ].join(" · ");
 };
 
@@ -50,7 +52,7 @@ const ScoringFields = ({
       <ChoiceGroup aria-label={LABEL}>
         {MATCH_FORMATS.map((format) => (
           <Choice
-            key={format.setCount}
+            key={format.name}
             isChosen={format === chosen}
             disabledReason={
               isSetCountBelowStarted(format.setCount, startedSets)
@@ -58,7 +60,6 @@ const ScoringFields = ({
                 : undefined
             }
             onClick={() => setSetCount(format.setCount)}
-            className="last:col-span-2"
           >
             {format.name}
           </Choice>
@@ -68,7 +69,7 @@ const ScoringFields = ({
       <FieldTitle>每局目標分數</FieldTitle>
       <PointsField label="每局目標分數" points={target} />
       <Hint>只影響之後新增的局。</Hint>
-      {chosen && chosen.setCount !== 1 && (
+      {chosen && chosen.setCount !== 1 && chosen.setCount !== null && (
         <>
           <FieldTitle>決勝局目標分數</FieldTitle>
           <PointsField label="決勝局目標分數" points={deciding} />

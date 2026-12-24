@@ -62,7 +62,7 @@ const lineup = {
   substitutes: [{ id: "p2", position: "OH" }],
 };
 const emptySet = () => ({
-  win: null,
+  result: null,
   startingLineups: { home: lineup },
   lineups: { home: lineup },
   entries: [],
@@ -70,7 +70,7 @@ const emptySet = () => ({
 
 const storedGame = () => ({
   id: "game-1",
-  win: null,
+  result: null,
   sets: [emptySet(), emptySet()],
 });
 

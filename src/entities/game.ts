@@ -1,5 +1,5 @@
 import { ValidationError, CommonReason, GameReason } from "@/entities/errors";
-import { Lineup, LineupPlayer } from "@/entities/team";
+import type { Lineup, LineupPlayer } from "@/entities/team";
 
 export enum MatchPhase {
   NONE,
@@ -22,7 +22,7 @@ export enum MatchCategory {
 }
 
 export type MatchScoring = {
-  setCount: number;
+  setCount: number | null;
   targetScore?: number;
   decidingSetPoints: number;
 };
@@ -269,8 +269,22 @@ export type SetLineups = {
   away?: Lineup;
 };
 
+export type SetWinner = "home" | "away";
+export type MatchWinner = SetWinner | "draw";
+
+export type SetResult = {
+  winner: SetWinner;
+  endedBy: "score" | "set" | "match";
+  replaced?: SetWinner;
+};
+
+export type MatchResult = {
+  winner: MatchWinner;
+  endedBy: "score" | "manual";
+};
+
 export type Set = {
-  win: boolean | null;
+  result: SetResult | null;
   targetScore?: number;
   startingLineups: SetLineups;
   lineups: SetLineups;
@@ -286,7 +300,7 @@ export type Set = {
 
 export type Game = {
   id: string;
-  win: boolean | null;
+  result: MatchResult | null;
   teamId: string;
   info: Match;
   teams: {
@@ -298,7 +312,8 @@ export type Game = {
 
 export type GameSummary = {
   id: string;
-  win: boolean | null;
+  result: MatchResult | null;
+  isEarly: boolean;
   info: Match;
   teams: {
     home: { id: string; name: string; sets: number; scores: number[] };
@@ -384,15 +399,205 @@ export const newSetTargetScore = (
   scoring: MatchScoring,
   setIndex: number,
 ): number =>
-  scoring.setCount > 1 && setIndex === scoring.setCount - 1
+  scoring.setCount !== null &&
+  scoring.setCount > 1 &&
+  setIndex === scoring.setCount - 1
     ? scoring.decidingSetPoints
     : (scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
 
-type JudgedSet = {
-  win?: boolean | null;
+export type StoredResult<R> = { result?: R | null; win?: boolean | null };
+
+export function readResult<R extends SetResult | MatchResult>({
+  result,
+  win,
+}: StoredResult<R>): R | null {
+  if (result !== undefined) return result;
+  if (win === undefined || win === null) return null;
+  return { winner: win ? "home" : "away", endedBy: "score" } as R;
+}
+
+export const isEndedByHand = (
+  result: {
+    endedBy: SetResult["endedBy"] | MatchResult["endedBy"];
+  } | null = null,
+): boolean => result !== null && result.endedBy !== "score";
+
+export const isSameResult = (
+  a: SetResult | MatchResult | null | undefined,
+  b: SetResult | MatchResult | null | undefined,
+): boolean => a?.winner === b?.winner && a?.endedBy === b?.endedBy;
+
+type Score = { home: number; away: number };
+
+export type ScoredSet = {
+  lastScore: Score | null;
+  targetScore?: number;
+  result?: SetResult | null;
+};
+
+export type JudgedSet = {
+  result?: SetResult | null;
   targetScore?: number;
   entries?: readonly DerivableEntry[];
 };
+
+const lastScoreOf = (
+  entries: readonly DerivableEntry[] | undefined,
+): Score | null => {
+  const rally = getPreviousRally(entries, entries?.length ?? 0);
+  return rally ? { home: rally.home.score, away: rally.away.score } : null;
+};
+
+export const toScoredSet = ({
+  entries,
+  targetScore,
+  result,
+}: JudgedSet): ScoredSet => ({
+  lastScore: lastScoreOf(entries),
+  targetScore,
+  result,
+});
+
+const WINNING_LEAD = 2;
+
+function winnerAt(
+  { home, away }: Score,
+  targetScore: number,
+): SetWinner | null {
+  const isDecided =
+    Math.max(home, away) >= targetScore &&
+    Math.abs(home - away) >= WINNING_LEAD;
+  if (!isDecided) return null;
+  return home > away ? "home" : "away";
+}
+
+export function scoreResult({
+  lastScore,
+  targetScore,
+  result,
+}: ScoredSet): SetResult | null {
+  if (targetScore === undefined) {
+    if (!result) return null;
+    if (!isEndedByHand(result)) return result;
+    return result.replaced
+      ? { winner: result.replaced, endedBy: "score" }
+      : null;
+  }
+  if (!lastScore) return null;
+
+  const winner = winnerAt(lastScore, targetScore);
+  return winner ? { winner, endedBy: "score" } : null;
+}
+
+const judgeSet = (set: ScoredSet): SetResult | null =>
+  isEndedByHand(set.result) ? set.result! : scoreResult(set);
+
+export const isSetFinished = (set: JudgedSet): boolean =>
+  judgeSet(toScoredSet(set)) !== null;
+
+export const isSetCounted = (
+  set: ScoredSet,
+  result: SetResult | null = judgeSet(set),
+): boolean => set.lastScore !== null || result !== null;
+
+const tallySets = (results: readonly (SetResult | null)[]) => ({
+  home: results.filter((result) => result?.winner === "home").length,
+  away: results.filter((result) => result?.winner === "away").length,
+});
+
+export const deriveSetsWon = (sets: readonly JudgedSet[]) =>
+  tallySets(sets.map((set) => judgeSet(toScoredSet(set))));
+
+export const DEFAULT_SET_COUNT = 3;
+
+export const setCountOf = (setCount: number | null | undefined) =>
+  setCount === undefined ? DEFAULT_SET_COUNT : setCount;
+
+export const setsToWin = (setCount: number): number =>
+  Math.floor(setCount / 2) + 1;
+
+export const leaderOf = ({ home, away }: Score): MatchWinner =>
+  home > away ? "home" : away > home ? "away" : "draw";
+
+function countMatch(
+  setCount: number | null,
+  sets: readonly ScoredSet[],
+  results: readonly (SetResult | null)[],
+): MatchResult | null {
+  const counted = sets.flatMap((set, i) =>
+    isSetCounted(set, results[i]) ? [i] : [],
+  );
+  if (counted.length === 0 || counted.some((i) => !results[i])) return null;
+
+  const won = tallySets(results);
+  if (setCount !== null && Math.max(won.home, won.away) < setsToWin(setCount))
+    return null;
+  return { winner: leaderOf(won), endedBy: "score" };
+}
+
+export const isMatchOver = (
+  setCount: number | null,
+  result: MatchResult | null | undefined,
+): boolean => isEndedByHand(result) || (setCount !== null && !!result);
+
+export type ScoredGame = {
+  setCount: number | null | undefined;
+  result?: MatchResult | null;
+  sets: readonly ScoredSet[];
+};
+
+export type GameResults = {
+  sets: (SetResult | null)[];
+  result: MatchResult | null;
+};
+
+export function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
+  const results = sets.map(judgeSet);
+  return {
+    sets: results,
+    result: isEndedByHand(result)
+      ? result!
+      : countMatch(setCountOf(setCount), sets, results),
+  };
+}
+
+export const hasRallies = ({
+  entries,
+}: {
+  entries: readonly { type?: EntryType }[];
+}): boolean => entries.some(({ type }) => type === EntryType.RALLY);
+
+export const isSetEndedEarly = (set: ScoredSet): boolean =>
+  isEndedByHand(set.result) && scoreResult(set) === null;
+
+export const isMatchEndedEarly = ({
+  setCount,
+  result,
+  sets,
+}: ScoredGame): boolean =>
+  !!result &&
+  (sets.some(isSetEndedEarly) ||
+    (isEndedByHand(result) &&
+      countMatch(setCountOf(setCount), sets, sets.map(scoreResult)) === null));
+
+type JudgedGame = {
+  result?: MatchResult | null;
+  info: { scoring: { setCount?: number | null } };
+  sets: readonly JudgedSet[];
+};
+
+export const toScoredGame = ({
+  result,
+  info,
+  sets,
+}: JudgedGame): ScoredGame => ({
+  setCount: info.scoring.setCount,
+  result,
+  sets: sets.map(toScoredSet),
+});
+
+export const deriveGameResults = (game: JudgedGame): GameResults =>
+  judgeGame(toScoredGame(game));
 
 export type SetPhase = { isSetInProgress: boolean; isSetPoint: boolean };
 
@@ -403,39 +608,26 @@ export function deriveSetPhase(
   if (!set) return { isSetInProgress: false, isSetPoint: false };
 
   const { targetScore } = set;
+  const isAtEnd = entryIndex >= (set.entries?.length ?? 0);
+  if (isAtEnd && isEndedByHand(set.result))
+    return { isSetInProgress: false, isSetPoint: false };
   if (targetScore === undefined)
     return {
-      isSetInProgress:
-        (set.win ?? null) === null || entryIndex < (set.entries?.length ?? 0),
+      isSetInProgress: (set.result ?? null) === null || !isAtEnd,
       isSetPoint: false,
     };
 
   const rally = getPreviousRally(set.entries, entryIndex);
   if (!rally) return { isSetInProgress: true, isSetPoint: false };
 
-  const { home, away } = rally;
-  if (home.score < targetScore - 1 && away.score < targetScore - 1)
-    return { isSetInProgress: true, isSetPoint: false };
-
-  if (
-    (home.score === targetScore - 1 && home.score > away.score) ||
-    (away.score === targetScore - 1 && away.score > home.score)
-  )
-    return { isSetInProgress: true, isSetPoint: true };
-
-  if (
-    home.score >= targetScore - 1 &&
-    away.score >= targetScore - 1 &&
-    (home.score - away.score === 1 || away.score - home.score === 1)
-  )
-    return { isSetInProgress: true, isSetPoint: true };
-
-  if (home.score >= targetScore && home.score - away.score >= 2)
-    return { isSetInProgress: false, isSetPoint: false };
-  if (away.score >= targetScore && away.score - home.score >= 2)
+  const score = { home: rally.home.score, away: rally.away.score };
+  if (winnerAt(score, targetScore))
     return { isSetInProgress: false, isSetPoint: false };
 
-  return { isSetInProgress: true, isSetPoint: false };
+  const isSetPoint =
+    winnerAt({ ...score, home: score.home + 1 }, targetScore) !== null ||
+    winnerAt({ ...score, away: score.away + 1 }, targetScore) !== null;
+  return { isSetInProgress: true, isSetPoint };
 }
 
 export function isSeqChanged(
@@ -655,77 +847,26 @@ export function planEntryUpserts<
   return "invalid" in result ? result : { set: result.set, steps };
 }
 
-function deriveSetResult(set: JudgedSet): boolean | null {
-  if (set.targetScore === undefined) return set.win ?? null;
-
-  const entryCount = set.entries?.length ?? 0;
-  if (deriveSetPhase(set, entryCount).isSetInProgress) return null;
-
-  const { home, away } = getPreviousRally(set.entries, entryCount)!;
-  return home.score > away.score;
-}
-
-export const isSetFinished = (set: JudgedSet): boolean =>
-  deriveSetResult(set) !== null;
-
-const tallySets = (results: readonly (boolean | null)[]) => ({
-  home: results.filter((win) => win === true).length,
-  away: results.filter((win) => win === false).length,
-});
-
-export const deriveSetsWon = (sets: readonly JudgedSet[]) =>
-  tallySets(sets.map(deriveSetResult));
-
-export type GameResults = { sets: (boolean | null)[]; win: boolean | null };
-
-type JudgedGame = {
-  win?: boolean | null;
-  info: { scoring: { setCount: number } };
-  sets: readonly JudgedSet[];
-};
-
-export const setsToWin = (setCount: number): number =>
-  Math.floor(setCount / 2) + 1;
-
-export function deriveGameResults(game: JudgedGame): GameResults {
-  const sets = game.sets.map(deriveSetResult);
-  const { home, away } = tallySets(sets);
-  const isDecided =
-    Math.max(home, away) >= setsToWin(game.info.scoring.setCount);
-
-  return { sets, win: isDecided ? home > away : null };
-}
-
-const NEW_SET_REFUSALS = {
-  [GameReason.MATCH_DECIDED]: "A set cannot be added to a decided match",
-  [GameReason.SET_COUNT_REACHED]: "The match format has no further set",
-} as const;
-
-export function newSetRefusal(
-  game: JudgedGame,
-): keyof typeof NEW_SET_REFUSALS | null {
-  if (deriveGameResults(game).win !== null) return GameReason.MATCH_DECIDED;
-  return game.sets.length >= game.info.scoring.setCount
-    ? GameReason.SET_COUNT_REACHED
-    : null;
-}
-
-export function assertSetCanBeAdded(game: JudgedGame, setIndex: number) {
+export function assertSetCanBeAdded(
+  game: { sets: readonly unknown[] },
+  setIndex: number,
+) {
   if (game.sets.length !== setIndex)
     throw new ValidationError(
       CommonReason.INVALID_INPUT,
       "A set can only be added after the game's last set",
     );
-  const refusal = newSetRefusal(game);
-  if (refusal) throw new ValidationError(refusal, NEW_SET_REFUSALS[refusal]);
 }
 
 export const isSetCountBelowStarted = (
-  setCount: number,
+  setCount: number | null,
   startedSets: number,
-): boolean => setCount < startedSets;
+): boolean => setCount !== null && setCount < startedSets;
 
-export function assertSetCountAllowed(setCount: number, startedSets: number) {
+export function assertSetCountAllowed(
+  setCount: number | null,
+  startedSets: number,
+) {
   if (isSetCountBelowStarted(setCount, startedSets))
     throw new ValidationError(
       GameReason.SET_COUNT_BELOW_STARTED,
@@ -740,10 +881,10 @@ export function deriveUnsavedResults(
   if (game.sets[writtenSetIndex]?.targetScore === undefined) return null;
 
   const results = deriveGameResults(game);
-  const sets = game.sets.flatMap(({ win }, setIndex) =>
-    results.sets[setIndex] === (win ?? null) ? [] : [setIndex],
+  const sets = game.sets.flatMap(({ result }, setIndex) =>
+    isSameResult(results.sets[setIndex], result) ? [] : [setIndex],
   );
-  const isMatchSaved = results.win === (game.win ?? null);
+  const isMatchSaved = isSameResult(results.result, game.result);
 
   return sets.length === 0 && isMatchSaved ? null : { results, sets };
 }

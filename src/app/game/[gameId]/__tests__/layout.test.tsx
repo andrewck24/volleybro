@@ -25,6 +25,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState, type ReactNode } from "react";
+import { byScore } from "@test/support/fixtures/results";
 
 const mockGameId = game.id;
 jest.mock("next/navigation", () => ({
@@ -39,16 +40,16 @@ const entryPage = (setIndex: string) =>
 const firstSet = game.sets[0]!;
 const finishedSet = {
   ...firstSet,
-  win: true,
+  result: byScore(true),
   entries: [{ ...rally, home: { ...rally.home, score: 25 } }],
 };
 const match = {
   ...game,
-  win: null,
+  result: null,
   sets: [
     { ...finishedSet, entries: [{ ...finishedSet.entries[0]!, id: "e0" }] },
     finishedSet,
-    { ...firstSet, win: null, entries: [] },
+    { ...firstSet, result: null, entries: [] },
   ],
   info: { ...game.info, scoring: { setCount: 5, decidingSetPoints: 15 } },
 };

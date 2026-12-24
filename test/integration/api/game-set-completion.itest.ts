@@ -23,15 +23,15 @@ describe("set and match completion", () => {
     await playSet(seeded, 2, [15, 10], 15);
 
     const game = await repo().findById(seeded.gameId);
-    expect(game!.sets[0]!.win).toBe(true);
-    expect(game!.sets[1]!.win).toBe(false);
-    expect(game!.sets[2]!.win).toBe(true);
-    expect(game!.win).toBe(true);
+    expect(game!.sets[0]!.result?.winner).toBe("home");
+    expect(game!.sets[1]!.result?.winner).toBe("away");
+    expect(game!.sets[2]!.result?.winner).toBe("home");
+    expect(game!.result?.winner).toBe("home");
 
     const summaries = await repo().findGameSummaries(seeded.teamId);
     const summary = summaries.data.find((s) => s.id === seeded.gameId);
     expect(summary).toMatchObject({
-      win: true,
+      result: { winner: "home" },
       teams: {
         home: { sets: 2 },
         away: { sets: 1 },
@@ -41,10 +41,12 @@ describe("set and match completion", () => {
 
   it("leaves a set undecided until the rally that ends it", async () => {
     await playSet(seeded, 0, [24, 20]);
-    expect((await repo().findById(seeded.gameId))!.sets[0]!.win).toBeNull();
+    expect((await repo().findById(seeded.gameId))!.sets[0]!.result).toBeNull();
 
     await recordRally(seeded, 0, [25, 20], 1);
-    expect((await repo().findById(seeded.gameId))!.sets[0]!.win).toBe(true);
+    expect(
+      (await repo().findById(seeded.gameId))!.sets[0]!.result?.winner,
+    ).toBe("home");
   });
 
   it("stores the missing result without changing the recorder or editor when another member resends", async () => {
@@ -66,7 +68,7 @@ describe("set and match completion", () => {
     await repo().upsertEntries(ref, [{ entry, at }], recorder);
     const edited = { ...entry, away: { ...entry.away, score: 21 } };
     await repo().upsertEntries(ref, [{ entry: edited, at: editedAt }], editor);
-    expect((await repo().findById(seeded.gameId))!.sets[0]!.win).toBeNull();
+    expect((await repo().findById(seeded.gameId))!.sets[0]!.result).toBeNull();
 
     useFakeAuth({ playerId: sender });
     const response = await callRoute(writeEntries, {
@@ -80,7 +82,7 @@ describe("set and match completion", () => {
       json: { setCompletionConfirmed: true },
     });
     const set = (await repo().findById(seeded.gameId))!.sets[0]!;
-    expect(set.win).toBe(true);
+    expect(set.result).toEqual({ winner: "home", endedBy: "score" });
     expect(set.entries).toMatchObject([
       {
         ...edited,
@@ -117,7 +119,11 @@ describe("set and match completion", () => {
     await playSet(seeded, 2, [21, 19], 25);
 
     const game = await repo().findById(seeded.gameId);
-    expect(game!.sets.map((set) => set.win)).toEqual([true, null, null]);
+    expect(game!.sets.map((set) => set.result?.winner)).toEqual([
+      "home",
+      undefined,
+      undefined,
+    ]);
     expect(game!.sets.map((set) => set.targetScore)).toEqual([21, 21, 25]);
   });
 
@@ -126,8 +132,8 @@ describe("set and match completion", () => {
     await playSet(seeded, 1, [20, 25]);
 
     const game = await repo().findById(seeded.gameId);
-    expect(game!.sets[0]!.win).toBe(true);
-    expect(game!.sets[1]!.win).toBe(false);
-    expect(game!.win).toBeNull();
+    expect(game!.sets[0]!.result?.winner).toBe("home");
+    expect(game!.sets[1]!.result?.winner).toBe("away");
+    expect(game!.result).toBeNull();
   });
 });

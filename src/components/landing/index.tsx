@@ -114,7 +114,7 @@ const WalkthroughSection = () => (
             <br className="hidden lg:inline" />
             {COPY.recordTitle[1]}
           </h2>
-          <p className="text-base text-(--free-zone-muted-foreground) lg:text-lg">
+          <p className="text-base text-free-zone-muted-foreground lg:text-lg">
             {COPY.recordLead}
           </p>
         </div>
@@ -154,7 +154,7 @@ const SupportingFeatures = () => (
   >
     <div className="flex flex-col gap-5">
       <h2 className={SECTION_HEADING}>{COPY.supportTitle}</h2>
-      <p className="max-w-lg text-lg text-(--free-zone-muted-foreground)">
+      <p className="max-w-lg text-lg text-free-zone-muted-foreground">
         {COPY.supportLead}
       </p>
     </div>
@@ -180,7 +180,7 @@ const SupportingFeatures = () => (
                   </>
                 )}
               </h3>
-              <p className="text-(--free-zone-muted-foreground) md:text-lg">
+              <p className="text-free-zone-muted-foreground md:text-lg">
                 {feature.body}
               </p>
             </div>
@@ -232,23 +232,25 @@ const Closing = () => (
   </section>
 );
 
+const COPYRIGHT_YEAR = new Date().getFullYear();
+
 const Footer = () => (
   <footer
     className={cn(
-      "border-t-(length:--court-line-width) border-(--court-line) pt-12 pb-16",
+      "border-t-(length:--court-line-width) border-court-line pt-12 pb-16",
       GUTTER,
     )}
   >
     <div className="mx-auto flex max-w-[92rem] flex-col items-start gap-8 md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col items-start gap-4">
         <LogoType className="h-7 w-auto" />
-        <p className="text-base text-(--free-zone-muted-foreground)">
-          © {new Date().getFullYear()} VolleyBro · Made by{" "}
+        <p className="text-base text-free-zone-muted-foreground">
+          © {COPYRIGHT_YEAR} VolleyBro · Made by{" "}
           <a
             href={LINKS.author}
             target="_blank"
             rel="noreferrer"
-            className="font-bold text-(--free-zone-foreground) underline-offset-4 hover:underline"
+            className="font-bold text-free-zone-foreground underline-offset-4 hover:underline"
           >
             Andrew Tseng
           </a>

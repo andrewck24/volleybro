@@ -172,17 +172,17 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "賽制剛被變更",
     description: "請確認目前的賽制後再儲存",
   },
+  RESULT_CHANGED: {
+    title: "結果剛被變更",
+    description: "請確認目前的結果後再儲存",
+  },
+  UNLISTED_SET: {
+    title: "還有未結束的局",
+    description: "請確認列出的每一局勝負後，再按一次完成",
+  },
   SET_COUNT_BELOW_STARTED: {
     title: "已開始的局數超過這個賽制",
     description: "請選擇局數足夠的賽制",
-  },
-  SET_COUNT_REACHED: {
-    title: "已達賽制的局數",
-    description: "這場比賽不能再新增一局",
-  },
-  MATCH_DECIDED: {
-    title: "比賽已分出勝負",
-    description: "這場比賽不能再新增一局",
   },
   SET_NOT_FOUND: {
     title: "找不到這一局",

@@ -10,6 +10,7 @@ import {
   validateLineupPlayers,
 } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
+import type { NewSetConfirmation } from "@/entities/result-command";
 import { type Lineup } from "@/entities/team";
 import { TYPES } from "@/infrastructure/di/types";
 import { inject, injectable } from "inversify";
@@ -20,6 +21,7 @@ export interface ICreateSetInput {
     lineup: Lineup;
     options: Set["options"];
     targetScore: number;
+    confirmed?: NewSetConfirmation;
   };
 }
 
@@ -61,14 +63,17 @@ export class CreateSetUseCase implements ICreateSetUseCase {
     return this.gameRepository.addSet(
       params,
       {
-        win: null,
+        result: null,
         targetScore: data.targetScore,
         startingLineups,
         lineups,
         options: data.options,
         entries: [],
       },
-      { clearTeamLineup: params.setIndex === 0 },
+      {
+        clearTeamLineup: params.setIndex === 0,
+        confirmed: data.confirmed,
+      },
     );
   }
 }

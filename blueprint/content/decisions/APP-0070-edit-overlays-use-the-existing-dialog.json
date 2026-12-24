@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "APP-0070",
   "title": "Edit overlays use the existing Dialog, not Sheet",
-  "capabilities": ["platform/design-system/overlays"],
+  "capabilities": ["platform/design-system"],
   "decision": "Edit overlays use the existing shadcn `Dialog`. Its styles already give a desktop modal and a mobile bottom sheet, a maximize control fits its header, and it adds no dependency.",
   "alternatives": [
     {

@@ -3,7 +3,9 @@ import { Figure } from "@/components/custom/stats/figures";
 import { NewSetButton } from "@/components/game/new-set-button";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
+import { MatchResultDialog } from "@/components/game/settings/result-dialog";
 import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
+import { UnsentNotice } from "@/components/game/unsent-notice";
 import {
   Accordion,
   AccordionContent,
@@ -12,10 +14,17 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { getPreviousRally, isSetFinished } from "@/entities/game";
+import {
+  getPreviousRally,
+  isEndedByHand,
+  isSetEndedEarly,
+  isSetFinished,
+  toScoredSet,
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { gameActions } from "@/lib/features/game/game-slice";
+import { matchStateOf } from "@/lib/features/game/helpers";
 import type { SetView } from "@/lib/features/game/types";
 import { useAppDispatch } from "@/lib/redux/hooks";
 import { useRouter } from "next/navigation";
@@ -25,6 +34,7 @@ import {
   RiArrowRightLine,
   RiListCheck,
   RiMoreLine,
+  RiTimerFlashLine,
 } from "react-icons/ri";
 
 export const SetsList = ({ gameId }: { gameId: string }) => {
@@ -35,6 +45,10 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
   const [isNewSet, setIsNewSet] = useState<boolean>(false);
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
+  const [matchResultOpen, setMatchResultOpen] = useState<boolean>(false);
+  const [isFixing, setIsFixing] = useState(false);
+  const match = game && matchStateOf(game);
+  const isEndedMatch = isEndedByHand(match?.result);
 
   const handleOptionsOpen = (setIndex: number) => {
     loadSetLineup(setIndex);
@@ -43,11 +57,24 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
     setOptionsOpen(true);
   };
 
-  const handleEditOpen = (setIndex: number) => {
+  const startEditing = (setIndex: number) => {
     dispatch(gameActions.closeEntryEdit());
     dispatch(gameActions.initialize({ game: game!, setIndex }));
     setSetIndex(setIndex);
+  };
+
+  const handleEditOpen = (setIndex: number) => {
+    startEditing(setIndex);
     setSummaryOpen(true);
+  };
+
+  const handleFix = (setIndex: number, entryId: string) => {
+    startEditing(setIndex);
+    const entryIndex = game!.sets[setIndex]!.entries.findIndex(
+      ({ id }) => id === entryId,
+    );
+    dispatch(gameActions.setEditingEntryStatus({ game: game!, entryIndex }));
+    setIsFixing(true);
   };
 
   return (
@@ -61,16 +88,32 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
             setIndex={index}
             handleOptionsOpen={handleOptionsOpen}
             handleEditOpen={handleEditOpen}
+            handleFix={handleFix}
+            isMatchHandEnded={isEndedMatch}
           />
         ))}
       </Accordion>
       <NewSetButton
         game={game}
         icon={<RiAddLine />}
-        onClick={() => handleOptionsOpen(game!.sets.length)}
+        onStart={() => handleOptionsOpen(game!.sets.length)}
       >
         新增一局
       </NewSetButton>
+      {match && (!match.isOver || isEndedMatch) && (
+        <Button
+          variant={isEndedMatch ? "outline" : "outline-destructive"}
+          size="lg"
+          onClick={() => setMatchResultOpen(true)}
+        >
+          {isEndedMatch ? "恢復比賽" : "結束比賽"}
+        </Button>
+      )}
+      <MatchResultDialog
+        gameId={gameId}
+        open={matchResultOpen}
+        onOpenChange={setMatchResultOpen}
+      />
       <Dialog open={optionsOpen} onOpenChange={setOptionsOpen}>
         <SetOptions gameId={gameId} setIndex={setIndex} isNewSet={isNewSet} />
       </Dialog>
@@ -80,7 +123,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
         open={summaryOpen}
         onOpenChange={setSummaryOpen}
       />
-      {summaryOpen && <EntriesEditDialog gameId={gameId} />}
+      {(summaryOpen || isFixing) && <EntriesEditDialog gameId={gameId} />}
     </>
   );
 };
@@ -91,16 +134,21 @@ const SetItem = ({
   setIndex,
   handleOptionsOpen,
   handleEditOpen,
+  handleFix,
+  isMatchHandEnded,
 }: {
+  isMatchHandEnded: boolean;
   gameId: string;
   set: SetView;
   setIndex: number;
   handleOptionsOpen: (setIndex: number) => void;
   handleEditOpen: (setIndex: number) => void;
+  handleFix: (setIndex: number, entryId: string) => void;
 }) => {
   const router = useRouter();
   const rally = getPreviousRally(set.entries, set.entries.length);
-  const isFinished = isSetFinished(set);
+  const isFinished = isSetFinished(set) || isMatchHandEnded;
+  const isEarly = isSetEndedEarly(toScoredSet(set));
 
   return (
     <AccordionItem
@@ -109,9 +157,24 @@ const SetItem = ({
     >
       <AccordionTrigger className="flex flex-1 items-center justify-center gap-2 border-0 p-4 hover:bg-muted/50 [&>svg]:size-6">
         <Figure value={rally ? rally.home.score : 0} />
-        <span className="flex flex-1 justify-center text-lg">{`第 ${setIndex + 1} 局`}</span>
+        <span className="flex flex-1 flex-col items-center gap-1 text-lg">
+          {`第 ${setIndex + 1} 局`}
+          {isEarly && (
+            <span className="flex items-center gap-1 text-sm font-normal text-muted-foreground">
+              <RiTimerFlashLine aria-hidden className="shrink-0" />
+              提前結束的一局
+            </span>
+          )}
+        </span>
         <Figure value={rally ? rally.away.score : 0} />
       </AccordionTrigger>
+      <div className="px-2">
+        <UnsentNotice
+          gameId={gameId}
+          setIndex={setIndex}
+          onFix={(entryId) => handleFix(setIndex, entryId)}
+        />
+      </div>
       <AccordionContent className="p-2">
         <div className="grid w-full grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => handleOptionsOpen(setIndex)}>

@@ -210,7 +210,7 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
               type="button"
               onClick={handleRetry}
               disabled={retrying}
-              className="mt-1 inline-flex h-(--control-size) shrink-0 items-center justify-center gap-1 self-start rounded-md px-3 text-sm ring-1 ring-border disabled:opacity-60"
+              className="mt-1 inline-flex h-control shrink-0 items-center justify-center gap-1 self-start rounded-md px-3 text-sm ring-1 ring-border disabled:opacity-60"
             >
               {retrying ? (
                 <Spinner className="size-3.5 shrink-0" />
