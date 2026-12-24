@@ -121,25 +121,27 @@ function TeamItem({
   const { team, isLoading } = useTeam(teamId);
 
   return (
-    <Item asChild>
-      <button
-        type="button"
-        aria-pressed={isActive}
-        onClick={() => onClick(teamId)}
-      >
-        <ItemMedia variant="icon">
-          <RiGroupLine className="h-4 w-4" />
-        </ItemMedia>
-        <ItemContent className="min-w-0">
-          <ItemTitle className="max-w-full">
-            {isLoading ? (
-              <Skeleton data-testid="team-name-skeleton" className="h-4 w-24" />
-            ) : (
-              team && <TeamName>{team.name}</TeamName>
-            )}
-          </ItemTitle>
-        </ItemContent>
-      </button>
+    <Item
+      render={
+        <button
+          type="button"
+          aria-pressed={isActive}
+          onClick={() => onClick(teamId)}
+        />
+      }
+    >
+      <ItemMedia variant="icon">
+        <RiGroupLine className="h-4 w-4" />
+      </ItemMedia>
+      <ItemContent className="min-w-0">
+        <ItemTitle className="max-w-full">
+          {isLoading ? (
+            <Skeleton data-testid="team-name-skeleton" className="h-4 w-24" />
+          ) : (
+            team && <TeamName>{team.name}</TeamName>
+          )}
+        </ItemTitle>
+      </ItemContent>
     </Item>
   );
 }

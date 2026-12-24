@@ -53,31 +53,31 @@ type Story = StoryObj<typeof meta>;
 
 export const NavigablePersonRow: Story = {
   render: (args) => (
-    <Item asChild {...args}>
-      <Link href="/team/123/players/456">
-        <ItemMedia variant="image">
-          <ItemAvatar alt="Alice Chen" fallback={<FiUser />} />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>Alice Chen</ItemTitle>
-          <ItemDescription>#7 OH</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <Badge>先發</Badge>
-        </ItemActions>
-      </Link>
+    <Item {...args} render={<Link href="/team/123/players/456" />}>
+      <ItemMedia variant="image">
+        <ItemAvatar alt="Alice Chen" fallback={<FiUser />} />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Alice Chen</ItemTitle>
+        <ItemDescription>#7 OH</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Badge>先發</Badge>
+      </ItemActions>
     </Item>
   ),
 };
 
 export const SelectableButtonRow: Story = {
   render: (args) => (
-    <Item asChild variant="outline" {...args}>
-      <button type="button" aria-pressed>
-        <ItemContent>
-          <ItemTitle>Alice Chen</ItemTitle>
-        </ItemContent>
-      </button>
+    <Item
+      variant="outline"
+      {...args}
+      render={<button type="button" aria-pressed />}
+    >
+      <ItemContent>
+        <ItemTitle>Alice Chen</ItemTitle>
+      </ItemContent>
     </Item>
   ),
 };
@@ -141,28 +141,24 @@ export const OverlayLinkPattern: Story = {
 export const GroupWithSeparator: Story = {
   render: (args) => (
     <ItemGroup>
-      <Item asChild {...args}>
-        <Link href="/team/123/players/1">
-          <ItemMedia variant="image">
-            <ItemAvatar alt="Alice Chen" fallback={<FiUser />} />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>Alice Chen</ItemTitle>
-            <ItemDescription>#7 OH</ItemDescription>
-          </ItemContent>
-        </Link>
+      <Item {...args} render={<Link href="/team/123/players/1" />}>
+        <ItemMedia variant="image">
+          <ItemAvatar alt="Alice Chen" fallback={<FiUser />} />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Alice Chen</ItemTitle>
+          <ItemDescription>#7 OH</ItemDescription>
+        </ItemContent>
       </Item>
       <ItemSeparator />
-      <Item asChild {...args}>
-        <Link href="/team/123/players/2">
-          <ItemMedia variant="image">
-            <ItemAvatar alt="Bob Lin" fallback={<FiUser />} />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle>Bob Lin</ItemTitle>
-            <ItemDescription>#12 MB</ItemDescription>
-          </ItemContent>
-        </Link>
+      <Item {...args} render={<Link href="/team/123/players/2" />}>
+        <ItemMedia variant="image">
+          <ItemAvatar alt="Bob Lin" fallback={<FiUser />} />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Bob Lin</ItemTitle>
+          <ItemDescription>#12 MB</ItemDescription>
+        </ItemContent>
       </Item>
     </ItemGroup>
   ),
@@ -171,16 +167,14 @@ export const GroupWithSeparator: Story = {
 export const SizeLarge: Story = {
   args: { size: "lg" },
   render: (args) => (
-    <Item asChild {...args}>
-      <Link href="/team/123">
-        <ItemMedia variant="icon">
-          <RiGroupLine />
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>Thunder</ItemTitle>
-          <ItemDescription>Large spacing variant</ItemDescription>
-        </ItemContent>
-      </Link>
+    <Item {...args} render={<Link href="/team/123" />}>
+      <ItemMedia variant="icon">
+        <RiGroupLine />
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>Thunder</ItemTitle>
+        <ItemDescription>Large spacing variant</ItemDescription>
+      </ItemContent>
     </Item>
   ),
 };
@@ -193,19 +187,15 @@ export const InCard: Story = {
           <ItemTitle>Default row</ItemTitle>
         </ItemContent>
       </Item>
-      <Item asChild variant="outline">
-        <button type="button">
-          <ItemContent>
-            <ItemTitle>Outline row</ItemTitle>
-          </ItemContent>
-        </button>
+      <Item variant="outline" render={<button type="button" />}>
+        <ItemContent>
+          <ItemTitle>Outline row</ItemTitle>
+        </ItemContent>
       </Item>
-      <Item asChild variant="outline">
-        <button type="button" aria-pressed>
-          <ItemContent>
-            <ItemTitle>Selected row</ItemTitle>
-          </ItemContent>
-        </button>
+      <Item variant="outline" render={<button type="button" aria-pressed />}>
+        <ItemContent>
+          <ItemTitle>Selected row</ItemTitle>
+        </ItemContent>
       </Item>
       <Item variant="muted">
         <ItemContent>
@@ -221,12 +211,16 @@ export const ScrollingList: Story = {
     <ItemGroup className="h-40 overflow-y-auto bg-card">
       {["First row", "Selected row", "Third row", "Fourth row", "Last row"].map(
         (title) => (
-          <Item key={title} asChild variant="outline">
-            <button type="button" aria-pressed={title === "Selected row"}>
-              <ItemContent>
-                <ItemTitle>{title}</ItemTitle>
-              </ItemContent>
-            </button>
+          <Item
+            key={title}
+            variant="outline"
+            render={
+              <button type="button" aria-pressed={title === "Selected row"} />
+            }
+          >
+            <ItemContent>
+              <ItemTitle>{title}</ItemTitle>
+            </ItemContent>
           </Item>
         ),
       )}

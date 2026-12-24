@@ -73,20 +73,18 @@ export const SettingRow = ({
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
-          <Item asChild size="lg">
-            <button type="button">
-              <ItemContent className="gap-0">
-                <ItemTitle
-                  className={cn(isDestructive && "text-destructive-text")}
-                >
-                  {label}
-                </ItemTitle>
-                <ItemDescription>{value}</ItemDescription>
-              </ItemContent>
-              <ItemActions>
-                <RiArrowRightSLine className="size-6 text-muted-foreground" />
-              </ItemActions>
-            </button>
+          <Item size="lg" render={<button type="button" />}>
+            <ItemContent className="gap-0">
+              <ItemTitle
+                className={cn(isDestructive && "text-destructive-text")}
+              >
+                {label}
+              </ItemTitle>
+              <ItemDescription>{value}</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <RiArrowRightSLine className="size-6 text-muted-foreground" />
+            </ItemActions>
           </Item>
         }
       />

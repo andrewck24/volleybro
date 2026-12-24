@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import * as LabelPrimitive from "@radix-ui/react-label";
+import { useRender } from "@base-ui/react/use-render";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { Slot } from "@radix-ui/react-slot";
 import {
   Controller,
   ControllerProps,
@@ -117,23 +116,23 @@ const FormItem = ({
   );
 };
 
-const FormControl = ({ ...props }: React.ComponentProps<typeof Slot>) => {
+const FormControl = ({
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLElement> & { children: React.ReactElement }) => {
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField();
+  const controlProps = {
+    "data-slot": "FormControl",
+    id: formItemId,
+    "aria-describedby": !error
+      ? `${formDescriptionId}`
+      : `${formDescriptionId} ${formMessageId}`,
+    "aria-invalid": !!error,
+    ...props,
+  };
 
-  return (
-    <Slot
-      data-slot="FormControl"
-      id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
-      {...props}
-    />
-  );
+  return useRender({ render: children, props: controlProps });
 };
 
 const FormDescription = ({
@@ -194,7 +193,7 @@ const FormSubmitError = ({
 const FormLabel = ({
   className,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) => {
+}: React.ComponentProps<typeof Label>) => {
   const { formItemId } = useFormField();
 
   return (

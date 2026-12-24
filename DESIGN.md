@@ -375,7 +375,7 @@ A dialog that carries an action closes only after the action succeeds. Only its 
 
 ### Item-first data surfaces
 
-Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`asChild` over a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): flat `bg-card`, with the hairline inside a card-filled surface (see Flat content). Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
+Prefer Item composition for scannable data rows and for tappable list rows such as menu, setting and picker rows (`render` with a button or link, `min-h-11`; a selected row sets `aria-pressed`, which Item styles as primary): flat `bg-card`, with the hairline inside a card-filled surface (see Flat content). Use semantic Separator elements between content. Small ItemMedia blocks may use an inset ring to define their edges. Keep fetching and loading ownership in the component that owns the data; the [Components Feature](blueprint/content/features/platform/design-system/components/index.mdx) documents behavioral composition.
 
 ### Hover and states
 

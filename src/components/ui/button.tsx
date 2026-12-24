@@ -1,4 +1,3 @@
-import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import Link, { type LinkProps as NextLinkProps } from "next/link";
 import * as React from "react";
@@ -48,7 +47,6 @@ export interface ButtonProps
   extends
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
   loading?: boolean;
   loadingText?: string;
   ref?: React.Ref<HTMLButtonElement>;
@@ -58,28 +56,25 @@ const Button = ({
   className,
   variant,
   size,
-  asChild = false,
   loading = false,
   loadingText,
   disabled,
   children,
   ...props
 }: ButtonProps) => {
-  const Comp = asChild ? Slot : "button";
-  const isLoading = !asChild && loading;
   return (
-    <Comp
+    <button
       data-slot="Button"
       className={cn(
-        isLoading && "relative",
+        loading && "relative",
         buttonVariants({ variant, size, className }),
       )}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading ? true : undefined}
+      disabled={disabled || loading}
+      aria-busy={loading ? true : undefined}
       {...props}
     >
-      {isLoading ? loadingContent(children, loadingText) : children}
-    </Comp>
+      {loading ? loadingContent(children, loadingText) : children}
+    </button>
   );
 };
 

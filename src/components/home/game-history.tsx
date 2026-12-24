@@ -113,33 +113,31 @@ function Match({ match, ref, ...props }: MatchProps) {
       ref={ref}
       data-slot="match"
       className="flex flex-col gap-2 bg-card px-4 py-2"
-      asChild
       {...props}
+      render={<Link href={`/game/${match.id}`} />}
     >
-      <Link href={`/game/${match.id}`}>
-        <ItemHeader className="flex w-full flex-row items-center justify-center gap-2">
-          <span className="flex-1">{match.info.name || "Regular Game"}</span>
-          <MatchResultBadge result={match.result} />
-          <span>
-            {match.info.time?.date
-              ? format(new Date(match.info.time.date), "MMM. dd")
-              : "no date"}
+      <ItemHeader className="flex w-full flex-row items-center justify-center gap-2">
+        <span className="flex-1">{match.info.name || "Regular Game"}</span>
+        <MatchResultBadge result={match.result} />
+        <span>
+          {match.info.time?.date
+            ? format(new Date(match.info.time.date), "MMM. dd")
+            : "no date"}
+        </span>
+      </ItemHeader>
+      <ItemContent className="w-full text-xl">
+        <Teams match={match} />
+      </ItemContent>
+      <ItemFooter className="flex w-full flex-row items-center justify-end text-muted-foreground">
+        {match.isEarly && (
+          <span className="mr-auto flex items-center gap-1">
+            <RiTimerFlashLine aria-hidden className="shrink-0" />
+            提前結束的比賽
           </span>
-        </ItemHeader>
-        <ItemContent className="w-full text-xl">
-          <Teams match={match} />
-        </ItemContent>
-        <ItemFooter className="flex w-full flex-row items-center justify-end text-muted-foreground">
-          {match.isEarly && (
-            <span className="mr-auto flex items-center gap-1">
-              <RiTimerFlashLine aria-hidden className="shrink-0" />
-              提前結束的比賽
-            </span>
-          )}
-          查看比賽
-          <RiArrowRightWideLine />
-        </ItemFooter>
-      </Link>
+        )}
+        查看比賽
+        <RiArrowRightWideLine />
+      </ItemFooter>
     </Item>
   );
 }

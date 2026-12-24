@@ -70,17 +70,15 @@ export const LiberoReplaceTrigger = () => {
       )}
       <DialogTrigger
         render={
-          <Item asChild variant="outline">
-            <button type="button">
-              <ItemTitle>替換模式</ItemTitle>
-              <ItemContent className="text-primary-text">
-                {REPLACE_MODE_LABELS[liberoReplaceMode === 0 ? 0 : 1]}{" "}
-                {liberoReplaceMode ? liberoReplacePosition : ""}
-              </ItemContent>
-              <ItemActions>
-                <RiArrowRightWideLine className="size-6" />
-              </ItemActions>
-            </button>
+          <Item variant="outline" render={<button type="button" />}>
+            <ItemTitle>替換模式</ItemTitle>
+            <ItemContent className="text-primary-text">
+              {REPLACE_MODE_LABELS[liberoReplaceMode === 0 ? 0 : 1]}{" "}
+              {liberoReplaceMode ? liberoReplacePosition : ""}
+            </ItemContent>
+            <ItemActions>
+              <RiArrowRightWideLine className="size-6" />
+            </ItemActions>
           </Item>
         }
       />

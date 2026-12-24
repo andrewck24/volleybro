@@ -96,17 +96,4 @@ describe("Button loading props", () => {
       expect(screen.queryByText("Saving...")).not.toBeInTheDocument();
     });
   });
-
-  describe("asChild prop", () => {
-    it("ignores loading when asChild is true", () => {
-      render(
-        <Button asChild loading>
-          <a href="https://example.test/">Link</a>
-        </Button>,
-      );
-      const link = screen.getByRole("link");
-      expect(link).not.toHaveAttribute("aria-busy");
-      expect(screen.queryByTestId("spinner-icon")).not.toBeInTheDocument();
-    });
-  });
 });

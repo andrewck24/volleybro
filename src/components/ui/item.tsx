@@ -1,9 +1,13 @@
-import { Slot } from "@radix-ui/react-slot";
+"use client";
+
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
@@ -60,20 +64,23 @@ function Item({
   className,
   variant = "default",
   size = "default",
-  asChild = false,
+  render,
   ...props
-}: React.ComponentProps<"div"> &
-  VariantProps<typeof itemVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "div";
-  return (
-    <Comp
-      data-slot="item"
-      data-variant={variant}
-      data-size={size}
-      className={cn(itemVariants({ variant, size, className }))}
-      {...props}
-    />
-  );
+}: StyledProps<"div"> &
+  Pick<useRender.ComponentProps<"div">, "render"> &
+  VariantProps<typeof itemVariants>) {
+  const slotProps = {
+    "data-slot": "item",
+    "data-variant": variant,
+    "data-size": size,
+    className: cn(itemVariants({ variant, size, className })),
+  };
+
+  return useRender({
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">(slotProps, props),
+  });
 }
 
 const itemMediaVariants = cva(

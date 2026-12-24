@@ -1,19 +1,16 @@
 "use client";
 
 import * as React from "react";
-import * as SeparatorPrimitive from "@radix-ui/react-separator";
 
 import { cn } from "@/lib/utils";
 
 const Separator = ({
   className,
   orientation = "horizontal",
-  decorative = true,
   content = "",
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & {
   orientation?: "horizontal" | "vertical";
-  decorative?: boolean;
   content?: string;
 }) => (
   <div
@@ -23,9 +20,7 @@ const Separator = ({
       orientation === "horizontal" ? "flex-row" : "flex-col",
     )}
   >
-    <SeparatorPrimitive.Root
-      decorative={decorative}
-      orientation={orientation}
+    <div
       className={cn(
         "flex-1 shrink-0 bg-border",
         orientation === "horizontal" ? "h-[1px]" : "w-[1px]",
@@ -36,9 +31,7 @@ const Separator = ({
     {content && (
       <>
         <span className="px-2 text-sm text-muted">{content}</span>
-        <SeparatorPrimitive.Root
-          decorative={decorative}
-          orientation={orientation}
+        <div
           className={cn(
             "flex-1 shrink-0 bg-border",
             orientation === "horizontal" ? "h-[1px]" : "w-[1px]",
