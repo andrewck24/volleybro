@@ -191,7 +191,7 @@ The GitHub PR is the primary and complete G2 entry point. Its text replaces the 
 - the execution issue it closes, linked, and the delivery mode;
 - `## Summary`: a few sentences or one diagram;
 - `## Evidence`: the few results that prove the change; a visible change may also show a few key screenshots that make the main point, Before and After side by side where both exist;
-- one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review, and why), with deviations, open risks and actions the developer must know;
+- one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review, and why), with deviations, open risks and actions the developer must know (CI checks that a Change's text names a commit of its pull request);
 - `## Merge Danger`: `Door` and `Blast Radius`;
 - `## 摘要`, last.
 
