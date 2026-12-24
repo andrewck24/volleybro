@@ -71,7 +71,9 @@ Status shows progress: Todo → In progress → In review. The project sets it w
 3. Commit each slice with its tests. The agent may split, merge or reorder slices within the agreed scope.
 4. When a term is redefined, sweep every identifier, text, test and criterion. Ask before deleting files outside the agreed scope.
 
-Implementation runs in Orca workers, whatever its size, so that the main session stays free for the developer. The main session discusses, writes the spec and the briefs, starts and answers workers, checks their results and asks for consent. A brief gives pointers to the issue, spec and commits, the rules it touches, exclusions and report format. The worker owns its issue or slices up to the reviewed pull request, including review fixes. Work that ends in a verdict or a list, such as a browser check or a repository-wide sweep, goes to a subagent that returns the verdict with `file:line` evidence. Subagents never change priorities.
+Implementation runs in a worker (currently through Orca) by default, so that the main session stays free for the developer. The main session discusses, writes the spec and the briefs, starts and answers workers, checks their results and asks for consent. It also does read-only investigation, issue updates, merging and cleanup. It implements only an edit of a few lines whose exact text is settled and needs no judgement; review and CI still apply. When no worker is available, the developer decides whether the main session implements.
+
+Before starting a worker, record every decision from the discussion on the issue or in the brief. Run at most three workers that need `pnpm verify:all` at the same time. A brief gives pointers to the issue, spec and commits, the rules it touches, exclusions and report format. The worker owns its issue or slices up to the reviewed pull request, including review fixes. Work that ends in a verdict or a list, such as a browser check or a repository-wide sweep, goes to a subagent that returns the verdict with `file:line` evidence. Subagents never change priorities.
 
 When work must wait or move to another session, push the branch and keep one workpad comment on the issue with blockers and the next action.
 
@@ -80,7 +82,7 @@ When work must wait or move to another session, push the branch and keep one wor
 1. Update affected knowledge on the branch (`docs/agents/artifact-lifecycle.md`) and add a changeset when one applies.
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
-4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. The worker applies fixes the review spelled out; the rest go to one fresh subagent in a batch.
+4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
 5. An agent that did not write the code checks user-visible behaviour in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                        | Action                                  |
