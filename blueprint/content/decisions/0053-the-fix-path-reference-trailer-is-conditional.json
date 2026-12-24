@@ -21,5 +21,6 @@
   ],
   "revisitTriggers": [
     "A mechanical check starts depending on the Fix path's reference trailer being present."
-  ]
+  ],
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1254"
 }

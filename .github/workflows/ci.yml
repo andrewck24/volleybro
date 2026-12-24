@@ -240,7 +240,6 @@ jobs:
             pnpm exec commitlint --from "$BASE" --to "$PR_HEAD"
           fi
         env:
-          COMMITLINT_BRANCH: ${{ github.head_ref }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
 

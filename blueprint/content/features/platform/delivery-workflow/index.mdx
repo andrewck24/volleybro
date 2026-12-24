@@ -1,6 +1,6 @@
 ---
 title: Delivery workflow
-description: A repository-owned, Manual-first lifecycle bounded by two human gates.
+description: A repository-owned, Manual-first lifecycle with two points of consent.
 ---
 
 export const prePrSource =
@@ -9,7 +9,7 @@ export const prePrSource =
 export const prePrDetails = {
   prepare: {
     title: "Prepare",
-    body: "Promote verified knowledge to the delivery branch, then run the Final gate.",
+    body: "Promote verified knowledge to the delivery branch, then run pnpm verify:all.",
   },
 };
 
@@ -26,8 +26,8 @@ The order of the gate; `WORKFLOW.md` owns its rules.
 `WORKFLOW.md` owns the delivery lifecycle and `docs/release-contract.md` owns releases. These are their main decisions.
 
 - Work is tracked in GitHub issues and the Atelier Dev project.
-- Two human gates bound delivery: G1 accepts the specification on the issue before implementation, and G2 accepts the reviewed revision on its pull request.
-- Work is sized as Fast path, Change or Mapped Change. Fast path skips planning and G1 and keeps the same Pre-PR gate and G2.
+- The developer consents twice: G1 agrees to what was discussed and starts the work, and G2 accepts the reviewed pull request.
+- Size decides the planning: none for one session, a spec and slices for several, and a map of open decisions first when the work is too foggy. Risky work is always discussed and reviewed before implementation.
 - The Pre-PR gate promotes knowledge on the same branch, reviews the diff for standards and specification independently, and verifies user-visible behaviour in the real interface.
 - Pull requests merge into `main` with a merge commit.
 - Merging deploys no app release; only the Storybook catalogue and the Blueprint renderer update. A release starts when the release owner merges the version pull request, and an urgent production fix takes the `hotfix/*` route.

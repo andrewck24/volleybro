@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -12,16 +9,8 @@ function result([ok, message]: [true] | [false, string]) {
   return ok ? { ok } : { ok, message };
 }
 
-function evaluateChangeBranchTrailer(branch: string, raw: string) {
-  const previous = process.env.COMMITLINT_BRANCH;
-  process.env.COMMITLINT_BRANCH = branch;
-  try {
-    return result(plugin.rules["change-branch-trailer"]({ raw }));
-  } finally {
-    if (previous === undefined) delete process.env.COMMITLINT_BRANCH;
-    else process.env.COMMITLINT_BRANCH = previous;
-  }
-}
+const evaluateRefsTrailer = (raw: string) =>
+  result(plugin.rules["refs-trailer"]({ raw }));
 
 const evaluateAiAttribution = (raw: string) =>
   result(plugin.rules["no-ai-attribution"]({ raw }));
@@ -33,7 +22,6 @@ const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 function runCommitlint(
   message: string,
-  branch: string,
   envOverrides: NodeJS.ProcessEnv = {},
   args: string[] = [],
 ) {
@@ -47,7 +35,6 @@ function runCommitlint(
         env: {
           ...process.env,
           CI: "",
-          COMMITLINT_BRANCH: branch,
           ...envOverrides,
         },
       },
@@ -63,131 +50,52 @@ function runCommitlint(
 
 const ISSUE = "Refs: #323";
 
-test("a Change-branch commit without Refs is rejected, naming fast/<slug>", () => {
-  const verdict = evaluateChangeBranchTrailer(
-    "feat/my-slug",
-    "feat(x): subject\n\nbody.",
+test("a slice commit without Refs is rejected", () => {
+  const verdict = evaluateRefsTrailer(
+    "feat(x): subject\n\nbody.\n\nImplements: S01",
   );
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /needs a "Refs: #<N>" trailer/);
-  assert.match(verdict.message, /fast\/my-slug/);
 });
 
-test("Refs alone is accepted", () => {
-  const message = `feat(x): subject\n\nbody.\n\n${ISSUE}`;
-  assert.deepEqual(evaluateChangeBranchTrailer("feat/my-slug", message), {
-    ok: true,
-  });
-});
-
-test("a Refs value that is not #<N> is rejected", () => {
-  const verdict = evaluateChangeBranchTrailer(
-    "feat/my-slug",
+test("a Refs value that is not an issue number is rejected", () => {
+  const verdict = evaluateRefsTrailer(
     "feat(x): subject\n\nbody.\n\nRefs: ATE-323",
   );
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /carries "Refs: ATE-323"/);
 });
 
-test("a trailer with no space after the colon still matches, per git's own parsing", () => {
-  const message = "feat(x): subject\n\nbody.\n\nRefs:#323";
-  assert.deepEqual(evaluateChangeBranchTrailer("feat/my-slug", message), {
-    ok: true,
-  });
-});
-
-test("a trailer block mixed with Signed-off-by is still read correctly", () => {
-  const message = `feat(x): subject\n\nbody.\n\nSigned-off-by: A <a@b.com>\n${ISSUE}`;
-  assert.deepEqual(evaluateChangeBranchTrailer("feat/my-slug", message), {
-    ok: true,
-  });
-});
-
-test("fix/ and refactor/ branches are Change branches too", () => {
-  assert.equal(
-    evaluateChangeBranchTrailer("fix/my-slug", "fix(x): subject\n\nbody.").ok,
-    false,
-  );
-  assert.equal(
-    evaluateChangeBranchTrailer(
-      "refactor/my-slug",
-      "refactor(x): subject\n\nbody.",
-    ).ok,
-    false,
-  );
-});
-
-test("a shard branch needs its own shard number", () => {
-  const body = `refactor(x): subject\n\nbody.\n\n${ISSUE}\n`;
-  assert.deepEqual(
-    evaluateChangeBranchTrailer("refactor/my-slug-s2", `${body}Shard: 2`),
-    { ok: true },
-  );
-  const wrongShard = evaluateChangeBranchTrailer(
-    "refactor/my-slug-s2",
-    `${body}Shard: 1`,
-  );
-  assert.equal(wrongShard.ok, false);
-  assert.match(wrongShard.message, /needs a "Shard: 2" trailer/);
-  const missingShard = evaluateChangeBranchTrailer("refactor/my-slug-s2", body);
-  assert.equal(missingShard.ok, false);
-  assert.match(missingShard.message, /carries none/);
-});
-
-test("a Shard trailer on an ordinary Change branch is rejected", () => {
-  const verdict = evaluateChangeBranchTrailer(
-    "refactor/my-slug",
-    `refactor(x): subject\n\nbody.\n\n${ISSUE}\nShard: 2`,
+test("a malformed Refs after a valid one is rejected", () => {
+  const verdict = evaluateRefsTrailer(
+    `feat(x): subject\n\nbody.\n\n${ISSUE}\nRefs: ATE-323`,
   );
   assert.equal(verdict.ok, false);
-  assert.match(verdict.message, /not a shard branch/);
 });
 
-test("no trailer on main, fast/*, hotfix/*, or any other non-Change branch passes", () => {
-  const message = "chore(x): subject\n\nbody.";
-  for (const branch of [
-    "main",
-    "fast/my-slug",
-    "hotfix/my-slug",
-    "chore/tidy",
-    "docs/notes",
-    "claude/worktree-1",
+test("valid trailers and commits without an issue pass", () => {
+  for (const trailers of [
+    "",
+    ISSUE,
+    "Refs:#323",
+    "Refs: andrewck24/hq#73",
+    `Implements: S01\n${ISSUE}`,
+    `Signed-off-by: A <a@b.com>\n${ISSUE}`,
   ]) {
-    assert.deepEqual(evaluateChangeBranchTrailer(branch, message), {
-      ok: true,
-    });
+    assert.deepEqual(
+      evaluateRefsTrailer(`feat(x): subject\n\nbody.\n\n${trailers}`),
+      { ok: true },
+      trailers,
+    );
   }
 });
 
-test("an empty branch in a detached checkout skips the rule silently", (t) => {
-  const directory = mkdtempSync(join(tmpdir(), "commitlint-detached-"));
-  const previous = process.env.GIT_DIR;
-  t.after(() => {
-    if (previous === undefined) delete process.env.GIT_DIR;
-    else process.env.GIT_DIR = previous;
-    rmSync(directory, { recursive: true, force: true });
-  });
-  execFileSync("git", ["init", "--quiet", directory]);
-  const gitDir = join(directory, ".git");
-  execFileSync("git", [
-    "-C",
-    directory,
-    "-c",
-    "user.name=Test Author",
-    "-c",
-    "user.email=test@example.com",
-    "commit",
-    "--quiet",
-    "--allow-empty",
-    "-m",
-    "Fixture",
-  ]);
-  execFileSync("git", ["-C", directory, "switch", "--quiet", "--detach"]);
-  process.env.GIT_DIR = gitDir;
-  assert.deepEqual(
-    evaluateChangeBranchTrailer("", "feat(x): subject\n\nbody."),
-    { ok: true },
+test("commitlint applies the trailer rule", () => {
+  const verdict = runCommitlint(
+    "feat(x): subject\n\nbody.\n\nImplements: S01\n",
   );
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.output, /refs-trailer/);
 });
 
 test("a Co-Authored-By trailer naming an AI assistant is rejected, case-insensitively", () => {
@@ -231,49 +139,38 @@ test("plain prose mentioning none of the AI names passes", () => {
 test("a retired-tool scope is rejected by scope-enum, case-insensitively", () => {
   const message = "feat(x): subject\n\nbody.\n\nRefs: #323";
   for (const scope of ["spectra", "Spectra"]) {
-    const verdict = runCommitlint(
-      message.replace("feat(x)", `feat(${scope})`),
-      "feat/commit-guardrails",
-    );
+    const verdict = runCommitlint(message.replace("feat(x)", `feat(${scope})`));
     assert.equal(verdict.ok, false, `expected "${scope}" to be rejected`);
     assert.match(verdict.output, /scope-case|scope-enum/);
   }
 });
 
-test("a default revert message on a Change branch is rejected, not ignored", () => {
+test("a default revert message is rejected, not ignored", () => {
   const verdict = runCommitlint(
     'Revert "feat(x): subject"\n\nThis reverts commit abc123.\n',
-    "feat/commit-guardrails",
   );
   assert.equal(verdict.ok, false);
-  assert.match(verdict.output, /change-branch-trailer/);
+  assert.match(verdict.output, /type-empty/);
 });
 
 test("a conventional revert with body and trailer is accepted", () => {
   const verdict = runCommitlint(
     "revert: subject\n\nbody explaining why this is reverted.\n\nRefs: #323\n",
-    "feat/commit-guardrails",
   );
   assert.deepEqual(verdict, { ok: true });
 });
 
 test("a merge commit is still ignored", () => {
-  const verdict = runCommitlint(
-    "Merge pull request #1 from x/y\n",
-    "feat/commit-guardrails",
-  );
+  const verdict = runCommitlint("Merge pull request #1 from x/y\n");
   assert.deepEqual(verdict, { ok: true });
 });
 
 test("fixup! is ignored locally but rejected in CI", () => {
   const message = "fixup! feat(x): subject\n";
-  assert.deepEqual(runCommitlint(message, "feat/commit-guardrails"), {
+  assert.deepEqual(runCommitlint(message), {
     ok: true,
   });
-  assert.equal(
-    runCommitlint(message, "feat/commit-guardrails", { CI: "true" }).ok,
-    false,
-  );
+  assert.equal(runCommitlint(message, { CI: "true" }).ok, false);
 });
 
 test("a -v style message with 'generated by Claude' only in the diff passes", () => {
@@ -289,7 +186,7 @@ test("a -v style message with 'generated by Claude' only in the diff passes", ()
     "+// something else",
     "",
   ].join("\n");
-  assert.deepEqual(runCommitlint(message, "feat/commit-guardrails"), {
+  assert.deepEqual(runCommitlint(message), {
     ok: true,
   });
 });
@@ -334,7 +231,6 @@ test("the trailer paragraph, URLs and prose colons pass", () => {
 test("commitlint names the look-alike line instead of reporting an empty body", () => {
   const result = runCommitlint(
     "docs(x): subject\n\nStandards: the helper goes.\n\nMore body.\n",
-    "dev",
   );
   assert.equal(result.ok, false);
   assert.match(result.output, /footer-lookalike/);
@@ -351,14 +247,13 @@ test("a pull request title longer than a commit subject's limit passes", () => {
   const title =
     "chore(deps): bump chromaui/action from 18.15.0 to 18.15.1 in the minor-patch group across 1 directory";
   assert.ok(title.length > 100);
-  const result = runCommitlint(title, "fast/x", {}, TITLE_CONFIG);
+  const result = runCommitlint(title, {}, TITLE_CONFIG);
   assert.equal(result.ok, true, result.output);
 });
 
 test("a pull request title with an unknown type still fails", () => {
   const result = runCommitlint(
     "bump(deps): update chromaui/action",
-    "fast/x",
     {},
     TITLE_CONFIG,
   );

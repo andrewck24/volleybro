@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import {
-  checkChangeScope,
   checkDecisionImmutability,
   checkDecisionRecordLength,
   checkRemovedIdentifiers,
@@ -29,46 +28,12 @@ after(async () => {
   );
 });
 
-const validWorkflow = `---
-delivery:
-  version: 1
-  capabilities:
-    sdd:
-      adapter: repository-workflow
-    change_comprehension:
-      adapter: github
-    release_planning:
-      adapter: github
-      mode: milestone
-    versioning:
-      adapter: changesets
-    workpad:
-      adapter: github-comment
-    scm:
-      adapter: github
-    review:
-      adapter: github-pr
-    validation:
-      adapter: repository-commands
-    archive:
-      adapter: repository-workflow
----
-
-# Delivery contract
-`;
-
 const REPOSITORY_FILES = {
-  "WORKFLOW.md": validWorkflow,
   "CLAUDE.md": "@AGENTS.md\n",
-  "AGENTS.md":
-    "Read [WORKFLOW.md](WORKFLOW.md) and docs/agents/skill-adapters.md.\n",
+  "AGENTS.md": "Read docs/agents/skill-adapters.md.\n",
   "docs/agents/skill-adapters.md":
     "| Skill | Adapters |\n| --- | --- |\n| `to-spec` | `docs/agents/issue-tracker.md` |\n",
   "docs/agents/issue-tracker.md": "# Issue tracker adapter\n",
-  "docs/agents/domain.md": "# Domain documentation adapter\n",
-  "docs/agents/blueprint.md": "# Blueprint adapter\n",
-  "docs/agents/artifact-lifecycle.md": "# Artifact lifecycle adapter\n",
-  "CONTRIBUTING.md": "Read WORKFLOW.md before delivery work.\n",
   ".gitignore": ".agents/settings.local.*\n",
   "skills-lock.json": JSON.stringify({
     version: 1,
@@ -100,93 +65,8 @@ async function messages(overrides?: FixtureFiles) {
   return checkWorkflow(await makeRepository(overrides));
 }
 
-test("accepts the resolved VolleyBro delivery profile", async () => {
+test("accepts a valid repository", async () => {
   assert.deepEqual(await messages(), []);
-});
-
-test("reports a missing canonical contract", async () => {
-  assert.match(
-    (await messages({ "WORKFLOW.md": null })).join("\n"),
-    /WORKFLOW\.md \[required-file\]: file is missing/,
-  );
-});
-
-test("reports a required file whose path is a dangling symlink", async () => {
-  const root = await makeRepository();
-  const workflowPath = path.join(root, "WORKFLOW.md");
-  await rm(workflowPath);
-  await symlink("missing-workflow.md", workflowPath);
-
-  assert.match(
-    (await checkWorkflow(root)).join("\n"),
-    /WORKFLOW\.md \[required-file\]: file is missing/,
-  );
-});
-
-test("reports a delivery adapter other than the required one", async () => {
-  const workflow = validWorkflow.replace(
-    "adapter: repository-workflow",
-    "adapter: unknown-sdd",
-  );
-  assert.match(
-    (await messages({ "WORKFLOW.md": workflow })).join("\n"),
-    /sdd.*unknown-sdd/i,
-  );
-});
-
-test("reads inline comments and flow mappings in the delivery profile", async () => {
-  const workflow = validWorkflow
-    .replace("version: 1", "version: 1 # delivery contract")
-    .replace(
-      "sdd:\n      adapter: repository-workflow",
-      "sdd: { adapter: repository-workflow }",
-    );
-  assert.deepEqual(await messages({ "WORKFLOW.md": workflow }), []);
-});
-
-test("reports a front matter that is not valid YAML", async () => {
-  const workflow = validWorkflow.replace("version: 1", "version: [1");
-  const output = (await messages({ "WORKFLOW.md": workflow })).join("\n");
-  assert.match(output, /WORKFLOW\.md \[delivery-profile\]/);
-  assert.doesNotMatch(output, /must be 1/);
-});
-
-test("reports durable provider-text keys however YAML spells them", async () => {
-  for (const spelling of [
-    "audit: { prompt_log: keep }",
-    'audit:\n  "prompt_log": keep',
-    "audit:\n  - transcript: keep",
-  ]) {
-    const workflow = validWorkflow.replace("\n---\n", `\n${spelling}\n---\n`);
-    assert.match(
-      (await messages({ "WORKFLOW.md": workflow })).join("\n"),
-      /WORKFLOW\.md \[ephemeral_text\]/,
-      spelling,
-    );
-  }
-});
-
-test("reports a delivery profile without a version", async () => {
-  const workflow = validWorkflow.replace("  version: 1\n", "");
-  assert.match(
-    (await messages({ "WORKFLOW.md": workflow })).join("\n"),
-    /WORKFLOW\.md \[delivery-profile\]: delivery\.version is missing/,
-  );
-});
-
-test("reports a delivery profile version other than 1", async () => {
-  const workflow = validWorkflow.replace("version: 1", "version: 2");
-  assert.match(
-    (await messages({ "WORKFLOW.md": workflow })).join("\n"),
-    /WORKFLOW\.md \[delivery-profile\]: delivery\.version must be 1; received 2/,
-  );
-});
-
-test("reports a provider bridge without the canonical pointer", async () => {
-  assert.match(
-    (await messages({ "AGENTS.md": "Repository instructions.\n" })).join("\n"),
-    /AGENTS\.md.*WORKFLOW\.md/i,
-  );
 });
 
 test("reports non-import content in CLAUDE.md", async () => {
@@ -210,7 +90,7 @@ test("reports section-number references in AGENTS.md", async () => {
     assert.match(
       (
         await messages({
-          "AGENTS.md": `Read [WORKFLOW.md](WORKFLOW.md). Follow ${reference}.\n`,
+          "AGENTS.md": `Read docs/agents/skill-adapters.md. Follow ${reference}.\n`,
         })
       ).join("\n"),
       /AGENTS\.md \[section-reference\]/,
@@ -218,38 +98,18 @@ test("reports section-number references in AGENTS.md", async () => {
   }
 });
 
-test("reports a missing repository adapter or skill adapter map", async () => {
-  for (const adapter of [
-    "docs/agents/artifact-lifecycle.md",
-    "docs/agents/skill-adapters.md",
-  ]) {
-    assert.match(
-      (await messages({ [adapter]: null })).join("\n"),
-      new RegExp(`${adapter.replaceAll(".", "\\.")} \\[required-file\\]`),
-      adapter,
-    );
-  }
+test("reports a missing skill adapter map", async () => {
+  assert.match(
+    (await messages({ "docs/agents/skill-adapters.md": null })).join("\n"),
+    /skill-adapters\.md \[skill-adapter\]: file is missing/,
+  );
 });
 
 test("reports a missing AGENTS.md", async () => {
   assert.match(
     (await messages({ "AGENTS.md": null })).join("\n"),
-    /AGENTS\.md \[workflow-bridge\]: file is missing/,
+    /AGENTS\.md \[skill-adapter\]: file is missing/,
   );
-});
-
-test("reports a duplicated lifecycle in a provider bridge", async () => {
-  for (const heading of ["## Lifecycle", "### Apply"]) {
-    assert.match(
-      (
-        await messages({
-          "AGENTS.md": `Read [WORKFLOW.md](WORKFLOW.md).\n\n${heading}\n`,
-        })
-      ).join("\n"),
-      /AGENTS\.md \[workflow-bridge\]: duplicated lifecycle/,
-      heading,
-    );
-  }
 });
 
 test("reports when shared agent skills are ignored", async () => {
@@ -383,35 +243,6 @@ test("reports tests whose suffix does not match their directory", async () => {
   assert.match(report, /game\.spec\.ts \[test-tier\]/);
 });
 
-test("reports malformed snippet props in Feature MDX", async () => {
-  for (const [form, snippet] of [
-    ["a bare string attribute", '<AnnotatedDiff\n  code="one" />'],
-    ["a multi-line template literal", "<AnnotatedDiff code={`one\ntwo`} />"],
-  ]) {
-    assert.match(
-      (
-        await messages({
-          "blueprint/content/features/demo/index.mdx": `---\ntitle: Demo\n---\n\n${snippet}\n`,
-        })
-      ).join("\n"),
-      new RegExp(
-        `features/demo/index\\.mdx \\[blueprint-snippet\\]: a snippet prop is ${form}`,
-      ),
-      form,
-    );
-  }
-});
-
-test("accepts escaped snippet props in Feature MDX", async () => {
-  assert.deepEqual(
-    await messages({
-      "blueprint/content/features/demo/index.mdx":
-        '---\ntitle: Demo\n---\n\n<AnnotatedDiff code={"one\\ntwo"} />\n',
-    }),
-    [],
-  );
-});
-
 test("reports SVG text when its content starts on the next line", async () => {
   const report = (
     await messages({
@@ -456,24 +287,6 @@ async function initGitRepository(prefix: string, seed?: FixtureSeed) {
   return { root, git };
 }
 
-async function makeScopeRepository(
-  fileCount: number,
-  commitArgs: string[] = [],
-) {
-  const { root, git } = await initGitRepository("change-scope");
-  await git(["checkout", "-q", "-b", "feat/scope-test"]);
-  await mkdir(path.join(root, "src"), { recursive: true });
-  for (let index = 0; index < fileCount; index += 1) {
-    await writeFile(
-      path.join(root, "src", `file${index}.ts`),
-      `export const value${index} = ${index};\n`,
-    );
-  }
-  await git(["add", "-A"]);
-  await git(["commit", "-q", "-m", "add files", ...commitArgs]);
-  return root;
-}
-
 async function initWorkflowRepository(prefix: string) {
   const { root, git } = await initGitRepository(prefix, async (directory) => {
     await writeFiles(directory, REPOSITORY_FILES);
@@ -485,41 +298,6 @@ async function initWorkflowRepository(prefix: string) {
   return { root, git };
 }
 
-async function addSourceFiles(
-  root: string,
-  git: Awaited<ReturnType<typeof initGitRepository>>["git"],
-  count: number,
-  message: string,
-) {
-  await mkdir(path.join(root, "src"), { recursive: true });
-  for (let index = 0; index < count; index += 1) {
-    await writeFile(path.join(root, "src", `file${index}.ts`), "export {};\n");
-  }
-  await git(["add", "-A"]);
-  await git(["commit", "-q", "-m", message]);
-}
-
-test("checkChangeScope is silent outside a Git repository", async () => {
-  assert.deepEqual(await checkChangeScope(await makeRepository()), []);
-});
-
-test("checkChangeScope accepts a Shard trailer", async () => {
-  assert.deepEqual(
-    await checkChangeScope(await makeScopeRepository(31, ["-m", "Shard: 2"])),
-    [],
-  );
-});
-
-test("checkChangeScope does not treat a Shard mention in prose as a trailer", async () => {
-  const warnings = await checkChangeScope(
-    await makeScopeRepository(31, [
-      "-m",
-      "This work mentions Shard: 2 in prose, not a trailer.",
-    ]),
-  );
-  assert.equal(warnings.length, 1);
-});
-
 test("the workflow CLI exits non-zero and prints its diagnostics to stderr", async () => {
   const root = await makeRepository({ "CLAUDE.md": "Repository notes.\n" });
   await assert.rejects(
@@ -530,28 +308,6 @@ test("the workflow CLI exits non-zero and prints its diagnostics to stderr", asy
       return true;
     },
   );
-});
-
-test("the workflow CLI keeps scope warnings non-blocking", async () => {
-  const { root, git } = await initWorkflowRepository("workflow-cli");
-  await addSourceFiles(root, git, 31, "large source batch");
-
-  const result = await execFileAsync("node", [CHECK_WORKFLOW_SCRIPT], {
-    cwd: root,
-  });
-  assert.match(result.stderr, /Warning:.*31 files changed/is);
-});
-
-test("the CLI accepts --change-shards for a large delivery batch", async () => {
-  const { root, git } = await initWorkflowRepository("workflow-mapped-cli");
-  await addSourceFiles(root, git, 31, "large source batch");
-
-  const result = await execFileAsync(
-    "node",
-    [CHECK_WORKFLOW_SCRIPT, "--change-shards", "large-delivery-batch"],
-    { cwd: root },
-  );
-  assert.doesNotMatch(result.stderr, /Warning:.*files changed/is);
 });
 
 test("checkDecisionRecordLength accepts a decision at the limit", async () => {
@@ -641,7 +397,7 @@ async function amendAdoptedDecision(
       [ADOPTED_PATH]: `${JSON.stringify(ADOPTED)}\n`,
     });
   });
-  await git(["checkout", "-q", "-b", `fast/${prefix}`]);
+  await git(["checkout", "-q", "-b", `feat/${prefix}`]);
   await edit(root);
   await git(["add", "-A"]);
   await git(["commit", "-q", "-m", message]);
@@ -760,7 +516,7 @@ test("checkDecisionImmutability protects an App decision unless its trailer name
       (directory) =>
         writeFiles(directory, { [decisionPath]: JSON.stringify(record) }),
     );
-    await git(["checkout", "-q", "-b", "fast/immutable-app-amend"]);
+    await git(["checkout", "-q", "-b", "feat/immutable-app-amend"]);
     await writeFiles(root, {
       [decisionPath]: JSON.stringify({ ...record, decision: "rewritten" }),
     });
@@ -822,7 +578,7 @@ async function removeIdentifier(
       ...seed,
     }),
   );
-  await git(["checkout", "-q", "-b", `fast/${prefix}`]);
+  await git(["checkout", "-q", "-b", `feat/${prefix}`]);
   await writeFiles(root, {
     [REMOVED_SOURCE]: "export const RETRY_LIMIT = 3;\n",
     ...change,

@@ -8,7 +8,7 @@ Run once on `main` at the end of each Atelier Dev Iteration. Add findings to the
 
 ### Repository review
 
-Run these in order and report each finding once. Diff security review belongs to the [Pre-PR gate](../WORKFLOW.md#3-pre-pr-gate).
+Run these in order and report each finding once. Diff security review belongs to the [Pre-PR gate](../WORKFLOW.md#pre-pr-gate).
 
 - [ ] **Agent-triggered** — Run `ponytail-audit` for bugs, security, load, missing test coverage, slow paths, and opportunities to delete, merge or split code.
 - [ ] **Agent-triggered** — Run `ponytail-debt` to list `shortcut:` comments and flag shortcuts that meet their upgrade conditions.
@@ -23,7 +23,7 @@ Dependency PRs target the default integration branch and run CI without deployin
 
 - [ ] **Agent-triggered** — Check open Dependabot alerts with `gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open'`. Route urgent production vulnerabilities and severe bugs through the [hotfix contract](./release-contract.md#hotfix).
 - [ ] **Developer-triggered** — After review, merge CI-green Dependabot GitHub Actions minor and patch PRs and security PRs, or authorize the agent to merge them. If the Iteration batch already includes an update, review the batch as the delivery PR.
-- [ ] **Agent-triggered** — Check `pnpm outdated -r`, then batch minor and patch bumps with `pnpm update -r` in one Fast path. Run `pnpm verify:all` and ensure its [Blueprint lane](../scripts/verify.ts) runs.
+- [ ] **Agent-triggered** — Check `pnpm outdated -r`, then batch minor and patch bumps with `pnpm update -r` in one pull request. Run `pnpm verify:all` and ensure its [Blueprint lane](../scripts/verify.ts) runs.
 - [ ] **Agent-triggered** — Handle major upgrades individually under [Major version bumps](#major-version-bumps). Before any `cf` or Wrangler version change (`cf` deploys Blueprint; Wrangler deploys the Storybook Worker), read its official migration notes and run the Blueprint test and production build gates after updating the pinned workspace dependency. Use that pin instead of an unpinned `dlx` CLI. Storybook Workers Builds invokes `blueprint/node_modules/.bin/wrangler`; keep its pin in the Blueprint workspace while the build uses that path.
 - [ ] **Agent-triggered** — In `pnpm-workspace.yaml`, remove overrides and dependency patches once upstream fixes the problem they work around. Remove `minimumReleaseAgeExclude` entries past the release-age window and delete the section when empty.
 

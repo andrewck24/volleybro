@@ -14,5 +14,6 @@
   "revisitTriggers": [
     "The size warnings are routinely ignored without a Migration trailer."
   ],
-  "originChange": "two-gate-workflow"
+  "originChange": "two-gate-workflow",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1254"
 }
