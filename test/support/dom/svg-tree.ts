@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 
-export type SvgLikeElement = ReactElement<{
+type SvgLikeElement = ReactElement<{
   children?: ReactNode;
   viewBox?: string;
   transform?: string;
