@@ -1,4 +1,6 @@
 "use client";
+
+import { useUser } from "@/hooks/use-data";
 import {
   Popover,
   PopoverContent,
@@ -9,6 +11,7 @@ import { useIsOnline } from "@/hooks/use-is-online";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import {
   deriveSyncStatus,
+  isQueuedBy,
   type SyncStatus,
 } from "@/lib/features/game/pending-writes";
 import { useAppSelector } from "@/lib/redux/hooks";
@@ -104,12 +107,17 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
   const online = useIsOnline();
 
   const pendingWrites = useAppSelector((state) => state.pendingWrites);
-  const pending = pendingWrites.pending.filter((p) => p.gameId === gameId);
-  const status = deriveSyncStatus(pendingWrites, gameId);
+  const userId = useUser().user?.id;
+  const ownPending = pendingWrites.pending.filter((p) => isQueuedBy(p, userId));
+  const pending = ownPending.filter((p) => p.gameId === gameId);
+  const status = deriveSyncStatus(
+    { ...pendingWrites, pending: ownPending },
+    gameId,
+  );
   const pendingCount = pending.length;
 
   const { icon, warning, showsCount } = STATUS_STYLE[status];
-  const othersPending = pendingWrites.pending.some((p) => p.gameId !== gameId);
+  const othersPending = ownPending.some((p) => p.gameId !== gameId);
   const { title, detail } = copyFor(
     status,
     pendingCount,

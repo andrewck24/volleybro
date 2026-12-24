@@ -172,7 +172,14 @@ describe("EntryRow", () => {
 
   it("keeps delete and rollback hidden until their reducers exist", async () => {
     const user = userEvent.setup();
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        players={players}
+        onEdit={jest.fn()}
+        isLatest={true}
+      />,
+    );
 
     await user.click(screen.getByTestId("entry-row"));
     expect(screen.getByTestId("entry-action-edit")).toBeInTheDocument();
@@ -184,7 +191,14 @@ describe("EntryRow", () => {
 
   it("shows only edit for a non-latest entry; delete/rollback are hidden", async () => {
     const user = userEvent.setup();
-    render(<EntryRow entry={entry} players={players} isLatest={false} />);
+    render(
+      <EntryRow
+        entry={entry}
+        players={players}
+        onEdit={jest.fn()}
+        isLatest={false}
+      />,
+    );
 
     await user.click(screen.getByTestId("entry-row"));
     expect(screen.getByTestId("entry-action-edit")).toBeInTheDocument();

@@ -828,11 +828,7 @@ export function planEntryUpserts<
     assertSeqFixed(existing, entry);
     assertKindFixed(existing, entry);
 
-    if (
-      existing.recordedBy === operator &&
-      existing.recordedAt?.getTime() === at.getTime()
-    )
-      return [];
+    if (existing.recordedAt?.getTime() === at.getTime()) return [];
 
     const edited = {
       ...existing,

@@ -61,6 +61,12 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
     const checked = apply(game, entry);
     if ("invalid" in checked)
       return { status: "invalid", invalid: checked.invalid, entry };
+    if (!enqueue(setIndex, entry, isEdit)) {
+      return {
+        status: "failed",
+        error: new Error("The pending rally belongs to another recorder"),
+      };
+    }
     mutate(
       (raw) => {
         const applied = apply(raw!, entry);
@@ -68,7 +74,6 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
       },
       { revalidate: false },
     );
-    enqueue(setIndex, entry, isEdit);
     return { status: "recorded", entry };
   };
 

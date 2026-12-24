@@ -1,3 +1,4 @@
+import { UNAUTHORIZED_STATUS } from "@/lib/api/api-client";
 import {
   isQueuedBy,
   isRejectedWrite,
@@ -99,6 +100,20 @@ const retryRequested: CaseReducer<
   }
 };
 
+const sessionConfirmed: CaseReducer<
+  PendingWritesState,
+  PayloadAction<{ userId: string }>
+> = (state, action) => {
+  for (const item of state.pending) {
+    if (
+      isQueuedBy(item, action.payload.userId) &&
+      item.lastError?.status === UNAUTHORIZED_STATUS
+    ) {
+      item.nextAttemptAt = Date.now();
+    }
+  }
+};
+
 const discarded: CaseReducer<
   PendingWritesState,
   PayloadAction<{ gameId: string; entryId: string }>
@@ -115,17 +130,25 @@ const discarded: CaseReducer<
 
 const rehydrated: CaseReducer<
   PendingWritesState,
-  PayloadAction<{ items: PersistedPendingEntry[] }>
+  PayloadAction<{ items: PersistedPendingEntry[]; reconcile?: boolean }>
 > = (state, action) => {
-  const known = new Set(state.pending.map((p) => p.entry.id));
-  const restored = action.payload.items
-    .filter((item) => !known.has(item.entry.id))
-    .map((item) => ({
-      ...item,
-      attempts: 0,
-      nextAttemptAt: mayBeAttemptedAgain(item.lastError) ? Date.now() : null,
-    }));
-  state.pending = [...restored, ...state.pending];
+  const known = new Map(state.pending.map((p) => [writeKey(p.entry), p]));
+  const restored = action.payload.items.map((item) => {
+    const key = writeKey(item.entry);
+    const current = known.get(key);
+    known.delete(key);
+    return (
+      current ?? {
+        ...item,
+        attempts: 0,
+        nextAttemptAt: mayBeAttemptedAgain(item.lastError) ? Date.now() : null,
+      }
+    );
+  });
+  state.pending =
+    action.payload.reconcile && !state.storageUnavailable
+      ? restored
+      : [...restored, ...known.values()];
 };
 
 const storageUnavailable: CaseReducer<PendingWritesState> = (state) => {
@@ -141,6 +164,7 @@ const pendingWritesSlice = createSlice({
     flushFailed,
     held,
     retryRequested,
+    sessionConfirmed,
     discarded,
     rehydrated,
     storageUnavailable,

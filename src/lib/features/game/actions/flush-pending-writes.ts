@@ -1,5 +1,6 @@
 import { ApiClientError, apiClient } from "@/lib/api/api-client";
 import {
+  EXPECTED_RECORDER_HEADER,
   PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS,
   isRetryableStatus,
 } from "@/lib/features/game/pending-writes";
@@ -8,6 +9,8 @@ import type {
   EntryWriteResponse,
   WriteError,
 } from "@/lib/features/game/types";
+import type { SendAttempt } from "@/lib/features/game/pending-writes/queue";
+import { holdWriteRequest } from "@/lib/features/game/pending-writes/sign-out-barrier";
 import { withRetry, type RetryOutcome } from "@/lib/retry";
 
 function isRetryable(error: unknown): boolean {
@@ -20,19 +23,32 @@ export function toWriteError(error: unknown): WriteError | undefined {
     : undefined;
 }
 
+const STOPPED = Symbol("sending stopped");
+
 export async function flushPendingWrites(
   gameId: string,
   setIndex: number,
   entries: PendingEntry["entry"][],
-): Promise<RetryOutcome<EntryWriteResponse>> {
-  return withRetry(PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS, isRetryable, () =>
-    apiClient<EntryWriteResponse>(
-      `/api/games/${gameId}/sets/entries?si=${setIndex}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(entries),
-      },
-    ),
+  attempt?: SendAttempt,
+): Promise<RetryOutcome<EntryWriteResponse> | undefined> {
+  const result = await withRetry(
+    PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS,
+    isRetryable,
+    () =>
+      holdWriteRequest(async () => {
+        if (attempt && !attempt.canSend()) throw STOPPED;
+        return apiClient<EntryWriteResponse>(
+          `/api/games/${gameId}/sets/entries?si=${setIndex}`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              ...(attempt && { [EXPECTED_RECORDER_HEADER]: attempt.userId }),
+            },
+            body: JSON.stringify(entries),
+          },
+        );
+      }),
   );
+  return !result.ok && result.error === STOPPED ? undefined : result;
 }

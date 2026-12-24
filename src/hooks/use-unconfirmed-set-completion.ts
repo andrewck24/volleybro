@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useState } from "react";
-import { useGame } from "@/hooks/use-data";
+import { useGame, useUser } from "@/hooks/use-data";
 import { EntryType, isEndedByHand } from "@/entities/game";
 import {
+  useOtherRecordersEntries,
   usePendingWriteCache,
   usePendingWriteQueue,
 } from "@/hooks/use-pending-writes";
@@ -34,6 +35,13 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
   );
 
   const set = game?.sets[setIndex];
+  const userId = useUser().user?.id;
+  const otherRecordersEntries = useOtherRecordersEntries(gameId, setIndex);
+  const lastRally = set?.entries.findLast(
+    (entry) => entry.type === EntryType.RALLY,
+  );
+  const isLastRallyHeld =
+    lastRally !== undefined && otherRecordersEntries.has(lastRally.id);
   const noSessionSignalYet = sessionConfirmed === undefined;
   const coldStartUnconfirmed = noSessionSignalYet && set?.result === null;
 
@@ -44,6 +52,7 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
     isEndedByHand(set?.result) || isEndedByHand(game?.result);
 
   const unconfirmed =
+    !isLastRallyHeld &&
     !isEndedManually &&
     (sessionConfirmed === false ||
       coldStartUnconfirmed ||
@@ -51,18 +60,19 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
       (noSessionSignalYet && hasPendingEntryForSet));
 
   const retry = useCallback(async () => {
-    const lastRally = set?.entries.findLast(
-      (entry) => entry.type === EntryType.RALLY,
-    );
-    if (!lastRally) return;
+    if (!lastRally || isLastRallyHeld) return;
 
     setRetrying(true);
     try {
-      await queue.retrySetCompletion({ gameId, cache }, setIndex, lastRally);
+      await queue.retrySetCompletion(
+        { gameId, cache, userId },
+        setIndex,
+        lastRally,
+      );
     } finally {
       setRetrying(false);
     }
-  }, [cache, gameId, queue, set, setIndex]);
+  }, [cache, gameId, isLastRallyHeld, lastRally, queue, setIndex, userId]);
 
   return { unconfirmed, attempting, retry };
 }

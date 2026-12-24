@@ -68,6 +68,23 @@ describe("flushPendingWrites", () => {
     expect(requests.map((r) => r.body)).toEqual([entries, entries, entries]);
   });
 
+  it("starts no retry when sending is stopped after the first response", async () => {
+    let isAllowed = true;
+    const requests = answerEntries(() => {
+      isAllowed = false;
+      return unavailable();
+    });
+    const send = flushPendingWrites("game-1", 0, entries, {
+      userId: "recorder",
+      canSend: () => isAllowed,
+    });
+    await jest.advanceTimersByTimeAsync(
+      PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS[0]!,
+    );
+    expect(await send).toBeUndefined();
+    expect(requests).toHaveLength(1);
+  });
+
   it("reports a retryable failure once the inline attempts are exhausted", async () => {
     const requests = answerEntries(unavailable);
 
