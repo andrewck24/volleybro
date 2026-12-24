@@ -18,6 +18,7 @@ import { SetOptions } from "@/components/game/set-options";
 import { MatchResultDialog } from "@/components/game/settings/result-dialog";
 import { StatsForOneSet } from "@/components/game/stats";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
+import { UnsentNotice } from "@/components/game/unsent-notice";
 import {
   SummaryDrawer,
   type SummaryDrawerState,
@@ -230,6 +231,9 @@ const Interval = ({
         openers={openers}
         onSettingsOpen={onSettingsOpen}
       />
+      <div className="w-full px-4">
+        <UnsentNotice gameId={gameId} setIndex={setIndex} />
+      </div>
       <Accordion
         type="single"
         defaultValue="stats"

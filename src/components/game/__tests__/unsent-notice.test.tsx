@@ -1,0 +1,140 @@
+import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
+import type { AppStore } from "@/lib/redux/store";
+import {
+  createScoredGame,
+  createScoredSet,
+  rally,
+} from "@test/support/fixtures/scored-game";
+import { server } from "@test/support/msw/server";
+import {
+  openRecordingPage,
+  openSetsList,
+} from "@test/support/react/open-game-page";
+import { act, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+}));
+
+const ended = createScoredGame({
+  ...createScoredSet(20, 15),
+  result: { winner: "home", endedBy: "set" },
+});
+
+const entry = (id: string, home: number) => ({
+  ...rally(home, 15, id, 1),
+  at: "2026-12-24T00:00:00.000Z",
+});
+
+const stop = (
+  store: AppStore,
+  {
+    id = "e2",
+    isEdit = false,
+    status = 500,
+    retryable = false,
+  }: {
+    id?: string;
+    isEdit?: boolean;
+    status?: number;
+    retryable?: boolean;
+  } = {},
+) =>
+  act(() => {
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "game-1",
+        setIndex: 0,
+        entry: entry(id, 21),
+        isEdit,
+      } as never),
+    );
+    store.dispatch(
+      pendingWritesActions.flushFailed({
+        keys: [`${id}@2026-12-24T00:00:00.000Z`],
+        retryable,
+        lastError: {
+          code: status === 500 ? "TRANSIENT" : "VALIDATION",
+          reason: "UNKNOWN",
+          status,
+        } as never,
+      }),
+    );
+  });
+
+const title = "第 1 局有 1 筆紀錄送不出去";
+
+beforeEach(() => localStorage.clear());
+
+describe.each([
+  ["between sets", () => openRecordingPage(ended)],
+  ["in the list of sets", () => openSetsList(ended)],
+])("records that were not sent, %s", (_where, open) => {
+  it("says how many and sends them again, keeping focus", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.put("/api/games/game-1/sets/entries", async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ entries: [entry("e2", 21)] });
+      }),
+    );
+    const { user, store } = await open();
+    stop(store);
+
+    expect(await screen.findByText(title)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "重試" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(title)).not.toBeInTheDocument(),
+    );
+    expect(sent).toHaveLength(1);
+    expect(document.body).not.toHaveFocus();
+  });
+
+  it("shows no failure while another attempt is scheduled", async () => {
+    const { store } = await open();
+    stop(store, { retryable: true });
+
+    expect(screen.queryByText(/送不出去/)).not.toBeInTheDocument();
+  });
+
+  it("offers to drop a refused edit instead of sending it again", async () => {
+    const { user, store } = await open();
+    stop(store, { isEdit: true, status: 400 });
+
+    expect(await screen.findByText(title)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "重試" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "捨棄" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(title)).not.toBeInTheDocument(),
+    );
+  });
+});
+
+describe("a rally the server refused", () => {
+  it("links to the set's records from between sets", async () => {
+    const { store } = await openRecordingPage(ended);
+    stop(store, { status: 400 });
+
+    expect(
+      await screen.findByRole("link", { name: "到各局紀錄修正" }),
+    ).toHaveAttribute("href", "/game/game-1/sets");
+    expect(
+      screen.queryByRole("button", { name: "重試" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens it for fixing from the list of sets", async () => {
+    const { user, store } = await openSetsList(ended);
+    stop(store, { status: 400 });
+
+    await user.click(await screen.findByRole("button", { name: "修正" }));
+
+    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(store.getState().game.editing.entryDraft.id).toBe("e2");
+  });
+});

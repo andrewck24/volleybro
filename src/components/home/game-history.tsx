@@ -23,7 +23,7 @@ import type { GameSummaryView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
-import { Ref, useEffect, useRef } from "react";
+import { Ref, useCallback, useEffect, useRef, useState } from "react";
 import {
   RiArrowRightWideLine,
   RiGroupLine,
@@ -127,12 +127,7 @@ function Match({ match, ref, ...props }: MatchProps) {
           </span>
         </ItemHeader>
         <ItemContent className="w-full text-xl">
-          <TeamInfo team={match.teams.home} isHome isEarly={match.isEarly} />
-          <TeamInfo
-            team={match.teams.away}
-            isHome={false}
-            isEarly={match.isEarly}
-          />
+          <Teams match={match} />
         </ItemContent>
         <ItemFooter className="flex w-full flex-row items-center justify-end text-muted-foreground">
           {match.isEarly && (
@@ -161,46 +156,88 @@ function MatchResultBadge({ result }: { result: GameSummaryView["result"] }) {
   return <Badge variant={variant}>{label}</Badge>;
 }
 
-function TeamInfo({
-  team,
-  isHome,
-  isEarly,
-}: {
-  team: GameSummaryView["teams"]["home"];
-  isHome: boolean;
-  isEarly: boolean;
-}) {
+const SIDES = ["home", "away"] as const;
+const ROW = "flex h-9 items-center";
+
+function Teams({ match }: { match: GameSummaryView }) {
+  const { teams, isEarly } = match;
   return (
-    <div className="flex flex-row items-center justify-start">
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <RiGroupLine className="shrink-0" />
-        <TeamName>{team.name || (isHome ? "我方" : "對手")}</TeamName>
-      </span>
-      <div className="flex flex-none flex-row items-center gap-2">
-        {isEarly && (
-          <RiTimerFlashLine
-            aria-hidden
-            className={cn(
-              "size-5 text-muted-foreground",
-              !isHome && "invisible",
-            )}
-          />
-        )}
-        <span className="text-3xl font-medium">{team.sets}</span>
-        <div className="flex max-w-36 flex-wrap justify-end gap-x-1.5">
-          {team.scores.map(
+    <div className="grid grid-flow-col grid-cols-[minmax(7rem,1fr)_auto_auto_minmax(0,auto)] grid-rows-2 gap-x-2">
+      {SIDES.map((side) => (
+        <span key={side} className={cn(ROW, "min-w-0 gap-2")}>
+          <RiGroupLine className="shrink-0" />
+          <TeamName>
+            {teams[side].name || (side === "home" ? "我方" : "對手")}
+          </TeamName>
+        </span>
+      ))}
+      {SIDES.map((side) => (
+        <span key={side} className={ROW}>
+          {isEarly && (
+            <RiTimerFlashLine
+              aria-hidden
+              className={cn(
+                "size-5 text-muted-foreground",
+                side === "away" && "invisible",
+              )}
+            />
+          )}
+        </span>
+      ))}
+      {SIDES.map((side) => (
+        <span
+          key={side}
+          className={cn(ROW, "justify-end text-3xl font-medium")}
+        >
+          {teams[side].sets}
+        </span>
+      ))}
+      <SetScores teams={teams} />
+    </div>
+  );
+}
+
+function SetScores({ teams }: { teams: GameSummaryView["teams"] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (el) setHasMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+
+  useEffect(() => {
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure, teams]);
+
+  return (
+    <div
+      ref={ref}
+      data-testid="set-scores"
+      onScroll={measure}
+      className={cn(
+        "row-span-2 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden",
+        hasMore &&
+          "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
+      )}
+    >
+      {SIDES.map((side) => (
+        <div key={side} className={cn(ROW, "w-max gap-1.5")}>
+          {teams[side].scores.map(
             (score, index) =>
               score && (
                 <span
                   key={index}
-                  className="flex w-6 items-center justify-center text-lg"
+                  className="flex w-6 shrink-0 items-center justify-center text-lg"
                 >
                   {score}
                 </span>
               ),
           )}
         </div>
-      </div>
+      ))}
     </div>
   );
 }

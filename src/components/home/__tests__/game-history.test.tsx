@@ -53,4 +53,30 @@ describe("the games list", () => {
     expect(early).toHaveTextContent("提前結束的比賽");
     expect(played).not.toHaveTextContent("提前結束的比賽");
   });
+
+  it("keeps both teams' set scores in one scroll area per match", async () => {
+    server.use(
+      http.get("/api/games", () =>
+        HttpResponse.json({
+          gameSummaries: [summary("game-1", false, "home")],
+          hasMore: false,
+          lastId: "game-1",
+        }),
+      ),
+    );
+
+    render(
+      <SwrIsolation>
+        <GameHistory
+          teamId="team-1"
+          isLoading={false}
+          refreshError={undefined}
+        />
+      </SwrIsolation>,
+    );
+
+    const scores = await screen.findByTestId("set-scores");
+    expect(scores).toHaveTextContent("128");
+    expect(screen.getAllByTestId("set-scores")).toHaveLength(1);
+  });
 });

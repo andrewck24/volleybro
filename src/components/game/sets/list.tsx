@@ -5,6 +5,7 @@ import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { SetOptions } from "@/components/game/set-options";
 import { MatchResultDialog } from "@/components/game/settings/result-dialog";
 import { SetSummaryDrawer } from "@/components/game/sets/summary-drawer";
+import { UnsentNotice } from "@/components/game/unsent-notice";
 import {
   Accordion,
   AccordionContent,
@@ -45,6 +46,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
   const [optionsOpen, setOptionsOpen] = useState<boolean>(false);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
   const [matchResultOpen, setMatchResultOpen] = useState<boolean>(false);
+  const [isFixing, setIsFixing] = useState(false);
   const match = game && matchStateOf(game);
   const isEndedMatch = isEndedByHand(match?.result);
 
@@ -55,11 +57,24 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
     setOptionsOpen(true);
   };
 
-  const handleEditOpen = (setIndex: number) => {
+  const startEditing = (setIndex: number) => {
     dispatch(gameActions.closeEntryEdit());
     dispatch(gameActions.initialize({ game: game!, setIndex }));
     setSetIndex(setIndex);
+  };
+
+  const handleEditOpen = (setIndex: number) => {
+    startEditing(setIndex);
     setSummaryOpen(true);
+  };
+
+  const handleFix = (setIndex: number, entryId: string) => {
+    startEditing(setIndex);
+    const entryIndex = game!.sets[setIndex]!.entries.findIndex(
+      ({ id }) => id === entryId,
+    );
+    dispatch(gameActions.setEditingEntryStatus({ game: game!, entryIndex }));
+    setIsFixing(true);
   };
 
   return (
@@ -73,6 +88,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
             setIndex={index}
             handleOptionsOpen={handleOptionsOpen}
             handleEditOpen={handleEditOpen}
+            handleFix={handleFix}
             isMatchHandEnded={isEndedMatch}
           />
         ))}
@@ -107,7 +123,7 @@ export const SetsList = ({ gameId }: { gameId: string }) => {
         open={summaryOpen}
         onOpenChange={setSummaryOpen}
       />
-      {summaryOpen && <EntriesEditDialog gameId={gameId} />}
+      {(summaryOpen || isFixing) && <EntriesEditDialog gameId={gameId} />}
     </>
   );
 };
@@ -118,6 +134,7 @@ const SetItem = ({
   setIndex,
   handleOptionsOpen,
   handleEditOpen,
+  handleFix,
   isMatchHandEnded,
 }: {
   isMatchHandEnded: boolean;
@@ -126,6 +143,7 @@ const SetItem = ({
   setIndex: number;
   handleOptionsOpen: (setIndex: number) => void;
   handleEditOpen: (setIndex: number) => void;
+  handleFix: (setIndex: number, entryId: string) => void;
 }) => {
   const router = useRouter();
   const rally = getPreviousRally(set.entries, set.entries.length);
@@ -150,6 +168,13 @@ const SetItem = ({
         </span>
         <Figure value={rally ? rally.away.score : 0} />
       </AccordionTrigger>
+      <div className="px-2">
+        <UnsentNotice
+          gameId={gameId}
+          setIndex={setIndex}
+          onFix={(entryId) => handleFix(setIndex, entryId)}
+        />
+      </div>
       <AccordionContent className="p-2">
         <div className="grid w-full grid-cols-2 gap-2">
           <Button variant="outline" onClick={() => handleOptionsOpen(setIndex)}>
