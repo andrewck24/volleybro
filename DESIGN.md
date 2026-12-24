@@ -221,7 +221,7 @@ The floor is `text-xs` (0.75rem); body and description copy is at least `text-sm
 
 Show team names on one line with a trailing ellipsis when they exceed the available width. Keep the start of the name visible and keep the complete text in the DOM. In detail views such as 賽事資訊 and 隊伍資訊, let the full name wrap within the available width.
 
-Following HIG [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), support text enlargement and adaptive layout. For the PWA, verify text at 200% enlargement: content and controls must remain readable and operable without clipping or overlap; rows may grow and horizontal groups may stack. The installed app does not zoom its pages, as a native app does not, so it must let people enlarge its text instead. In a browser, do not add a new limit on zoom, and keep the landing page zoomable. The [PWA Feature](blueprint/content/features/platform/pwa/index.mdx) records the limit the app pages keep, which browsers follow it, and what is still missing. Gestures must work on a zoomed page; the PWA Feature lists the known gaps. A repeated badge value does not waive legibility or resizing checks. Native correspondence is semantic text styles and Dynamic Type, not a CSS-pixel-to-point conversion.
+Following HIG [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), support text enlargement and adaptive layout. For the PWA, verify text at 200% enlargement: content and controls must remain readable and operable without clipping or overlap; rows may grow and horizontal groups may stack. The installed app does not zoom its pages, as a native app does not, so it must let people enlarge its text instead. In a browser, do not add a new limit on zoom, and keep the landing page zoomable. The [PWA Feature](blueprint/content/features/platform/pwa/index.mdx) records the limit the app pages keep and which browsers follow it. Gestures must work on a zoomed page. A repeated badge value does not waive legibility or resizing checks. Native correspondence is semantic text styles and Dynamic Type, not a CSS-pixel-to-point conversion.
 
 | Role            | Tailwind specimen                                            |
 | --------------- | ------------------------------------------------------------ |
@@ -278,6 +278,19 @@ Three distinct tonal layers express depth; no two share a value within a theme. 
 All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal shares that fill and takes no other background layer: spacing and headings group its content. A route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
 
 The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar. The recording page's summary drawer expands to 85% of that height, so the score stays in view above it. Centred dialogs keep 16px of footer padding. Full-height dialogs and bottom drawers reserve any additional space the bottom safe area requires beyond the existing spacing of the body or footer.
+
+### Surfaces and stacking
+
+| Situation                                                     | Surface                                    |
+| ------------------------------------------------------------- | ------------------------------------------ |
+| A decision to confirm, or a notice that blocks                | `AlertDialog`                              |
+| A form (new game excepted), a sheet or a detail               | `Dialog`                                   |
+| One setting of a sheet                                        | Setting editor, a `Dialog` above the sheet |
+| Team switcher, theme picker, new game and the rally summaries | Bottom `Drawer`                            |
+| A choice for one field, or a short status detail              | `Select` or `Popover`                      |
+| An outcome not shown in place                                 | Toast                                      |
+
+Modal surfaces stack in the order they open, and closing one uncovers the one beneath: a setting editor above its sheet and its question above the editor, the rally edit dialog above the summary it was opened from, and a discard confirmation above its form. A popover or select opens above the dialog that holds it, the expanded recording summary covers the recording controls, and a toast sits above everything.
 
 ### Flat content
 
@@ -355,7 +368,7 @@ Glass belongs only to floating header, back and close controls; other icon actio
 - **Form** (`Dialog`): the page header's three areas, close leading and the title centred, with the primary action in `DialogFooter`.
 - **Setting editor** (`Dialog` above the sheet that holds its row): one setting, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked.
 
-The [Overlays Feature](blueprint/content/features/platform/design-system/overlays/index.mdx) documents how each kind opens and closes.
+A dialog that carries an action closes only after the action succeeds. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header.
 
 ### Item-first data surfaces
 
