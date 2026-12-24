@@ -136,5 +136,19 @@ describe("a rally the server refused", () => {
 
     expect(await screen.findByRole("dialog")).toBeVisible();
     expect(store.getState().game.editing.entryDraft.id).toBe("e2");
+
+    act(() => {
+      store.dispatch(
+        pendingWritesActions.flushSucceeded({
+          keys: ["e2@2026-12-24T00:00:00.000Z"],
+        }),
+      );
+    });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(document.body).not.toHaveFocus());
   });
 });

@@ -16,16 +16,21 @@ import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 
 const UNSAVED_EDIT_TITLE = "編輯未儲存";
 
+export const refusedWriteAdvice = (
+  { lastError, isEdit }: PendingEntry,
+  place = "",
+): string => {
+  const refusal = messageForReason(lastError?.reason ?? "").title;
+  const advice =
+    isEdit === true ? "捨棄這筆修改。" : "修正這一球，之後的紀錄才會送出。";
+  return `${refusal}，請${place}${advice}`;
+};
+
 const unsavedEditDescription = (
   state: PendingWritesState,
   write: PendingEntry,
 ): string => {
-  if (write.lastError && isRejectedWrite(write)) {
-    const refusal = messageForReason(write.lastError.reason).title;
-    return write.isEdit === true
-      ? `${refusal}，請在紀錄列表捨棄這筆修改。`
-      : `${refusal}，請在紀錄列表修正這一球，之後的紀錄才會送出。`;
-  }
+  if (isRejectedWrite(write)) return refusedWriteAdvice(write, "在紀錄列表");
   if (isBlockedSet(state, write.gameId, write.setIndex))
     return "這一局有一球沒有存進伺服器，修正那一球之後，這筆修改才會送出。";
   return "這筆逐球紀錄的修改沒有送出成功，之後可以在紀錄列表重試。";

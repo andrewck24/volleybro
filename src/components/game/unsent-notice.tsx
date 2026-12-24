@@ -2,14 +2,14 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, Link } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { refusedWriteAdvice } from "@/hooks/use-editing-guard";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
-import { messageForReason } from "@/lib/api/error-toast";
 import {
   failedWriteAction,
   isRejectedWrite,
 } from "@/lib/features/game/pending-writes";
 import { useAppSelector } from "@/lib/redux/hooks";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RiErrorWarningLine } from "react-icons/ri";
 
 export const UnsentNotice = ({
@@ -26,6 +26,12 @@ export const UnsentNotice = ({
   const [isRetrying, setIsRetrying] = useState(false);
   const regionRef = useRef<HTMLDivElement>(null);
   const hasFocusRef = useRef(false);
+  const [isListening, setIsListening] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsListening(true));
+    return () => clearTimeout(timer);
+  }, []);
 
   useLayoutEffect(() => {
     const focused = document.activeElement;
@@ -51,14 +57,6 @@ export const UnsentNotice = ({
     void retry().finally(() => setIsRetrying(false));
   };
 
-  const description = () => {
-    if (!refused) return "紀錄已保存在這台裝置。";
-    const refusal = messageForReason(refused.lastError?.reason ?? "").title;
-    return action === "discard"
-      ? `${refusal}，請捨棄這筆修改。`
-      : `${refusal}，請修正這一球，之後的紀錄才會送出。`;
-  };
-
   return (
     <div
       ref={regionRef}
@@ -73,7 +71,7 @@ export const UnsentNotice = ({
           hasFocusRef.current = false;
       }}
     >
-      {(isStopped || (isRetrying && items.length > 0)) && (
+      {isListening && (isStopped || (isRetrying && items.length > 0)) && (
         <Alert role={undefined} variant="error" className="my-2">
           <RiErrorWarningLine aria-hidden />
           <AlertTitle>
@@ -81,7 +79,11 @@ export const UnsentNotice = ({
               ? "正在重新送出…"
               : `第 ${setIndex + 1} 局有 ${items.length} 筆紀錄送不出去`}
           </AlertTitle>
-          {!isRetrying && <AlertDescription>{description()}</AlertDescription>}
+          {!isRetrying && (
+            <AlertDescription>
+              {refused ? refusedWriteAdvice(refused) : "紀錄已保存在這台裝置。"}
+            </AlertDescription>
+          )}
           <div className="flex flex-wrap gap-2">
             {(canRetry || isRetrying) && (
               <Button
@@ -106,7 +108,10 @@ export const UnsentNotice = ({
               (onFix ? (
                 <Button
                   variant="outline"
-                  onClick={() => onFix(refused!.entry.id)}
+                  onClick={() => {
+                    regionRef.current?.focus({ preventScroll: true });
+                    onFix(refused!.entry.id);
+                  }}
                 >
                   修正
                 </Button>
