@@ -22,7 +22,7 @@ Help volleyball teams capture, understand, and improve their performance without
 
 - Fast, one-handed rally recording with minimal unnecessary steps.
 - Statistics follow from recorded play, not a separate scoring or analysis task.
-- Rallies can be recorded offline and sync when the connection returns.
+- Rallies can be recorded offline; eligible entries sync when the recorder’s connection and session are restored.
 - Results normally follow the scoring rules; the recorder can explicitly end a set or match and correct its result.
 
 ## Operating Context

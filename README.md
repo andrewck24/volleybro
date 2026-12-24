@@ -115,7 +115,7 @@ A single rally moves through three tap-driven steps held in Redux as a draft; an
 
 Creating a rally does not wait for the network. The pending-writes queue is persisted in localStorage and laid over the server's accepted data so unsent entries remain visible. Eligible entries sync from signed-in pages when the connection returns. See [Persistence][blueprint-persistence-url] for the entry write path.
 
-Set and match results normally follow the recorded rallies and the match's configurable scoring rules. Since v0.20.0, the recorder can also end a set or match by hand, choose the result (including a match draw), and undo it without losing rallies. See [Rally recording][blueprint-rally-url] for the detailed behavior.
+Set and match results normally follow the recorded rallies and the match's configurable scoring rules. Since v0.20.0, the recorder can also end a set or match by hand, choose the result (including a match draw), and undo it without losing rallies. Changing results requires a connection. See [Rally recording][blueprint-rally-url] for the detailed behavior.
 
 ### Sync & Live View (Planned)
 
