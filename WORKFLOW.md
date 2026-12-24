@@ -8,7 +8,7 @@ This file is the delivery contract, from intake to cleanup. A developer must be 
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Integration branch, PR base  | `main`; verify the remote default before branching                                                                    |
 | While working                | The narrowest tests, lint and type checks that apply                                                                  |
-| After a slice                | `pnpm verify`: format, design document, lint, type checks, unit tests, workflow conformance                           |
+| After a slice                | `pnpm verify`: format, design document, lint, type checks, unused code (Knip), unit tests, workflow conformance       |
 | Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI runs every check                  |
 | Work, spec and slices        | GitHub issues and the Atelier Dev project; [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)             |
 | Review and evidence          | The GitHub pull request                                                                                               |
