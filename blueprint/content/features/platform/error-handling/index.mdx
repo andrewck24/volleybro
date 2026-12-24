@@ -10,7 +10,7 @@ An error is asked about twice. The server answers what happened, and its answer 
 - An error response carries only `reason`, `code` and `status`, plus field paths on a validation failure. The developer's message stays in the server logs.
 - The 401 written by `src/proxy.ts` does not go through the shared serializer and holds to the same shape by itself.
 - When a page session check fails during a database outage, the requested page still opens. API database connection failures return 5xx JSON. Home shows the existing retry state when user or membership data needed to find a team is unavailable. The join-or-create card is shown when the user successfully loads and has no team.
-- Every error page has one layout: an icon, a title, one sentence and at most two buttons. It covers an unknown address, data that cannot be found, a lost connection, a server error and a failed sign-in.
+- The error pages for an unknown address, data that cannot be found, a lost connection, a server error and a failed sign-in share one layout: an icon, a title, one sentence and at most two buttons.
 - Data that does not exist, a malformed id and data the user may not see share one state, without a retry. A lost connection and a server error have their own texts and offer a retry.
 - The way back comes from the address: a page below a match, a team, settings or notifications offers that parent, and every other page offers home. The page does not ask the server whether the parent of an unknown address exists.
 - A failed read becomes the error page only when the page has nothing to show. A page that has data keeps it, with any unsaved changes, and shows one toast until a read of the same data succeeds. When the data turns out to be deleted or refused, the error page replaces it.
