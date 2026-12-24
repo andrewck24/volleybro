@@ -573,6 +573,38 @@ describe("page read failures", () => {
     },
   );
 
+  it.each<[string, () => React.ReactNode]>([
+    ["player info", () => <PlayerInfo teamId={teamId} playerId={playerId} />],
+    ["player edit", () => <EditForm teamId={teamId} playerId={playerId} />],
+  ])(
+    "raises no toast when a retry of the %s page brings the player back before the team",
+    async (_page, page) => {
+      answerEveryRead();
+      const paths = [
+        "/api/teams/team-1",
+        "/api/teams/team-1/players",
+        "/api/players/player-1",
+      ];
+      server.use(...paths.map((path) => http.get(path, retryableError)));
+      renderPage(page());
+      await screen.findByRole("heading", { name: "伺服器暫時無法回應" });
+
+      const teamResponse = deferred();
+      answerEveryRead();
+      server.use(
+        http.get("/api/teams/team-1", async () => {
+          await teamResponse.promise;
+          return HttpResponse.json(createTeam({ ownerPlayerId: playerId }));
+        }),
+      );
+      await userEvent.click(screen.getByRole("button", { name: "再試一次" }));
+      expect(await screen.findByText(/Alice|基本資訊/)).toBeVisible();
+
+      expect(anyToast()).toHaveLength(0);
+      teamResponse.release();
+    },
+  );
+
   it.each(["0x0", "0e1", " 0", "-0"])(
     "says that the set %j cannot be found",
     async (setIndex) => {

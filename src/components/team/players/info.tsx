@@ -19,7 +19,12 @@ import { FiEdit2, FiUser } from "react-icons/fi";
 
 export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
   const { player, error, mutate } = usePlayer(playerId);
-  const { team, error: teamError, mutate: mutateTeam } = useTeam(teamId);
+  const {
+    team,
+    error: teamError,
+    isValidating: isTeamValidating,
+    mutate: mutateTeam,
+  } = useTeam(teamId);
 
   const positionLabel = player?.position
     ? POSITION_LABELS[player?.position]
@@ -32,7 +37,10 @@ export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
         : undefined;
 
   const readError = errorInsteadOf(player, error);
-  useHeldReadError(!player || !!readError, `/api/teams/${teamId}`, teamError);
+  useHeldReadError(!player || !!readError, `/api/teams/${teamId}`, {
+    error: teamError,
+    isValidating: isTeamValidating,
+  });
 
   if (readError)
     return (

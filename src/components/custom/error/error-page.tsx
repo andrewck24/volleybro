@@ -86,7 +86,7 @@ export function ErrorPage({
         : waysBack;
 
   return (
-    <Empty className="justify-[safe_center] min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full overflow-y-auto">
+    <Empty className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full justify-center-safe overflow-y-auto">
       <EmptyHeader role={isShownOnArrival(state) ? undefined : "alert"}>
         <EmptyMedia variant="icon">
           <Icon />

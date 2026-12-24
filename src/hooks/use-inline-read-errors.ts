@@ -27,11 +27,11 @@ export const useShownReadErrorKind = (kind: ReadErrorKind | undefined) => {
 export const useHeldReadError = (
   isHeld: boolean,
   key: string,
-  error: unknown,
+  { error, isValidating }: { error: unknown; isValidating: boolean },
 ) => {
   const readErrors = useContext(ReadErrorContext);
   useInlineReadErrors(isHeld ? [error] : []);
   useEffect(() => {
-    if (!isHeld && error) readErrors?.report(error, key);
-  }, [isHeld, key, error, readErrors]);
+    if (!isHeld && !isValidating && error) readErrors?.report(error, key);
+  }, [isHeld, isValidating, key, error, readErrors]);
 };

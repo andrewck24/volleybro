@@ -75,10 +75,16 @@ export function EditForm({
 }: EditFormProps) {
   const { player, error, mutate } = usePlayer(playerId);
   const { user } = useUser();
-  const { team, error: teamError, mutate: mutateTeam } = useTeam(teamId);
+  const {
+    team,
+    error: teamError,
+    isValidating: isTeamValidating,
+    mutate: mutateTeam,
+  } = useTeam(teamId);
   const {
     players: teamPlayers,
     error: teamPlayersError,
+    isValidating: isTeamPlayersValidating,
     mutate: mutateTeamPlayers,
   } = useTeamPlayers(teamId);
 
@@ -89,12 +95,14 @@ export function EditForm({
   useShownReadErrorKind(
     isDialog && isMissing(readError) ? "dataNotFound" : undefined,
   );
-  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, teamError);
-  useHeldReadError(
-    isPlayerUnresolved,
-    `/api/teams/${teamId}/players`,
-    teamPlayersError,
-  );
+  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, {
+    error: teamError,
+    isValidating: isTeamValidating,
+  });
+  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}/players`, {
+    error: teamPlayersError,
+    isValidating: isTeamPlayersValidating,
+  });
   const handleRetry = () =>
     Promise.all([mutate(), mutateTeam(), mutateTeamPlayers()]);
   if (readError && !isDialog) {
