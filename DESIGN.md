@@ -369,7 +369,7 @@ Glass belongs only to floating header, back and close controls; other icon actio
 - **Setting editor** (`Dialog` above the sheet that holds its row): the fields represented by that row, with a text 取消 leading, the title centred and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a coloured score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked, and a draw says 和局 with no side tinted.
 - **Result screen** (a setting editor): its top box states the winner with a 2px border, `primary` when we win, `destructive` when the opponent wins and `muted-foreground` for 和局. A choice that differs from the stored result is a preview: the border is dashed and the box says 預覽，尚未儲存, so neither the colour nor the line style is the only sign. Rows that end a set or a match show their label in `destructive-text`.
 
-A form with unsaved input asks before closing the layer that owns that input. 繼續編輯 keeps that layer and its draft open.
+The new match window asks before it closes a layer with unsaved input, except 賽制. 繼續編輯 keeps that layer and its draft open.
 
 A dialog that carries an action closes only after the action succeeds. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header.
 

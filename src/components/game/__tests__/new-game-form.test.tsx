@@ -214,6 +214,21 @@ describe("ActionButton / NewGameForm home team name", () => {
     );
   });
 
+  it("creates a match without a set limit", async () => {
+    const { user, dialog } = await openDialog();
+
+    await openEditor(user, dialog, "賽制");
+    await user.click(screen.getByRole("button", { name: "不限局數" }));
+    await user.click(screen.getByRole("button", { name: "完成" }));
+    await user.click(
+      await within(dialog).findByRole("button", { name: "建立比賽" }),
+    );
+
+    await waitFor(() =>
+      expect(createBody?.info.scoring).toMatchObject({ setCount: null }),
+    );
+  });
+
   it("does not reset form defaults on an unrelated render", async () => {
     jest.useFakeTimers({ doNotFake: ["nextTick"] });
     jest.setSystemTime(new Date(2026, 0, 1, 12));
