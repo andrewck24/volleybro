@@ -464,7 +464,6 @@ const YearGrid = ({
   setNavView: React.Dispatch<React.SetStateAction<NavView>>;
   navView: NavView;
 } & React.HTMLAttributes<HTMLDivElement>) => {
-  const [currentYear] = React.useState(() => new Date().getFullYear());
   const { goToMonth, selected } = useDayPicker();
 
   return (
@@ -490,7 +489,7 @@ const YearGrid = ({
               key={i}
               className={cn(
                 "w-full text-sm font-normal text-foreground",
-                displayYears.from + i === currentYear &&
+                displayYears.from + i === new Date().getFullYear() &&
                   "bg-accent font-medium text-accent-foreground",
               )}
               variant="ghost"
