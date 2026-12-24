@@ -218,7 +218,7 @@ function SetScores({ teams }: { teams: GameSummaryView["teams"] }) {
       data-testid="set-scores"
       onScroll={measure}
       className={cn(
-        "row-span-2 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden",
+        "row-span-2 max-w-36 [scrollbar-width:none] overflow-x-auto overscroll-x-contain [&::-webkit-scrollbar]:hidden",
         hasMore &&
           "[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]",
       )}
