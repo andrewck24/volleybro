@@ -1,5 +1,107 @@
 # VolleyBro CHANGELOG
 
+## [0.20.0](https://github.com/andrewck24/volleybro/compare/v0.19.8...v0.20.0) 2026-12-24
+
+### Added
+
+#### Match
+
+- Add or remove players for one match from its starting roster.
+
+#### Record
+
+- Change a set's target score and the match format while recording or afterwards, from 賽事資訊與設定. A set or match that ends or reopens because of it asks first, and no rally is lost.
+- Choose the target score when starting a set, and the format with its target scores when creating a match.
+- End the current set or the whole match by hand with the result you choose, including a draw, and undo it later. No rally is lost, and a chosen result stays when a rally is added or corrected afterwards.
+- Play without a set limit.
+- Mark matches and sets that ended early in the games list and in the list of sets.
+- Between sets and in the list of sets, say when records of a set were not sent, with a way to send, fix or discard them.
+
+### Changed
+
+#### Match
+
+- Create a match from one list of editable details and get a confirmation before discarding changes.
+
+#### Record
+
+- Open the statistics by tapping the score, and the match settings from their own button.
+- The set scores of a match with many sets scroll sideways in the games list.
+- Adding a set asks first when a set is still in progress, the match is over or the format has no further set, instead of being refused. When the new set exceeds the format, the match no longer has a set limit.
+- Send pending match records from any signed-in page, including after reopening the app or reconnecting.
+- Play a match of one set to 25 points. It ended at the deciding-set points before.
+- Judge each set by the target score stored when it started. Matches recorded earlier keep their results.
+
+#### UI
+
+- Close an open drawer, or collapse the expanded rally list, with the back gesture on Android. It left the page.
+- Close the date picker when a message above it is pressed or closed. It stayed open.
+
+#### Accessibility
+
+- Close the drawer or dialog under a message with `Esc`, reach the message with `F6`, and leave the date picker with `Tab`.
+
+#### Auth
+
+- Send pending records before sign-out and let the recorder retry, cancel, or keep remaining records on this device.
+
+#### Team
+
+- Transfer team ownership to any joined member. The new owner becomes an administrator, and the previous owner stays one.
+
+### Fixed
+
+#### Match
+
+- Save the selected phase, group and age group and leave them unset by default.
+
+#### Accessibility
+
+- Keep the scores, the header buttons and the moves reachable with text enlarged to 200%.
+- Move focus into a drawer when it opens, and name the close button of a message for screen readers.
+- Allow the landing page to be zoomed in every browser.
+- Keep the recording panel responding correctly on a page zoomed in a browser, and let a zoomed page pan back sideways.
+
+#### Record
+
+- Reject requests with more than 500 recording entries before writing any of them.
+- Keep a rally on screen when it was recorded while 檢視設定 was being saved or a new set was starting. It disappeared until the match was loaded again. An edit made at that moment stays too.
+- Keep the score header visible while the rally list is expanded on the recording page.
+- Scroll the expanded rally list right after pulling it up on the recording page.
+- Keep the rally’s recorder and editor when another member retries saving a set result.
+- Show a match as in progress while a set that has rallies is in progress, even when one side has already won enough sets.
+
+#### UI
+
+- Show account search errors in the invitation form, including a retry message specific to account lookup when the server fails. Enable invitations once the current email search finds an account or confirms the email is unregistered.
+- Make text fields and selects as tall as the buttons beside them on touch screens, and give the custom score field the same height as other fields with a mouse.
+- Stop the match format row in the new match form from overlapping the section below it.
+- Show a failed page load once, in the page with a retry button.
+- Keep the new-game dialog on screen while moving to and from match info. The page behind it no longer slides over the dialog.
+
+#### Team
+
+- If a lineup save is rejected because the roster changed, refresh the roster from the confirmation and keep your other edits before saving again.
+- Clear removed players from saved lineups when opening the team lineup editor, so the next edit can be saved.
+- Keep lineup changes made while a save is being sent, leave them unsaved for the next save, and block a second save from the open editor until the first one finishes.
+- Show the stored mode and position every time the libero replacement dialog opens, not a choice that was closed without confirming.
+- Keep a team's roster readable when an admin cancels an invitation while the invitee is accepting it; the accept is now refused.
+- Keep the new owner an administrator when a role change overlaps the ownership transfer.
+- Keep the team owner a joined member when transferring ownership overlaps with the recipient leaving or being removed from the team.
+- Preserve newer membership changes when invitations are created, cancelled, or rejected at the same time.
+- Refresh the invitation or membership screen when an invitation action fails.
+- Preserve a player's new invitation and lineups when a repeated request to leave the team arrives late.
+
+#### Auth
+
+- Keep the current page and account data when sign-out fails and show why the user is still signed in.
+
+### Security
+
+#### Infrastructure
+
+- Update Next.js to apply security fixes for request routing, server actions and image optimization.
+
 ## [0.19.8](https://github.com/andrewck24/volleybro/compare/v0.19.7...v0.19.8) 2026-12-22
 
 ### Fixed
