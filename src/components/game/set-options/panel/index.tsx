@@ -42,9 +42,8 @@ export const SetOptionsPanel = ({
   const [confirmed, setConfirmed] = useState(
     () => savedGame && newSetConfirmation(savedGame),
   );
-  const form = useForm<SetOptionsFormValues>({
-    resolver: zodResolver(SetOptionsFormSchema),
-    defaultValues: getSetOptions(
+  const [defaultValues] = useState(() =>
+    getSetOptions(
       game,
       setIndex,
       new Date().toLocaleTimeString([], {
@@ -53,6 +52,10 @@ export const SetOptionsPanel = ({
         hour12: false,
       }),
     ),
+  );
+  const form = useForm<SetOptionsFormValues>({
+    resolver: zodResolver(SetOptionsFormSchema),
+    defaultValues,
   });
 
   return (
