@@ -1,28 +1,3 @@
----
-delivery:
-  version: 1
-  capabilities:
-    sdd:
-      adapter: repository-workflow
-    change_comprehension:
-      adapter: github
-    release_planning:
-      adapter: github
-      mode: milestone
-    versioning:
-      adapter: changesets
-    workpad:
-      adapter: github-comment
-    scm:
-      adapter: github
-    review:
-      adapter: github-pr
-    validation:
-      adapter: repository-commands
-    archive:
-      adapter: repository-workflow
----
-
 # VolleyBro Software Delivery Workflow
 
 This file is the delivery contract, from intake to cleanup. A developer must be able to follow it without an agent. Skills are replaceable playbooks: when one disagrees with this file or an adapter in `docs/agents/`, this repository's rules win.
@@ -161,6 +136,6 @@ Recommend `retro` when the developer sent work back or review took more than thr
 
 ## Branch and commit strategy
 
-- Branch `<type>/<slug>`; a shard adds `-s<N>`. One branch per pull request. After retargeting a pull request, update its branch so CI runs against the new base.
-- A commit carries `Refs: #<N>` when the work has an issue; otherwise its body says what triggered it. A slice commit adds `Implements: S0X`, and a shard's commits add `Shard: <N>`. `CONTRIBUTING.md` covers the format.
+- Branch `<type>/<slug>`. One branch per pull request. After retargeting a pull request, update its branch so CI runs against the new base.
+- A commit carries `Refs: #<N>` when the work has an issue; otherwise its body says what triggered it. A slice commit adds `Implements: S0X`. `CONTRIBUTING.md` covers the format.
 - Never rewrite shared history.

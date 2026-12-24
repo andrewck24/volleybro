@@ -5,43 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-import { parse } from "yaml";
-
 import { parseDecisionRecord } from "../blueprint/src/lib/decision-record.ts";
 import { git, resolveScopeBase } from "./git-scope.ts";
 
-type DeliveryDocument = {
-  delivery?: {
-    version?: unknown;
-    capabilities?: Record<string, Record<string, unknown>>;
-  };
-};
-type ScopeOptions = { changeShardsSlug?: string };
-
-const REQUIRED_BINDINGS = {
-  sdd: { adapter: "repository-workflow" },
-  change_comprehension: { adapter: "github" },
-  release_planning: { adapter: "github", mode: "milestone" },
-  versioning: { adapter: "changesets" },
-  workpad: { adapter: "github-comment" },
-  scm: { adapter: "github" },
-  review: { adapter: "github-pr" },
-  validation: { adapter: "repository-commands" },
-  archive: { adapter: "repository-workflow" },
-};
-
 const GUIDANCE_IMPORT = "@AGENTS.md";
-const SECTION_REFERENCE = /§\s?\d|\bsection\s*\d/i;
-const REQUIRED_FILES = [
-  "WORKFLOW.md",
-  "docs/agents/issue-tracker.md",
-  "docs/agents/domain.md",
-  "docs/agents/blueprint.md",
-  "docs/agents/artifact-lifecycle.md",
-  "docs/agents/skill-adapters.md",
-];
 const FEATURE_CONTENT = "blueprint/content/features";
-const CHANGE_SCOPE_SOFT_LIMIT = 30;
 const DECISION_LENGTH_SOFT_LIMIT = 1000;
 
 async function validateGuidanceImport(root: string) {
@@ -58,13 +26,6 @@ async function validateGuidanceImport(root: string) {
   }
 
   return [];
-}
-
-function validateSectionReferences(relativePath: string, content: string) {
-  if (!SECTION_REFERENCE.test(content)) return [];
-  return [
-    `${relativePath} [section-reference]: must not reference a section number; state the rule instead of citing its position`,
-  ];
 }
 
 async function validateSharedSkills(root: string) {
@@ -213,98 +174,6 @@ async function exists(filePath: string) {
   }
 }
 
-function parseDeliveryProfile(content: string) {
-  const lines = content.split(/\r?\n/);
-  if (lines[0] !== "---") throw new Error("front matter must begin on line 1");
-
-  const closingIndex = lines.indexOf("---", 1);
-  if (closingIndex === -1)
-    throw new Error("front matter closing delimiter is missing");
-
-  const document = parse(
-    lines.slice(1, closingIndex).join("\n"),
-  ) as DeliveryDocument | null;
-  const delivery = document?.delivery;
-  if (delivery?.version === undefined)
-    throw new Error("delivery.version is missing");
-
-  return {
-    version: delivery.version,
-    capabilities: delivery.capabilities ?? {},
-    document,
-  };
-}
-
-function findDurableTextKey(node: unknown): string | undefined {
-  if (node === null || typeof node !== "object") return undefined;
-  for (const [key, value] of Object.entries(node)) {
-    if (/^(prompt|response|reasoning|transcript)(?:_[a-z_]+)?$/i.test(key))
-      return key;
-    const nested = findDurableTextKey(value);
-    if (nested) return nested;
-  }
-  return undefined;
-}
-
-function validateProfile(profile: ReturnType<typeof parseDeliveryProfile>) {
-  const diagnostics = [];
-
-  if (profile.version !== 1) {
-    diagnostics.push(
-      `WORKFLOW.md [delivery-profile]: delivery.version must be 1; received ${profile.version || "missing"}`,
-    );
-  }
-
-  for (const [capability, required] of Object.entries(REQUIRED_BINDINGS)) {
-    const configured = profile.capabilities[capability];
-    if (!configured) {
-      diagnostics.push(
-        `WORKFLOW.md [delivery-profile]: capability ${capability} is missing`,
-      );
-      continue;
-    }
-
-    for (const [field, expected] of Object.entries(required)) {
-      if (configured[field] !== expected) {
-        diagnostics.push(
-          `WORKFLOW.md [volleybro-binding]: ${capability}.${field} must be ${expected}; received ${configured[field] || "missing"}`,
-        );
-      }
-    }
-  }
-
-  const durableTextField = findDurableTextKey(profile.document);
-  if (durableTextField) {
-    diagnostics.push(
-      `WORKFLOW.md [ephemeral_text]: durable provider-text field ${durableTextField} is forbidden`,
-    );
-  }
-
-  return diagnostics;
-}
-
-function validateBridge(relativePath: string, content: string) {
-  const diagnostics = [];
-  if (!/WORKFLOW\.md/.test(content)) {
-    diagnostics.push(
-      `${relativePath} [workflow-bridge]: must point to WORKFLOW.md`,
-    );
-  }
-
-  if (
-    /^#{2,}\s+(?:software delivery )?lifecycle\b/im.test(content) ||
-    /^#{2,}\s+(?:discuss(?: and propose)?|apply(?: and ingest)?|review(?: and fix)?|archive)\s*$/im.test(
-      content,
-    )
-  ) {
-    diagnostics.push(
-      `${relativePath} [workflow-bridge]: duplicated lifecycle content must move to WORKFLOW.md`,
-    );
-  }
-
-  return diagnostics;
-}
-
 async function listFiles(directory: string): Promise<string[]> {
   if (!(await exists(directory))) return [];
 
@@ -369,52 +238,6 @@ async function validateMdxSource(root: string) {
   return diagnostics;
 }
 
-async function hasShardTrailer(root: string, base: string) {
-  try {
-    const trailers = await git(root, [
-      "log",
-      `${base}..HEAD`,
-      "--format=%(trailers:key=Shard,valueonly)",
-    ]);
-    return trailers.length > 0;
-  } catch {
-    return false;
-  }
-}
-
-async function checkFileCountScope(root: string, options: ScopeOptions) {
-  const base = await resolveScopeBase(root);
-
-  let changedFiles;
-  try {
-    const output = await git(root, [
-      "diff",
-      "--name-only",
-      `${base}...HEAD`,
-      "--",
-      "src",
-    ]);
-    changedFiles = output ? output.split("\n") : [];
-  } catch {
-    return [];
-  }
-
-  if (changedFiles.length <= CHANGE_SCOPE_SOFT_LIMIT) return [];
-  if (options.changeShardsSlug) return [];
-  if (await hasShardTrailer(root, base)) return [];
-
-  return [
-    `src [change-scope]: ${changedFiles.length} files changed against ${base} exceeds the soft target of ${CHANGE_SCOPE_SOFT_LIMIT}; split the work into shards (branch <prefix>/<slug>-s<N>, commits carrying "Shard: <N>", or --change-shards <slug>)`,
-  ];
-}
-
-export async function checkChangeScope(
-  root = process.cwd(),
-  options: ScopeOptions = {},
-) {
-  return checkFileCountScope(root, options);
-}
-
 const TEST_TIER_SUFFIX = /\.(test|spec|itest|e2e)\.[cm]?[jt]sx?$/;
 const TEST_TIER_HOMES: Record<string, { pattern: RegExp; name: string }> = {
   itest: {
@@ -457,35 +280,17 @@ async function validateTestTiers(root: string) {
 }
 
 export async function checkWorkflow(root = process.cwd()) {
-  const diagnostics = [];
-  for (const relativePath of REQUIRED_FILES) {
-    if (!(await exists(path.join(root, relativePath)))) {
-      diagnostics.push(`${relativePath} [required-file]: file is missing`);
-    }
-  }
-
-  const workflowPath = path.join(root, "WORKFLOW.md");
-  if (await exists(workflowPath)) {
-    const workflow = await readFile(workflowPath, "utf8");
-    try {
-      diagnostics.push(...validateProfile(parseDeliveryProfile(workflow)));
-    } catch (error) {
-      diagnostics.push(
-        `WORKFLOW.md [delivery-profile]: ${(error as Error).message}`,
-      );
-    }
-  }
-
-  diagnostics.push(...(await validateGuidanceImport(root)));
-
+  const diagnostics = await validateGuidanceImport(root);
   const agentsPath = path.join(root, "AGENTS.md");
   if (!(await exists(agentsPath))) {
-    diagnostics.push("AGENTS.md [workflow-bridge]: file is missing");
+    diagnostics.push("AGENTS.md [skill-adapter]: file is missing");
   } else {
-    const content = await readFile(agentsPath, "utf8");
-    diagnostics.push(...validateBridge("AGENTS.md", content));
-    diagnostics.push(...validateSectionReferences("AGENTS.md", content));
-    diagnostics.push(...(await validateSkillAdapters(root, content)));
+    diagnostics.push(
+      ...(await validateSkillAdapters(
+        root,
+        await readFile(agentsPath, "utf8"),
+      )),
+    );
   }
 
   diagnostics.push(...(await validateTestTiers(root)));
@@ -493,16 +298,6 @@ export async function checkWorkflow(root = process.cwd()) {
   diagnostics.push(...(await validateSharedSkills(root)));
 
   return diagnostics.sort();
-}
-
-function flagValue(argv: string[], name: string) {
-  const index = argv.indexOf(name);
-  if (index === -1) return undefined;
-  const value = argv[index + 1];
-  if (!value || value.startsWith("--")) {
-    throw new Error(`${name} needs a value`);
-  }
-  return value;
 }
 
 export async function checkDecisionRecordLength(root: string) {
@@ -843,18 +638,12 @@ export async function checkRemovedIdentifiers(root: string) {
 }
 
 async function main() {
-  const argv = process.argv.slice(2);
   const diagnostics = [
     ...(await checkWorkflow()),
     ...(await checkDecisionImmutability(process.cwd())),
     ...(await checkRemovedIdentifiers(process.cwd())),
   ];
-  const warnings = [
-    ...(await checkChangeScope(process.cwd(), {
-      changeShardsSlug: flagValue(argv, "--change-shards"),
-    })),
-    ...(await checkDecisionRecordLength(process.cwd())),
-  ];
+  const warnings = await checkDecisionRecordLength(process.cwd());
 
   for (const warning of warnings) console.warn(`Warning: ${warning}`);
 
