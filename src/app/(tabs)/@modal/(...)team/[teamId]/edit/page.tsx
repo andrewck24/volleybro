@@ -1,4 +1,5 @@
 "use client";
+import { MissingDataState } from "@/components/custom/error/missing-data-state";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { EditDialogContainer } from "@/components/layout/edit-dialog-container";
 import TeamForm, {
@@ -8,7 +9,7 @@ import TeamForm, {
 import { DialogBody } from "@/components/ui/dialog";
 import { useTeam } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
-import { errorInsteadOf } from "@/lib/api/read-error";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import type { TeamView } from "@/lib/features/team/types";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useState } from "react";
@@ -51,7 +52,11 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
     >
       {readError ? (
         <DialogBody>
-          <ServerErrorState error={readError} onRetry={() => mutate()} />
+          {isMissing(readError) ? (
+            <MissingDataState errors={[readError]} />
+          ) : (
+            <ServerErrorState error={readError} onRetry={() => mutate()} />
+          )}
         </DialogBody>
       ) : !team ? (
         <DialogBody>

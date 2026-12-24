@@ -1,7 +1,8 @@
 import { SwrIsolation } from "@test/support/react/swr-isolation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useSWRConfig } from "swr";
 
 import { server } from "@test/support/msw/server";
 import EditTeamModalPage from "../page";
@@ -25,10 +26,16 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-async function setup() {
+const RefreshAll = () => {
+  const { mutate } = useSWRConfig();
+  return <button onClick={() => void mutate(() => true)}>refresh</button>;
+};
+
+async function setup(extra?: React.ReactNode) {
   render(
     <SwrIsolation>
       <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+      {extra}
     </SwrIsolation>,
   );
   const nameField = await screen.findByPlaceholderText("日本國家男子排球隊");
@@ -109,5 +116,30 @@ describe("EditTeamModalPage", () => {
     await userEvent.click(retry);
 
     expect(await screen.findByDisplayValue(team.name)).toBeVisible();
+  });
+
+  it("says the team cannot be found, without a retry, when a refresh is refused", async () => {
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () => HttpResponse.json(team)),
+    );
+    const nameField = await setup(<RefreshAll />);
+    await userEvent.type(nameField, " draft");
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () =>
+        HttpResponse.json(
+          { code: "AUTHORIZATION", reason: "NOT_TEAM_MEMBER" },
+          { status: 403 },
+        ),
+      ),
+    );
+
+    fireEvent.click(screen.getByText("refresh"));
+
+    expect(
+      await screen.findByRole("heading", { name: "找不到這筆資料" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "再試一次" }),
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 import { LoadingCourt } from "@/components/custom/court";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
+import { MissingDataState } from "@/components/custom/error/missing-data-state";
 import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { LineupCourt } from "@/components/team/lineup/court";
@@ -193,6 +194,11 @@ const LineupEditor = ({ teamId, isDialog = false }: LineupProps) => {
       mutate();
       mutatePlayers();
     };
+    const isGone = [blockingTeamError, blockingPlayersError].some(isMissing);
+    if (isDialog && isGone)
+      return (
+        <MissingDataState errors={[blockingTeamError, blockingPlayersError]} />
+      );
     return isDialog ? (
       <ServerErrorState
         error={blockingTeamError}

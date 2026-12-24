@@ -513,6 +513,27 @@ describe("page read failures", () => {
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
+  it.each(["/api/teams/team-1", "/api/teams/team-1/players"])(
+    "replaces the lineup dialog, without a retry, when %s is refused on refresh",
+    async (path) => {
+      answerEveryRead();
+      renderPage(<Lineup teamId={teamId} isDialog />);
+      await screen.findByText(/替補名單/);
+
+      server.use(http.get(path, refused));
+      await refreshAll();
+
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "再試一次" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      expect(anyToast()).toHaveLength(0);
+    },
+  );
+
   it("keeps a missing player inline in the edit dialog", async () => {
     answerEveryRead();
     server.use(http.get("/api/players/player-1", missing));
