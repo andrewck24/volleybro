@@ -185,7 +185,7 @@ export const PlayerCard = ({
   );
 };
 
-export const LoadingCard = ({ className }: { className?: string }) => {
+const LoadingCard = ({ className }: { className?: string }) => {
   return (
     <Card className={cn("motion-safe:animate-pulse", className)}>
       <Number />

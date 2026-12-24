@@ -14,7 +14,7 @@ import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 export const execFile = promisify(execFileCallback);
 export type CommandError = Error & { code?: number; stderr?: string };
 
-export type WorkflowStep = {
+type WorkflowStep = {
   name: string;
   status: string;
   conclusion: string | null;

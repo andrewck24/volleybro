@@ -2,7 +2,7 @@
 import { LoadingCourt } from "@/components/custom/court";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
-import LineupCourt from "@/components/team/lineup/court";
+import { LineupCourt } from "@/components/team/lineup/court";
 import { LineupPanel } from "@/components/team/lineup/panel";
 import {
   AlertDialog,
@@ -252,7 +252,7 @@ const LineupEditor = ({ teamId }: { teamId: string }) => {
   );
 };
 
-export function LineupSkeleton() {
+function LineupSkeleton() {
   return (
     <>
       <LoadingCourt />

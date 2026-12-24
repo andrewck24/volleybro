@@ -8,7 +8,7 @@ export type SetCompletionState = Record<string, boolean>;
 
 const initialState: SetCompletionState = {};
 
-export const setCompletionKey = (gameId: string, setIndex: number): string =>
+const setCompletionKey = (gameId: string, setIndex: number): string =>
   `${gameId}:${setIndex}`;
 
 export const readSetCompletion = (

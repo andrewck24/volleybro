@@ -39,4 +39,3 @@ userSchema.index({ email: 1 }, { unique: true });
 export const User =
   (models.User as Model<UserDocument>) ||
   model<UserDocument>("User", userSchema, "users");
-export default User;

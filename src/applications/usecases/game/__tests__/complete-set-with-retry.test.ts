@@ -1,8 +1,5 @@
 import { createMockGameRepository } from "@test/support/doubles/repositories";
-import {
-  COMPLETE_SET_RETRY_DELAYS_MS,
-  completeSetWithRetry,
-} from "@/applications/usecases/game/complete-set-with-retry";
+import { completeSetWithRetry } from "@/applications/usecases/game/complete-set-with-retry";
 import {
   CommonReason,
   TransientError,
@@ -52,7 +49,7 @@ describe("completeSetWithRetry", () => {
 
     const promise = completeSetWithRetry(mockGameRepository, ref);
 
-    for (const delay of COMPLETE_SET_RETRY_DELAYS_MS) {
+    for (const delay of [50, 200, 500]) {
       await jest.advanceTimersByTimeAsync(delay);
     }
     const result = await promise;
@@ -66,15 +63,13 @@ describe("completeSetWithRetry", () => {
 
     const promise = completeSetWithRetry(mockGameRepository, ref);
 
-    for (const delay of COMPLETE_SET_RETRY_DELAYS_MS) {
+    for (const delay of [50, 200, 500]) {
       await jest.advanceTimersByTimeAsync(delay);
     }
     const result = await promise;
 
     expect(result).toBe(false);
-    expect(mockGameRepository.completeSet).toHaveBeenCalledTimes(
-      COMPLETE_SET_RETRY_DELAYS_MS.length + 1,
-    );
+    expect(mockGameRepository.completeSet).toHaveBeenCalledTimes(4);
   });
 
   it("does not retry an error that is not retryable", async () => {

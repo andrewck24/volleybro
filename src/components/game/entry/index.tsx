@@ -46,7 +46,7 @@ export const Entry = ({
   );
 };
 
-export const EntryContainer = ({
+const EntryContainer = ({
   onClick,
   className,
   trailingIcon,

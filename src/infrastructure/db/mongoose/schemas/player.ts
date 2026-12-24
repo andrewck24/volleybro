@@ -100,5 +100,3 @@ PlayerSchema.index({ teamId: 1, role: 1 });
 export const PlayerModel =
   (models.Player as Model<PlayerDocument>) ||
   model<PlayerDocument>("Player", PlayerSchema, "players");
-
-export default PlayerSchema;

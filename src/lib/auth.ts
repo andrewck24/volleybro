@@ -67,6 +67,3 @@ export const auth = {
     return (await getConnectedAuth()).handler(request);
   },
 };
-
-export type Session = ReturnType<typeof createAuth>["$Infer"]["Session"];
-export type User = Session["user"];

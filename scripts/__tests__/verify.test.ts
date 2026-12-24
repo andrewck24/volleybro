@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  isWorkerSegfault,
   LANE_COMMANDS,
   LANE_NAMES,
   laneStages,
@@ -165,15 +164,6 @@ test("pnpm verify runs static analysis and unit tests, and static no longer runs
   );
 });
 
-test("only a Jest lane whose worker died with SIGSEGV counts as a worker crash", () => {
-  const crash =
-    "A jest worker process (pid=4242) was terminated by another process: signal=SIGSEGV";
-  assert.equal(isWorkerSegfault("app-test", crash), true);
-  assert.equal(isWorkerSegfault("blueprint", crash), true);
-  assert.equal(isWorkerSegfault("static", crash), false);
-  assert.equal(isWorkerSegfault("app-test", "Expected 2, received 3"), false);
-});
-
 function attempts(...results: { ok: boolean; output: string }[]) {
   let calls = 0;
   const runOnce = async () => {
@@ -189,13 +179,21 @@ test("a Jest lane that died with a worker SIGSEGV reruns exactly once", async ()
     ok: false,
     output: "terminated by another process: signal=SIGSEGV",
   };
-  const passing = attempts(crash, { ok: true, output: "" });
-  const result = await withSegfaultRerun("app-test", passing.runOnce);
-  assert.deepEqual(result, {
-    attempt: { ok: true, output: "" },
-    retried: true,
+  for (const lane of ["app-test", "blueprint"]) {
+    const passing = attempts(crash, { ok: true, output: "" });
+    const result = await withSegfaultRerun(lane, passing.runOnce);
+    assert.deepEqual(result, {
+      attempt: { ok: true, output: "" },
+      retried: true,
+    });
+    assert.equal(passing.calls(), 2);
+  }
+  const staticRun = attempts(crash);
+  assert.deepEqual(await withSegfaultRerun("static", staticRun.runOnce), {
+    attempt: crash,
+    retried: false,
   });
-  assert.equal(passing.calls(), 2);
+  assert.equal(staticRun.calls(), 1);
 
   const crashesTwice = attempts(crash, crash);
   const failed = await withSegfaultRerun("app-test", crashesTwice.runOnce);

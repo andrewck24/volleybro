@@ -43,7 +43,7 @@ const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 const LOG_DIR = ".verify-logs";
 const JEST_LANES = new Set<string>(["app-test", "integration", "blueprint"]);
 
-export function isWorkerSegfault(laneName: string, output: string): boolean {
+function isWorkerSegfault(laneName: string, output: string): boolean {
   return (
     JEST_LANES.has(laneName) &&
     /terminated by another process: signal=SIGSEGV/.test(output)

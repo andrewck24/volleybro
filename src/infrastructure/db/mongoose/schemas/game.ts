@@ -444,4 +444,3 @@ gameSchema.index({ teamId: 1 });
 export const Game =
   (models.Game as Model<GameDocument>) ||
   model<GameDocument>("Game", gameSchema, "games");
-export default Game;

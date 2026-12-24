@@ -23,7 +23,7 @@ type ReasonKey = Exclude<
 
 type CatalogueKey = ClassKey | ReasonKey;
 
-export const ABSORBED_REASONS = [
+const ABSORBED_REASONS = [
   AuthReason.SESSION_REQUIRED,
   AuthReason.INVALID_SESSION,
   AuthReason.USER_NOT_FOUND,

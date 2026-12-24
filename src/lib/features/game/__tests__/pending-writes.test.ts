@@ -3,11 +3,9 @@ import {
   applyFlushedEntries,
   deriveSyncStatus,
   failedWriteAction,
-  hasFailedWrite,
   isPendingWrite,
   mergePendingEntries,
   nextAttemptDelayMs,
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
   unscheduledWrite,
 } from "@/lib/features/game/pending-writes";
 import type {
@@ -108,8 +106,8 @@ describe("deriveSyncStatus", () => {
   });
 });
 
-describe("hasFailedWrite", () => {
-  it("is true only for an entry that cannot be attempted again", () => {
+describe("failedWriteAction for mixed entries", () => {
+  it("offers an action only for the terminally failed entry", () => {
     const state = stateOf([
       makePendingEntry({
         entry: { id: "e1" } as never,
@@ -123,8 +121,8 @@ describe("hasFailedWrite", () => {
         lastError: retryable as never,
       }),
     ]);
-    expect(hasFailedWrite(state, "e1")).toBe(true);
-    expect(hasFailedWrite(state, "e2")).toBe(false);
+    expect(failedWriteAction(state, "e1")).toBe("fix");
+    expect(failedWriteAction(state, "e2")).toBeNull();
   });
 });
 
@@ -252,15 +250,14 @@ describe("edit write status", () => {
 
 describe("nextAttemptDelayMs", () => {
   it("walks the background backoff table by attempt count", () => {
-    PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS.forEach((delay, index) => {
+    const delays = [2000, 5000, 15000];
+    delays.forEach((delay, index) => {
       expect(nextAttemptDelayMs(index + 1)).toBe(delay);
     });
   });
 
   it("is exhausted once attempts run past the table", () => {
-    expect(
-      nextAttemptDelayMs(PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS.length + 1),
-    ).toBeNull();
+    expect(nextAttemptDelayMs(4)).toBeNull();
   });
 });
 

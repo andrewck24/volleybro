@@ -40,7 +40,7 @@ export const Figures = ({
   );
 };
 
-export const figureVariants = cva(
+const figureVariants = cva(
   "flex items-center justify-center rounded-lg px-1 font-medium transition-colors",
   {
     variants: {
@@ -91,11 +91,7 @@ export const Figure = ({
   );
 };
 
-export const BarChart = ({
-  values,
-}: {
-  values: { left: number; right: number };
-}) => {
+const BarChart = ({ values }: { values: { left: number; right: number } }) => {
   const total = values.left + values.right;
   const leftScale = total === 0 ? 0 : (values.left / total) * 2;
   const rightScale = total === 0 ? 0 : (values.right / total) * 2;

@@ -14,7 +14,7 @@ Entries are the only stored record of what happened. Every total shown anywhere 
 - A tip under the score introduces that button. It shows only when the page opens on a set in progress with no rally being entered. Any tap dismisses it for that visit and still does what it hits. Pressing 知道了 or opening the statistics ends it on this device, and an ignored tip is shown on at most three visits, counted in `localStorage`.
 - The match statistics view sums the per-set derivations. It memoises on the set list, so a re-render caused by store state reuses the previous result and only a data update recomputes. On the recording page one set is totalled both there and in the store, which is accepted: merging the two would give one component two data sources.
 - A rally naming a move outside `MoveType` has no tally to add to, so that rally's tally is skipped rather than throwing. Only the tally: the rotation count and the serve still follow from who won it, which is known regardless.
-- Substitution, timeout and challenge counters are **used counts**. The remaining allowance is `SET_ALLOWANCES[k]` minus the used count.
+- Substitution, timeout and challenge counters are **used counts**. The remaining allowance is the limit for that action minus the used count.
 
 ## Constraints
 

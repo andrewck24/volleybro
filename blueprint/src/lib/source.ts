@@ -107,7 +107,3 @@ export async function createBlueprintSources(
     designDocument,
   };
 }
-
-export type BlueprintSources = Awaited<
-  ReturnType<typeof createBlueprintSources>
->;

@@ -9,7 +9,7 @@ const ACTIVE_TEAM_PREFERENCE_KEY = "active-team-preference";
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const createActiveTeamPreferenceStorage = (
+const createActiveTeamPreferenceStorage = (
   getStorage: () => StorageLike,
 ): ActiveTeamPreferenceStorage => {
   const listeners = new Set<() => void>();

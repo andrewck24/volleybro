@@ -3,11 +3,28 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import {
-  evaluateChangeBranchTrailer,
-  evaluateAiAttribution,
-  evaluateFooterLookalike,
-} from "../commitlint/plugin.ts";
+import plugin from "../commitlint/plugin.ts";
+
+function result([ok, message]: [true] | [false, string]) {
+  return ok ? { ok } : { ok, message };
+}
+
+function evaluateChangeBranchTrailer(branch: string, raw: string) {
+  const previous = process.env.COMMITLINT_BRANCH;
+  process.env.COMMITLINT_BRANCH = branch;
+  try {
+    return result(plugin.rules["change-branch-trailer"]({ raw }));
+  } finally {
+    if (previous === undefined) delete process.env.COMMITLINT_BRANCH;
+    else process.env.COMMITLINT_BRANCH = previous;
+  }
+}
+
+const evaluateAiAttribution = (raw: string) =>
+  result(plugin.rules["no-ai-attribution"]({ raw }));
+
+const evaluateFooterLookalike = (raw: string) =>
+  result(plugin.rules["footer-lookalike"]({ raw }));
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 

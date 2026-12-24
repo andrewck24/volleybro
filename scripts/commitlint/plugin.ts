@@ -33,14 +33,14 @@ function currentBranch() {
   }
 }
 
-export const CHANGE_BRANCH_PREFIXES = ["feat", "fix", "refactor"];
+const CHANGE_BRANCH_PREFIXES = ["feat", "fix", "refactor"];
 const CHANGE_BRANCH = new RegExp(
   `^(${CHANGE_BRANCH_PREFIXES.join("|")})/(.+)$`,
 );
 const ISSUE_REF = /^#[1-9]\d*$/;
 const SHARD_SUFFIX = /^(.+)-s([1-9]\d*)$/;
 
-export function parseChangeBranch(branchName: string | null | undefined) {
+function parseChangeBranch(branchName: string | null | undefined) {
   const match = branchName?.match(CHANGE_BRANCH);
   const [, prefix, name] = match ?? [];
   if (!prefix || !name) return;
@@ -50,15 +50,11 @@ export function parseChangeBranch(branchName: string | null | undefined) {
     : { prefix, slug: name, shard: undefined };
 }
 
-export function changeSlugOf(branchName: string | null | undefined) {
-  return parseChangeBranch(branchName)?.slug;
-}
-
 function fastPathSuffix(prefix: string, slug: string) {
   return `Fast-path work belongs on fast/${slug} instead, not ${prefix}/${slug}.`;
 }
 
-export function evaluateChangeBranchTrailer(
+function evaluateChangeBranchTrailer(
   branchName: string | null | undefined,
   message: NullableMessage,
 ): Verdict {
@@ -125,7 +121,7 @@ function stripDiffAndComments(rawMessage: string) {
 const ATTRIBUTION_TRAILERS = new Set(["co-authored-by", "generated-by"]);
 const GENERATED_LINE = /^\W*generated[\s-](with|by)\b/i;
 
-export function evaluateAiAttribution(message: NullableMessage): Verdict {
+function evaluateAiAttribution(message: NullableMessage): Verdict {
   const raw = message ?? "";
 
   for (const [key, values] of parseTrailers(raw)) {
@@ -154,7 +150,7 @@ export function evaluateAiAttribution(message: NullableMessage): Verdict {
 
 const FOOTER_TOKEN = /^[A-Za-z][\w-]*: \S/;
 
-export function evaluateFooterLookalike(message: NullableMessage): Verdict {
+function evaluateFooterLookalike(message: NullableMessage): Verdict {
   const [, ...paragraphs] = stripDiffAndComments(message ?? "")
     .trim()
     .split(/\n\s*\n/);

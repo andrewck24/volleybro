@@ -62,22 +62,3 @@ export const TotalStatsItem = ({
     />
   );
 };
-
-export const CountItem = ({
-  label,
-  type,
-  stats,
-}: {
-  label: string;
-  type: "rotation" | "timeout" | "substitution" | "challenge";
-  stats: ITeamsStats;
-}) => {
-  const values = !stats?.home
-    ? { left: 0, right: 0 }
-    : {
-        left: stats.home[type],
-        right: stats.away[type],
-      };
-
-  return <Figures label={label} values={values} disableBarChart />;
-};

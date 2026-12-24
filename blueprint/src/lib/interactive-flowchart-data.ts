@@ -5,10 +5,8 @@ import flowchart from "pele/diagrams/flowchart";
 register(flowchart);
 
 export const MAX_FLOWCHART_SOURCE_LENGTH = 10_000;
-export const MAX_FLOWCHART_NODES = 100;
+const MAX_FLOWCHART_NODES = 100;
 export const MAX_FLOWCHART_EDGES = 200;
-const MAX_DETAILS_JSON_LENGTH = 64_000;
-const MAX_PATHS_JSON_LENGTH = 16_000;
 const NODE_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/u;
 
 function parseFlowchartModel(source: string) {
@@ -53,7 +51,7 @@ export function getInteractiveFlowchartModel(source: string) {
   return parseFlowchartModel(source);
 }
 
-export const interactiveFlowchartSourceSchema = z
+const interactiveFlowchartSourceSchema = z
   .string()
   .trim()
   .min(1)
@@ -92,7 +90,7 @@ export const interactiveFlowchartSourceSchema = z
     }
   });
 
-export const interactiveFlowchartDetailsSchema = z.record(
+const interactiveFlowchartDetailsSchema = z.record(
   z.string().regex(NODE_ID_PATTERN),
   z.strictObject({
     title: z.string().max(240),
@@ -100,7 +98,7 @@ export const interactiveFlowchartDetailsSchema = z.record(
   }),
 );
 
-export const interactiveFlowchartPathsSchema = z
+const interactiveFlowchartPathsSchema = z
   .array(
     z.strictObject({
       id: z.string().regex(NODE_ID_PATTERN),
@@ -170,57 +168,6 @@ export const interactiveFlowchartPropsSchema = z
       });
     });
   });
-
-export const interactiveFlowchartBlockFieldsShape = {
-  source: interactiveFlowchartSourceSchema,
-  details: z.string().max(MAX_DETAILS_JSON_LENGTH),
-  paths: z.string().max(MAX_PATHS_JSON_LENGTH).default("[]"),
-};
-
-export const interactiveFlowchartBlockFieldsSchema = z
-  .strictObject(interactiveFlowchartBlockFieldsShape)
-  .superRefine(({ source, details, paths }, context) => {
-    let parsedDetails: unknown;
-    let parsedPaths: unknown;
-    try {
-      parsedDetails = JSON.parse(details);
-    } catch {
-      context.addIssue({
-        code: "custom",
-        path: ["details"],
-        message: "Flowchart details must be valid JSON.",
-      });
-      return;
-    }
-    try {
-      parsedPaths = JSON.parse(paths);
-    } catch {
-      context.addIssue({
-        code: "custom",
-        path: ["paths"],
-        message: "Flowchart paths must be valid JSON.",
-      });
-      return;
-    }
-
-    const parsedProps = interactiveFlowchartPropsSchema.safeParse({
-      source,
-      details: parsedDetails,
-      paths: parsedPaths,
-    });
-    if (!parsedProps.success) {
-      for (const issue of parsedProps.error.issues) {
-        context.addIssue({ ...issue, path: issue.path });
-      }
-    }
-  });
-
-export type InteractiveFlowchartDetails = z.infer<
-  typeof interactiveFlowchartDetailsSchema
->;
-export type InteractiveFlowchartPath = z.infer<
-  typeof interactiveFlowchartPathsSchema
->[number];
 export type InteractiveFlowchartProps = z.infer<
   typeof interactiveFlowchartPropsSchema
 >;

@@ -1,4 +1,29 @@
-import { createActiveTeamPreferenceStorage } from "@/lib/features/team/active-team-preference-storage";
+import type { ActiveTeamPreferenceStorage } from "@/lib/features/team/active-team-preference";
+
+const localStorageDescriptor = Object.getOwnPropertyDescriptor(
+  window,
+  "localStorage",
+)!;
+
+afterEach(() =>
+  Object.defineProperty(window, "localStorage", localStorageDescriptor),
+);
+
+async function storageInBrowser(
+  getStorage: () => Pick<Storage, "getItem" | "setItem" | "removeItem">,
+) {
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    get: getStorage,
+  });
+  let storage!: ActiveTeamPreferenceStorage;
+  await jest.isolateModulesAsync(async () => {
+    const imported =
+      await import("@/lib/features/team/active-team-preference-storage");
+    storage = imported.localStorageActiveTeamPreference;
+  });
+  return storage;
+}
 
 const preference = { userId: "user-1", teamId: "team-1" };
 
@@ -20,9 +45,9 @@ const throwingStorage = () => {
 };
 
 describe("active team preference storage", () => {
-  it("loads what was saved, and nothing after clear", () => {
+  it("loads what was saved, and nothing after clear", async () => {
     const backing = memoryStorage();
-    const storage = createActiveTeamPreferenceStorage(() => backing);
+    const storage = await storageInBrowser(() => backing);
 
     storage.save(preference);
     expect(storage.load()).toEqual({ version: 1, ...preference });
@@ -31,9 +56,9 @@ describe("active team preference storage", () => {
     expect(storage.load()).toBeNull();
   });
 
-  it("returns the same reference until the stored value changes", () => {
+  it("returns the same reference until the stored value changes", async () => {
     const backing = memoryStorage();
-    const storage = createActiveTeamPreferenceStorage(() => backing);
+    const storage = await storageInBrowser(() => backing);
     storage.save(preference);
 
     const first = storage.load();
@@ -74,9 +99,9 @@ describe("active team preference storage", () => {
     }
   });
 
-  it("notifies subscribers on save and clear, but not when a save changes nothing", () => {
+  it("notifies subscribers on save and clear, but not when a save changes nothing", async () => {
     const backing = memoryStorage();
-    const storage = createActiveTeamPreferenceStorage(() => backing);
+    const storage = await storageInBrowser(() => backing);
     const listener = jest.fn();
     const unsubscribe = storage.subscribe(listener);
 
@@ -96,16 +121,19 @@ describe("active team preference storage", () => {
     ["is not JSON", "{not json"],
     ["has an unknown version", JSON.stringify({ version: 999, ...preference })],
     ["lacks a team", JSON.stringify({ version: 1, userId: "user-1" })],
-  ])("treats a stored value that %s as absent and removes it", (_, raw) => {
-    const backing = memoryStorage({ "active-team-preference": raw });
-    const storage = createActiveTeamPreferenceStorage(() => backing);
+  ])(
+    "treats a stored value that %s as absent and removes it",
+    async (_, raw) => {
+      const backing = memoryStorage({ "active-team-preference": raw });
+      const storage = await storageInBrowser(() => backing);
 
-    expect(storage.load()).toBeNull();
-    expect(backing.items.size).toBe(0);
-  });
+      expect(storage.load()).toBeNull();
+      expect(backing.items.size).toBe(0);
+    },
+  );
 
-  it("behaves as an empty store when the storage throws, without throwing", () => {
-    const storage = createActiveTeamPreferenceStorage(throwingStorage);
+  it("behaves as an empty store when the storage throws, without throwing", async () => {
+    const storage = await storageInBrowser(throwingStorage);
     const listener = jest.fn();
     storage.subscribe(listener);
 
@@ -115,8 +143,8 @@ describe("active team preference storage", () => {
     expect(storage.load()).toBeNull();
   });
 
-  it("preserves subscriber errors when storage fails", () => {
-    const storage = createActiveTeamPreferenceStorage(throwingStorage);
+  it("preserves subscriber errors when storage fails", async () => {
+    const storage = await storageInBrowser(throwingStorage);
     storage.subscribe(() => {
       throw new Error("subscriber failed");
     });
@@ -124,8 +152,8 @@ describe("active team preference storage", () => {
     expect(() => storage.clear()).toThrow("subscriber failed");
   });
 
-  it("behaves as an empty store when the storage cannot be reached at all", () => {
-    const storage = createActiveTeamPreferenceStorage(() => {
+  it("behaves as an empty store when the storage cannot be reached at all", async () => {
+    const storage = await storageInBrowser(() => {
       throw new ReferenceError("localStorage is not defined");
     });
 

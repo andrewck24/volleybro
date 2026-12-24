@@ -1,10 +1,6 @@
 import { EntryType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import {
-  deriveSyncStatus,
-  writeKey,
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
-} from "@/lib/features/game/pending-writes";
+import { deriveSyncStatus, writeKey } from "@/lib/features/game/pending-writes";
 import {
   createPendingWriteQueue,
   type CacheWriter,
@@ -243,9 +239,7 @@ it("retries at the earliest deadline and cancels the next attempt on stop", asyn
       );
     }
     answers.push(Promise.resolve(failure("offline")));
-    await jest.advanceTimersByTimeAsync(
-      PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]! - 1,
-    );
+    await jest.advanceTimersByTimeAsync(2000 - 1);
     expect(sent).toHaveLength(0);
     await jest.advanceTimersByTimeAsync(1);
     expect(sent.map((r) => r.ids)).toEqual([["later", "earlier"]]);
@@ -527,9 +521,7 @@ it("recovers on the existing schedule and shares one session check across due ma
   queue.enqueue({ ...game, gameId: "other" }, 1, rally("second"), false);
   await jest.advanceTimersByTimeAsync(0);
   expect(sent).toEqual([]);
-  await jest.advanceTimersByTimeAsync(
-    PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-  );
+  await jest.advanceTimersByTimeAsync(2000);
   expect(sent.map(({ gameId, ids }) => [gameId, ids])).toEqual([
     ["g", ["first"]],
     ["other", ["second"]],
@@ -558,14 +550,12 @@ it("shows unsent after failed session checks and exhausts the existing schedule"
   });
   queue.enqueue(game, 0, rally("unsent"), false);
   await jest.advanceTimersByTimeAsync(0);
-  await jest.advanceTimersByTimeAsync(
-    PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-  );
+  await jest.advanceTimersByTimeAsync(2000);
   expect(deriveSyncStatus(store.getState().pendingWrites, game.gameId)).toBe(
     "unsent",
   );
   await jest.advanceTimersByTimeAsync(3_600_000);
-  expect(checks).toBe(2 + PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS.length);
+  expect(checks).toBe(5);
   expect(sent).toEqual([]);
 });
 
