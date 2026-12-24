@@ -68,7 +68,7 @@ const ScoringFields = ({
       <Hint>{chosen?.rule ?? "請選擇賽制。"}</Hint>
       <FieldTitle>每局目標分數</FieldTitle>
       <PointsField label="每局目標分數" points={target} />
-      <Hint>只影響之後新增的局。</Hint>
+      {startedSets > 0 && <Hint>只影響之後新增的局。</Hint>}
       {chosen && chosen.setCount !== 1 && chosen.setCount !== null && (
         <>
           <FieldTitle>決勝局目標分數</FieldTitle>
