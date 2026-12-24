@@ -117,7 +117,7 @@ export async function backfillResults(
 
       const before = readResult<MatchResult>(game)?.winner ?? null;
       const after = results.result?.winner ?? null;
-      const agreesWithOldVersion =
+      const isAgreeingWithOldVersion =
         game.win !== undefined &&
         (readResult<MatchResult>({ win: game.win })?.winner ?? null) === after;
       if (before !== after)
@@ -126,7 +126,7 @@ export async function backfillResults(
           before,
           after,
           isExpected:
-            agreesWithOldVersion || (after === null && hasSetInProgress),
+            isAgreeingWithOldVersion || (after === null && hasSetInProgress),
         });
       break;
     }

@@ -404,7 +404,7 @@ export const newSetTargetScore = (
     ? scoring.decidingSetPoints
     : (scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
 
-type StoredResult<R> = { result?: R | null; win?: boolean | null };
+export type StoredResult<R> = { result?: R | null; win?: boolean | null };
 
 export function readResult<R extends SetResult | MatchResult>({
   result,

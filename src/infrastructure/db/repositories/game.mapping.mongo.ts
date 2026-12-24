@@ -5,6 +5,7 @@ import {
   type Game,
   type GameSummary,
   type MatchResult,
+  type StoredResult,
   type SetResult,
 } from "@/entities/game";
 import type { Types } from "mongoose";
@@ -182,8 +183,6 @@ export function toGame({ win, ...obj }: RawGame): Game {
 }
 
 type RawSummaryTeam = { _id?: Types.ObjectId; name: string };
-
-type StoredResult<R> = { result?: R | null; win?: boolean | null };
 
 export type RawSummary = StoredResult<MatchResult> & {
   _id: Types.ObjectId;
