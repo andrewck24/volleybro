@@ -77,11 +77,14 @@ const goOffline = () => {
 };
 
 let store: AppStore;
-const renderIndicator = (onSurroundingClick?: () => void) =>
+const renderIndicator = ({
+  onSurroundingClick,
+  hasSender = false,
+}: { onSurroundingClick?: () => void; hasSender?: boolean } = {}) =>
   render(
     <SwrIsolation>
       <Provider store={store}>
-        <PendingWriteSender />
+        {hasSender && <PendingWriteSender />}
         <PendingWritesTestHarness>
           <div onClick={onSurroundingClick}>
             <SyncIndicator gameId="game-1" />
@@ -246,7 +249,7 @@ describe("SyncIndicator", () => {
     enqueue(store, "e1");
     failToThreshold(store, ["e1"]);
     const user = userEvent.setup();
-    renderIndicator(onSurroundingClick);
+    renderIndicator({ onSurroundingClick });
 
     await user.click(screen.getByRole("button", { name: UNSENT_LABEL }));
 
@@ -308,7 +311,7 @@ describe("SyncIndicator", () => {
     enqueue(store, "e1");
     failToThreshold(store, ["e1"]);
     const user = userEvent.setup();
-    renderIndicator();
+    renderIndicator({ hasSender: true });
 
     await user.click(screen.getByRole("button", { name: UNSENT_LABEL }));
     await user.click(await screen.findByRole("button", { name: "重試" }));
@@ -337,7 +340,7 @@ describe("SyncIndicator", () => {
     enqueue(store, "e1");
     failToThreshold(store, ["e1"]);
     const user = userEvent.setup();
-    renderIndicator();
+    renderIndicator({ hasSender: true });
 
     await user.click(screen.getByRole("button", { name: UNSENT_LABEL }));
     await user.click(await screen.findByRole("button", { name: "重試" }));
@@ -370,7 +373,7 @@ describe("SyncIndicator", () => {
     enqueue(store, "e1", "game-1", 1);
     failToThreshold(store, ["e1"]);
     const user = userEvent.setup();
-    renderIndicator();
+    renderIndicator({ hasSender: true });
 
     await user.click(
       screen.getByRole("button", {
