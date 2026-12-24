@@ -32,7 +32,7 @@ Dependency PRs target the default integration branch and run CI without deployin
 Return eligible work to [Intake](../WORKFLOW.md#intake). While blocked, leave a one-line update on its issue if one exists, or in the maintenance issue's comments.
 
 - [ ] **Agent-triggered** — Check the three [TypeScript 7 convergence start conditions](https://github.com/andrewck24/volleybro/issues/817#start-conditions).
-- [ ] **Agent-triggered** — When updating ESLint 10 or its plugins, check that `eslint-config-next`, `typescript-eslint` and the ESLint plugins support the selected versions.
+- [ ] **Agent-triggered** — Keep Oxlint pinned to an exact version while JavaScript plugin support is alpha. When updating Oxlint or a plugin, run the plugin smoke test with `pnpm test:workflow` and check the lint gate with `pnpm lint`.
 
 ### Release
 
@@ -69,7 +69,7 @@ Put reconciliation scripts under `scripts/migrations/` with a dry run by default
 
 ## TypeScript dual toolchain
 
-`typescript` 6.x supplies the JS Compiler API for `typescript-eslint` via `eslint-config-next` and `ts-node` loading `jest.config.ts`. TS 7 lacks `lib/typescript.js`, so these tools stay on TS 6 until they support TS 7's new API. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
+`typescript` 6.x supplies the JS Compiler API for `ts-node` loading `jest.config.ts`. TS 7 lacks `lib/typescript.js`. The Storybook and Testing Library lint plugins still pull in `@typescript-eslint/utils` and ESLint transitively. Their rules run under Oxlint with TypeScript 7 despite the peer warning. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
 
 `tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI.
 

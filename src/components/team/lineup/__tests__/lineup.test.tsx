@@ -151,6 +151,84 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
   );
 });
 
+it.each([
+  {
+    during: "another rotation",
+    taps: ["輪轉"],
+    message: "已儲存送出的陣容，之後的修改尚未儲存。",
+    unsaved: true,
+  },
+  {
+    during: "no edit",
+    taps: [],
+    message: "已成功儲存陣容設定。",
+    unsaved: false,
+  },
+])(
+  "sends one save at a time and settles it after $during",
+  async ({ taps, message, unsaved }) => {
+    const starters = ["a", "b", "c", "d", "e", "f"].map((id) => ({
+      id,
+      position: Position.OH,
+    }));
+    const lineup: LineupView = {
+      options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+      starting: starters,
+      liberos: [],
+      substitutes: [],
+    };
+    const rotated = (turns: number) => [
+      {
+        ...lineup,
+        starting: [...starters.slice(turns), ...starters.slice(0, turns)],
+      },
+    ];
+    const team = createTeam({ lineups: [lineup] });
+    const responseGate = deferred();
+    const requests: unknown[] = [];
+    answerTeamRequests({ teams: [team] });
+    server.use(
+      http.get(`/api/teams/${team.id}/players`, () =>
+        HttpResponse.json(starters.map(({ id }) => createPlayer({ id }))),
+      ),
+      http.patch(`/api/teams/${team.id}/lineups`, async ({ request }) => {
+        const body = await request.json();
+        requests.push(body);
+        await responseGate.promise;
+        return HttpResponse.json(body);
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <Provider store={makeStore()}>
+        <SwrIsolation>
+          <Lineup teamId={team.id} />
+          <Toaster />
+        </SwrIsolation>
+      </Provider>,
+    );
+    const save = await screen.findByRole("button", { name: "儲存陣容" });
+    await user.click(screen.getByText("輪轉"));
+    await user.click(save);
+    await user.click(save);
+    for (const tap of taps) await user.click(screen.getByText(tap));
+
+    await act(async () => responseGate.release());
+
+    expect(await screen.findByText("儲存成功")).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+    if (!unsaved) {
+      expect(save).toBeDisabled();
+      expect(requests).toEqual([rotated(1)]);
+      return;
+    }
+    expect(save).toBeEnabled();
+    await user.click(save);
+    await waitFor(() => expect(save).toBeDisabled());
+    expect(requests).toEqual([rotated(1), rotated(2)]);
+  },
+);
+
 describe("recovering a refused team lineup save", () => {
   it.each(["refresh", "failed refresh", "cancel", "switch team"] as const)(
     "preserves the rotated draft on %s",

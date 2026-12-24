@@ -29,7 +29,7 @@ export const GameHeader = ({
 
   return (
     <header className="relative z-10 w-full max-w-160 shrink-0 rounded-b-lg bg-card pt-[env(safe-area-inset-top)]">
-      <div className="@container px-(--page-gutter)">
+      <div className="@container px-gutter">
         <div className="grid min-h-22 grid-cols-[auto_minmax(0,1fr)_auto] items-center justify-between gap-x-2 py-0.5 narrow:min-h-18">
           <Button variant="glass" size="icon" onClick={() => router.back()}>
             <RiArrowLeftSLine />
@@ -56,7 +56,7 @@ export const GameHeader = ({
               <span className="sr-only">賽事資訊與設定</span>
             </Button>
           ) : (
-            <div aria-hidden className="size-(--control-size) shrink-0" />
+            <div aria-hidden className="size-control shrink-0" />
           )}
         </div>
       </div>
