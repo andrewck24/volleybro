@@ -7,7 +7,7 @@ Forms use React Hook Form through `Form` in `src/components/ui/form.tsx`, and `B
 
 ## Current behavior
 
-- A submit button sits inside the form it submits; in a form dialog it belongs in the footer, and in a setting editor the header's 完成. A validation failure therefore never reaches the success path, so nothing has to remember not to close.
+- A submit button sits inside the form it submits; a form dialog puts it in the footer, and a setting editor uses the header's 完成. A validation failure therefore never reaches the success path, so nothing has to remember not to close.
 - A submitting button shows a spinner and cannot be pressed again.
 - Icon position carries meaning: an icon on the left says what a button does (save, add, confirm); an icon on the right says where it takes you (an arrow).
 - A failed request shows its error and does not report success; the dialog stays open and the entered values stay.
