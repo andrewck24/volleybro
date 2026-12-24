@@ -22,77 +22,25 @@ function parseTrailers(rawMessage: NullableMessage) {
   return trailers;
 }
 
-function currentBranch() {
-  if (process.env.COMMITLINT_BRANCH) return process.env.COMMITLINT_BRANCH;
-  try {
-    return execFileSync("git", ["branch", "--show-current"], {
-      encoding: "utf8",
-    }).trim();
-  } catch {
-    return "";
-  }
-}
+const ISSUE_REF = /^([\w.-]+\/[\w.-]+)?#[1-9]\d*$/;
 
-export const CHANGE_BRANCH_PREFIXES = ["feat", "fix", "refactor"];
-const CHANGE_BRANCH = new RegExp(
-  `^(${CHANGE_BRANCH_PREFIXES.join("|")})/(.+)$`,
-);
-const ISSUE_REF = /^#[1-9]\d*$/;
-const SHARD_SUFFIX = /^(.+)-s([1-9]\d*)$/;
-
-export function parseChangeBranch(branchName: string | null | undefined) {
-  const match = branchName?.match(CHANGE_BRANCH);
-  const [, prefix, name] = match ?? [];
-  if (!prefix || !name) return;
-  const [, slug, shard] = name.match(SHARD_SUFFIX) ?? [];
-  return slug
-    ? { prefix, slug, shard: Number(shard) }
-    : { prefix, slug: name, shard: undefined };
-}
-
-export function changeSlugOf(branchName: string | null | undefined) {
-  return parseChangeBranch(branchName)?.slug;
-}
-
-function fastPathSuffix(prefix: string, slug: string) {
-  return `Fast-path work belongs on fast/${slug} instead, not ${prefix}/${slug}.`;
-}
-
-export function evaluateChangeBranchTrailer(
-  branchName: string | null | undefined,
-  message: NullableMessage,
-): Verdict {
-  if (!branchName) return { ok: true };
-
-  const branch = parseChangeBranch(branchName);
-  if (!branch) return { ok: true };
-  const { prefix, slug, shard } = branch;
-
+export function evaluateRefsTrailer(message: NullableMessage): Verdict {
   const trailers = parseTrailers(message);
-  const issue = trailers.get("refs")?.[0];
-  if (issue === undefined || !ISSUE_REF.test(issue)) {
+  const refs = trailers.get("refs") ?? [];
+  const malformed = refs.find((ref) => !ISSUE_REF.test(ref));
+  if (malformed !== undefined) {
     return {
       ok: false,
-      message: `branch "${branchName}" is a Change branch (slug "${slug}") and needs a "Refs: #<N>" trailer, but the commit carries ${issue === undefined ? "none" : `"Refs: ${issue}"`}. ${fastPathSuffix(prefix, slug)}`,
+      message: `commit carries "Refs: ${malformed}"; write it as "Refs: #<N>".`,
     };
   }
-  const shardValue = trailers.get("shard")?.[0];
-  if (shard === undefined) {
-    return shardValue === undefined
-      ? { ok: true }
-      : {
-          ok: false,
-          message: `branch "${branchName}" is not a shard branch, so the commit must not carry "Shard: ${shardValue}"; a shard branch ends in -s<N>.`,
-        };
-  }
-
-  if (shardValue !== String(shard)) {
-    return {
-      ok: false,
-      message: `branch "${branchName}" is shard ${shard} of Change "${slug}" and needs a "Shard: ${shard}" trailer, but the commit carries ${shardValue === undefined ? "none" : `"Shard: ${shardValue}"`}.`,
-    };
-  }
-  return { ok: true };
+  return trailers.has("implements") && refs.length === 0
+    ? {
+        ok: false,
+        message:
+          'a commit with an "Implements" trailer needs a "Refs: #<N>" trailer.',
+      }
+    : { ok: true };
 }
 
 const AI_NAMES = [
@@ -174,8 +122,8 @@ function toRuleOutcome(verdict: Verdict): [true] | [false, string] {
 
 const plugin = {
   rules: {
-    "change-branch-trailer": (parsed: ParsedCommit) =>
-      toRuleOutcome(evaluateChangeBranchTrailer(currentBranch(), parsed.raw)),
+    "refs-trailer": (parsed: ParsedCommit) =>
+      toRuleOutcome(evaluateRefsTrailer(parsed.raw)),
     "no-ai-attribution": (parsed: ParsedCommit) =>
       toRuleOutcome(evaluateAiAttribution(parsed.raw)),
     "footer-lookalike": (parsed: ParsedCommit) =>

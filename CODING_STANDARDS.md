@@ -1,6 +1,6 @@
 # Coding standards
 
-These are the rules the standards axis of Pre-PR code review applies to a Change's diff. Each is a judgement no tool makes: a rule a tool can check belongs in the tool's configuration, not here. A standard the reviewer should apply but cannot find here does not exist yet — add it here first.
+These are the rules the standards axis of Pre-PR code review applies to a diff. Each is a judgement no tool makes: a rule a tool can check belongs in the tool's configuration, not here. A standard the reviewer should apply but cannot find here does not exist yet — add it here first.
 
 The rules a writer applies while writing live where that writer reads them, and review reaches them through these pointers:
 
