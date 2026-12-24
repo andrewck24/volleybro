@@ -316,8 +316,8 @@ export type GameSummary = {
   isEarly: boolean;
   info: Match;
   teams: {
-    home: { id: string; name: string; sets: number; scores: number[] };
-    away: { id: string; name: string; sets: number; scores: number[] };
+    home: { id: string; name: string; sets: number; scores: (number | null)[] };
+    away: { id: string; name: string; sets: number; scores: (number | null)[] };
   };
 };
 

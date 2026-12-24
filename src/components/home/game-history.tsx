@@ -210,6 +210,11 @@ function SetScores({ teams }: { teams: GameSummaryView["teams"] }) {
     return () => window.removeEventListener("resize", measure);
   }, [measure, teams]);
 
+  const scoredSets = Array.from(
+    { length: Math.max(...SIDES.map((side) => teams[side].scores.length)) },
+    (_, index) => index,
+  ).filter((index) => SIDES.some((side) => teams[side].scores[index] !== null));
+
   return (
     <div
       ref={ref}
@@ -223,17 +228,15 @@ function SetScores({ teams }: { teams: GameSummaryView["teams"] }) {
     >
       {SIDES.map((side) => (
         <div key={side} className={cn(ROW, "w-max gap-1.5")}>
-          {teams[side].scores.map(
-            (score, index) =>
-              score && (
-                <span
-                  key={index}
-                  className="flex w-6 shrink-0 items-center justify-center text-lg"
-                >
-                  {score}
-                </span>
-              ),
-          )}
+          {scoredSets.map((index) => (
+            <span
+              key={index}
+              data-testid="set-score"
+              className="flex w-6 shrink-0 items-center justify-center text-lg tabular-nums"
+            >
+              {teams[side].scores[index]}
+            </span>
+          ))}
         </div>
       ))}
     </div>
