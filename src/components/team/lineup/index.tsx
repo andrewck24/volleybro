@@ -209,9 +209,7 @@ const LineupEditor = ({ teamId, isDialog = false }: LineupProps) => {
       <ReadErrorPage
         errors={[blockingTeamError, blockingPlayersError]}
         onRetry={handleRetry}
-        isParentMissing={
-          isMissing(blockingTeamError) || isMissing(blockingPlayersError)
-        }
+        isParentMissing={isGone}
       />
     );
   }

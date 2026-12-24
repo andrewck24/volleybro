@@ -2,9 +2,9 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useSWRConfig } from "swr";
 
 import { server } from "@test/support/msw/server";
+import { RefreshAll } from "@test/support/react/refresh-all";
 import EditTeamModalPage from "../page";
 
 const mockTeamId = "507f1f77bcf86cd799439011";
@@ -25,11 +25,6 @@ beforeEach(() => {
   mockBack.mockClear();
   sessionStorage.clear();
 });
-
-const RefreshAll = () => {
-  const { mutate } = useSWRConfig();
-  return <button onClick={() => void mutate(() => true)}>refresh</button>;
-};
 
 async function setup(extra?: React.ReactNode) {
   render(
@@ -133,7 +128,7 @@ describe("EditTeamModalPage", () => {
       ),
     );
 
-    fireEvent.click(screen.getByText("refresh"));
+    fireEvent.click(screen.getByText("全部重新整理"));
 
     expect(
       await screen.findByRole("heading", { name: "找不到這筆資料" }),

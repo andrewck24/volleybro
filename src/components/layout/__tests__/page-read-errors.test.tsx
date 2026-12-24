@@ -31,12 +31,12 @@ import {
 } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import { RefreshAll, refreshAll } from "@test/support/react/refresh-all";
 import { anyToast, dismissToast } from "@test/support/react/toasts";
 import { answerSignedInUser } from "@test/support/msw/user";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
-import { useState } from "react";
-import useSWR, { useSWRConfig } from "swr";
+import useSWR from "swr";
 import { Provider } from "react-redux";
 
 let mockPathname = "/team";
@@ -66,28 +66,6 @@ const refused = () =>
     { code: "AUTHORIZATION", reason: "NOT_TEAM_MEMBER" },
     { status: 403 },
   );
-
-const RefreshAll = () => {
-  const { mutate } = useSWRConfig();
-  const [settled, setSettled] = useState(0);
-  const handleClick = async () => {
-    await mutate(() => true);
-    setSettled((count) => count + 1);
-  };
-  return (
-    <>
-      <button onClick={() => void handleClick()}>全部重新整理</button>
-      <output aria-label="重新整理次數">{settled}</output>
-    </>
-  );
-};
-
-const refreshAll = async () => {
-  const marker = screen.getByRole("status", { name: "重新整理次數" });
-  const next = Number(marker.textContent) + 1;
-  await userEvent.click(screen.getByRole("button", { name: "全部重新整理" }));
-  await waitFor(() => expect(marker).toHaveTextContent(String(next)));
-};
 
 const recording = (setIndex: number) => (
   <PendingWritesOwner>
