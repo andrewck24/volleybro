@@ -52,7 +52,7 @@
 | 層級     | 技術                                                                  |
 | -------- | --------------------------------------------------------------------- |
 | 框架     | Next.js 16（App Router）· React 19 · TypeScript 6                     |
-| UI       | Tailwind CSS 4 · Shadcn/UI（Base UI、Radix）· Motion · Recharts       |
+| UI       | Tailwind CSS 4 · Shadcn/UI（Base UI）· Motion · Recharts              |
 | 狀態管理 | Redux Toolkit（記錄介面）· SWR（伺服器狀態）· React Hook Form（表單） |
 | 後端     | MongoDB Atlas · Mongoose · InversifyJS（依賴注入）                    |
 | 認證     | Better Auth + Google OAuth                                            |

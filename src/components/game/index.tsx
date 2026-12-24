@@ -235,9 +235,7 @@ const Interval = ({
         <UnsentNotice gameId={gameId} setIndex={setIndex} />
       </div>
       <Accordion
-        type="single"
-        defaultValue="stats"
-        collapsible
+        defaultValue={["stats"]}
         className="w-full pb-[calc(env(safe-area-inset-bottom)+9rem)]"
       >
         <AccordionItem value="stats" className="w-full bg-card">

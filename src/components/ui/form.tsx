@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { Radio as RadioPrimitive } from "@base-ui/react/radio";
+import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { useRender } from "@base-ui/react/use-render";
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import {
   Controller,
   ControllerProps,
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Label } from "@/components/ui/label";
+import type { StyledProps } from "@/components/ui/styled-props";
 
 interface FormProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
@@ -210,25 +212,22 @@ const FormLabel = ({
 };
 
 const FormRadioGroup = ({
-  children,
   className,
+  onChange,
+  ref,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Root> & {
+}: Omit<StyledProps<typeof RadioGroupPrimitive<string>>, "onChange" | "ref"> & {
   onChange?: (value: string) => void;
-  value?: string;
-}) => {
-  return (
-    <RadioGroupPrimitive.Root
-      data-slot="FormRadioGroup"
-      className={cn("grid gap-2", className)}
-      onValueChange={props.onChange}
-      defaultValue={props.value}
-      {...props}
-    >
-      {children}
-    </RadioGroupPrimitive.Root>
-  );
-};
+  ref?: React.Ref<HTMLInputElement>;
+}) => (
+  <RadioGroupPrimitive
+    data-slot="FormRadioGroup"
+    className={cn("grid gap-2", className)}
+    onValueChange={(next) => onChange?.(next)}
+    inputRef={ref}
+    {...props}
+  />
+);
 
 const FormRadioItem = ({
   children,
@@ -236,7 +235,7 @@ const FormRadioItem = ({
   value,
   id,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) => (
+}: StyledProps<typeof RadioPrimitive.Root>) => (
   <FormItem>
     <Label
       htmlFor={id}
@@ -247,7 +246,7 @@ const FormRadioItem = ({
       )}
     >
       <FormControl>
-        <RadioGroupPrimitive.Item
+        <RadioPrimitive.Root
           data-slot="FormRadioItem"
           id={id}
           value={value}

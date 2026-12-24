@@ -1,9 +1,10 @@
 "use client";
 
+import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import * as React from "react";
-import * as AccordionPrimitive from "@radix-ui/react-accordion";
 import { RiArrowDownWideLine } from "react-icons/ri";
 
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
 const Accordion = ({
@@ -15,7 +16,7 @@ const Accordion = ({
 const AccordionItem = ({
   className,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Item>) => {
+}: StyledProps<typeof AccordionPrimitive.Item>) => {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
@@ -29,14 +30,14 @@ const AccordionTrigger = ({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Trigger>) => {
+}: StyledProps<typeof AccordionPrimitive.Trigger>) => {
   return (
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
           "flex flex-1 items-center justify-between gap-4 rounded-md py-3 text-left text-lg leading-none font-medium focus-visible:border-ring focus-visible:ring-ring",
-          "transition-all outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg]:rotate-180",
+          "transition-all outline-none focus-visible:ring-2 data-disabled:pointer-events-none data-disabled:opacity-50 data-panel-open:[&>svg]:rotate-180",
           className,
         )}
         {...props}
@@ -52,17 +53,17 @@ const AccordionContent = ({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Content>) => {
+}: StyledProps<typeof AccordionPrimitive.Panel>) => {
   return (
-    <AccordionPrimitive.Content
+    <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down"
+      className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"
       {...props}
     >
       <div className={cn("flex w-full flex-col gap-1 pt-0 pb-4", className)}>
         {children}
       </div>
-    </AccordionPrimitive.Content>
+    </AccordionPrimitive.Panel>
   );
 };
 
