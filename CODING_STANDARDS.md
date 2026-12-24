@@ -17,13 +17,9 @@ New code carries no comments, doc comments included. A comment is a claim nothin
 - **An invisible constraint** (an ordering requirement, a platform limit, a browser quirk) becomes a test whose name states the constraint, so removing it fails the suite.
 - **Why an alternative was rejected** goes in a decision record when it meets the record threshold, otherwise in the commit body. Source does not cite either.
 - **Work left undone** becomes a GitHub issue, linked from the pull request body. Source carries no TODO, FIXME, HACK or XXX marker.
-- **A lint rule that does not fit** is answered by removing the reason: a Testing Library query instead of node access, a generic instead of `any`, a stable dependency instead of an empty array. Only when the rule cannot apply to a file without weakening what it proves, turn the rule off for that file in `eslint.config.js`, in a list whose name says why.
+- **A lint rule that does not fit** is answered by removing the reason: a Testing Library query instead of node access, a generic instead of `any`, a stable dependency instead of an empty array. Only when the rule cannot apply to a file without weakening what it proves, turn the rule off for that file in `.oxlintrc.json` with a file-specific override.
 
-In JavaScript and TypeScript files ESLint enforces it: every comment fails the lint, so inline configuration (`eslint-disable` and the like) and `@ts-*` directives cannot be written either. In other files (CSS, MDX, Astro) review enforces it.
-
-### Existing comments
-
-Files that still held comments when the rule arrived are listed in `filesStillCarryingComments` in `eslint.config.js`. The list only shrinks: a change that clears a file removes it from the list, and no change adds a file to it. Inside a listed file a comment in a hunk the diff modifies is replaced as above in the same change, and review rejects every comment line a diff adds. Other comments in a touched file may be cleared in a separate `refactor:` commit of the same pull request, never mixed into a behaviour change.
+Oxlint enforces this rule in JavaScript and TypeScript. A disable or enable directive cannot turn it off: the rule reports it on line 1, before the directive takes effect. In other files (CSS, MDX, Astro) review enforces it.
 
 ## No volatile references in source
 
@@ -31,7 +27,7 @@ Issue IDs and ticket numbers belong in commit trailers and pull-request bodies, 
 
 ## Naming
 
-- Files: `kebab-case` for components, `.usecase.ts` for use cases, `.mongo.ts` for repository implementations.
+- File suffixes: `.usecase.ts` for use cases, `.mongo.ts` for repository implementations.
 - Variables and functions: `camelCase`; booleans take an `is`/`has`/`can` prefix; event handlers a `handle` prefix; constants are `UPPER_SNAKE_CASE`.
 
 ## File placement

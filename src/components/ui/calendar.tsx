@@ -58,15 +58,13 @@ const Calendar = ({
   const [displayYears, setDisplayYears] = React.useState<{
     from: number;
     to: number;
-  }>(
-    React.useMemo(() => {
-      const currentYear = new Date().getFullYear();
-      return {
-        from: currentYear - Math.floor(yearRange / 2 - 1),
-        to: currentYear + Math.ceil(yearRange / 2),
-      };
-    }, [yearRange]),
-  );
+  }>(() => {
+    const currentYear = new Date().getFullYear();
+    return {
+      from: currentYear - Math.floor(yearRange / 2 - 1),
+      to: currentYear + Math.ceil(yearRange / 2),
+    };
+  });
 
   const { onNextClick, onPrevClick, startMonth, endMonth } = props;
 

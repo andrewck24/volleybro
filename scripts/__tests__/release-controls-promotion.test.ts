@@ -256,7 +256,10 @@ test("merge-back preserves pending changesets and the hotfix parent without reba
     (args: string[]) => args[0] === "pr" && args[1] === "create",
   );
   const body = created[created.indexOf("--body") + 1];
-  assert.equal(validatePrBody({ body, headRef: branch }), undefined);
+  assert.equal(
+    validatePrBody({ body, headRef: branch, commits: [f.hotfix] }),
+    undefined,
+  );
   assert.ok(body.includes(f.deployed), "Handoff identifies deployed baseline");
   assert.ok(body.includes(f.hotfix), "Handoff identifies published repair");
   assert.match(body, /docs\/release-contract\.md/);

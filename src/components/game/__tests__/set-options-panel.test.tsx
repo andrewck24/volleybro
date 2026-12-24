@@ -37,17 +37,17 @@ const game = {
   sets: [],
 };
 
-const setUp = async () => {
+const setUp = async (user = userEvent.setup(), setIndex = 0) => {
   const store = makeStore();
   act(() => {
     store.dispatch(lineupActions.initialize([lineup] as never));
   });
-  render(
+  const { unmount } = render(
     <Provider store={store}>
       <SwrIsolation>
         <SetOptionsPanel
           gameId="rec-1"
-          setIndex={0}
+          setIndex={setIndex}
           isNewSet
           onSaved={jest.fn()}
         />
@@ -56,7 +56,7 @@ const setUp = async () => {
     </Provider>,
   );
   const button = await screen.findByRole("button", { name: "開始新一局" });
-  return { button, user: userEvent.setup() };
+  return { button, user, unmount };
 };
 
 describe("SetOptionsPanel submitting state", () => {
@@ -112,6 +112,46 @@ describe("SetOptionsPanel submitting state", () => {
     });
     expect(await screen.findByText("新一局已開始")).toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");
+  });
+
+  it("submits each new set with the time its form loaded", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick"] });
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const bodies = new Map<string | null, unknown>();
+    server.use(
+      http.post("/api/games/rec-1/sets", async ({ request }) => {
+        bodies.set(
+          new URL(request.url).searchParams.get("si"),
+          await request.json(),
+        );
+        return HttpResponse.json(game);
+      }),
+    );
+
+    try {
+      jest.setSystemTime(new Date(2026, 0, 1, 12, 15));
+      const firstSet = await setUp(user);
+      jest.setSystemTime(new Date(2026, 0, 1, 12, 30));
+      await user.click(screen.getByRole("radio", { name: "我方先發球" }));
+      await user.click(firstSet.button);
+      await waitFor(() =>
+        expect(bodies.get("0")).toMatchObject({
+          lineup,
+          options: { serve: "home", time: { start: "12:15", end: "" } },
+        }),
+      );
+      firstSet.unmount();
+
+      const nextSet = await setUp(user, 1);
+      await user.click(nextSet.button);
+      await waitFor(() =>
+        expect(bodies.get("1")).toMatchObject({
+          options: { time: { start: "12:30", end: "" } },
+        }),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("re-enables the button and reports the error after a failed save", async () => {
