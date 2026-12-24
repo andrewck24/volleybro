@@ -15,6 +15,8 @@
 - A match, set, team or player that was deleted, or that you may not view, says so instead of offering a retry that cannot help
 - A lost connection and a server problem have their own messages
 - The page for a failed sign-in looks like every other error page
+- An error page is not repeated by a message when something else fails for the same reason
+- A window for editing a team or its lineup says when the team can no longer be found
 
 ### Fixed
 
