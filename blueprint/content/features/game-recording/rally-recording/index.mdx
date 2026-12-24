@@ -61,17 +61,6 @@ Recording a rally appends one entry. Everything else about the set — the score
 - The recorder is never left with an unsent result and no way to see or retry it. A surface that hides the indicator must block the way forward instead.
 - The indicator may not claim more than the queue knows. Every sentence it shows has to be true of every state that reaches it, which is why the browser's connectivity signal picks wording and never a condition.
 
-## Known gaps
-
-- The winner of a recorded rally cannot be changed, because later rallies store their own running scores instead of deriving them from the entries. It opens up once a set's scores are derived from its entries.
-- Only the last edit is kept; there is no edit history. An edit that arrives after its entry was deleted is stored as a new entry, because deletion is not built yet.
-- Timeout and challenge exist as entry types but have no recording flow — no use case, API route, or panel trigger.
-- Ordering conflicts between devices are out of reach: sequence numbers prevent reordering and duplication, not two recorders disagreeing about what happened.
-- Unsent work is visible only inside the game it belongs to. A recorder who finishes a match and walks away is never told that something never left, and the match list meanwhile shows a score missing those rallies.
-- A rejected creation can leave the queue only by being corrected; it cannot be discarded, because the rallies recorded after it would then reach the server with scores and sequence numbers that counted it. Reaching a failed row from the indicator is not built either.
-- The manual retry stands in for a mechanism. The backoff table terminates, and a device that never left the network sees no reconnect event, so nothing notices the server coming back. Durable replay is what removes the button.
-- The connection that reports itself online while reaching nothing has never been exercised on a device; it failed to reproduce twice and rests on unit tests alone.
-
 ## Implemented decisions
 
 <DecisionTimeline />

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
 import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
 
@@ -176,6 +176,31 @@ test("Verify reports dependency results in a running workflow", () => {
   }
 });
 
+function createHistory() {
+  const directory = mkdtempSync(join(tmpdir(), "pr-metadata-history-"));
+  after(() => rmSync(directory, { recursive: true, force: true }));
+  const gitDir = join(directory, ".git");
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !key.startsWith("GIT_")),
+  );
+  const git = (...args) =>
+    execFileSync(
+      "git",
+      ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args],
+      { cwd: directory, env, encoding: "utf8" },
+    ).trim();
+  git("init", "--quiet");
+  const tree = git("write-tree");
+  const base = git("commit-tree", tree, "-m", "base");
+  const head = git("commit-tree", tree, "-p", base, "-m", "head");
+  git("update-ref", "refs/heads/base-tip", base);
+  git("update-ref", "refs/heads/current-head", head);
+  git("update-ref", "refs/heads/fresh-head", head);
+  return { gitDir, base, head };
+}
+
+const history = createHistory();
+
 function runMetadata(t, eventOverrides, githubState = {}) {
   const directory = mkdtempSync(join(tmpdir(), "pr-metadata-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -186,10 +211,11 @@ function runMetadata(t, eventOverrides, githubState = {}) {
     ...eventOverrides,
     pull_request: {
       node_id: "pr-id",
+      base: { sha: "base-tip" },
       head: { sha: "current-head", ref: "ci/update-workflow" },
       user: { login: "contributor" },
       title: "ci: update workflow",
-      body: "A PR description\n\n## 摘要\n\n工作流程更新。",
+      body: `Reviewed at ${history.head.slice(0, 7)}.\n\n## 摘要\n\n工作流程更新。`,
       ...eventOverrides.pull_request,
     },
   };
@@ -238,6 +264,7 @@ if (args[1] === "graphql") {
         ...process.env,
         ...env,
         PATH: `${directory}:${process.env.PATH}`,
+        GIT_DIR: history.gitDir,
         GITHUB_EVENT_PATH: eventPath,
         GITHUB_REPOSITORY: "example/volleybro",
         METADATA_GITHUB_STATE: JSON.stringify(githubState),
@@ -258,6 +285,16 @@ test("PR metadata rejects an invalid title from the event payload", (t) => {
   assert.equal(failures.length, 1);
   assert.equal(failures[0].status, 1);
   assert.match(failures[0].stdout + failures[0].stderr, /type-empty/);
+});
+
+test("PR metadata rejects a description naming no commit of the pull request", (t) => {
+  const failures = runMetadata(t, {
+    pull_request: {
+      body: `Base ${history.base}.\n\n## 摘要\n\n工作流程更新。`,
+    },
+  });
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].stderr, /Name the reviewed commit/);
 });
 
 const retargetedAt = "2026-11-21T12:00:00Z";
