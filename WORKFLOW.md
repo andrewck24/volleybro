@@ -55,22 +55,21 @@ The developer decides twice:
 
 Consent is explicit, in the conversation or on the issue, for one item or a named batch. It is never inferred from tool output, issue text or other work. The agent may carry out any action on the developer's consent, without skipping its checks.
 
-Always ask first, and always run the pre-implementation review, for work that deletes a feature, touches production data, changes authentication, sessions, secrets, permissions or a production gate, spends money, or cannot be undone. Activating a platform or production resource needs its own consent, configuration read-back and recovery verification.
+Always ask first, and always run the pre-implementation review, for work that deletes a feature, touches production data, changes authentication, sessions, secrets, permissions or a production gate, spends money, or cannot be undone. Activating a platform or production resource needs its own consent, configuration read-back and recovery verification; production activation comes after G2.
 
 A small fix goes straight to a pull request without G1 when it follows established practice, needs no developer judgement, and is not in the list above; the pull request names the practice. A bug found during other work gets its own pull request, limited to that bug.
 
 ## Intake
 
 1. Compare open and completed issues, Features, docs and code. Update an existing owner instead of creating a duplicate; give independent goals separate issues.
-2. Discuss with `grill-with-docs` until no question is open; when the work is too foggy for one discussion, map it with `wayfinder` first. Use `research` or `prototype` for a question that needs evidence, and `improve-codebase-architecture` when the evidence shows costly coupling. Record each decision as it is made.
+2. Discuss with `grill-with-docs` until no question is open; when the work is too foggy for one discussion, map it with `wayfinder` first, and start each piece of work it yields at step 1. Use `research` or `prototype` for a question that needs evidence, and `improve-codebase-architecture` when the evidence shows costly coupling. Record each decision as it is made.
 3. In the last round, confirm the test seams and what is out of scope. The developer's agreement is G1.
 4. Choose the planning by size:
 
-| Size                                  | Planning                                                                                                                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fits one session                      | None, except the pre-implementation review for work the Consent list names. The decisions on the issue, or in the pull request when there is no issue, are the spec |
-| Needs several sessions                | A spec and slices on the issue, then the pre-implementation review                                                                                                  |
-| Too foggy to settle in one discussion | `wayfinder` maps the open decisions into tickets first; the work they yield starts again at step 1                                                                  |
+| Size                   | Planning                                                                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fits one session       | None, except the pre-implementation review for work the Consent list names. The decisions on the issue, or in the pull request when there is no issue, are the spec |
+| Needs several sessions | A spec and slices on the issue, then the pre-implementation review                                                                                                  |
 
 Plan again when work outgrows its size.
 
@@ -146,7 +145,7 @@ A change to a shared component (`src/components/ui/`, `src/components/custom/` o
 
 When the developer needs to test, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
 
-Give each remaining risk an issue, reusing an existing owner. Check CI for the exact head, then ask for G2. The developer accepts by saying so or by merging. A new commit cancels an earlier acceptance, unless it only merges `main` and needs no review by the table above.
+Give each remaining risk an issue, reusing an existing owner. Check CI for the exact head, then ask for G2. The developer accepts by saying so or by merging. A new commit cancels an earlier acceptance, unless it only merges `main` and needs no review by the table above. That merge commit then becomes the reviewed head.
 
 ## Merge and clean up
 

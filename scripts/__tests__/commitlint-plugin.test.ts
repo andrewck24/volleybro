@@ -44,7 +44,12 @@ function runCommitlint(
 const ISSUE = "Refs: #323";
 
 test("a slice commit without Refs is rejected", () => {
-  for (const branch of ["feat/my-slug", "fix/my-slug", "refactor/my-slug"]) {
+  for (const branch of [
+    "feat/my-slug",
+    "fix/my-slug",
+    "refactor/my-slug",
+    "docs/my-slug",
+  ]) {
     const verdict = evaluateChangeBranchTrailer(
       branch,
       "feat(x): subject\n\nbody.\n\nImplements: S01",
