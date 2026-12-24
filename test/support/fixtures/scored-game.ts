@@ -1,5 +1,6 @@
 import { createRecordedRally } from "./entries";
 import { createLineupGame } from "./lineup-game";
+import { byScore } from "./results";
 
 export const base = createLineupGame();
 
@@ -19,7 +20,7 @@ export const createScoredSet = (
 ) => ({
   ...base.sets[0]!,
   targetScore,
-  win,
+  result: byScore(win),
   entries: [rally(home, away)],
 });
 

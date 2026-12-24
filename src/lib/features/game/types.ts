@@ -10,6 +10,8 @@ import {
   type DerivedSetStats,
   type EntryIdentity,
   type EntryRecord,
+  type MatchResult,
+  type SetResult,
 } from "@/entities/game";
 import type { AppErrorCode } from "@/entities/errors";
 import { Position as TeamPosition } from "@/entities/team";
@@ -96,7 +98,7 @@ export const MatchResponseSchema = z.object({
   division: z.nativeEnum(MatchDivision).optional(),
   category: z.nativeEnum(MatchCategory).optional(),
   scoring: z.object({
-    setCount: z.number(),
+    setCount: z.number().nullable(),
     targetScore: z.number().optional(),
     decidingSetPoints: z.number(),
   }),
@@ -194,8 +196,19 @@ export const EntryResponseSchema = z.discriminatedUnion("type", [
     .merge(ChallengeResponseSchema),
 ]);
 
+const SetResultResponseSchema = z.object({
+  winner: z.enum(["home", "away"]),
+  endedBy: z.enum(["score", "set", "match"]),
+  replaced: z.enum(["home", "away"]).optional(),
+}) satisfies z.ZodType<SetResult>;
+
+const MatchResultResponseSchema = z.object({
+  winner: z.enum(["home", "away", "draw"]),
+  endedBy: z.enum(["score", "manual"]),
+}) satisfies z.ZodType<MatchResult>;
+
 export const SetResponseSchema = z.object({
-  win: z.boolean().nullable(),
+  result: SetResultResponseSchema.nullable(),
   targetScore: z.number().optional(),
   startingLineups: z.object({
     home: LineupResponseSchema,
@@ -226,7 +239,7 @@ const GameSummaryTeamResponseSchema = z.object({
 
 export const GameSummaryResponseSchema = z.object({
   id: z.string(),
-  win: z.boolean().nullable(),
+  result: MatchResultResponseSchema.nullable(),
   info: MatchResponseSchema,
   teams: z.object({
     home: GameSummaryTeamResponseSchema,
@@ -236,7 +249,7 @@ export const GameSummaryResponseSchema = z.object({
 
 export const GameResponseSchema = z.object({
   id: z.string(),
-  win: z.boolean().nullable(),
+  result: MatchResultResponseSchema.nullable(),
   teamId: z.string(),
   info: MatchResponseSchema,
   teams: z.object({

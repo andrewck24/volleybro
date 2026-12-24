@@ -84,8 +84,8 @@ describe("RecordEntriesUseCase", () => {
     const operator = createPlayer({ id: "player-9" });
     mockAuthzService.verifyTeamRole.mockResolvedValue(operator);
     const entries = [createRecordedRally(newRally)];
-    const game = createGame({ win: null });
-    game.sets[0]!.win = null;
+    const game = createGame({ result: null });
+    game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue(
       writtenTo(game, entries),
@@ -143,7 +143,7 @@ describe("RecordEntriesUseCase", () => {
   it("reports the set result as confirmed once completeSet succeeds", async () => {
     const entries = [createRecordedRally(decidingRally)];
     const game = createGame();
-    game.sets[0]!.win = null;
+    game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue(
       writtenTo(game, entries),
@@ -162,7 +162,7 @@ describe("RecordEntriesUseCase", () => {
   it("still returns the persisted entries when completeSet fails, marked unconfirmed", async () => {
     const entries = [createRecordedRally(decidingRally)];
     const game = createGame();
-    game.sets[0]!.win = null;
+    game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue(
       writtenTo(game, entries),
@@ -179,7 +179,7 @@ describe("RecordEntriesUseCase", () => {
 
   it("judges the set by the target stored when the entry was written", async () => {
     const readBefore = createGame();
-    readBefore.sets[0]!.win = null;
+    readBefore.sets[0]!.result = null;
     const rally = {
       ...decidingRally,
       home: { ...decidingRally.home, score: 21 },
@@ -203,11 +203,11 @@ describe("RecordEntriesUseCase", () => {
     const game = createGame();
     const unsaved = {
       ...game.sets[0]!,
-      win: null,
+      result: null,
       entries: [createRecordedRally(decidingRally)],
     };
     const entries = [createRecordedRally(newRally)];
-    const current = { ...game.sets[0]!, win: null, entries };
+    const current = { ...game.sets[0]!, result: null, entries };
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue({
       ...game,

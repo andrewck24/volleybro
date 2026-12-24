@@ -27,7 +27,7 @@ const lineup = {
 
 const game = {
   id: "rec-1",
-  win: null,
+  result: null,
   teamId: "team-1",
   info: { scoring: { setCount: 3, targetScore: 21, decidingSetPoints: 15 } },
   teams: {
@@ -87,7 +87,7 @@ describe("SetOptionsPanel submitting state", () => {
         await promise;
         return HttpResponse.json({
           ...game,
-          sets: [{ win: null, options: { serve: "away" }, entries: [] }],
+          sets: [{ result: null, options: { serve: "away" }, entries: [] }],
         });
       }),
     );

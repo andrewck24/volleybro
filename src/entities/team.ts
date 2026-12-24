@@ -1,4 +1,4 @@
-import { TeamStats } from "@/entities/game";
+import type { TeamStats } from "@/entities/game";
 
 export enum Position {
   NONE = "",

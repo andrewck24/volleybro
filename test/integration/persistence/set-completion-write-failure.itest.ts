@@ -53,6 +53,6 @@ describe("a set-result write that fails after the deciding rally is stored", () 
       .get<IGameRepository>(TYPES.GameRepository)
       .findById(seeded.gameId);
     expect(game!.sets[0]!.entries.map((e) => e.id)).toEqual(["deciding"]);
-    expect(game!.sets[0]!.win).toBeNull();
+    expect(game!.sets[0]!.result).toBeNull();
   });
 });

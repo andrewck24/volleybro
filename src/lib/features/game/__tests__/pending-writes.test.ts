@@ -267,9 +267,9 @@ describe("nextAttemptDelayMs", () => {
 const makeGame = (entrySeqs: number[][]): GameView =>
   ({
     id: "game-1",
-    win: null,
+    result: null,
     sets: entrySeqs.map((seqs) => ({
-      win: null,
+      result: null,
       entries: seqs.map((seq) => ({ type: "rally", id: `s${seq}`, seq })),
     })),
   }) as never;
@@ -342,12 +342,12 @@ describe("mergePendingEntries", () => {
     expect(merged?.sets[0]?.entries.map((e) => e.seq)).toEqual([0, 1]);
   });
 
-  it("leaves win alone", () => {
+  it("leaves the results alone", () => {
     const game = makeGame([[0]]);
-    game.win = null;
+    game.result = null;
     const merged = mergePendingEntries(game, [queued("q", 1)], "game-1");
-    expect(merged?.win).toBeNull();
-    expect(merged?.sets[0]?.win).toBeNull();
+    expect(merged?.result).toBeNull();
+    expect(merged?.sets[0]?.result).toBeNull();
   });
 
   it("does not touch the game it was given", () => {

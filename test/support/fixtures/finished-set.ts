@@ -1,4 +1,5 @@
 import type { GameView } from "@/lib/features/game/types";
+import { byScore } from "./results";
 
 export const lastRally = {
   type: "Rally",
@@ -10,4 +11,7 @@ export const lastRally = {
 };
 
 export const gameWithSet = (win: boolean | null): GameView =>
-  ({ id: "game-1", sets: [{ win, entries: [lastRally] }] }) as never;
+  ({
+    id: "game-1",
+    sets: [{ result: byScore(win), entries: [lastRally] }],
+  }) as never;

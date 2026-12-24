@@ -51,12 +51,12 @@ const lineups = {
 
 const makeMockGame = () => ({
   id: "game-1",
-  win: null,
+  result: null,
   teamId: "team-1",
   info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
   sets: [
     {
-      win: null,
+      result: null,
       options: { serve: "home" },
       startingLineups: lineups,
       lineups,
@@ -179,8 +179,8 @@ describe("Game gesture split, wired through the real composition", () => {
     };
     let submittedSetIndex: string | null = null;
     const game = createGame({
-      win: null,
-      sets: [completedSet, { ...completedSet, win: null, entries: [] }],
+      result: null,
+      sets: [completedSet, { ...completedSet, result: null, entries: [] }],
     });
     server.use(
       http.get("/api/games/game-1", () => HttpResponse.json(game)),
@@ -649,7 +649,7 @@ describe("Game between sets", () => {
     };
     server.use(
       http.get("/api/games/game-1", () =>
-        HttpResponse.json(createGame({ win: null, sets: [finished] })),
+        HttpResponse.json(createGame({ result: null, sets: [finished] })),
       ),
     );
     const store = makeStore();

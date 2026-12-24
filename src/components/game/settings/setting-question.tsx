@@ -177,6 +177,7 @@ const ScoreCard = ({
       <span className="text-sm text-muted-foreground @max-[12rem]:order-first @max-[12rem]:col-span-2">
         {label}
         {winner === null && <span className="block">進行中</span>}
+        {winner === "draw" && <span className="block">和局</span>}
       </span>
       <Half
         score={away}

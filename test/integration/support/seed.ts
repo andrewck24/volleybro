@@ -67,7 +67,7 @@ export const seedGame = async ({
   }
 
   const game = await repo.create({
-    win: false,
+    result: null,
     teamId,
     info: { scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 } },
     teams: {

@@ -167,13 +167,13 @@ const Rule = () => (
 const endingOf = (game: GameView, setIndex: number, targetScore: number) => {
   const before = deriveGameResults(game);
   const after = deriveGameResults(withTargetScore(game, setIndex, targetScore));
-  const win = after.sets[setIndex];
-  if (before.sets[setIndex] !== null || win == null) return null;
+  const result = after.sets[setIndex];
+  if (before.sets[setIndex] !== null || !result) return null;
 
   const { home, away } = getSetScores(game, setIndex);
   const teams = getTeamNames(game);
-  const ending = `目前比分 ${home}：${away}。改成 ${targetScore} 分後，這一局會立即結束，由${win ? teams.home : teams.away}獲勝。`;
-  return before.win === null && after.win !== null
+  const ending = `目前比分 ${home}：${away}。改成 ${targetScore} 分後，這一局會立即結束，由${teams[result.winner]}獲勝。`;
+  return before.result === null && after.result !== null
     ? `${ending}整場比賽也會結束。`
     : ending;
 };

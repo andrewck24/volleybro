@@ -12,11 +12,11 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 const serverGame = (seqs: number[]): GameView =>
   ({
     id: "game-1",
-    win: null,
+    result: null,
     info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
     sets: [
       {
-        win: null,
+        result: null,
         entries: seqs.map((seq) => ({ type: "rally", id: `s${seq}`, seq })),
       },
     ],
