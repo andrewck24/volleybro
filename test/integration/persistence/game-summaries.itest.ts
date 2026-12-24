@@ -54,7 +54,7 @@ describe("game summaries", () => {
     const lineup = { starting: [], liberos: [], substitutes: [] };
     const lineups = { home: lineup };
     const finals: [home: number, away: number][] = [
-      [25, 20],
+      [25, 0],
       [18, 25],
       [25, 23],
     ];
@@ -89,7 +89,7 @@ describe("game summaries", () => {
     });
     expect(data[0]!.teams.away).toMatchObject({
       sets: 1,
-      scores: [20, 25, 23],
+      scores: [0, 25, 23],
     });
   });
 
@@ -127,7 +127,7 @@ describe("game summaries", () => {
     });
   });
 
-  it("reads results stored before the result field, unless one is stored", async () => {
+  it("reads results stored before the result field, unless one is stored, and no score for a set without a rally", async () => {
     const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
     const insert = (name: string, stored: object) =>
       GameModel.collection.insertOne({
@@ -146,15 +146,20 @@ describe("game summaries", () => {
 
     const { data } = await games().findGameSummaries(teamId);
 
+    const unscored = [
+      [null, null, null],
+      [null, null, null],
+    ];
     expect(
       data.map(({ info, result, teams }) => ({
         name: info.name,
         result,
         sets: [teams.home.sets, teams.away.sets],
+        scores: [teams.home.scores, teams.away.scores],
       })),
     ).toEqual([
-      { name: "Judged again", result: null, sets: [2, 1] },
-      { name: "Old", result: byScore(true), sets: [2, 1] },
+      { name: "Judged again", result: null, sets: [2, 1], scores: unscored },
+      { name: "Old", result: byScore(true), sets: [2, 1], scores: unscored },
     ]);
   });
 

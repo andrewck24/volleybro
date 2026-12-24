@@ -234,7 +234,7 @@ const GameSummaryTeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
   sets: z.number(),
-  scores: z.array(z.number()),
+  scores: z.array(z.number().nullable()),
 });
 
 export const GameSummaryResponseSchema = z.object({

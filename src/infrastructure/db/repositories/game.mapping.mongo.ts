@@ -218,7 +218,7 @@ export function toGameSummary({
     id: String(teams[side]?._id),
     name: teams[side]?.name,
     sets: winners.filter((winner) => winner === side).length,
-    scores: sets.map((set) => set.lastRally?.[side].score ?? null) as number[],
+    scores: sets.map((set) => set.lastRally?.[side].score ?? null),
   });
 
   return {
