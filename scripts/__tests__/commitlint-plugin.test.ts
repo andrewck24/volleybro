@@ -54,6 +54,15 @@ test("a slice commit without Refs is rejected", () => {
   }
 });
 
+test("commitlint applies the trailer rule", () => {
+  const verdict = runCommitlint(
+    "feat(x): subject\n\nbody.\n\nImplements: S01\n",
+    "feat/commit-guardrails",
+  );
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.output, /change-branch-trailer/);
+});
+
 test("a shard commit without Refs is rejected", () => {
   const verdict = evaluateChangeBranchTrailer(
     "feat/my-slug-s1",
@@ -117,7 +126,7 @@ test("a shard branch needs its own shard number", () => {
   assert.match(missingShard.message, /carries none/);
 });
 
-test("a Shard trailer on an ordinary Change branch is rejected", () => {
+test("a Shard trailer on a branch that is not a shard is rejected", () => {
   const verdict = evaluateChangeBranchTrailer(
     "refactor/my-slug",
     `refactor(x): subject\n\nbody.\n\n${ISSUE}\nShard: 2`,
@@ -126,7 +135,7 @@ test("a Shard trailer on an ordinary Change branch is rejected", () => {
   assert.match(verdict.message, /not a shard branch/);
 });
 
-test("no trailer on main, fast/*, hotfix/*, or any other non-Change branch passes", () => {
+test("a plain commit needs no trailer on any branch", () => {
   const message = "chore(x): subject\n\nbody.";
   for (const branch of [
     "main",

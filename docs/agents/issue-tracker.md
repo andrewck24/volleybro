@@ -16,17 +16,18 @@ GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFL
 | Iteration | the cycle the work is planned in            |
 
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
+- When creating an issue, follow [Triage labels](triage-labels.md).
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
 ## Spec and slices
 
 The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help.
 
-After G1, the agent reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
+When the work needs several sessions, the agent, after G1, reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
 
 - Write into the existing issue, never a new one or sub-issues. Keep what is already there.
 - Skip their questions to the developer: the test seams and scope were settled at G1.
-- Do not add `ready-for-agent`.
+- Ignore their instruction to add `ready-for-agent`; `WORKFLOW.md` (Status and labels) decides labels.
 - Set the final estimate, then run the pre-implementation review.
 
 `implement-spec` may be used for the slices; `WORKFLOW.md` still decides worktrees, delegation, the pull request and cleanup.
@@ -53,10 +54,10 @@ The checklist in the execution issue description is the single source of slice s
 
 Estimate in points, set in two steps:
 
-| Step            | When                           | Value                                                                                                                                                                     |
-| --------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Provisional** | Intake, without exploring code | One session 1. Several sessions: small (one layer, rule settled) 3, medium (cross-layer or one new decision) 5, large (near the slice limit) 8. Each `wayfinder` ticket 1 |
-| **Final**       | Once the slices are written    | Slice count plus 1, at most 8. One session 1, or 2 when it had a pre-implementation review. Not changed afterwards                                                        |
+| Step            | When                                                  | Value                                                                                                                                                                     |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provisional** | Intake, without exploring code                        | One session 1. Several sessions: small (one layer, rule settled) 3, medium (cross-layer or one new decision) 5, large (near the slice limit) 8. Each `wayfinder` ticket 1 |
+| **Final**       | Once the slices are written, or at G1 for one session | Slice count plus 1, at most 8. One session 1, or 2 when it had a pre-implementation review. Not changed afterwards                                                        |
 
 - Estimate again when work outgrows one session.
 - A slice that turns out larger than expected does not change the final value; the gap stays in the issue's timeline for calibration.

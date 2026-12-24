@@ -36,7 +36,7 @@ A test that asserts values it built itself, restates the implementation, or woul
 
 Do not assert on implementation call order outside controller tests.
 
-**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. Work that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
+**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
 ---
 

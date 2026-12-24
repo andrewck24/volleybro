@@ -40,3 +40,5 @@ Most skills in `.agents/skills/` are vendored and written for any repository; an
 | `writing-for-agents`            | no adapter                                                                                                                                               |
 
 Specs and slices follow `to-spec` and `to-tickets` with the overrides in [Spec and slices](issue-tracker.md#spec-and-slices). Review at the Pre-PR gate always runs as `pre-pr-review`, also where `implement` or `implement-spec` names `code-review`.
+
+When `WORKFLOW.md` names a skill only the developer can invoke, the agent reads its `SKILL.md` and follows it. `retro` waits for the developer.

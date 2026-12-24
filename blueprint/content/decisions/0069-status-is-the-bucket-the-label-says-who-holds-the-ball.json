@@ -30,5 +30,6 @@
     "External reporters start filing issues, making needs-info a frequent state rather than a rare one.",
     "The playbook ships its own blocked state."
   ],
-  "originChange": "triage-state-mapping"
+  "originChange": "triage-state-mapping",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1253"
 }

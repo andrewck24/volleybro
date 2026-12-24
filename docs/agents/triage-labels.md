@@ -1,6 +1,6 @@
 # Triage labels
 
-This file defines issue creation labels and maps the triage playbook’s state roles to GitHub (ADR-0069).
+This file defines issue creation labels and maps the triage playbook’s state roles to GitHub.
 
 ## Category roles
 

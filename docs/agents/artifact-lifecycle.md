@@ -12,8 +12,6 @@
 
 G2 evidence lives in the GitHub PR. `WORKFLOW.md` owns its required fields, what counts as acceptance, and [the merge and cleanup steps](../../WORKFLOW.md#merge-and-clean-up). Record the acceptance and the PR on the execution issue. Do not keep a copy of the complete specification in the repository.
 
-Platform credentials and Cloudflare resource creation need separate approval when the accepted G1 does not cover them; production activation always does, after G2.
-
 ## Same-branch knowledge promotion
 
 Before the Pre-PR review, assess observable behavior, capability constraints and reusable UI/UX rules. Promote only supported knowledge to the narrowest affected Features; reusable design rules follow `DESIGN.md` and its explicit supplements, with Blueprint presenting that authority. Record unchanged-page decisions and their reason in the PR. Stable vocabulary and decision-record storage follow `docs/agents/domain.md`.

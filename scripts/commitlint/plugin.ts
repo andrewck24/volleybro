@@ -33,7 +33,19 @@ function currentBranch() {
   }
 }
 
-export const CHANGE_BRANCH_PREFIXES = ["feat", "fix", "refactor"];
+export const CHANGE_BRANCH_PREFIXES = [
+  "build",
+  "chore",
+  "ci",
+  "docs",
+  "feat",
+  "fix",
+  "perf",
+  "refactor",
+  "revert",
+  "style",
+  "test",
+];
 const CHANGE_BRANCH = new RegExp(
   `^(${CHANGE_BRANCH_PREFIXES.join("|")})/(.+)$`,
 );
@@ -42,12 +54,12 @@ const SHARD_SUFFIX = /^(.+)-s([1-9]\d*)$/;
 
 export function parseChangeBranch(branchName: string | null | undefined) {
   const match = branchName?.match(CHANGE_BRANCH);
-  const [, prefix, name] = match ?? [];
-  if (!prefix || !name) return;
+  const [, , name] = match ?? [];
+  if (!name) return;
   const [, slug, shard] = name.match(SHARD_SUFFIX) ?? [];
   return slug
-    ? { prefix, slug, shard: Number(shard) }
-    : { prefix, slug: name, shard: undefined };
+    ? { slug, shard: Number(shard) }
+    : { slug: name, shard: undefined };
 }
 
 export function changeSlugOf(branchName: string | null | undefined) {
