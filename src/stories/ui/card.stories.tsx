@@ -1,10 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { RiDeleteBinLine, RiEditFill, RiMore2Fill } from "react-icons/ri";
 
-import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardBtnGroup,
   CardContent,
   CardDescription,
   CardFooter,
@@ -35,20 +32,7 @@ export const Default: Story = {
   render: () => (
     <Card className="w-112.5">
       <CardHeader>
-        <CardTitle>
-          Card Title
-          <CardBtnGroup>
-            <Button variant="ghost" size="icon">
-              <RiEditFill />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <RiDeleteBinLine />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <RiMore2Fill />
-            </Button>
-          </CardBtnGroup>
-        </CardTitle>
+        <CardTitle>Card Title</CardTitle>
         <CardDescription>
           This is the supplementary description text for the card
         </CardDescription>

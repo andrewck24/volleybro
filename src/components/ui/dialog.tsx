@@ -47,7 +47,7 @@ const dialogContentVariants = cva(
   },
 );
 
-export interface DialogContentProps extends VariantProps<
+interface DialogContentProps extends VariantProps<
   typeof dialogContentVariants
 > {
   size?: "default" | "lg";
@@ -96,7 +96,7 @@ const DialogHeaderSpacer = () => (
   <div aria-hidden className="size-control shrink-0" />
 );
 
-export interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+interface DialogHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
 }
@@ -188,7 +188,6 @@ export {
   DialogFooter,
   DialogHeader,
   DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
   DIALOG_TITLE_CLASS_NAME,
