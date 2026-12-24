@@ -31,6 +31,15 @@ describe("SetTally", () => {
     }
   });
 
+  it("writes the number once an unlimited match has more sets than the header holds", () => {
+    render(<SetTally won={9} needed={null} side="home" />);
+
+    expect(
+      screen.getByRole("img", { name: "我方已勝 9 局" }),
+    ).toHaveTextContent("9");
+    expect(screen.queryAllByTestId("set-tally-cell")).toHaveLength(0);
+  });
+
   it("labels the home side and the away side distinctly for assistive tech", () => {
     const { unmount } = render(<SetTally won={1} needed={3} side="home" />);
     expect(screen.getByRole("img", { name: /我方/ })).toBeInTheDocument();

@@ -497,7 +497,7 @@ describe("game reads and writes", () => {
       expect(await readRawGame(gameId)).toEqual(before);
     });
 
-    it("refuses an added set when a new format leaves no room for it first", async () => {
+    it("asks again when a new format leaves no room for the added set first", async () => {
       const { gameId, set } = await seedPlayedSet(10, 5);
       beforeNextGuardedWrite(
         () =>
@@ -510,12 +510,12 @@ describe("game reads and writes", () => {
 
       await expect(
         games().addSet({ gameId, setIndex: 1 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_REACHED });
+      ).rejects.toMatchObject({ reason: GameReason.RESULT_CHANGED });
 
       expect((await games().findById(gameId))!.sets).toHaveLength(1);
     });
 
-    it("refuses an added set when a rally decides the match first", async () => {
+    it("asks again when a rally decides the match first", async () => {
       const { gameId, set } = await seedPlayedSet(25, 20);
       await games().addSet({ gameId, setIndex: 1 }, set);
       await record(gameId, 1, 24, 20);
@@ -523,7 +523,7 @@ describe("game reads and writes", () => {
 
       await expect(
         games().addSet({ gameId, setIndex: 2 }, set),
-      ).rejects.toMatchObject({ reason: GameReason.MATCH_DECIDED });
+      ).rejects.toMatchObject({ reason: GameReason.RESULT_CHANGED });
 
       expect((await games().findById(gameId))!.sets).toHaveLength(2);
     });

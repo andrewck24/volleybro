@@ -313,6 +313,7 @@ export type Game = {
 export type GameSummary = {
   id: string;
   result: MatchResult | null;
+  isEarly: boolean;
   info: Match;
   teams: {
     home: { id: string; name: string; sets: number; scores: number[] };
@@ -470,7 +471,7 @@ function winnerAt(
   return home > away ? "home" : "away";
 }
 
-function scoreResult({
+export function scoreResult({
   lastScore,
   targetScore,
   result,
@@ -534,6 +535,11 @@ function countMatch(
   return { winner: leaderOf(won), endedBy: "score" };
 }
 
+export const isMatchOver = (
+  setCount: number | null,
+  result: MatchResult | null | undefined,
+): boolean => isEndedByHand(result) || (setCount !== null && !!result);
+
 export type ScoredGame = {
   setCount: number | null | undefined;
   result?: MatchResult | null;
@@ -555,6 +561,12 @@ export function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
   };
 }
 
+export const hasRallies = ({
+  entries,
+}: {
+  entries: readonly { type?: EntryType }[];
+}): boolean => entries.some(({ type }) => type === EntryType.RALLY);
+
 export const isSetEndedEarly = (set: ScoredSet): boolean =>
   isEndedByHand(set.result) && scoreResult(set) === null;
 
@@ -563,9 +575,10 @@ export const isMatchEndedEarly = ({
   result,
   sets,
 }: ScoredGame): boolean =>
-  sets.some(isSetEndedEarly) ||
-  (isEndedByHand(result) &&
-    countMatch(setCountOf(setCount), sets, sets.map(scoreResult)) === null);
+  !!result &&
+  (sets.some(isSetEndedEarly) ||
+    (isEndedByHand(result) &&
+      countMatch(setCountOf(setCount), sets, sets.map(scoreResult)) === null));
 
 type JudgedGame = {
   result?: MatchResult | null;
@@ -838,29 +851,15 @@ export function planEntryUpserts<
   return "invalid" in result ? result : { set: result.set, steps };
 }
 
-const NEW_SET_REFUSALS = {
-  [GameReason.MATCH_DECIDED]: "A set cannot be added to a decided match",
-  [GameReason.SET_COUNT_REACHED]: "The match format has no further set",
-} as const;
-
-export function newSetRefusal(
-  game: JudgedGame,
-): keyof typeof NEW_SET_REFUSALS | null {
-  if (deriveGameResults(game).result !== null) return GameReason.MATCH_DECIDED;
-  const setCount = setCountOf(game.info.scoring.setCount);
-  return setCount !== null && game.sets.length >= setCount
-    ? GameReason.SET_COUNT_REACHED
-    : null;
-}
-
-export function assertSetCanBeAdded(game: JudgedGame, setIndex: number) {
+export function assertSetCanBeAdded(
+  game: { sets: readonly unknown[] },
+  setIndex: number,
+) {
   if (game.sets.length !== setIndex)
     throw new ValidationError(
       CommonReason.INVALID_INPUT,
       "A set can only be added after the game's last set",
     );
-  const refusal = newSetRefusal(game);
-  if (refusal) throw new ValidationError(refusal, NEW_SET_REFUSALS[refusal]);
 }
 
 export const isSetCountBelowStarted = (

@@ -93,6 +93,40 @@ describe("game summaries", () => {
     });
   });
 
+  it("marks a match ended before the score decided it", async () => {
+    const game = await createGame(teamId, "Cut short");
+    const lineup = { starting: [], liberos: [], substitutes: [] };
+    const ref = { gameId: game.id, setIndex: 0 };
+    await games().addSet(ref, {
+      result: null,
+      targetScore: 25,
+      startingLineups: { home: lineup },
+      lineups: { home: lineup },
+      options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
+      entries: [],
+    } as unknown as Set);
+    await games().upsertEntries(
+      ref,
+      [{ entry: rally(0, 12, 8), at: new Date("2026-03-01T10:00:00Z") }],
+      oid(),
+    );
+
+    expect((await games().findGameSummaries(teamId)).data[0]!.isEarly).toBe(
+      false,
+    );
+
+    await games().changeMatchResult(game.id, {
+      expected: { sets: [null], match: null },
+      requested: { winner: "home", sets: [{ setIndex: 0, winner: "home" }] },
+    });
+
+    const [summary] = (await games().findGameSummaries(teamId)).data;
+    expect(summary).toMatchObject({
+      isEarly: true,
+      result: { winner: "home", endedBy: "manual" },
+    });
+  });
+
   it("reads results stored before the result field, unless one is stored", async () => {
     const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
     const insert = (name: string, stored: object) =>

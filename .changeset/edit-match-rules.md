@@ -14,7 +14,6 @@
 #### Record
 
 - Open the statistics by tapping the score, and the match settings from their own button.
-- Disable the buttons that add a set once the match is decided or has all its sets, with the reason inside the button.
 
 ### Fixed
 

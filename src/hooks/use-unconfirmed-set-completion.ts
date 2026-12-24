@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import { useGame } from "@/hooks/use-data";
-import { EntryType } from "@/entities/game";
+import { EntryType, isEndedByHand } from "@/entities/game";
 import {
   usePendingWriteCache,
   usePendingWriteQueue,
@@ -40,11 +40,15 @@ export function useUnconfirmedSetCompletion(gameId: string, setIndex: number) {
   const attempting =
     retrying || (noSessionSignalYet && hasScheduledAttemptForSet);
 
+  const isEndedManually =
+    isEndedByHand(set?.result) || isEndedByHand(game?.result);
+
   const unconfirmed =
-    sessionConfirmed === false ||
-    coldStartUnconfirmed ||
-    retrying ||
-    (noSessionSignalYet && hasPendingEntryForSet);
+    !isEndedManually &&
+    (sessionConfirmed === false ||
+      coldStartUnconfirmed ||
+      retrying ||
+      (noSessionSignalYet && hasPendingEntryForSet));
 
   const retry = useCallback(async () => {
     const lastRally = set?.entries.findLast(

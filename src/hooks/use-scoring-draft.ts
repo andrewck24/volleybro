@@ -15,6 +15,11 @@ export const MATCH_FORMATS: {
   { setCount: 3, name: "BO3", rule: "三戰兩勝，第 3 局是決勝局。" },
   { setCount: 5, name: "BO5", rule: "五戰三勝，第 5 局是決勝局。" },
   { setCount: 1, name: "單局", rule: "只打一局，沒有決勝局。" },
+  {
+    setCount: null,
+    name: "不限局數",
+    rule: "不設局數，也沒有決勝局。沒有局在進行時，依雙方贏的局數顯示勝、敗或和局。",
+  },
 ];
 
 export const formatOf = ({
@@ -30,7 +35,7 @@ export const useScoringDraft = (initial: Scoring) => {
   );
   const deciding = usePointsDraft(initial.decidingSetPoints);
   const decidingSetPoints =
-    setCount === 1
+    setCount === 1 || setCount === null
       ? (deciding.value ?? NEW_MATCH_SCORING.decidingSetPoints)
       : deciding.value;
   const value: ChosenScoring | null =

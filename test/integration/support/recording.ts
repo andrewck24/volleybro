@@ -1,3 +1,4 @@
+import type { NewSetConfirmation } from "@/entities/result-command";
 import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -18,12 +19,13 @@ export const addSet = (
   { gameId, lineup }: SeededGame,
   setIndex: number,
   targetScore = 25,
+  confirmed?: NewSetConfirmation,
 ) =>
   callRoute(createSet, {
     gameId,
     method: "POST",
     query: { si: setIndex },
-    body: { lineup, options: { serve: "home" }, targetScore },
+    body: { lineup, options: { serve: "home" }, targetScore, confirmed },
   });
 
 export const recordRally = async (

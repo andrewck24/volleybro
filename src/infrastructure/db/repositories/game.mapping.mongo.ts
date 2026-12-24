@@ -1,6 +1,7 @@
 import { CommonReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
+  isMatchEndedEarly,
   readResult,
   type Game,
   type GameSummary,
@@ -189,6 +190,7 @@ export type RawSummary = StoredResult<MatchResult> & {
   info: GameSummary["info"];
   teams: { home: RawSummaryTeam; away: RawSummaryTeam };
   sets?: (StoredResult<SetResult> & {
+    targetScore?: number;
     lastRally?: { home: { score: number }; away: { score: number } };
   })[];
 };
@@ -200,7 +202,18 @@ export function toGameSummary({
   sets = [],
   ...stored
 }: RawSummary): GameSummary {
-  const winners = sets.map((set) => readResult(set)?.winner);
+  const result = readResult<MatchResult>(stored);
+  const scored = sets.map((set) => ({
+    lastScore: set.lastRally
+      ? {
+          home: set.lastRally.home.score,
+          away: set.lastRally.away.score,
+        }
+      : null,
+    targetScore: set.targetScore,
+    result: readResult(set),
+  }));
+  const winners = scored.map((set) => set.result?.winner);
   const summarize = (side: "home" | "away") => ({
     id: String(teams[side]?._id),
     name: teams[side]?.name,
@@ -210,7 +223,12 @@ export function toGameSummary({
 
   return {
     id: _id.toString(),
-    result: readResult<MatchResult>(stored),
+    result,
+    isEarly: isMatchEndedEarly({
+      setCount: info?.scoring?.setCount,
+      result,
+      sets: scored,
+    }),
     info,
     teams: { home: summarize("home"), away: summarize("away") },
   };

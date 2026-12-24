@@ -9,6 +9,7 @@ import {
 import { PlayerInfo } from "@/components/team/lineup/panel/player-info";
 import { Positions } from "@/components/team/lineup/panel/positions";
 import { NEW_MATCH_SCORING, newSetTargetScore } from "@/entities/game";
+import { newSetConfirmation } from "@/entities/result-command";
 import { useGame } from "@/hooks/use-data";
 import { getSetOptions } from "@/lib/features/game/helpers";
 import {
@@ -32,12 +33,15 @@ export const SetOptionsPanel = ({
   isNewSet: boolean;
   onSaved: () => void;
 }) => {
-  const { game } = useGame(gameId);
+  const { game, savedGame } = useGame(gameId);
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
   const targetScore =
     draftTargetScore ??
     newSetTargetScore(game?.info.scoring ?? NEW_MATCH_SCORING, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
+  const [confirmed, setConfirmed] = useState(
+    () => savedGame && newSetConfirmation(savedGame),
+  );
   const [defaultValues] = useState(() =>
     getSetOptions(
       game,
@@ -68,6 +72,8 @@ export const SetOptionsPanel = ({
           gameId={gameId}
           setIndex={setIndex}
           newSetTargetScore={isNewSet ? targetScore : null}
+          confirmed={confirmed}
+          onConfirmedChange={setConfirmed}
           targetScoreRow={
             isNewSet ? (
               <TargetScoreDraftRow

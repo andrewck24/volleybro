@@ -11,6 +11,7 @@ import {
   type SetResult,
 } from "@/entities/game";
 import {
+  MAX_ATTEMPTS,
   unchangedSince,
   type VersionedGame,
 } from "@/infrastructure/db/repositories/game.version.mongo";
@@ -28,7 +29,7 @@ type StoredGame = Omit<VersionedGame<mongo.ObjectId>, "result" | "sets"> & {
   }[];
 };
 
-export type ResultChangeReport = {
+type ResultChangeReport = {
   gameId: string;
   before: MatchResult["winner"] | null;
   after: MatchResult["winner"] | null;
@@ -42,8 +43,6 @@ export type BackfillReport = {
   contended: string[];
   changes: ResultChangeReport[];
 };
-
-const MAX_ATTEMPTS = 5;
 
 const scoreStored = (set: NonNullable<StoredGame["sets"]>[number]) =>
   toScoredSet({
@@ -83,7 +82,7 @@ function outdatedResults(game: StoredGame, { sets, result }: GameResults) {
 
 export async function backfillResults(
   games: mongo.Collection,
-  { write }: { write: boolean },
+  { isWrite }: { isWrite: boolean },
 ): Promise<BackfillReport> {
   const report: BackfillReport = {
     scanned: 0,
@@ -103,17 +102,17 @@ export async function backfillResults(
       const values = outdatedResults(game, results);
       const isUpToDate = Object.keys(values).length === 0;
       const isWritten =
-        write &&
+        isWrite &&
         !isUpToDate &&
         (await games.updateOne(unchangedSince(game), { $set: values }))
           .matchedCount === 1;
-      const lostRace = write && !isUpToDate && !isWritten;
-      if (lostRace && attempt < MAX_ATTEMPTS) continue;
+      const hasLostRace = isWrite && !isUpToDate && !isWritten;
+      if (hasLostRace && attempt < MAX_ATTEMPTS) continue;
 
       report.scanned += 1;
       if (!isUpToDate) report.outdated += 1;
       if (isWritten) report.written += 1;
-      if (lostRace) report.contended.push(String(_id));
+      if (hasLostRace) report.contended.push(String(_id));
 
       const before = readResult<MatchResult>(game)?.winner ?? null;
       const after = results.result?.winner ?? null;

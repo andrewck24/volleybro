@@ -1,3 +1,5 @@
+export const MAX_ATTEMPTS = 5;
+
 type StoredScoring = {
   setCount?: number | null;
   targetScore?: number | null;

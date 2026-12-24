@@ -32,7 +32,7 @@ const stored = (_id: mongo.ObjectId) => games().findOne({ _id });
 
 const by = (winner: string, endedBy: string) => ({ winner, endedBy });
 
-const run = (write = true) => backfillResults(games(), { write });
+const run = (write = true) => backfillResults(games(), { isWrite: write });
 
 describe("the result backfill", () => {
   it("writes nothing on a dry run and reports what it would write", async () => {
@@ -132,6 +132,35 @@ describe("the result backfill", () => {
     });
   });
 
+  it.each([
+    ["judges a game again when another write lands first", 1, 1, []],
+    ["lists a game it keeps losing and writes nothing to it", 5, 0, ["id"]],
+  ])("%s", async (_label, losses, written, contended) => {
+    const id = await oldGame(true, [oldSet(25, 20, true)]);
+    let remaining = losses;
+    const collection = games();
+    const racing = {
+      find: collection.find.bind(collection),
+      findOne: collection.findOne.bind(collection),
+      updateOne: async (filter: object, update: object) => {
+        if (remaining-- > 0)
+          await collection.updateOne(
+            { _id: id },
+            { $inc: { "sets.0.ver": 1 } },
+          );
+        return collection.updateOne(filter, update);
+      },
+    } as unknown as mongo.Collection;
+
+    const report = await backfillResults(racing, { isWrite: true });
+
+    expect(report.written).toBe(written);
+    expect(report.contended).toEqual(contended.map(() => String(id)));
+    expect((await stored(id))!.sets[0].result ?? null).toEqual(
+      written ? byScore(true) : null,
+    );
+  });
+
   it("judges the last score as the app does, past a stored rally without a winner", async () => {
     const { win: _win, ...unreadable } = rally(25, 20);
     const id = await oldGame(null, [
@@ -170,7 +199,7 @@ describe("the result backfill", () => {
       },
     } as unknown as mongo.Collection;
 
-    await backfillResults(recording, { write: true });
+    await backfillResults(recording, { isWrite: true });
 
     expect((await stored(id))!.sets[0].result).toEqual(byScore(true));
   });
@@ -189,7 +218,7 @@ describe("the result backfill", () => {
       },
     } as unknown as mongo.Collection;
 
-    await expect(backfillResults(stopping, { write: true })).rejects.toThrow(
+    await expect(backfillResults(stopping, { isWrite: true })).rejects.toThrow(
       "stopped",
     );
 
