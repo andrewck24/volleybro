@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
@@ -156,7 +159,31 @@ test("no trailer on main, fast/*, hotfix/*, or any other non-Change branch passe
   }
 });
 
-test("an empty/unknown branch (detached HEAD) skips the rule silently", () => {
+test("an empty branch in a detached checkout skips the rule silently", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "commitlint-detached-"));
+  const previous = process.env.GIT_DIR;
+  t.after(() => {
+    if (previous === undefined) delete process.env.GIT_DIR;
+    else process.env.GIT_DIR = previous;
+    rmSync(directory, { recursive: true, force: true });
+  });
+  execFileSync("git", ["init", "--quiet", directory]);
+  const gitDir = join(directory, ".git");
+  execFileSync("git", [
+    "-C",
+    directory,
+    "-c",
+    "user.name=Test Author",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "--quiet",
+    "--allow-empty",
+    "-m",
+    "Fixture",
+  ]);
+  execFileSync("git", ["-C", directory, "switch", "--quiet", "--detach"]);
+  process.env.GIT_DIR = gitDir;
   assert.deepEqual(
     evaluateChangeBranchTrailer("", "feat(x): subject\n\nbody."),
     { ok: true },
