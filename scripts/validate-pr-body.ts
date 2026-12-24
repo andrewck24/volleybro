@@ -41,11 +41,6 @@ export function validatePrBody({
   if (!/^##[ \t]+摘要(?:[ \t]+#+)?[ \t]*$/.test(lastHeading)) {
     return "End the PR description with a ## 摘要 section.";
   }
-  if (headRef.startsWith("fast/")) {
-    return /\bFast path\b/.test(body)
-      ? undefined
-      : 'Mention "Fast path" in the PR description.';
-  }
   if (headRef !== RELEASE_BRANCH && !namesOneOf(body, commits)) {
     return "Name the reviewed commit in the PR description: a short or full hash of a commit in this pull request.";
   }

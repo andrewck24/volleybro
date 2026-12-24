@@ -17,7 +17,7 @@ const commitlintConfig = {
     "body-empty": [2, "never"],
     "scope-case": [2, "always", "lower-case"],
     "scope-enum": [2, "never", RETIRED_TOOL_SCOPES],
-    "change-branch-trailer": [2, "always"],
+    "refs-trailer": [2, "always"],
     "no-ai-attribution": [2, "always"],
     "footer-lookalike": [2, "always"],
   },

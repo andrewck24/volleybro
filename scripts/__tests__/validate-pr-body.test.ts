@@ -17,33 +17,12 @@ const reviewed = (body: string) => `Reviewed at ${COMMIT}.\n\n${body}`;
 
 for (const fixture of mergedPullRequests) {
   const { number, body, headRef } = fixture;
-  if (number === 765) {
-    test("PR #765 has the summary but omitted its Fast path marker", () => {
-      assert.equal(
-        validatePrBody({
-          body: reviewed(body),
-          headRef: "fix/sets-page",
-          commits,
-        }),
-        undefined,
-      );
-      assert.equal(
-        validatePrBody({ body, headRef }),
-        'Mention "Fast path" in the PR description.',
-      );
-      assert.equal(
-        validatePrBody({ body: `Fast path.\n\n${body}`, headRef }),
-        undefined,
-      );
-    });
-  } else {
-    test(`accepts the merged body from PR #${number}`, () => {
-      assert.equal(
-        validatePrBody({ body: reviewed(body), headRef, commits }),
-        undefined,
-      );
-    });
-  }
+  test(`accepts the merged body from PR #${number}`, () => {
+    assert.equal(
+      validatePrBody({ body: reviewed(body), headRef, commits }),
+      undefined,
+    );
+  });
 }
 
 test("preserves the empty-body error for whitespace-only descriptions", () => {
@@ -98,7 +77,7 @@ for (const [name, line] of Object.entries({
   "an upper-case hash": `Reviewed ${COMMIT.slice(0, 9).toUpperCase()}.`,
   "a commit beside the base hash": `Base ${BASE}, reviewed ${COMMIT}.`,
 })) {
-  test(`accepts a Change description naming ${name}`, () => {
+  test(`accepts a description naming ${name}`, () => {
     assert.equal(validatePrBody(change(line)), undefined);
   });
 }
@@ -109,18 +88,17 @@ for (const [name, line] of Object.entries({
   "a hash shorter than seven characters": `At ${COMMIT.slice(0, 6)}.`,
   "a commit prefix with a wrong ending": `At ${COMMIT.slice(0, 12)}ffff.`,
 })) {
-  test(`rejects a Change description naming ${name}`, () => {
+  test(`rejects a description naming ${name}`, () => {
     assert.equal(validatePrBody(change(line)), COMMIT_ERROR);
   });
 }
 
-test("rejects a Change description when the commit list is missing", () => {
+test("rejects a description when the commit list is missing", () => {
   const { body, headRef } = change(`Reviewed ${COMMIT}.`);
   assert.equal(validatePrBody({ body, headRef }), COMMIT_ERROR);
 });
 
 for (const [name, exempt] of Object.entries({
-  "Fast path": { headRef: "fast/example" },
   release: { headRef: "changeset-release/main" },
   Dependabot: {
     headRef: "dependabot/example",
@@ -129,7 +107,7 @@ for (const [name, exempt] of Object.entries({
 })) {
   test(`asks no reviewed commit of a ${name} pull request`, () => {
     assert.equal(
-      validatePrBody({ ...change("Fast path."), ...exempt }),
+      validatePrBody({ ...change("No commit named."), ...exempt }),
       undefined,
     );
   });
