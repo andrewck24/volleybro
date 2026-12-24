@@ -1,10 +1,10 @@
 # Issue tracker adapter
 
-GitHub issues in `andrewck24/volleybro` own intake, execution status, dependencies and dispatch eligibility. `WORKFLOW.md` owns lifecycle and human gates. Repository knowledge remains understandable without tracker IDs or URLs.
+GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFLOW.md` owns the lifecycle and consent.
 
 ## GitHub issues and the Atelier Dev project
 
-- Dependencies use native relations: a blocked issue is marked blocked by its blocker, and a Mapped Change's decision tickets are sub-issues of its parent. Write no dependency as label or prose alone.
+- Dependencies use native relations: a blocked issue is marked blocked by its blocker, and `wayfinder` tickets are sub-issues of their map. Write no dependency as label or prose alone.
 - Milestones group themed work. Every issue is added to the Atelier Dev project (`gh project item-add 1 --owner andrewck24 --url <issue-url>`), which holds the fields:
 
 | Field     | Values                                      |
@@ -18,15 +18,18 @@ GitHub issues in `andrewck24/volleybro` own intake, execution status, dependenci
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
-## Specification and G1
+## Spec and slices
 
-The GitHub execution issue description is the working spec; do not create a parallel specification document. A Fast path issue's description is its spec, confirmed once at intake. G1 is the developer switching the issue's label from `ready-for-human` to `ready-for-agent`; the issue's timeline is the record. Cite sources consulted on the execution issue, with what each supports, its strength and the strongest dissenting source when one exists. Attach a Claude artifact there when the plan needs diagrams, variants or images. G1 acceptance authorizes implementation through G2; it does not authorize production resource setup or platform activation.
+The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help.
 
-## Tickets and execution
+After G1, the agent reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
 
-`plan-tickets` (wrapping `to-tickets`) writes the slice checklist on the execution issue according to `WORKFLOW.md`; slices are not sub-issues and carry no native blocking relations. The root performs granularity and dependency assessment. Fetch referenced issue bodies and comments when needed. Preserve completed evidence.
+- Write into the existing issue, never a new one or sub-issues. Keep what is already there.
+- Skip their questions to the developer: the test seams and scope were settled at G1.
+- Do not add `ready-for-agent`.
+- Set the final estimate, then run the pre-implementation review.
 
-When creating an issue, follow [Triage labels](triage-labels.md). Ticket creation adds no dispatch label. `ready-for-agent` remains the developer's G1 switch. `implement-spec` draft-PR, concurrency and cleanup defaults defer to repository gates, delegation and worktree ownership. Explicitly invoke `implement` for Apply. Skill outputs keep their full relevant contents.
+`implement-spec` may be used for the slices; `WORKFLOW.md` still decides worktrees, delegation, the pull request and cleanup.
 
 ### Slice checklist
 
@@ -50,16 +53,16 @@ The checklist in the execution issue description is the single source of slice s
 
 Estimate in points, set in two steps:
 
-| Step            | When                                                                   | Value                                                                                                                                                                                                                                      |
-| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Provisional** | Intake, from the classification only (no code exploration, no slicing) | Fast path 1. Change: small (one layer, rule settled) 3, medium (cross-layer or one new decision) 5, large (near the slice cap) 8. Mapped Change: each wayfinder decision ticket 1; the Changes it yields are estimated at their own intake |
-| **Final**       | `plan-tickets`                                                         | Slice count plus 1, capped at 8; a one-session Change without slices is 2. Not changed afterwards                                                                                                                                          |
+| Step            | When                           | Value                                                                                                                                                                     |
+| --------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provisional** | Intake, without exploring code | One session 1. Several sessions: small (one layer, rule settled) 3, medium (cross-layer or one new decision) 5, large (near the slice limit) 8. Each `wayfinder` ticket 1 |
+| **Final**       | Once the slices are written    | Slice count plus 1, at most 8. One session 1, or 2 when it had a pre-implementation review. Not changed afterwards                                                        |
 
-- Estimate again provisionally when a Fast path is upgraded to a Change.
+- Estimate again when work outgrows one session.
 - A slice that turns out larger than expected does not change the final value; the gap stays in the issue's timeline for calibration.
 - After two Iterations, compare provisional and final values and adjust the tiers if they drift.
 
-When planning an Iteration, count only the remaining point of a Change whose slices landed in an earlier Iteration; its Estimate stays unchanged.
+When planning an Iteration, count only the remaining point of an issue whose slices landed in an earlier Iteration; its Estimate stays unchanged.
 
 ## Per-Iteration maintenance
 

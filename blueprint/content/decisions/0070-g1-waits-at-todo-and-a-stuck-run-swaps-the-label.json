@@ -25,5 +25,6 @@
     "An agent identity is registered and the notification behaviour can be verified for real.",
     "More than one person works the board, making createdBy and assignee genuinely different people."
   ],
-  "originChange": "triage-state-mapping"
+  "originChange": "triage-state-mapping",
+  "supersededBy": "https://github.com/andrewck24/volleybro/pull/1253"
 }

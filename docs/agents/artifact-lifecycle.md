@@ -1,16 +1,16 @@
 # Artifact lifecycle adapter
 
-| Class                 | Authority                                                         | Lifecycle                                                                                                         |
-| --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Working / operational | GitHub issue, ticket graph, workpad and progress                  | Mutable during delivery; keep accepted revision references and progress evidence.                                 |
-| Specification         | The GitHub execution issue description                            | Mutable until G1 (the `ready-for-human` → `ready-for-agent` label switch). Renew G1 for substantive spec changes. |
-| Research              | Requesting GitHub issue                                           | Preserve cited findings, evidence gaps and dissent; promote only adopted knowledge to its repository authority.   |
-| G2 evidence           | GitHub PR and exact reviewed head                                 | PR records the execution issue and the fields required by `WORKFLOW.md` G2.                                       |
-| Canonical current     | Features, Design System authority, glossary, ADRs, code and tests | Update affected knowledge on the delivery branch before PR/G2; later changes explicitly supersede it.             |
+| Class                 | Authority                                                         | Lifecycle                                                                                                       |
+| --------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Working / operational | GitHub issue, ticket graph, workpad and progress                  | Mutable during delivery; keep accepted revision references and progress evidence.                               |
+| Specification         | The GitHub execution issue description                            | Records what G1 agreed; ask again before a substantive change.                                                  |
+| Research              | Requesting GitHub issue                                           | Preserve cited findings, evidence gaps and dissent; promote only adopted knowledge to its repository authority. |
+| G2 evidence           | GitHub PR and exact reviewed head                                 | PR records the execution issue and the fields required by `WORKFLOW.md` G2.                                     |
+| Canonical current     | Features, Design System authority, glossary, ADRs, code and tests | Update affected knowledge on the delivery branch before PR/G2; later changes explicitly supersede it.           |
 
 ## G2 evidence retention
 
-G2 evidence lives in the GitHub PR. `WORKFLOW.md` owns its required fields, what counts as acceptance, and [the merge and cleanup steps](../../WORKFLOW.md#5-merge-reconcile-and-clean-up). Record the acceptance and the PR on the execution issue. Do not keep a copy of the complete specification in the repository.
+G2 evidence lives in the GitHub PR. `WORKFLOW.md` owns its required fields, what counts as acceptance, and [the merge and cleanup steps](../../WORKFLOW.md#merge-and-clean-up). Record the acceptance and the PR on the execution issue. Do not keep a copy of the complete specification in the repository.
 
 Platform credentials and Cloudflare resource creation need separate approval when the accepted G1 does not cover them; production activation always does, after G2.
 
@@ -26,4 +26,4 @@ Keep tracker IDs, workspace/claim/retry state and transcripts out of durable Blu
 
 Keep research findings on the requesting GitHub issue. Preserve dates, source links, what each supports, evidence gaps and relevant dissent.
 
-Research is not an accepted specification. The complete G1 spec belongs on the execution issue under `docs/agents/issue-tracker.md`. Working measurements and plans stay operational; only adopted knowledge needed to understand the delivered capability enters repository authorities.
+Research is not an accepted specification. The spec belongs on the execution issue under `docs/agents/issue-tracker.md`. Working measurements and plans stay operational; only adopted knowledge needed to understand the delivered capability enters repository authorities.

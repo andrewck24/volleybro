@@ -54,10 +54,6 @@ export function changeSlugOf(branchName: string | null | undefined) {
   return parseChangeBranch(branchName)?.slug;
 }
 
-function fastPathSuffix(prefix: string, slug: string) {
-  return `Fast-path work belongs on fast/${slug} instead, not ${prefix}/${slug}.`;
-}
-
 export function evaluateChangeBranchTrailer(
   branchName: string | null | undefined,
   message: NullableMessage,
@@ -66,14 +62,15 @@ export function evaluateChangeBranchTrailer(
 
   const branch = parseChangeBranch(branchName);
   if (!branch) return { ok: true };
-  const { prefix, slug, shard } = branch;
+  const { slug, shard } = branch;
 
   const trailers = parseTrailers(message);
   const issue = trailers.get("refs")?.[0];
-  if (issue === undefined || !ISSUE_REF.test(issue)) {
+  const partOfSpec = shard !== undefined || trailers.has("implements");
+  if (issue === undefined ? partOfSpec : !ISSUE_REF.test(issue)) {
     return {
       ok: false,
-      message: `branch "${branchName}" is a Change branch (slug "${slug}") and needs a "Refs: #<N>" trailer, but the commit carries ${issue === undefined ? "none" : `"Refs: ${issue}"`}. ${fastPathSuffix(prefix, slug)}`,
+      message: `a commit on "${branchName}" ${issue === undefined ? 'that carries "Implements" or sits on a shard branch needs a "Refs: #<N>" trailer' : `carries "Refs: ${issue}"; write it as "Refs: #<N>"`}.`,
     };
   }
   const shardValue = trailers.get("shard")?.[0];
@@ -89,7 +86,7 @@ export function evaluateChangeBranchTrailer(
   if (shardValue !== String(shard)) {
     return {
       ok: false,
-      message: `branch "${branchName}" is shard ${shard} of Change "${slug}" and needs a "Shard: ${shard}" trailer, but the commit carries ${shardValue === undefined ? "none" : `"Shard: ${shardValue}"`}.`,
+      message: `branch "${branchName}" is shard ${shard} of "${slug}" and needs a "Shard: ${shard}" trailer, but the commit carries ${shardValue === undefined ? "none" : `"Shard: ${shardValue}"`}.`,
     };
   }
   return { ok: true };

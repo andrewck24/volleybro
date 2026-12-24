@@ -26,6 +26,6 @@ When creating an issue, add `needs-triage` if the developer has yet to confirm t
 
 A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats. A blocked issue carries a native blocked-by relation, not a label or status of its own.
 
-The playbook gives `ready-for-human` to work that cannot be delegated — judgement calls, external access, design decisions, manual testing. Waiting at G1 or G2, and a run stopped for the developer, are that kind of work, so they carry the same label; which one it is follows from the status (ADR-0070). The status each label sits in, and who moves it, is the table in `WORKFLOW.md`.
+`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request; `WORKFLOW.md` (Status and labels) says when each label is set.
 
 The labels themselves are created and renamed on the GitHub repository by hand, outside this repository's files.

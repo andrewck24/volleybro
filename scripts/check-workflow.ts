@@ -404,7 +404,7 @@ async function checkFileCountScope(root: string, options: ScopeOptions) {
   if (await hasShardTrailer(root, base)) return [];
 
   return [
-    `src [change-scope]: ${changedFiles.length} files changed against ${base} exceeds the soft target of ${CHANGE_SCOPE_SOFT_LIMIT}; split the Change into shards (branch <prefix>/<slug>-s<N>, commits carrying "Shard: <N>", or --change-shards <slug>), or upgrade to a Mapped Change if it needs a wayfinder map`,
+    `src [change-scope]: ${changedFiles.length} files changed against ${base} exceeds the soft target of ${CHANGE_SCOPE_SOFT_LIMIT}; split the work into shards (branch <prefix>/<slug>-s<N>, commits carrying "Shard: <N>", or --change-shards <slug>)`,
   ];
 }
 

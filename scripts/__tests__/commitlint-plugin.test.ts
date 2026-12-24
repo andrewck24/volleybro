@@ -43,14 +43,31 @@ function runCommitlint(
 
 const ISSUE = "Refs: #323";
 
-test("a Change-branch commit without Refs is rejected, naming fast/<slug>", () => {
+test("a slice commit without Refs is rejected", () => {
+  for (const branch of ["feat/my-slug", "fix/my-slug", "refactor/my-slug"]) {
+    const verdict = evaluateChangeBranchTrailer(
+      branch,
+      "feat(x): subject\n\nbody.\n\nImplements: S01",
+    );
+    assert.equal(verdict.ok, false);
+    assert.match(verdict.message, /needs a "Refs: #<N>" trailer/);
+  }
+});
+
+test("a shard commit without Refs is rejected", () => {
   const verdict = evaluateChangeBranchTrailer(
-    "feat/my-slug",
-    "feat(x): subject\n\nbody.",
+    "feat/my-slug-s1",
+    "feat(x): subject\n\nbody.\n\nShard: 1",
   );
   assert.equal(verdict.ok, false);
   assert.match(verdict.message, /needs a "Refs: #<N>" trailer/);
-  assert.match(verdict.message, /fast\/my-slug/);
+});
+
+test("a commit for work without an issue needs no trailer", () => {
+  assert.deepEqual(
+    evaluateChangeBranchTrailer("fix/my-slug", "fix(x): subject\n\nbody."),
+    { ok: true },
+  );
 });
 
 test("Refs alone is accepted", () => {
@@ -81,20 +98,6 @@ test("a trailer block mixed with Signed-off-by is still read correctly", () => {
   assert.deepEqual(evaluateChangeBranchTrailer("feat/my-slug", message), {
     ok: true,
   });
-});
-
-test("fix/ and refactor/ branches are Change branches too", () => {
-  assert.equal(
-    evaluateChangeBranchTrailer("fix/my-slug", "fix(x): subject\n\nbody.").ok,
-    false,
-  );
-  assert.equal(
-    evaluateChangeBranchTrailer(
-      "refactor/my-slug",
-      "refactor(x): subject\n\nbody.",
-    ).ok,
-    false,
-  );
 });
 
 test("a shard branch needs its own shard number", () => {
@@ -196,13 +199,13 @@ test("a retired-tool scope is rejected by scope-enum, case-insensitively", () =>
   }
 });
 
-test("a default revert message on a Change branch is rejected, not ignored", () => {
+test("a default revert message is rejected, not ignored", () => {
   const verdict = runCommitlint(
     'Revert "feat(x): subject"\n\nThis reverts commit abc123.\n',
     "feat/commit-guardrails",
   );
   assert.equal(verdict.ok, false);
-  assert.match(verdict.output, /change-branch-trailer/);
+  assert.match(verdict.output, /type-empty/);
 });
 
 test("a conventional revert with body and trailer is accepted", () => {
