@@ -17,12 +17,11 @@ import { PlayerInfo } from "@/components/team/players/info";
 import { PlayersList } from "@/components/team/players/list";
 import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
-import { toastManager } from "@/components/ui/use-toast";
 import { PlayerRole } from "@/entities/player";
 import { Position } from "@/entities/team";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   createGame,
@@ -32,6 +31,7 @@ import {
 } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import { anyToast, dismissToast } from "@test/support/react/toasts";
 import { answerSignedInUser } from "@test/support/msw/user";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
@@ -88,14 +88,6 @@ const refreshAll = async () => {
   await userEvent.click(screen.getByRole("button", { name: "全部重新整理" }));
   await waitFor(() => expect(marker).toHaveTextContent(String(next)));
 };
-
-const dismissToast = async () => {
-  act(() => toastManager.close());
-  await waitFor(() => expect(anyToast()).toHaveLength(0));
-};
-
-const anyToast = () =>
-  screen.queryAllByText(/./, { selector: '[data-slot="ToastTitle"]' });
 
 const recording = (setIndex: number) => (
   <PendingWritesOwner>
