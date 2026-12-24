@@ -6,11 +6,6 @@ import type { Team } from "@/entities/team";
 import { TYPES } from "@/infrastructure/di/types";
 import { inject, injectable } from "inversify";
 
-export interface CreateTeamInput {
-  name: string;
-  nickname?: string;
-}
-
 export interface ICreateTeamInput {
   name: string;
   nickname?: string;

@@ -7,12 +7,12 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogOverlay,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
   fireEvent,
+  queryByAttribute,
   render,
   screen,
   waitFor,
@@ -39,12 +39,10 @@ describe("AlertDialog primitive convergence", () => {
   });
 
   it("covers the web content viewport without safe-area overreach", () => {
-    render(
-      <AlertDialog open>
-        <AlertDialogOverlay data-testid="alert-dialog-overlay" />
-      </AlertDialog>,
-    );
-    expect(screen.getByTestId("alert-dialog-overlay")).toHaveClass("inset-0");
+    renderOpen();
+    expect(
+      queryByAttribute("class", document.body, /bg-black[/]80/),
+    ).toHaveClass("inset-0");
   });
 
   it("renders content on bg-card with no decorative ring", () => {

@@ -104,7 +104,7 @@ const loadingContent = (children: React.ReactNode, loadingText?: string) => {
   );
 };
 
-export interface LinkProps
+interface LinkProps
   extends
     NextLinkProps,
     React.HTMLAttributes<HTMLAnchorElement>,

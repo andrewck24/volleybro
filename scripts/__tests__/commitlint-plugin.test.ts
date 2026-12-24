@@ -3,11 +3,20 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import {
-  evaluateRefsTrailer,
-  evaluateAiAttribution,
-  evaluateFooterLookalike,
-} from "../commitlint/plugin.ts";
+import plugin from "../commitlint/plugin.ts";
+
+function result([ok, message]: [true] | [false, string]) {
+  return ok ? { ok } : { ok, message };
+}
+
+const evaluateRefsTrailer = (raw: string) =>
+  result(plugin.rules["refs-trailer"]({ raw }));
+
+const evaluateAiAttribution = (raw: string) =>
+  result(plugin.rules["no-ai-attribution"]({ raw }));
+
+const evaluateFooterLookalike = (raw: string) =>
+  result(plugin.rules["footer-lookalike"]({ raw }));
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 

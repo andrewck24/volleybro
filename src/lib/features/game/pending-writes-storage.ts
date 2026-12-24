@@ -6,7 +6,7 @@ import type {
   PersistedQueue,
 } from "@/lib/features/game/types";
 
-export const PENDING_WRITES_KEY = "pending-writes";
+const PENDING_WRITES_KEY = "pending-writes";
 export const PENDING_WRITES_VERSION = 2;
 
 const PROBE_VALUE = "1";

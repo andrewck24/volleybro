@@ -22,7 +22,7 @@ const GameOverview = ({ gameId }: { gameId: string }) => {
   );
 };
 
-export function GameOverviewSkeleton() {
+function GameOverviewSkeleton() {
   return (
     <>
       <div className="fixed top-0 left-0 z-10 flex h-[calc(env(safe-area-inset-top)+var(--header-height))] w-full items-center gap-4 bg-background px-[5%] pt-[env(safe-area-inset-top)]">

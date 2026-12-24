@@ -15,10 +15,7 @@ import {
   usePendingWritesContext,
 } from "@/hooks/use-pending-writes";
 import { EntryType, MoveType } from "@/entities/game";
-import {
-  PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS,
-  PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS,
-} from "@/lib/features/game/pending-writes";
+import { PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS } from "@/lib/features/game/pending-writes";
 import { restorePendingWrites } from "@/lib/features/game/pending-writes-persistence";
 import { localStoragePendingWrites } from "@/lib/features/game/pending-writes-storage";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
@@ -463,9 +460,7 @@ describe("usePendingWrites", () => {
       );
 
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(
-          PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-        );
+        await jest.advanceTimersByTimeAsync(2000);
       });
       await advanceUntil(() => pendingIds().length === 0);
 
@@ -550,9 +545,7 @@ describe("usePendingWrites", () => {
       expect(puts).toHaveLength(3);
 
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(
-          PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[0]!,
-        );
+        await jest.advanceTimersByTimeAsync(2000);
       });
       await advanceUntil(() => pendingIds().length === 0);
 

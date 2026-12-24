@@ -24,8 +24,6 @@ export const PlayerSchema = z.object({
   updatedAt: z.date(),
 });
 
-export type Player = z.infer<typeof PlayerSchema>;
-
 const MemberAdminRoleSchema = z.enum([PlayerRole.MEMBER, PlayerRole.ADMIN]);
 
 export const CreatePlayerSchema = z
@@ -60,8 +58,6 @@ export const UpdatePlayerRoleSchema = z
   })
   .strict();
 
-export type UpdatePlayerRoleInput = z.infer<typeof UpdatePlayerRoleSchema>;
-
 export const ManagePlayerMembershipSchema = z
   .object({
     email: z.email("請輸入有效的電子郵件"),
@@ -69,22 +65,14 @@ export const ManagePlayerMembershipSchema = z
   })
   .strict() satisfies z.ZodType<Pick<ICreateInvitationInput, "email" | "role">>;
 
-export type ManagePlayerMembershipInput = z.infer<
-  typeof ManagePlayerMembershipSchema
->;
-
 export const PatchInvitationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("accept") }).strict(),
   z.object({ action: z.literal("reject") }).strict(),
   z.object({ action: z.literal("leave") }).strict(),
 ]);
 
-export type PatchInvitationInput = z.infer<typeof PatchInvitationSchema>;
-
 export const TransferOwnershipSchema = z
   .object({
     newOwnerId: objectId,
   })
   .strict() satisfies z.ZodType<Pick<ITransferOwnershipInput, "newOwnerId">>;
-
-export type TransferOwnershipInput = z.infer<typeof TransferOwnershipSchema>;

@@ -161,7 +161,7 @@ const RecordingPage = ({
   );
 };
 
-export function GameSkeleton() {
+function GameSkeleton() {
   return (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
       <GameHeader />

@@ -1,14 +1,10 @@
 import { EntryType, MoveType, Side } from "@/entities/game";
-import {
-  PENDING_WRITE_EXPIRY_MS,
-  writeKey,
-} from "@/lib/features/game/pending-writes";
+import { writeKey } from "@/lib/features/game/pending-writes";
 import {
   probePendingWritesStorage,
   restorePendingWrites,
 } from "@/lib/features/game/pending-writes-persistence";
 import {
-  PENDING_WRITES_KEY,
   PENDING_WRITES_VERSION,
   localStoragePendingWrites,
   rememberRecorder,
@@ -252,7 +248,7 @@ describe("localStoragePendingWrites", () => {
 
     await expect(localStoragePendingWrites.probe()).resolves.toBeUndefined();
 
-    expect(localStorage.getItem(PENDING_WRITES_KEY)).toBe(
+    expect(localStorage.getItem("pending-writes")).toBe(
       JSON.stringify(snapshot),
     );
     expect(localStorage.length).toBe(1);
@@ -295,7 +291,7 @@ describe("localStoragePendingWrites", () => {
   });
 
   it("hands back unreadable stored data rather than hiding it", async () => {
-    localStorage.setItem(PENDING_WRITES_KEY, "{ not json");
+    localStorage.setItem("pending-writes", "{ not json");
     expect(await localStoragePendingWrites.load()).toBe("{ not json");
   });
 
@@ -696,7 +692,7 @@ describe("restorePendingWrites expiry", () => {
     return store.getState().pendingWrites.pending.map((p) => p.entry.id);
   };
 
-  const week = PENDING_WRITE_EXPIRY_MS;
+  const week = 7 * 24 * 60 * 60 * 1000;
   const deleted = {
     code: "NOT_FOUND" as const,
     reason: "GAME_NOT_FOUND",

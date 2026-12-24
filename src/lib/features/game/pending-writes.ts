@@ -74,10 +74,7 @@ export const deriveSyncStatus = (
   return "syncing";
 };
 
-export const hasFailedWrite = (
-  state: PendingWritesState,
-  entryId: string,
-): boolean =>
+const hasFailedWrite = (state: PendingWritesState, entryId: string): boolean =>
   state.pending.some(
     (p) => p.entry.id === entryId && !mayBeAttemptedAgain(p.lastError),
   );
@@ -110,7 +107,7 @@ export const unscheduledWrite = (
       );
 
 export const PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS = [300, 800];
-export const PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS = [2000, 5000, 15000];
+const PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS = [2000, 5000, 15000];
 
 export const nextAttemptDelayMs = (attempts: number): number | null =>
   PENDING_WRITE_BACKGROUND_RETRY_DELAYS_MS[attempts - 1] ?? null;
@@ -164,7 +161,7 @@ export const mergePendingEntries = (
   };
 };
 
-export const PENDING_WRITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
+const PENDING_WRITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const hasExpired = (item: PersistedPendingEntry, now: number): boolean =>
   !mayBeAttemptedAgain(item.lastError) &&

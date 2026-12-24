@@ -126,4 +126,3 @@ const teamSchema = new Schema<TeamDocument>(
 export const Team =
   (models.Team as Model<TeamDocument>) ||
   model<TeamDocument>("Team", teamSchema, "teams");
-export default Team;

@@ -17,7 +17,7 @@ function useResolved(ref: React.RefObject<HTMLElement | null>) {
   return value;
 }
 
-export function Swatch({ token }: { token: TokenInfo }) {
+function Swatch({ token }: { token: TokenInfo }) {
   const lightRef = useRef<HTMLDivElement>(null);
   const darkRef = useRef<HTMLDivElement>(null);
   const lightValue = useResolved(lightRef);

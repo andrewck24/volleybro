@@ -44,20 +44,6 @@ const CardTitle = ({
   />
 );
 
-const CardBtnGroup = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
-  <div
-    data-slot="CardBtnGroup"
-    className={cn(
-      "flex flex-1 flex-row items-center justify-end gap-2",
-      className,
-    )}
-    {...props}
-  />
-);
-
 const CardDescription = ({
   className,
   ...props
@@ -93,7 +79,6 @@ const CardFooter = ({
 
 export {
   Card,
-  CardBtnGroup,
   CardContent,
   CardDescription,
   CardFooter,

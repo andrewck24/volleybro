@@ -42,11 +42,11 @@ export const GameOptionsOverview = ({
   );
 };
 
-export const StatsRow = ({ children }: { children?: React.ReactNode }) => {
+const StatsRow = ({ children }: { children?: React.ReactNode }) => {
   return <div className="flex w-full text-xl">{children}</div>;
 };
 
-export const StatsCell = ({ children }: { children?: React.ReactNode }) => {
+const StatsCell = ({ children }: { children?: React.ReactNode }) => {
   return (
     <div className="flex flex-1 items-center justify-center text-wrap">
       {children}

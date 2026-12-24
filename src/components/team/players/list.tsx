@@ -62,7 +62,7 @@ export function PlayersList({ teamId }: PlayersListProps) {
   );
 }
 
-export function PlayersListSkeleton() {
+function PlayersListSkeleton() {
   return (
     <ItemGroup className="flex flex-col">
       {[...Array(8)].map((_, i) => (

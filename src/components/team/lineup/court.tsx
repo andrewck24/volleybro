@@ -117,5 +117,3 @@ export const LineupCourt = ({ players }: LineupCourtProps) => {
     </Court>
   );
 };
-
-export default LineupCourt;

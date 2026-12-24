@@ -35,9 +35,9 @@ type PlayerBase = {
   updatedAt: Date;
 };
 
-export type UnlinkedPlayer = PlayerBase & { status: PlayerStatus.NONE };
+type UnlinkedPlayer = PlayerBase & { status: PlayerStatus.NONE };
 
-export type InvitedPlayer = PlayerBase & {
+type InvitedPlayer = PlayerBase & {
   status: PlayerStatus.INVITED;
   role: PlayerRole;
 } & ({ userId: string; email?: never } | { email: string; userId?: never });

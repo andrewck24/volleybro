@@ -16,6 +16,7 @@ export const LANE_COMMANDS = {
     "pnpm check:workflow",
     "pnpm typecheck",
     "pnpm lint",
+    "pnpm knip --production --check-suppressions",
   ],
   workflow: ["pnpm test:workflow"],
   integration: ["pnpm test:integration"],
@@ -43,7 +44,7 @@ const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 const LOG_DIR = ".verify-logs";
 const JEST_LANES = new Set<string>(["app-test", "integration", "blueprint"]);
 
-export function isWorkerSegfault(laneName: string, output: string): boolean {
+function isWorkerSegfault(laneName: string, output: string): boolean {
   return (
     JEST_LANES.has(laneName) &&
     /terminated by another process: signal=SIGSEGV/.test(output)

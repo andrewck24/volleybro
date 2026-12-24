@@ -112,7 +112,7 @@ function mapRecorderRead(entry: RawEntry) {
   };
 }
 
-export function mapEntryRead(raw: RawEntry) {
+function mapEntryRead(raw: RawEntry) {
   const entry = mapRecorderRead(raw);
   if (entry?.type === EntryType.RALLY) {
     return {

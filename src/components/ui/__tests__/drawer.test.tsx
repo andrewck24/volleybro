@@ -1,14 +1,16 @@
-import { Drawer, DrawerOverlay } from "@/components/ui/drawer";
-import { render, screen } from "@testing-library/react";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { queryByAttribute, render } from "@testing-library/react";
 
-describe("DrawerOverlay", () => {
+describe("DrawerContent", () => {
   it("covers the web content viewport without safe-area overreach", () => {
     render(
       <Drawer open>
-        <DrawerOverlay data-testid="drawer-overlay" />
+        <DrawerContent />
       </Drawer>,
     );
 
-    expect(screen.getByTestId("drawer-overlay")).toHaveClass("inset-0");
+    expect(
+      queryByAttribute("class", document.body, /bg-black[/]80/),
+    ).toHaveClass("inset-0");
   });
 });
