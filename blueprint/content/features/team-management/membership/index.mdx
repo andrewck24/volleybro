@@ -3,39 +3,28 @@ title: Membership
 description: The three kinds of player, who a member is, and how invitations reach an account.
 ---
 
-A roster row on a team, `Player`, is one of three kinds. An unlinked player has no account and no pending invitation. An invitee has been invited and holds the role the invitation offered, but is not yet a member. A member has accepted the invitation and joined with an account; only a member holds the permissions their role grants. `isTeamMember` in `src/entities/player.ts` decides membership by status alone — `JOINED` — never by role, so an invitee never passes a member check no matter what role they were invited with.
+A roster row on a team, `Player`, is one of three kinds. An unlinked player has no account and no pending invitation. An invitee has been invited and holds the role the invitation offered, but is not yet a member. A member has accepted the invitation and joined with an account; only a member holds the permissions their role grants. Membership is decided by status alone, never by role, so an invitee never passes a member check whatever role they were invited with.
 
 ## Current behavior
 
-- `Player` is a union of `UnlinkedPlayer` (no userId, email or role), `InvitedPlayer` (exactly one of userId or email, plus the invited role) and `TeamMember` (userId and role). A document read from storage is narrowed into one of the three, and a document that does not fit fails to read.
 - An invitee fails every member and admin check, including write paths, until they accept.
-- Team info, the roster, and a single player's data are readable only by a member of that team. `GetTeamUseCase`, `GetTeamPlayersUseCase` and `GetPlayerUseCase` each verify membership before reading, and the check runs inside the use case rather than the route, so a caller that reaches the use case through another controller is protected too. This is a stand-in for privacy settings, which do not exist yet — once they ship, a team owner will decide who beyond its members can see this data.
-- A team that does not exist answers like one the caller is not a member of, with a 403 `NOT_TEAM_MEMBER`, because membership is checked before the team is read; the team form then shows an inline alert with a way back. Saving a team's lineups also requires membership.
-- Removing a player, or a member leaving the team, also clears that player from the team's lineups: a starting slot empties in place so every other player keeps their court position, the player is dropped from the libero and substitute lists, and any `sub` naming them is cleared.
-- `AuthorizationService` only looks a player up and asks the entity functions `isTeamMember` and `hasTeamRole` whether the caller passes; the rules themselves live in `src/entities/player.ts`, not in the service.
-- An email address is trimmed and lowercased once, by `normalizeEmail` in `src/entities/user.ts`, when it enters a use case; from then on it is stored and matched exactly, with no collation or schema setter. Account emails are unique and already lowercased by Better Auth, so inviting an address matches at most one registered account. An address with no registered account is stored as an invitation waiting on registration.
-- Looking up an account by email before inviting (`GET /api/users?email=&teamId=`) is limited to admins of that team, and normalizes the address the same way, so the lookup and the invitation agree on which account an address belongs to. It has no rate limit yet. The form enables invitations after the current lookup finds an account or confirms the address is unregistered. A failed lookup shows its error inline, with a retry message specific to account lookup when the server fails.
-- A second invitation to the same person on one team is refused as already invited, whichever roster row it targets and whether either invitation went by address or by account. The use case checks before writing; partial unique indexes on `(teamId, userId)`, `(teamId, email)` and, for open invitations, `(teamId, inviteeEmail)` refuse the write when two invitations race past that check.
-- Accepting or rejecting an invitation requires it to still be pending for the responding account. Cancelling requires it to still be pending for the same account or email address, so a sign-up that links the address to an account can cause a conflict. Creating an invitation requires the player to still be unlinked. If the row no longer matches at write time, the request returns a conflict and leaves the row untouched. After a refusal, the invitation and membership screens reload the current state.
-- An invitation by address normally links to the account at sign-up. If that link failed, listing the user's teams finds the waiting invitation by the session's email and links it then; a list with nothing to link costs no extra query.
-- The 目前隊伍 (Active team) the app shows is a device-local preference `{version, userId, teamId}` in its own `localStorage` entry (`src/lib/features/team/active-team-preference*.ts`), bound to the user it was written for. A cold start requests that team at once, offers it only after the request succeeds and `useUser` reports the same user, and preloads its players list; a refusal (authorization or not found) or another user's preference discards it. Any other failure keeps it. With no usable preference `useActiveTeamId` resolves to the user's first joined team and stores it. Switching teams, creating a team and accepting an invitation write the preference, and sign-out clears it. The server keeps no record of the active team.
-- The `/team` entry shows a loading skeleton while the active team resolves and replaces the entry in browser history with the team's page as soon as it resolves. It offers a retry when resolution fails and shows the welcome guide after a successful membership response confirms the user has no joined team.
-- Existing data is normalized before this model's deploy, so every document narrows on read; account linking for invitations that matched a registered address only runs after deploy, once the new authorization checks are live.
+- Team info, the roster and a single player's data are readable only by a member of that team. This is a stand-in for privacy settings, which do not exist yet: once they ship, a team owner will decide who beyond its members can see this data.
+- A team that does not exist answers like one the caller is not a member of, with a 403 `NOT_TEAM_MEMBER`.
+- Removing a player, or a member leaving the team, also clears that player from the team's lineups: a starting slot empties in place, so every other player keeps their court position.
+- An email address is trimmed and lowercased when it enters the app, and matched exactly from then on. An address with no registered account is stored as an invitation waiting on registration.
+- Only admins of a team can look up an account by email before inviting, and the form enables the invitation once the lookup finds an account or confirms the address is unregistered.
+- A second invitation to the same person on one team is refused as already invited, by address or by account, even when two invitations race.
+- Accepting, rejecting, cancelling and creating an invitation apply only while the player is still in the state the request expects. A request whose state has changed is refused and changes nothing, with a conflict when the change lands during the request, and the screen reloads the current state.
+- An invitation by address links to the account at sign-up. If that link failed, listing the user's teams links it then.
+- The 目前隊伍 (Active team) is remembered on the device, for the signed-in user only, and sign-out clears it. Switching teams, creating a team or accepting an invitation makes that team active. The server keeps no record of it. A cold start offers it once the server has accepted it; without one, the user's first joined team is used. A failure other than a refusal keeps the remembered team.
+- The `/team` entry is replaced in browser history by the team's page. It offers a retry when the team cannot be resolved and a welcome guide when the user has no joined team.
 
 ## Constraints
 
-- A membership check must run before the data it protects is read, not merely before the response is returned — a use case that reads first and rejects after has already pulled the data into memory.
-- An authorization parameter must never be optional on a use case that needs it; an optional check is unsafe by default.
+- A membership check must run before the data it protects is read, not merely before the response is returned, and for reads it runs inside the use case, so a caller reaching it through another controller is protected too.
+- A use case given only a target's id is the exception to the rule above: it reads the target to find its team, and a refusal may reveal that the target exists or what state it is in. It must change nothing and return no record before its check passes.
+- An authorization parameter must never be optional on a use case that needs it.
 - Invitee-to-account matching must compare normalized addresses exactly, never with `$regex` or a query-time collation.
-
-## Known gaps
-
-- Every member currently sees every other player's email; there is no per-field visibility rule yet (for example, restricting email to the owner and admins).
-- The three member-only read endpoints' rejection paths have no integration-test coverage: the integration test suite's authorization double always allows, so their 403s are only proven at the unit level.
-- A signed-in user can still tell whether a player id exists, because a missing `teamId` on a player returns 403 while a missing player returns 404.
-- Several use cases — find-game, cancel-invitation, update-role, remove-player and update-player-info — read their target before authorizing against it, unlike the three read endpoints above.
-- Unlinking an account (an admin disconnecting someone else's account, leaving their roster row as an unlinked player) is not built yet.
-- Team creation writes the team, owner player and owner reference in one transaction; a failed write rolls them all back, and a labelled transient transaction error reruns the whole callback. A double submit can still create two teams.
 
 ## Implemented decisions
 

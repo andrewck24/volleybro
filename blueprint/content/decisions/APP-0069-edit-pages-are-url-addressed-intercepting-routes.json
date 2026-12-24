@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "APP-0069",
   "title": "Edit pages open as intercepting routes in an @modal parallel slot",
-  "capabilities": ["platform/design-system/overlays"],
+  "capabilities": ["platform/design-system"],
   "decision": "Team, player and lineup edit flows use Next.js intercepting routes rendered into an `@modal` parallel slot. A soft navigation to an edit URL opens the form over the tab content and updates the URL; a hard navigation falls through to the full workspace route. Every slot provides a `default.tsx` returning `null`.",
   "context": "Edit pages rendered as parallel slots inside the tab shell, with the bottom navigation still visible.",
   "alternatives": [
