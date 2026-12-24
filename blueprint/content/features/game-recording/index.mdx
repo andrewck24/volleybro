@@ -17,7 +17,7 @@ export const details = {
   },
   score: {
     title: "Live Score",
-    body: "Score, rotation, and per-skill statistics update as you record. Set completion is derived from the score, not entered by hand.",
+    body: "Score, rotation, and per-skill statistics update as you record. Set completion is derived from the score unless the recorder chooses a result by hand.",
   },
   rotation: {
     title: "Rotation Tracking",
@@ -25,7 +25,7 @@ export const details = {
   },
   set_end: {
     title: "Set End & Summary",
-    body: "A set is won at its own target score with a two-point lead. The server records the result, and the scorer then starts the next set.",
+    body: "A set is won at its own target score with a two-point lead, or ended by hand. The server records the result, and the scorer then starts the next set.",
   },
 };
 
@@ -33,7 +33,7 @@ The recording flow guides the scorer through lineup setup, rally-by-rally input,
 
 <InteractiveFlowchart source={source} details={details} />
 
-Set and game completion are **derived by the server, then written once** — a fold over the append-only entry list decides whether a set is in progress, at set point, or won, and the result is recorded at the moment it changes rather than accumulated per rally. Nothing has to be manually closed out.
+Set and game completion are **derived by the server, then written once** — a fold over the append-only entry list decides whether a set is in progress, at set point, or won, and the result is recorded at the moment it changes rather than accumulated per rally. Nothing has to be closed out by hand, but the recorder can end a set or the match and choose its result, which stays until undone.
 
 Entries are the only stored record of what happened in a set. Statistics, rotation and serve rights are computed from them; see [Statistics](/features/game-recording/statistics). How those writes reach the database is described in [Persistence](/features/game-recording/persistence), and the recording flow itself in [Rally recording](/features/game-recording/rally-recording).
 
