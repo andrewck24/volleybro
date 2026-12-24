@@ -218,7 +218,9 @@ export const EntryRow = ({
   const expanded = expandedProp ?? localExpanded;
   const toggleExpand = onToggleExpand ?? (() => setLocalExpanded((v) => !v));
 
-  const actions = composeEntryActions(isLatest).filter((a) => a === "edit");
+  const actions = composeEntryActions(isLatest).filter(
+    (a) => a === "edit" && onEdit !== undefined,
+  );
   const onFailedAction = failedAction
     ? { retry: onRetry, discard: onDiscard, fix: onEdit }[failedAction]
     : undefined;

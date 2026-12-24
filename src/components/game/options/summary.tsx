@@ -1,6 +1,7 @@
 "use client";
 import { Entry } from "@/components/game/entry";
 import { Separator } from "@/components/ui/separator";
+import { useOtherRecordersEntries } from "@/hooks/use-pending-writes";
 import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
@@ -15,6 +16,7 @@ export const GameOptionsSummary = ({
   const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
+  const otherRecordersEntries = useOtherRecordersEntries(gameId, setIndex);
   const set = game!.sets[setIndex];
   const { players } = game!.teams.home;
 
@@ -30,7 +32,11 @@ export const GameOptionsSummary = ({
           key={entryIndex}
           entry={entry}
           players={players}
-          onClick={interactive ? () => handleEntryClick(entryIndex) : undefined}
+          onClick={
+            interactive && !otherRecordersEntries.has(entry.id)
+              ? () => handleEntryClick(entryIndex)
+              : undefined
+          }
         />
       ))}
     </div>

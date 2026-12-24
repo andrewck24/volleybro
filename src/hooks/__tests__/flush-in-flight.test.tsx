@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
@@ -39,7 +40,10 @@ const serverGame = () =>
 let store: AppStore;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <Provider store={store}>
-    <SwrIsolation>{children}</SwrIsolation>
+    <SwrIsolation>
+      <PendingWriteSender />
+      {children}
+    </SwrIsolation>
   </Provider>
 );
 

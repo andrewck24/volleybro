@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
@@ -12,6 +13,7 @@ import { SWRConfig } from "swr";
 
 import { gameWithSet, lastRally } from "@test/support/fixtures/finished-set";
 import { server } from "@test/support/msw/server";
+import { answerSignedInUser } from "@test/support/msw/user";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
@@ -28,12 +30,14 @@ const renderDialog = (game: GameView) =>
           dedupingInterval: 0,
         }}
       >
+        <PendingWriteSender />
         <UnconfirmedSetDialog gameId="game-1" setIndex={0} />
       </SWRConfig>
     </Provider>,
   );
 
 beforeEach(() => {
+  answerSignedInUser();
   store = makeStore();
 });
 

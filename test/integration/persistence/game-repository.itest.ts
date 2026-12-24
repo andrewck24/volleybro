@@ -37,10 +37,17 @@ const rallyAt = (home: number, away: number) =>
     home: { score: home, type: MoveType.ATTACK, num: 0 },
     away: { score: away, type: MoveType.ATTACK, num: 0 },
   });
-const record = (gameId: string, setIndex: number, home = 25, away = 20) =>
+const editAt = new Date("2026-03-01T10:01:00.000Z");
+const record = (
+  gameId: string,
+  setIndex: number,
+  home = 25,
+  away = 20,
+  time = at,
+) =>
   games().upsertEntries(
     { gameId, setIndex },
-    [{ entry: rallyAt(home, away), at }],
+    [{ entry: rallyAt(home, away), at: time }],
     oid(),
   );
 const seedPlayedSet = async (home?: number, away?: number) => {
@@ -154,7 +161,7 @@ describe("game reads and writes", () => {
       await updateRaw(gameId, {
         $set: { "sets.0.result": { winner: "away", endedBy: "score" } },
       });
-      beforeNextGuardedWrite(() => record(gameId, 0, 24, 20));
+      beforeNextGuardedWrite(() => record(gameId, 0, 24, 20, editAt));
 
       await games().completeSet({ gameId, setIndex: 0 });
 
@@ -209,7 +216,7 @@ describe("game reads and writes", () => {
         },
         $unset: { "sets.0.targetScore": "" },
       });
-      await record(gameId, 0, 10, 5);
+      await record(gameId, 0, 10, 5, editAt);
 
       await games().completeSet({ gameId, setIndex: 0 });
 
@@ -295,7 +302,7 @@ describe("game reads and writes", () => {
 
     it("judges a rally that lands while the target is being changed", async () => {
       const { gameId } = await seedPlayedSet(20, 10);
-      beforeNextGuardedWrite(() => record(gameId, 0, 21, 10));
+      beforeNextGuardedWrite(() => record(gameId, 0, 21, 10, editAt));
 
       await changeTarget(gameId, 25, 21);
 
@@ -519,7 +526,10 @@ describe("game reads and writes", () => {
       const { gameId, set } = await seedPlayedSet(25, 20);
       await games().addSet({ gameId, setIndex: 1 }, set);
       await record(gameId, 1, 24, 20);
-      beforeNextGuardedWrite(() => record(gameId, 1, 25, 20), "updateOne");
+      beforeNextGuardedWrite(
+        () => record(gameId, 1, 25, 20, editAt),
+        "updateOne",
+      );
 
       await expect(
         games().addSet({ gameId, setIndex: 2 }, set),

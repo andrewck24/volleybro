@@ -3,6 +3,7 @@ import {
   RecordEntriesSchema,
   SetIndexQuerySchema,
 } from "@/interface/validations/game";
+import { EXPECTED_RECORDER_HEADER } from "@/lib/features/game/pending-writes";
 import { assertObjectId } from "@/lib/api/guards";
 import { withErrorHandler } from "@/lib/api/wrappers";
 import { NextRequest, NextResponse } from "next/server";
@@ -20,9 +21,11 @@ export const PUT = (
       si: searchParams.get("si") ?? undefined,
     });
 
+    const expectedRecorder = req.headers.get(EXPECTED_RECORDER_HEADER);
     const result = await recordEntriesController({
       params: { gameId, setIndex },
       data: entries,
+      ...(expectedRecorder === null ? {} : { expectedRecorder }),
     });
     return NextResponse.json(result, { status: 200 });
   })(_req);

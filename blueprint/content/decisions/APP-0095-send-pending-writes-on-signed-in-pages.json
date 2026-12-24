@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0095",
+  "title": "Send the recorder’s pending writes from any signed-in page",
+  "capabilities": [
+    "game-recording/persistence",
+    "game-recording/rally-recording"
+  ],
+  "context": "A device can hold entries for several matches and several recorders. A recorder who left a match could leave accepted work waiting indefinitely. A shared device also needs to end the old session without sending its queued work as the next account.",
+  "decision": "Restore pending writes at app start and let one sender on signed-in pages send across matches. Confirm the session over the network at start and reconnect, and bind each request to the confirmed recorder. An offline recording keeps the last known recorder and sign-out forgets that recorder only after the server ends the session. Entries belonging to a different recorder stay on the device until that account signs in again. Legacy entries without a recorder keep their existing behavior. Set grouping, retry delays and refused-write handling stay with the queue. Before sign-out, read the shared queue again, pause other tabs and give the current account’s remaining sendable writes time to finish. Show the remaining count and let the recorder retry, cancel or sign out with the entries still stored on the device.",
+  "alternatives": [
+    {
+      "option": "Send only while the match is open",
+      "reason": "A recorder can leave the venue, return to the home page and never reopen that match."
+    },
+    {
+      "option": "Save a credential for sending after sign-out",
+      "reason": "Signing out already needs a connection, and the shared device should hold no credential for the former recorder."
+    },
+    {
+      "option": "Use cached account data to authorize a send",
+      "reason": "A cached account can outlive the session that produced it."
+    }
+  ],
+  "consequences": [
+    "A restored queue can begin sending from home. The match remains the place to inspect status or start a manual retry.",
+    "The recorder can leave unsent work on this device. It waits for that account to sign in there again.",
+    "A rejected creation still holds later writes of its set. A storage failure still appears in the match sync indicator."
+  ],
+  "revisitTriggers": [
+    "The app adopts replay or conflict handling across devices.",
+    "Recorders need to recover work from a device they can no longer sign in to."
+  ],
+  "originChange": "send-from-any-page"
+}

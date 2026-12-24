@@ -33,5 +33,6 @@
     "Field evidence that entries are in fact stranded because users do not return to a finished match, which would move the visibility half ahead of the rest of the outbox.",
     "The recording screen stops being the only authenticated entry point to a game, which would weaken the free authorisation gate this decision relies on."
   ],
+  "supersededBy": "APP-0095",
   "originChange": "retryable-queue-persistence"
 }

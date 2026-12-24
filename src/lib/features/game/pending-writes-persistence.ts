@@ -34,7 +34,10 @@ export function createPendingWritesPersistence(storage: PendingWritesStorage) {
     ),
     effect: (_action, api) => {
       try {
-        storage.save(snapshotOf(api.getState().pendingWrites.pending));
+        storage.save(
+          snapshotOf(api.getState().pendingWrites.pending),
+          snapshotOf(api.getOriginalState().pendingWrites.pending),
+        );
       } catch (error: unknown) {
         console.warn("[pendingWrites] persist failed:", error);
         api.dispatch(pendingWritesActions.storageUnavailable());
@@ -65,6 +68,7 @@ export async function restorePendingWrites(
     action: ReturnType<typeof pendingWritesActions.rehydrated>,
   ) => void,
   storage: PendingWritesStorage,
+  reconcile = false,
 ): Promise<void> {
   const raw = await storage.load().catch((error: unknown) => {
     console.warn("[pendingWrites] restore failed:", error);
@@ -89,13 +93,13 @@ export async function restorePendingWrites(
   }
 
   const snapshot = parsed.data;
-  if (snapshot.items.length === 0) return;
+  if (snapshot.items.length === 0 && !reconcile) return;
 
   const now = Date.now();
   const items = snapshot.items.filter((item) => !hasExpired(item, now));
   if (items.length === 0) {
-    await discard(storage);
-    return;
+    if (snapshot.items.length > 0) await discard(storage);
+    if (!reconcile) return;
   }
-  dispatch(pendingWritesActions.rehydrated({ items }));
+  dispatch(pendingWritesActions.rehydrated({ items, reconcile }));
 }

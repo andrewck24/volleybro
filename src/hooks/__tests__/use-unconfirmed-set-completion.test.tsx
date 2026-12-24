@@ -1,3 +1,4 @@
+import { PendingWriteSender } from "@/components/layout/pending-write-sender";
 import { EntryType } from "@/entities/game";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse } from "msw";
@@ -26,6 +27,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
           new Map([["/api/games/game-1", { data: cachedGame }]]) as never,
       }}
     >
+      <PendingWriteSender />
       {children}
     </SWRConfig>
   </Provider>
@@ -57,6 +59,7 @@ const recordCompletion = (confirmed: boolean) =>
   );
 
 beforeEach(() => {
+  answerSignedInUser();
   store = makeStore();
 });
 
@@ -179,6 +182,33 @@ describe("useUnconfirmedSetCompletion", () => {
     expect(requests.map((r) => r.si)).toEqual(["1", "0"]);
     expect(result.current.unconfirmed).toBe(false);
   });
+
+  it.each([false, true])(
+    "hides the retry for a last rally queued by another recorder (edit=%s)",
+    async (isEdit) => {
+      answerSignedInUser("current");
+      const requests = answerEntries(() =>
+        HttpResponse.json({ entries: [lastRally] }),
+      );
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          gameId: "game-1",
+          setIndex: 0,
+          entry: { ...lastRally, at: "2026-01-01T10:00:00.000Z" },
+          userId: "another",
+          isEdit,
+        }),
+      );
+      recordCompletion(false);
+      const { result } = renderUnconfirmed(true);
+      expect(result.current.unconfirmed).toBe(false);
+      await act(async () => {
+        await result.current.retry();
+      });
+      expect(requests).toHaveLength(0);
+      expect(store.getState().pendingWrites.pending).toHaveLength(1);
+    },
+  );
 
   it("retry resends the last rally entry and records success", async () => {
     const requests = answerEntries(() =>
