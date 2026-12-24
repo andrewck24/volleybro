@@ -10,7 +10,11 @@ An error is asked about twice. The server answers what happened, and its answer 
 - An error response carries only `reason`, `code` and `status`, plus field paths on a validation failure. The developer's message stays in the server logs.
 - The 401 written by `src/proxy.ts` does not go through the shared serializer and holds to the same shape by itself.
 - When a page session check fails during a database outage, the requested page still opens. API database connection failures return 5xx JSON. Home shows the existing retry state when user or membership data needed to find a team is unavailable. The join-or-create card is shown when the user successfully loads and has no team.
-- A failed read shown in a page’s retry alert appears once, inline. Reads without an inline alert, including pull-to-refresh failures that leave the current content on screen, retain their toast. A 401 still shows the session-expired toast and redirects to sign-in.
+- Every error page has one layout: an icon, a title, one sentence and at most two buttons. It covers an unknown address, data that cannot be found, a lost connection, a server error and a failed sign-in.
+- Data that does not exist, a malformed id and data the user may not see share one state, without a retry. A lost connection and a server error have their own texts and offer a retry.
+- The way back comes from the address: a page below a match, a team, settings or notifications offers that parent, and every other page offers home. The page does not ask the server whether the parent of an unknown address exists.
+- A failed read becomes the error page only when the page has nothing to show. A page that has data keeps it, with any unsaved changes, and shows one toast until a read of the same data succeeds. When the data turns out to be deleted or refused, the error page replaces it.
+- A failed read in one section of a page or in a dialog shows an inline alert with a retry. A failure shown on the page is not also toasted. A 401 still shows the session-expired toast and redirects to sign-in.
 - Every user-facing error string lives in one catalogue, `src/lib/api/error-messages.ts`, and an error it does not recognise shows a generic message.
 - A team or player form whose submit fails shows the resolved title and description once, in an alert directly above its submit button, and raises no toast.
 - A malformed ObjectId in a URL path or a request body is refused before any use case runs.
@@ -19,6 +23,7 @@ An error is asked about twice. The server answers what happened, and its answer 
 ## Constraints
 
 - The error body is a closed set. The guarantee is not that one particular field is absent but that no free-text field may be added under any name.
+- An error page that appears after loading is announced, and only the visible tab may announce it or change the document title.
 - User-facing error copy may appear only in the catalogue's own file, which makes translating this application a change to one file.
 - `reason` is a stable wire constant. It is what the client decides on, so renaming one is a breaking change to the contract, not a refactor.
 - A reason whose action the interface hides still keeps its copy: cached team membership can leave a stale control on screen.
