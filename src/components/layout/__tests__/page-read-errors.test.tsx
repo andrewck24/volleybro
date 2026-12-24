@@ -7,6 +7,8 @@ import GameOverview from "@/components/game/overview";
 import SetsOverview from "@/components/game/sets";
 import { GameHistory } from "@/components/home/game-history";
 import { SWRProvider } from "@/components/layout/swr-provider";
+import Team from "@/components/team";
+import { EditTeamWorkspace } from "@/components/team/form";
 import TeamInfo from "@/components/team/info";
 import Lineup from "@/components/team/lineup";
 import { EditForm } from "@/components/team/players/edit-form";
@@ -14,12 +16,22 @@ import { PlayerInfo } from "@/components/team/players/info";
 import { PlayersList } from "@/components/team/players/list";
 import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
+import { Position } from "@/entities/team";
+import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
-import { render, screen } from "@testing-library/react";
-import { createTeam, createUser } from "@test/support/fixtures/entities";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import {
+  createGame,
+  createPlayer,
+  createTeam,
+  createUser,
+} from "@test/support/fixtures/entities";
 import { server } from "@test/support/msw/server";
+import { answerSignedInUser } from "@test/support/msw/user";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
+import { useSWRConfig } from "swr";
 import { Provider } from "react-redux";
 
 let mockPathname = "/team";
@@ -38,17 +50,129 @@ const retryableError = () =>
     { status: 500 },
   );
 
+const missing = () =>
+  HttpResponse.json(
+    { code: "NOT_FOUND", reason: "RESOURCE_NOT_FOUND" },
+    { status: 404 },
+  );
+
+const refused = () =>
+  HttpResponse.json(
+    { code: "AUTHORIZATION", reason: "NOT_TEAM_MEMBER" },
+    { status: 403 },
+  );
+
+const RefreshAll = () => {
+  const { mutate } = useSWRConfig();
+  return <button onClick={() => void mutate(() => true)}>全部重新整理</button>;
+};
+
+const refreshAll = () =>
+  userEvent.click(screen.getByRole("button", { name: "全部重新整理" }));
+
+const recording = (setIndex: number) => (
+  <PendingWritesOwner>
+    <Game gameId={gameId} setIndex={setIndex} />
+  </PendingWritesOwner>
+);
+
+type Case = [name: string, page: () => React.ReactNode, path: string];
+
+const pages: [...Case, loaded: RegExp][] = [
+  ["game recording", () => recording(0), "/api/games/game-1", /逐球紀錄/],
+  [
+    "game overview",
+    () => <GameOverview gameId={gameId} />,
+    "/api/games/game-1",
+    /賽事總覽/,
+  ],
+  [
+    "sets",
+    () => (
+      <PendingWritesOwner>
+        <SetsOverview gameId={gameId} />
+      </PendingWritesOwner>
+    ),
+    "/api/games/game-1",
+    /各局紀錄/,
+  ],
+  [
+    "team",
+    () => <Team teamId={teamId} tab="players" />,
+    "/api/teams/team-1",
+    /Alice/,
+  ],
+  [
+    "team lineup",
+    () => <Lineup teamId={teamId} />,
+    "/api/teams/team-1/players",
+    /替補名單/,
+  ],
+  [
+    "team edit",
+    () => <EditTeamWorkspace teamId={teamId} />,
+    "/api/teams/team-1",
+    /隊伍名稱/,
+  ],
+  [
+    "player info",
+    () => <PlayerInfo teamId={teamId} playerId={playerId} />,
+    "/api/players/player-1",
+    /Alice/,
+  ],
+  [
+    "player edit",
+    () => <EditForm teamId={teamId} playerId={playerId} />,
+    "/api/players/player-1",
+    /基本資訊/,
+  ],
+];
+
+const emptyLineup: LineupView = {
+  options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+  starting: Array.from({ length: 6 }, () => ({
+    id: null,
+    position: Position.NONE,
+  })),
+  liberos: [],
+  substitutes: [],
+};
+
+const answerEveryRead = () => {
+  answerSignedInUser();
+  server.use(
+    http.get("/api/users", () => HttpResponse.json(createUser())),
+    http.get("/api/users/:userId/players", () => HttpResponse.json([])),
+    http.get("/api/teams/team-1", () =>
+      HttpResponse.json(createTeam({ lineups: [emptyLineup] })),
+    ),
+    http.get("/api/teams/team-1/players", () =>
+      HttpResponse.json([createPlayer({ name: "Alice" })]),
+    ),
+    http.get("/api/players/player-1", () =>
+      HttpResponse.json(createPlayer({ name: "Alice" })),
+    ),
+    http.get("/api/games/game-1", () => HttpResponse.json(createGame())),
+  );
+};
+
 const renderPage = (page: React.ReactNode) =>
   render(
     <Provider store={makeStore()}>
       <SwrIsolation>
         <SWRProvider>
           {page}
+          <RefreshAll />
           <Toaster />
         </SWRProvider>
       </SwrIsolation>
     </Provider>,
   );
+
+const toastTitles = () =>
+  screen.queryAllByText("哎呀，發球掛網！", {
+    selector: '[data-slot="ToastTitle"]',
+  });
 
 describe("page read failures", () => {
   beforeEach(() => {
@@ -75,7 +199,119 @@ describe("page read failures", () => {
     ).toBeVisible();
   });
 
-  it.each([
+  describe.each(pages)("%s", (_page, page, path, loaded) => {
+    it("shows a server error once, with a retry that works", async () => {
+      answerEveryRead();
+      server.use(http.get(path, retryableError));
+      renderPage(page());
+
+      expect(
+        await screen.findByRole("heading", { name: "伺服器暫時無法回應" }),
+      ).toBeVisible();
+      expect(screen.queryByText("哎呀，發球掛網！")).not.toBeInTheDocument();
+
+      answerEveryRead();
+      await userEvent.click(screen.getByRole("button", { name: "再試一次" }));
+      expect(await screen.findByText(loaded)).toBeVisible();
+    });
+
+    it("tells a lost connection apart", async () => {
+      answerEveryRead();
+      server.use(http.get(path, () => HttpResponse.error()));
+      renderPage(page());
+
+      expect(
+        await screen.findByRole("heading", { name: "無法連線到伺服器" }),
+      ).toBeVisible();
+      expect(screen.getByRole("button", { name: "再試一次" })).toBeVisible();
+    });
+
+    it.each([
+      ["missing", missing],
+      ["refused", refused],
+    ])("offers no retry when the data is %s", async (_reason, answer) => {
+      answerEveryRead();
+      server.use(http.get(path, answer));
+      renderPage(page());
+
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+      expect(screen.getByRole("link", { name: "回到首頁" })).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "再試一次" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("keeps loaded data and reports repeated failures once, until the data is gone", async () => {
+      let reads = 0;
+      const count = (answer: () => Response) => () => {
+        reads += 1;
+        return answer();
+      };
+      answerEveryRead();
+      renderPage(page());
+      await screen.findByText(loaded);
+
+      server.use(http.get(path, count(retryableError)));
+      await refreshAll();
+      await waitFor(() => expect(toastTitles()).toHaveLength(1));
+      await refreshAll();
+      await waitFor(() => expect(reads).toBe(2));
+      expect(toastTitles()).toHaveLength(1);
+      expect(screen.getByText(loaded)).toBeVisible();
+
+      server.use(http.get(path, missing));
+      await refreshAll();
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+    });
+  });
+
+  it.each<[string, () => React.ReactNode]>([
+    ["team", () => <Team teamId={teamId} tab="players" />],
+    ["player info", () => <PlayerInfo teamId={teamId} playerId={playerId} />],
+    ["player edit", () => <EditForm teamId={teamId} playerId={playerId} />],
+  ])(
+    "raises no toast beside the %s page of another team",
+    async (_page, page) => {
+      answerSignedInUser();
+      server.use(
+        http.get("/api/teams/team-1", refused),
+        http.get("/api/teams/team-1/players", refused),
+        http.get("/api/players/player-1", refused),
+      );
+      renderPage(page());
+
+      expect(
+        await screen.findByRole("heading", { name: "找不到這筆資料" }),
+      ).toBeVisible();
+      await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(1));
+      expect(screen.queryByText("沒有這支隊伍的權限")).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows the error page when the entry to the team tab cannot read the user", async () => {
+    server.use(http.get("/api/users", retryableError));
+    renderPage(<TeamEntry />);
+
+    expect(
+      await screen.findByRole("heading", { name: "伺服器暫時無法回應" }),
+    ).toBeVisible();
+    expect(screen.queryByText("哎呀，發球掛網！")).not.toBeInTheDocument();
+  });
+
+  it("says that a set the match does not have cannot be found", async () => {
+    answerEveryRead();
+    renderPage(recording(createGame().sets.length));
+
+    expect(
+      await screen.findByRole("heading", { name: "找不到這筆資料" }),
+    ).toBeVisible();
+  });
+
+  it.each<Case>([
     [
       "Home game history",
       () => (
@@ -83,49 +319,24 @@ describe("page read failures", () => {
       ),
       "/api/games",
     ],
-    [
-      "game recording",
-      () => (
-        <PendingWritesOwner>
-          <Game gameId={gameId} setIndex={0} />
-        </PendingWritesOwner>
-      ),
-      "/api/games/game-1",
-    ],
-    [
-      "game overview",
-      () => <GameOverview gameId={gameId} />,
-      "/api/games/game-1",
-    ],
-    ["sets", () => <SetsOverview gameId={gameId} />, "/api/games/game-1"],
-    ["team entry", () => <TeamEntry />, "/api/users"],
     ["team info", () => <TeamInfo teamId={teamId} />, "/api/teams/team-1"],
-    [
-      "team lineup",
-      () => <Lineup teamId={teamId} />,
-      "/api/teams/team-1/players",
-    ],
     [
       "players list",
       () => <PlayersList teamId={teamId} />,
       "/api/teams/team-1/players",
     ],
     [
-      "player info",
-      () => <PlayerInfo teamId={teamId} playerId={playerId} />,
-      "/api/players/player-1",
+      "lineup dialog",
+      () => <Lineup teamId={teamId} isDialog />,
+      "/api/teams/team-1/players",
     ],
     [
-      "player edit",
-      () => <EditForm teamId={teamId} playerId={playerId} />,
+      "player edit dialog",
+      () => <EditForm teamId={teamId} playerId={playerId} isDialog />,
       "/api/players/player-1",
     ],
-  ])("shows the failure once in %s", async (_page, page, path) => {
-    server.use(
-      http.get("/api/users", () => HttpResponse.json(createUser())),
-      http.get("/api/teams/team-1", () => HttpResponse.json(createTeam())),
-      http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
-    );
+  ])("shows the failure once, inline, in %s", async (_page, page, path) => {
+    answerEveryRead();
     server.use(http.get(path, retryableError));
 
     renderPage(page());
@@ -134,5 +345,17 @@ describe("page read failures", () => {
       await screen.findByRole("button", { name: "再試一次" }),
     ).toBeVisible();
     expect(screen.getAllByText("哎呀，發球掛網！")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it("keeps a missing player inline in the edit dialog", async () => {
+    answerEveryRead();
+    server.use(http.get("/api/players/player-1", missing));
+    renderPage(<EditForm teamId={teamId} playerId={playerId} isDialog />);
+
+    expect(
+      await screen.findByRole("heading", { name: "找不到球員" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });

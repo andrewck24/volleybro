@@ -36,18 +36,23 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const inlineErrors = useRef(new Map<unknown, number>());
-  const pendingErrors = useRef(new Set<unknown>());
+  const pendingErrors = useRef(new Map<unknown, string | undefined>());
+  const failingReads = useRef(new Set<string>());
   const toastedErrors = useRef(new WeakSet<ApiClientError>());
   const [errorRevision, scheduleErrorCheck] = useReducer(
     (revision: number) => revision + 1,
     0,
   );
 
-  const report = useCallback((error: unknown) => {
+  const report = useCallback((error: unknown, key?: string) => {
     if (error instanceof ApiClientError && error.status === UNAUTHORIZED_STATUS)
       return;
-    pendingErrors.current.add(error);
+    pendingErrors.current.set(error, key ?? pendingErrors.current.get(error));
     scheduleErrorCheck();
+  }, []);
+
+  const handleReadSuccess = useCallback((_data: unknown, key: string) => {
+    failingReads.current.delete(key);
   }, []);
 
   const registerInline = useCallback((error: unknown) => {
@@ -65,11 +70,15 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
       const pending = pendingErrors.current;
       const errors = Array.from(pending);
       pending.clear();
-      for (const error of errors) {
+      for (const [error, key] of errors) {
         if (inlineErrors.current.has(error)) continue;
         if (error instanceof ApiClientError) {
           if (toastedErrors.current.has(error)) continue;
           toastedErrors.current.add(error);
+        }
+        if (key !== undefined) {
+          if (failingReads.current.has(key)) continue;
+          failingReads.current.add(key);
         }
         showErrorToast(error, toastRef.current);
       }
@@ -84,7 +93,9 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <ReadErrorContext.Provider value={readErrors}>
-      <SWRConfig value={{ onError: report }}>{children}</SWRConfig>
+      <SWRConfig value={{ onError: report, onSuccess: handleReadSuccess }}>
+        {children}
+      </SWRConfig>
     </ReadErrorContext.Provider>
   );
 }

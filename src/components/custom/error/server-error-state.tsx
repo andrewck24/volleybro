@@ -1,12 +1,8 @@
 "use client";
 
-import { useContext, useLayoutEffect } from "react";
-import {
-  InlineReadErrorVisibility,
-  ReadErrorContext,
-} from "./read-error-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { useInlineReadErrors } from "@/hooks/use-inline-read-errors";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { RiAlertLine, RiRefreshLine } from "react-icons/ri";
 
@@ -23,19 +19,7 @@ export function ServerErrorState({
   onRetry,
   className,
 }: ServerErrorStateProps) {
-  const readErrors = useContext(ReadErrorContext);
-  const isVisible = useContext(InlineReadErrorVisibility);
-  useLayoutEffect(() => {
-    if (!readErrors || !isVisible) return;
-    const unregister = error ? readErrors.registerInline(error) : undefined;
-    const unregisterAdditional = additionalError
-      ? readErrors.registerInline(additionalError)
-      : undefined;
-    return () => {
-      unregister?.();
-      unregisterAdditional?.();
-    };
-  }, [readErrors, isVisible, error, additionalError]);
+  useInlineReadErrors([error, additionalError]);
 
   return (
     <Alert variant="error" className={className}>
