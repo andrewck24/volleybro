@@ -72,7 +72,7 @@ const Calendar = ({
 
   const _monthsClassName = cn("relative flex", props.monthsClassName);
   const _monthCaptionClassName = cn(
-    "relative mx-(--control-size) flex h-(--control-size) items-center justify-center",
+    "relative mx-control flex h-control items-center justify-center",
     props.monthCaptionClassName,
   );
   const _weekdaysClassName = cn("flex flex-row", props.weekdaysClassName);
