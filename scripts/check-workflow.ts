@@ -9,6 +9,7 @@ import { parseDecisionRecord } from "../blueprint/src/lib/decision-record.ts";
 import { git, resolveScopeBase } from "./git-scope.ts";
 
 const GUIDANCE_IMPORT = "@AGENTS.md";
+const SECTION_REFERENCE = /§\s?\d|\bsection\s*\d/i;
 const FEATURE_CONTENT = "blueprint/content/features";
 const DECISION_LENGTH_SOFT_LIMIT = 1000;
 
@@ -26,6 +27,13 @@ async function validateGuidanceImport(root: string) {
   }
 
   return [];
+}
+
+function validateSectionReferences(relativePath: string, content: string) {
+  if (!SECTION_REFERENCE.test(content)) return [];
+  return [
+    `${relativePath} [section-reference]: must not reference a section number; state the rule instead of citing its position`,
+  ];
 }
 
 async function validateSharedSkills(root: string) {
@@ -124,7 +132,10 @@ async function validateSkillAdapters(root: string, agentsContent: string) {
     );
   }
   const tablePath = path.join(root, SKILL_ADAPTERS);
-  if (!(await exists(tablePath))) return diagnostics;
+  if (!(await exists(tablePath))) {
+    diagnostics.push(`${SKILL_ADAPTERS} [skill-adapter]: file is missing`);
+    return diagnostics;
+  }
   const table = await readFile(tablePath, "utf8");
   const rows = new Map<string, string>();
   for (const line of table.split(/\r?\n/)) {
@@ -187,10 +198,6 @@ async function listFiles(directory: string): Promise<string[]> {
   return nested.flat();
 }
 
-const SNIPPET_FORMS: [RegExp, string][] = [
-  [/=\{`[^`]*\n/, "a multi-line template literal"],
-  [/\n\s*code="/, "a bare string attribute"],
-];
 const SVG_TEXT_OPEN_ON_OWN_LINE = /<text\b[^>]*>[ \t]*\r?\n/;
 
 function withoutFencedCode(content: string) {
@@ -222,12 +229,6 @@ async function validateMdxSource(root: string) {
   for (const filePath of await listFiles(directory)) {
     if (!filePath.endsWith(".mdx")) continue;
     const content = await readFile(filePath, "utf8");
-    for (const [form, label] of SNIPPET_FORMS) {
-      if (!form.test(content)) continue;
-      diagnostics.push(
-        `${path.relative(root, filePath)} [blueprint-snippet]: a snippet prop is ${label}, not an escaped string in braces`,
-      );
-    }
     if (SVG_TEXT_OPEN_ON_OWN_LINE.test(withoutFencedCode(content))) {
       diagnostics.push(
         `${path.relative(root, filePath)} [blueprint-svg-text]: an SVG <text> opening tag must be followed by content on the same line`,
@@ -285,11 +286,10 @@ export async function checkWorkflow(root = process.cwd()) {
   if (!(await exists(agentsPath))) {
     diagnostics.push("AGENTS.md [skill-adapter]: file is missing");
   } else {
+    const content = await readFile(agentsPath, "utf8");
     diagnostics.push(
-      ...(await validateSkillAdapters(
-        root,
-        await readFile(agentsPath, "utf8"),
-      )),
+      ...validateSectionReferences("AGENTS.md", content),
+      ...(await validateSkillAdapters(root, content)),
     );
   }
 

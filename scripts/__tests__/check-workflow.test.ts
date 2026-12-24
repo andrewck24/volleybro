@@ -85,6 +85,26 @@ test("reports a missing CLAUDE.md guidance import", async () => {
   );
 });
 
+test("reports section-number references in AGENTS.md", async () => {
+  for (const reference of ["§ 2", "Section 3"]) {
+    assert.match(
+      (
+        await messages({
+          "AGENTS.md": `Read docs/agents/skill-adapters.md. Follow ${reference}.\n`,
+        })
+      ).join("\n"),
+      /AGENTS\.md \[section-reference\]/,
+    );
+  }
+});
+
+test("reports a missing skill adapter map", async () => {
+  assert.match(
+    (await messages({ "docs/agents/skill-adapters.md": null })).join("\n"),
+    /skill-adapters\.md \[skill-adapter\]: file is missing/,
+  );
+});
+
 test("reports a missing AGENTS.md", async () => {
   assert.match(
     (await messages({ "AGENTS.md": null })).join("\n"),
@@ -221,35 +241,6 @@ test("reports tests whose suffix does not match their directory", async () => {
   assert.match(report, /src\/entities\/game\.itest\.ts \[test-tier\]/);
   assert.match(report, /api\/record-a-rally\.e2e\.ts \[test-tier\]/);
   assert.match(report, /game\.spec\.ts \[test-tier\]/);
-});
-
-test("reports malformed snippet props in Feature MDX", async () => {
-  for (const [form, snippet] of [
-    ["a bare string attribute", '<AnnotatedDiff\n  code="one" />'],
-    ["a multi-line template literal", "<AnnotatedDiff code={`one\ntwo`} />"],
-  ]) {
-    assert.match(
-      (
-        await messages({
-          "blueprint/content/features/demo/index.mdx": `---\ntitle: Demo\n---\n\n${snippet}\n`,
-        })
-      ).join("\n"),
-      new RegExp(
-        `features/demo/index\\.mdx \\[blueprint-snippet\\]: a snippet prop is ${form}`,
-      ),
-      form,
-    );
-  }
-});
-
-test("accepts escaped snippet props in Feature MDX", async () => {
-  assert.deepEqual(
-    await messages({
-      "blueprint/content/features/demo/index.mdx":
-        '---\ntitle: Demo\n---\n\n<AnnotatedDiff code={"one\\ntwo"} />\n',
-    }),
-    [],
-  );
 });
 
 test("reports SVG text when its content starts on the next line", async () => {
@@ -406,7 +397,7 @@ async function amendAdoptedDecision(
       [ADOPTED_PATH]: `${JSON.stringify(ADOPTED)}\n`,
     });
   });
-  await git(["checkout", "-q", "-b", `fast/${prefix}`]);
+  await git(["checkout", "-q", "-b", `feat/${prefix}`]);
   await edit(root);
   await git(["add", "-A"]);
   await git(["commit", "-q", "-m", message]);
@@ -525,7 +516,7 @@ test("checkDecisionImmutability protects an App decision unless its trailer name
       (directory) =>
         writeFiles(directory, { [decisionPath]: JSON.stringify(record) }),
     );
-    await git(["checkout", "-q", "-b", "fast/immutable-app-amend"]);
+    await git(["checkout", "-q", "-b", "feat/immutable-app-amend"]);
     await writeFiles(root, {
       [decisionPath]: JSON.stringify({ ...record, decision: "rewritten" }),
     });
@@ -587,7 +578,7 @@ async function removeIdentifier(
       ...seed,
     }),
   );
-  await git(["checkout", "-q", "-b", `fast/${prefix}`]);
+  await git(["checkout", "-q", "-b", `feat/${prefix}`]);
   await writeFiles(root, {
     [REMOVED_SOURCE]: "export const RETRY_LIMIT = 3;\n",
     ...change,

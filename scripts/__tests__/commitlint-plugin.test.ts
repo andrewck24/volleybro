@@ -57,6 +57,13 @@ test("a Refs value that is not an issue number is rejected", () => {
   assert.match(verdict.message, /carries "Refs: ATE-323"/);
 });
 
+test("a malformed Refs after a valid one is rejected", () => {
+  const verdict = evaluateRefsTrailer(
+    `feat(x): subject\n\nbody.\n\n${ISSUE}\nRefs: ATE-323`,
+  );
+  assert.equal(verdict.ok, false);
+});
+
 test("valid trailers and commits without an issue pass", () => {
   for (const trailers of [
     "",
