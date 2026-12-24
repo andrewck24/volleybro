@@ -67,9 +67,9 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
     const persisted = await repo().findById(gameId);
     const saved = persisted!.teams.home.lineup!;
     expect(saved.starting[1]?.id).toBeNull();
-    expect(
-      persisted!.teams.home.players.map(({ id }) => String(id)),
-    ).not.toContain(playerIds[1]);
+    expect(persisted?.teams.home.players?.map(({ id }) => String(id))).toEqual(
+      playerIds.slice(0, 7).filter((_, index) => index !== 1),
+    );
     const starting = saved.starting.map((entry, index) =>
       index === 1 ? { ...entry, id: added } : entry,
     );
