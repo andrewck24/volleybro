@@ -46,9 +46,6 @@ export type CacheWriter = {
 type GameScope = { gameId: string; userId?: string; cache: CacheWriter };
 export type SendAttempt = { userId: string; canSend: () => boolean };
 type SendScope = GameScope & SendAttempt;
-type FlushFailedPayload = Parameters<
-  typeof pendingWritesActions.flushFailed
->[0];
 export type FlushResult = { ok: true } | { ok: false; error: unknown };
 
 const SIGN_OUT_WAIT_MS = 10_000;
