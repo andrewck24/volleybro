@@ -3,11 +3,11 @@ import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
 import { isConnectionError } from "@/lib/api/read-error";
 import { RefreshTimeoutError } from "@/hooks/use-pull-to-refresh";
 
-type ToastFn = (opts: {
+type ToastFn<Shown = unknown> = (opts: {
   title: string;
   description: string;
   variant: "default" | "error";
-}) => void;
+}) => Shown;
 
 export function resolveErrorDisplay(
   error: unknown,
@@ -38,6 +38,9 @@ export function handle401Redirect(
   router.push("/auth/sign-in");
 }
 
-export function showErrorToast(error: unknown, toast: ToastFn): void {
-  toast({ ...resolveErrorDisplay(error), variant: "error" });
+export function showErrorToast<Shown>(
+  error: unknown,
+  toast: ToastFn<Shown>,
+): Shown {
+  return toast({ ...resolveErrorDisplay(error), variant: "error" });
 }

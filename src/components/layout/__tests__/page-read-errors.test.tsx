@@ -17,6 +17,7 @@ import { PlayerInfo } from "@/components/team/players/info";
 import { PlayersList } from "@/components/team/players/list";
 import { TeamEntry } from "@/components/team/team-entry";
 import { Toaster } from "@/components/ui/toaster";
+import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { PlayerRole } from "@/entities/player";
 import { Position } from "@/entities/team";
 import { apiClient } from "@/lib/api/api-client";
@@ -159,18 +160,22 @@ const answerEveryRead = () => {
   );
 };
 
-const renderPage = (page: React.ReactNode) =>
-  render(
-    <Provider store={makeStore()}>
-      <SwrIsolation>
+const renderPage = (page: React.ReactNode) => {
+  const store = makeStore();
+  const cache = new Map();
+  const pageTree = (content: React.ReactNode) => (
+    <Provider store={store}>
+      <SwrIsolation cache={cache}>
         <SWRProvider>
-          {page}
+          {content}
           <RefreshAll />
           <Toaster />
         </SWRProvider>
       </SwrIsolation>
-    </Provider>,
+    </Provider>
   );
+  return { ...render(pageTree(page)), pageTree };
+};
 
 const toastTitles = () =>
   screen.queryAllByText("哎呀，發球掛網！", {
@@ -334,6 +339,87 @@ describe("page read failures", () => {
         await waitFor(() => expect(anyToast()).toHaveLength(0));
       },
     );
+
+    it.each<[string, () => React.ReactNode, string]>([
+      [
+        "lineup",
+        () => <Lineup teamId={teamId} isDialog />,
+        "/api/teams/team-1",
+      ],
+      [
+        "player edit",
+        () => <EditForm teamId={teamId} playerId={playerId} isDialog />,
+        "/api/players/player-1",
+      ],
+    ])(
+      "raises no toast for another missing read while the %s dialog says it cannot be found",
+      async (_dialog, dialog, path) => {
+        const response = deferred();
+        answerEveryRead();
+        server.use(
+          http.get(path, missing),
+          http.get(otherPath, async () => {
+            await response.promise;
+            return missing();
+          }),
+        );
+        renderPage(
+          <>
+            {dialog()}
+            <OtherRead />
+          </>,
+        );
+        await screen.findByRole("heading", { name: /^找不到/ });
+
+        response.release();
+
+        await screen.findByText("另一個讀取失敗");
+        expect(anyToast()).toHaveLength(0);
+      },
+    );
+
+    it("reports a read again once the page that carried it is gone", async () => {
+      answerEveryRead();
+      server.use(
+        http.get("/api/players/player-1", retryableError),
+        http.get(otherPath, retryableError),
+      );
+      const { rerender, pageTree } = renderPage(<OtherRead />);
+      await waitFor(() => expect(anyToast()).toHaveLength(1));
+      rerender(
+        pageTree(
+          <>
+            <OtherRead />
+            <PlayerInfo teamId={teamId} playerId={playerId} />
+          </>,
+        ),
+      );
+      await waitFor(() => expect(anyToast()).toHaveLength(0));
+
+      rerender(pageTree(<OtherRead />));
+      await refreshAll();
+
+      await waitFor(() => expect(anyToast()).toHaveLength(1));
+    });
+
+    it("reports a read beside an error page that a hidden tab holds", async () => {
+      answerEveryRead();
+      server.use(
+        http.get("/api/players/player-1", retryableError),
+        http.get(otherPath, retryableError),
+      );
+      renderPage(
+        <>
+          <InlineReadErrorVisibility.Provider value={false}>
+            <PlayerInfo teamId={teamId} playerId={playerId} />
+          </InlineReadErrorVisibility.Provider>
+          <OtherRead />
+        </>,
+      );
+
+      await screen.findByText("另一個讀取失敗");
+      await waitFor(() => expect(anyToast()).toHaveLength(1));
+    });
 
     it("still reports another read that failed differently", async () => {
       answerEveryRead();

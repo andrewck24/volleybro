@@ -36,6 +36,7 @@ import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
 import {
   useHeldReadError,
   useInlineReadErrors,
+  useShownReadErrorKind,
 } from "@/hooks/use-inline-read-errors";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
@@ -85,6 +86,9 @@ export function EditForm({
   const readError = errorInsteadOf(player, error);
   const isPlayerUnresolved = !player || !!readError;
   useInlineReadErrors([readError]);
+  useShownReadErrorKind(
+    isDialog && isMissing(readError) ? "dataNotFound" : undefined,
+  );
   useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, teamError);
   useHeldReadError(
     isPlayerUnresolved,

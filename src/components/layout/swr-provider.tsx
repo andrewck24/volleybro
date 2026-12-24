@@ -9,7 +9,7 @@ import {
   ApiClientError,
   UNAUTHORIZED_STATUS,
 } from "@/lib/api/api-client";
-import { handle401Redirect, resolveErrorDisplay } from "@/lib/api/error-toast";
+import { handle401Redirect, showErrorToast } from "@/lib/api/error-toast";
 import { kindOfReadError, type ReadErrorKind } from "@/lib/api/read-error";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -47,9 +47,11 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
 
   const inlineErrors = useRef(new Map<unknown, number>());
   const shownKinds = useRef(new Map<ReadErrorKind, number>());
-  const lastReadToast = useRef<{ kind: ReadErrorKind; dismiss: () => void }>(
-    null,
-  );
+  const lastReadToast = useRef<{
+    kind: ReadErrorKind;
+    key: string | undefined;
+    dismiss: () => void;
+  }>(null);
   const pendingErrors = useRef(new Map<unknown, string | undefined>());
   const failingReads = useRef(new Set<string>());
   const toastedErrors = useRef(new WeakSet<ApiClientError>());
@@ -75,7 +77,12 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
   );
 
   const registerShownKind = useCallback((kind: ReadErrorKind) => {
-    if (lastReadToast.current?.kind === kind) lastReadToast.current.dismiss();
+    const shown = lastReadToast.current;
+    if (shown?.kind === kind) {
+      shown.dismiss();
+      if (shown.key !== undefined) failingReads.current.delete(shown.key);
+      lastReadToast.current = null;
+    }
     return countIn(shownKinds.current, kind);
   }, []);
 
@@ -96,11 +103,8 @@ export function SWRProvider({ children }: { children: React.ReactNode }) {
           if (failingReads.current.has(key)) continue;
           failingReads.current.add(key);
         }
-        const { dismiss } = toastRef.current({
-          ...resolveErrorDisplay(error),
-          variant: "error",
-        });
-        lastReadToast.current = { kind, dismiss };
+        const { dismiss } = showErrorToast(error, toastRef.current);
+        lastReadToast.current = { kind, key, dismiss };
       }
     },
     [errorRevision],
