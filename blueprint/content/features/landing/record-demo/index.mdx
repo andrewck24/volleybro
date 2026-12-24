@@ -17,15 +17,9 @@ The walkthrough shows how one rally is recorded.
 
 ## Constraints
 
+- Telling a mouse-wheel notch from a trackpad is a heuristic, so a hard trackpad flick can count as a notch and small smoothed wheel deltas scroll freely.
 - The demo store is separate from the app's, so the landing cannot write app data.
 - The demo fixture must stay valid against the app store's shape; changes to the app's game components show on the landing automatically.
-
-## Known gaps
-
-- The frame's `zoom` scaling and the target measurements are unverified on WebKit.
-- The real recording panel's text contrast on the landing's surfaces was not reviewed here; it belongs to the app's recording panel.
-- There is no end-to-end lane covering the walkthrough.
-- The wheel-notch test is a heuristic: a hard trackpad flick can count as a notch, and a mouse that sends small smoothed deltas scrolls freely instead.
 
 ## Implemented decisions
 

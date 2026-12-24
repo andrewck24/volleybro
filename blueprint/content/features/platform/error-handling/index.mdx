@@ -21,15 +21,8 @@ An error is asked about twice. The server answers what happened, and its answer 
 - The error body is a closed set. The guarantee is not that one particular field is absent but that no free-text field may be added under any name.
 - User-facing error copy may appear only in the catalogue's own file, which makes translating this application a change to one file.
 - `reason` is a stable wire constant. It is what the client decides on, so renaming one is a breaking change to the contract, not a refactor.
+- A reason whose action the interface hides still keeps its copy: cached team membership can leave a stale control on screen.
 - `detail` must never become an input to display. There is no field for a fallback path to reach for, which is what makes the leak impossible by construction rather than caught by review.
-
-## Known gaps
-
-- Correlating one client-side report with one server log entry is not possible from the response alone. The answer is a request correlation id rather than free text; it waits for an error-tracking consumer to exist.
-- One reason still carries more than one failure: `PLAYER_NOT_FOUND` covers both a missing player and a player record with no `teamId`. The second is a broken data invariant whose remedy is not something a user can act on, so it deliberately shares the generic copy rather than gaining its own.
-- The catalogue lives in `src/lib/api/` while having no API concern. A presentational component importing from `@/lib/api/` reads as a layering violation, and the comparable `ROLE_LABELS` sits in `lib/constants/`. The move waits on the wider question of what else in that directory belongs where.
-- Two game forms still hand-copy their request schema instead of deriving it. They are held to the server's schemas by drift tests in both directions, which is a weaker guarantee than derivation.
-- Four reasons are unreachable through the interface today because a UI gate hides the action. The gates make them rare, not impossible: team membership is cached for five minutes, so a change made on another device leaves a stale control on screen. They carry copy for that window.
 
 ## Implemented decisions
 

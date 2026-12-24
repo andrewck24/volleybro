@@ -22,18 +22,9 @@ A roster row on a team, `Player`, is one of three kinds. An unlinked player has 
 ## Constraints
 
 - A membership check must run before the data it protects is read, not merely before the response is returned, and for reads it runs inside the use case, so a caller reaching it through another controller is protected too.
+- A use case given only a target's id reads the target to learn its team, and must change nothing and return none of its data before the check passes.
 - An authorization parameter must never be optional on a use case that needs it.
 - Invitee-to-account matching must compare normalized addresses exactly, never with `$regex` or a query-time collation.
-
-## Known gaps
-
-- Every member currently sees every other player's email; there is no per-field visibility rule yet.
-- The account lookup by email has no rate limit.
-- The three member-only read endpoints' rejection paths have no integration-test coverage.
-- A signed-in user can still tell whether a player id exists, because a missing `teamId` on a player returns 403 while a missing player returns 404.
-- Several use cases — find-game, cancel-invitation, update-role, remove-player and update-player-info — read their target before authorizing against it, unlike the member-only read endpoints.
-- Unlinking an account (an admin disconnecting someone else's account, leaving their roster row as an unlinked player) is not built yet.
-- A double submit of team creation can create two teams.
 
 ## Implemented decisions
 

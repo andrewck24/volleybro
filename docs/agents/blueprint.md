@@ -4,7 +4,7 @@ Blueprint presents VolleyBro Features, the Design System and decision records. A
 
 ## Current knowledge and writing
 
-Blueprint records only the main decisions about a feature: the behaviour a user notices, the constraints a future change could break and the known gaps. Implementation details belong in the code and its tests.
+Blueprint records only the main decisions about a feature: the behaviour a user notices, the constraints a future change could break and the accepted limits. An open problem goes to an issue, never to a page. Implementation details belong in the code and its tests.
 
 Promote verified knowledge through [artifact-lifecycle.md](artifact-lifecycle.md) on the same branch before the delivery PR. Use the narrowest Feature for capability behavior and constraints and `DESIGN.md` for shared UI and UX rules. Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
 

@@ -17,19 +17,12 @@ Components live in three layers under `src/components/`, told apart by how much 
 - List rows compose the `ui/item` primitives directly in the domain component rather than through thin wrappers in `custom/`. A shared, domain-agnostic building block is added to `ui/item.tsx`; data fetching and loading states stay in the component that owns the query, even when that repeats a little layout.
 - A row takes one of two interaction forms: `Item asChild`, where the `Link` or `Button` is the interactive root, for a fully navigable row; or a plain `Item` with `ItemActions` or `ItemFooter` for a static row with inline actions, as invitations are.
 - Progress of an asynchronous action is held locally, with no global loading context. Where a list offers the same actions on several rows, the row in progress shows it and the other rows' actions are disabled, as invitations do.
-- A component with a loading state defines a `*Skeleton` in its own file that mirrors its structure, so content does not shift when it arrives. A skeleton has no hover style.
-- Not-found and empty-list fallbacks render `Empty` from `src/components/ui/empty.tsx`.
+- A component with a loading state defines a `*Skeleton` in its own file that mirrors its structure, so content does not shift when it arrives. A skeleton must not react to hover.
+- Not-found and empty-list fallbacks should render `Empty` from `src/components/ui/empty.tsx`.
 
 ## Constraints
 
 - A row that should navigate as a whole yet keep a few inline controls clickable uses an overlay link: the link is an absolutely positioned sibling inside the `Item` with `absolute inset-0 z-0`, and the action container lifts itself above it with `relative z-10`. Reserve it for that case.
-
-## Known gaps
-
-- No production row uses the overlay-link form at present; `src/stories/ui/item.stories.tsx` keeps the reference. The invitation row's `ItemFooter` still carries the `relative z-10` it needed when it had one.
-- The invitation skeleton sets `hover:bg-muted/50`, and `MatchSkeleton` in `src/components/home/game-history.tsx` keeps `Item`'s default hover.
-- The court's skeletons, `LoadingCard` and `LoadingCourt` in `src/components/custom/court/index.tsx`, predate the `*Skeleton` naming.
-- The team form reports a missing team with an `Alert` rather than `Empty`.
 
 ## Implemented decisions
 

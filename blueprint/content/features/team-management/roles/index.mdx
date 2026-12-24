@@ -21,11 +21,6 @@ A member's role ranks ADMIN above MEMBER. The owner is not a role: the team name
 - A role change and a transfer must each modify the target's player document even when the role stays the same, so that the two conflict; APP-0092 gives the reason.
 - A transfer racing a leave or removal of its target keeps a joined owner: whichever commits second is refused.
 
-## Known gaps
-
-- `PATCH /api/teams/{teamId}` and its lineups route authorize inside the route handler rather than the use case, unlike the pattern the rest of team management follows.
-- Ownership-transfer acceptance — requiring the recipient to accept before the role moves — is not built yet.
-
 ## Implemented decisions
 
 <DecisionTimeline />

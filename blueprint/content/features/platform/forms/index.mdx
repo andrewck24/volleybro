@@ -7,7 +7,7 @@ Forms use React Hook Form through `Form` in `src/components/ui/form.tsx`, and `B
 
 ## Current behavior
 
-- A submit button sits inside the form it submits; in a form dialog that is the footer, and in a setting editor the header's 完成. A validation failure therefore never reaches the success path, so nothing has to remember not to close.
+- A submit button sits inside the form it submits; in a form dialog it belongs in the footer, and in a setting editor the header's 完成. A validation failure therefore never reaches the success path, so nothing has to remember not to close.
 - A submitting button shows a spinner and cannot be pressed again.
 - Icon position carries meaning: an icon on the left says what a button does (save, add, confirm); an icon on the right says where it takes you (an arrow).
 - A failed request shows its error and does not report success; the dialog stays open and the entered values stay.
@@ -16,13 +16,7 @@ Forms use React Hook Form through `Form` in `src/components/ui/form.tsx`, and `B
 ## Constraints
 
 - `Button` has no default `type`, so any `Button` inside a form that does not submit must declare `type="button"`, or it submits the form.
-
-## Known gaps
-
-- The player edit page keeps its save button inside the basic-information section rather than in `DialogFooter`. The membership section's invite flow has its own `<form>`, and a boundary wrapping the footer would nest it. Moving membership management to the player's page, with its own dialogs, removes the exception.
-- `min-h-0 flex-1` is repeated on the four forms that wrap a dialog, so a change to the dialog's layout must update each; without it the dialog body cannot scroll. APP-0033 explains why there is no shared wrapper.
-- The `type="button"` rule relies on people remembering it.
-- `Button`'s `RiLoader4Line` and the `Spinner` in `src/components/ui/spinner.tsx` are two spinners in use.
+- A form that wraps a dialog's body and footer needs `min-h-0 flex-1`, or the body cannot scroll. Each such form sets it itself (APP-0033), so a change to the dialog layout must update each.
 
 ## Implemented decisions
 
