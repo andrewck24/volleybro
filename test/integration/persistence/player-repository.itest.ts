@@ -52,7 +52,6 @@ describe("player reads and writes", () => {
   });
 
   it("refuses a second seat for the same account in a team as already on the roster", async () => {
-    await PlayerModel.init();
     const userId = oid();
     const seat = {
       name: "Member",
@@ -72,7 +71,6 @@ describe("player reads and writes", () => {
   });
 
   it("reports a temporary failure when the seat lookup after a collision cannot reach the database", async () => {
-    await PlayerModel.init();
     const seat = {
       name: "Member",
       status: PlayerStatus.JOINED,
