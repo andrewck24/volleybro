@@ -342,7 +342,7 @@ describe("mergePendingEntries", () => {
     expect(merged?.sets[0]?.entries.map((e) => e.seq)).toEqual([0, 1]);
   });
 
-  it("leaves win alone", () => {
+  it("leaves the results alone", () => {
     const game = makeGame([[0]]);
     game.result = null;
     const merged = mergePendingEntries(game, [queued("q", 1)], "game-1");

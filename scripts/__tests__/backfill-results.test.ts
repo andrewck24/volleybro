@@ -8,7 +8,8 @@ const script = fileURLToPath(
 );
 
 test("loads the app's domain function and refuses to run without a database", () => {
-  const { MONGODB_URI: _uri, ...env } = process.env;
+  const { MIGRATION_MONGODB_URI: _uri, ...inherited } = process.env;
+  const env = { ...inherited, MONGODB_URI: "mongodb://127.0.0.1:1/none" };
 
   const run = spawnSync(
     process.execPath,
@@ -17,5 +18,5 @@ test("loads the app's domain function and refuses to run without a database", ()
   );
 
   assert.equal(run.status, 1);
-  assert.match(run.stderr, /Set MONGODB_URI/);
+  assert.match(run.stderr, /Set MIGRATION_MONGODB_URI/);
 });

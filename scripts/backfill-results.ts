@@ -33,9 +33,11 @@ const moduleUrl = pathToFileURL(
 ).href;
 const { backfillResults } = await import(moduleUrl);
 
-const uri = process.env.MONGODB_URI;
+const uri = process.env.MIGRATION_MONGODB_URI;
 if (!uri) {
-  console.error("Set MONGODB_URI to the database to backfill.");
+  console.error(
+    "Set MIGRATION_MONGODB_URI to the database to backfill, then run `pnpm backfill:results` (dry run) or `pnpm backfill:results --write`.",
+  );
   process.exit(1);
 }
 

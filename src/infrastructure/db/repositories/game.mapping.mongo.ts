@@ -1,6 +1,7 @@
 import { CommonReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
+  readResult,
   type Game,
   type GameSummary,
   type MatchResult,
@@ -130,17 +131,6 @@ export function mapEntryRead(raw: RawEntry) {
   return entry;
 }
 
-type StoredResult<R> = { result?: R | null; win?: boolean | null };
-
-export function readResult<R extends SetResult | MatchResult>({
-  result,
-  win,
-}: StoredResult<R>): R | null {
-  if (result !== undefined) return result;
-  if (win === undefined || win === null) return null;
-  return { winner: win ? "home" : "away", endedBy: "score" } as R;
-}
-
 export function mapSetRead(rawSet: RawSet) {
   const { ver: _ver, win, ...set } = rawSet;
   void _ver;
@@ -192,6 +182,8 @@ export function toGame({ win, ...obj }: RawGame): Game {
 }
 
 type RawSummaryTeam = { _id?: Types.ObjectId; name: string };
+
+type StoredResult<R> = { result?: R | null; win?: boolean | null };
 
 export type RawSummary = StoredResult<MatchResult> & {
   _id: Types.ObjectId;
