@@ -1,26 +1,57 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["docs/**", "src/lib/design-tokens.ts"],
-  "rules": {
-    "exports": "warn",
-    "types": "warn",
-    "nsExports": "warn",
-    "nsTypes": "warn",
-    "duplicates": "warn",
-    "enumMembers": "warn",
-    "classMembers": "warn"
-  },
+  "ignore": [".agents/**", "docs/**"],
   "workspaces": {
     ".": {
       "entry": [
-        "src/app/sw.ts",
-        "scripts/**/*.{js,mjs,cjs,ts}",
-        ".changeset/*.cjs"
+        "next.config.ts!",
+        "src/app/sw.ts!",
+        "scripts/{assert-sw,backfill-results,blueprint,check-workflow,design-document,generate-icons,pr-wait,release-controls,release-pr-body,validate-pr-body,verify}.ts!",
+        "scripts/capture/index.ts!",
+        "scripts/capture/visual-diff/page.css!",
+        ".changeset/changelog-postprocess.js!",
+        ".changeset/*.cjs",
+        ".storybook/{main,preview}.{ts,tsx}!",
+        "src/**/*.stories.{js,jsx,mjs,ts,tsx}!",
+        "commitlint.config.js!",
+        "scripts/__tests__/**/*.test.ts"
       ],
-      "ignoreDependencies": ["ts-node", "jest-environment-node"]
+      "project": [
+        "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,css}!",
+        "!test/support/**",
+        "scripts/__tests__/**/*.{ts,js}",
+        "test/**/*.{ts,tsx}"
+      ],
+      "storybook": {
+        "config": [],
+        "entry": []
+      },
+      "next": {
+        "config": []
+      },
+      "commitlint": {
+        "config": []
+      },
+      "ignoreDependencies": [
+        "ts-node",
+        "jest-environment-node",
+        "@storybook/addon-a11y",
+        "@storybook/addon-docs",
+        "@storybook/addon-onboarding"
+      ]
     },
     "blueprint": {
-      "ignoreDependencies": ["babel-jest"]
+      "entry": [
+        "astro.config.mjs!",
+        "cloudflare.config.ts!",
+        "build/deploy-content.mjs!",
+        "content/design-system/**/index.tsx!"
+      ],
+      "astro": {
+        "config": []
+      },
+      "ignoreDependencies": ["jest-environment-jsdom", "wrangler"],
+      "ignoreBinaries": ["astro"]
     }
   }
 }

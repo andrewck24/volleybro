@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import mongoose from "mongoose";
 
 const SOURCE_ROOT = new URL("../src/", import.meta.url);
@@ -26,12 +26,8 @@ registerHooks({
   },
 });
 
-const moduleUrl = pathToFileURL(
-  fileURLToPath(
-    new URL("infrastructure/db/backfill/results.mongo.ts", SOURCE_ROOT),
-  ),
-).href;
-const { backfillResults } = await import(moduleUrl);
+const { backfillResults } =
+  await import("../src/infrastructure/db/backfill/results.mongo.ts");
 
 const uri = process.env.MIGRATION_MONGODB_URI;
 if (!uri) {

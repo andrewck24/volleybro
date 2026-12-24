@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "suppressions": {
+    "src/components/ui/empty.tsx": {
+      "exports": {
+        "EmptyContent": {}
+      }
+    }
+  }
+}
