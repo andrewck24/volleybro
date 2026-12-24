@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 
 type DraftProps<T> = {
   label: string;
+  rowLabel?: string;
   value: T;
   summary: string;
   onChange: (value: T) => void;
@@ -17,6 +18,7 @@ type DraftProps<T> = {
 
 export const DraftRow = <T,>({
   label,
+  rowLabel = label,
   value,
   summary,
   onChange,
@@ -35,7 +37,7 @@ export const DraftRow = <T,>({
 
   return (
     <SettingRow
-      label={label}
+      label={rowLabel}
       value={summary || "未填寫"}
       onOpen={() => setDraft(value)}
       onCloseRequest={handleCloseRequest}

@@ -158,6 +158,8 @@ describe("SetOptions dialog", () => {
     const lineup = withLineupPlayerRemoved(
       {
         ...original,
+        liberos: [...original.liberos, { id: "s2", position: Position.L }],
+        substitutes: [{ id: "s1" }],
         options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
       },
       "starting",
@@ -181,12 +183,12 @@ describe("SetOptions dialog", () => {
     expect(dialog().getByRole("button", { name: "開始新一局" })).toBeDisabled();
 
     await user.click(
-      dialog().getByText("", { selector: '[data-player-card][style*="z3"]' }),
+      dialog().getByText((_text, card) => card?.textContent === "", {
+        selector: "[data-player-card]",
+      }),
     );
     await user.click(dialog().getByText("s1"));
-    await user.click(
-      dialog().getByText("11", { selector: "[data-player-card] p" }),
-    );
+    await user.click(dialog().getByRole("button", { name: "返回設定" }));
     const start = dialog().getByRole("button", { name: "開始新一局" });
     expect(start).toBeEnabled();
     await user.click(start);

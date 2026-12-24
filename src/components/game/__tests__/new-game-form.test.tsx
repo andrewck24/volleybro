@@ -323,7 +323,9 @@ describe("ActionButton / NewGameForm creation failure", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByRole("button", { name: /隊伍資訊 測試隊伍/ }),
+      await within(dialog).findByRole("button", {
+        name: /隊伍資訊（選填） 測試隊伍/,
+      }),
     ).toBeInTheDocument();
 
     const roster = await openEditor(user, dialog, "出賽名單");
@@ -632,7 +634,9 @@ describe("discarding a match draft", () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "新增賽事" }));
     expect(
-      await screen.findByRole("button", { name: "隊伍資訊 測試隊伍 對 對手" }),
+      await screen.findByRole("button", {
+        name: "隊伍資訊（選填） 測試隊伍 對 對手",
+      }),
     ).toBeVisible();
   });
 

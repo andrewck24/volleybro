@@ -86,6 +86,11 @@ export const SettingRow = ({
       <DialogContent
         ref={popup}
         size="lg"
+        className={
+          fitVisibleViewport
+            ? "[&_[data-slot=DialogHeader]]:gap-1 [&_[data-slot=DialogHeader]_button]:px-1"
+            : undefined
+        }
         style={viewport && { ...viewport, transitionProperty: "none" }}
       >
         {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
