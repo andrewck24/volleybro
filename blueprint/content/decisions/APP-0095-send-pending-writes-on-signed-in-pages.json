@@ -4,8 +4,7 @@
   "title": "Send the recorder’s pending writes from any signed-in page",
   "capabilities": [
     "game-recording/persistence",
-    "game-recording/rally-recording",
-    "account"
+    "game-recording/rally-recording"
   ],
   "context": "A device can hold entries for several matches and several recorders. A recorder who left a match could leave accepted work waiting indefinitely. A shared device also needs to end the old session without sending its queued work as the next account.",
   "decision": "Restore pending writes at app start and let one sender on signed-in pages send across matches. Confirm the session over the network at start and reconnect, and bind each request to the confirmed recorder. An offline recording keeps the last known recorder and sign-out forgets that recorder only after the server ends the session. Entries belonging to a different recorder stay on the device until that account signs in again. Legacy entries without a recorder keep their existing behavior. Set grouping, retry delays and refused-write handling stay with the queue. Before sign-out, read the shared queue again, pause other tabs and give the current account’s remaining sendable writes time to finish. Show the remaining count and let the recorder retry, cancel or sign out with the entries still stored on the device.",
