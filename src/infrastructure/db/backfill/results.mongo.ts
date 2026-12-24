@@ -3,13 +3,13 @@ import {
   isSameResult,
   isSetCounted,
   judgeGame,
+  readResult,
   toScoredSet,
   type GameResults,
   type MatchResult,
-  type ScoredSet,
+  type JudgedSet,
   type SetResult,
 } from "@/entities/game";
-import { readResult } from "@/infrastructure/db/repositories/game.mapping.mongo";
 import {
   MAX_ATTEMPTS,
   unchangedSince,
@@ -25,11 +25,7 @@ type StoredGame = Omit<VersionedGame<mongo.ObjectId>, "result" | "sets"> & {
     result?: SetResult | null;
     win?: boolean | null;
     targetScore?: number | null;
-    entries?: {
-      type?: string;
-      home?: { score: number };
-      away?: { score: number };
-    }[];
+    entries?: JudgedSet["entries"];
   }[];
 };
 
@@ -48,17 +44,15 @@ export type BackfillReport = {
   changes: ResultChangeReport[];
 };
 
-const scoredSetOf = (set: NonNullable<StoredGame["sets"]>[number]): ScoredSet =>
+const scoreStored = (set: NonNullable<StoredGame["sets"]>[number]) =>
   toScoredSet({
-    entries: (set.entries ?? []) as Parameters<
-      typeof toScoredSet
-    >[0]["entries"],
+    entries: set.entries,
     targetScore: set.targetScore ?? undefined,
     result: readResult<SetResult>(set),
   });
 
 function judgeStored(game: StoredGame) {
-  const sets = (game.sets ?? []).map(scoredSetOf);
+  const sets = (game.sets ?? []).map(scoreStored);
   const results: GameResults = judgeGame({
     setCount: game.info?.scoring?.setCount,
     result: readResult<MatchResult>(game),
@@ -122,12 +116,16 @@ export async function backfillResults(
 
       const before = readResult<MatchResult>(game)?.winner ?? null;
       const after = results.result?.winner ?? null;
+      const isAgreeingWithOldVersion =
+        game.win !== undefined &&
+        (readResult<MatchResult>({ win: game.win })?.winner ?? null) === after;
       if (before !== after)
         report.changes.push({
           gameId: String(_id),
           before,
           after,
-          isExpected: after === null && hasSetInProgress,
+          isExpected:
+            isAgreeingWithOldVersion || (after === null && hasSetInProgress),
         });
       break;
     }

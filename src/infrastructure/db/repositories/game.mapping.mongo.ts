@@ -2,9 +2,11 @@ import { CommonReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
   isMatchEndedEarly,
+  readResult,
   type Game,
   type GameSummary,
   type MatchResult,
+  type StoredResult,
   type SetResult,
 } from "@/entities/game";
 import type { Types } from "mongoose";
@@ -129,17 +131,6 @@ export function mapEntryRead(raw: RawEntry) {
     };
   }
   return entry;
-}
-
-type StoredResult<R> = { result?: R | null; win?: boolean | null };
-
-export function readResult<R extends SetResult | MatchResult>({
-  result,
-  win,
-}: StoredResult<R>): R | null {
-  if (result !== undefined) return result;
-  if (win === undefined || win === null) return null;
-  return { winner: win ? "home" : "away", endedBy: "score" } as R;
 }
 
 export function mapSetRead(rawSet: RawSet) {

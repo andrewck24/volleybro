@@ -405,6 +405,17 @@ export const newSetTargetScore = (
     ? scoring.decidingSetPoints
     : (scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
 
+export type StoredResult<R> = { result?: R | null; win?: boolean | null };
+
+export function readResult<R extends SetResult | MatchResult>({
+  result,
+  win,
+}: StoredResult<R>): R | null {
+  if (result !== undefined) return result;
+  if (win === undefined || win === null) return null;
+  return { winner: win ? "home" : "away", endedBy: "score" } as R;
+}
+
 export const isEndedByHand = (
   result: {
     endedBy: SetResult["endedBy"] | MatchResult["endedBy"];
@@ -424,7 +435,7 @@ export type ScoredSet = {
   result?: SetResult | null;
 };
 
-type JudgedSet = {
+export type JudgedSet = {
   result?: SetResult | null;
   targetScore?: number;
   entries?: readonly DerivableEntry[];
@@ -449,6 +460,17 @@ export const toScoredSet = ({
 
 const WINNING_LEAD = 2;
 
+function winnerAt(
+  { home, away }: Score,
+  targetScore: number,
+): SetWinner | null {
+  const isDecided =
+    Math.max(home, away) >= targetScore &&
+    Math.abs(home - away) >= WINNING_LEAD;
+  if (!isDecided) return null;
+  return home > away ? "home" : "away";
+}
+
 export function scoreResult({
   lastScore,
   targetScore,
@@ -463,13 +485,8 @@ export function scoreResult({
   }
   if (!lastScore) return null;
 
-  const { home, away } = lastScore;
-  const isDecided =
-    Math.max(home, away) >= targetScore &&
-    Math.abs(home - away) >= WINNING_LEAD;
-  return isDecided
-    ? { winner: home > away ? "home" : "away", endedBy: "score" }
-    : null;
+  const winner = winnerAt(lastScore, targetScore);
+  return winner ? { winner, endedBy: "score" } : null;
 }
 
 const judgeSet = (set: ScoredSet): SetResult | null =>
@@ -478,8 +495,10 @@ const judgeSet = (set: ScoredSet): SetResult | null =>
 export const isSetFinished = (set: JudgedSet): boolean =>
   judgeSet(toScoredSet(set)) !== null;
 
-export const isSetCounted = (set: ScoredSet): boolean =>
-  set.lastScore !== null || judgeSet(set) !== null;
+export const isSetCounted = (
+  set: ScoredSet,
+  result: SetResult | null = judgeSet(set),
+): boolean => set.lastScore !== null || result !== null;
 
 const tallySets = (results: readonly (SetResult | null)[]) => ({
   home: results.filter((result) => result?.winner === "home").length,
@@ -506,7 +525,7 @@ function countMatch(
   results: readonly (SetResult | null)[],
 ): MatchResult | null {
   const counted = sets.flatMap((set, i) =>
-    set.lastScore !== null || results[i] ? [i] : [],
+    isSetCounted(set, results[i]) ? [i] : [],
   );
   if (counted.length === 0 || counted.some((i) => !results[i])) return null;
 
@@ -601,29 +620,14 @@ export function deriveSetPhase(
   const rally = getPreviousRally(set.entries, entryIndex);
   if (!rally) return { isSetInProgress: true, isSetPoint: false };
 
-  const { home, away } = rally;
-  if (home.score < targetScore - 1 && away.score < targetScore - 1)
-    return { isSetInProgress: true, isSetPoint: false };
-
-  if (
-    (home.score === targetScore - 1 && home.score > away.score) ||
-    (away.score === targetScore - 1 && away.score > home.score)
-  )
-    return { isSetInProgress: true, isSetPoint: true };
-
-  if (
-    home.score >= targetScore - 1 &&
-    away.score >= targetScore - 1 &&
-    (home.score - away.score === 1 || away.score - home.score === 1)
-  )
-    return { isSetInProgress: true, isSetPoint: true };
-
-  if (home.score >= targetScore && home.score - away.score >= 2)
-    return { isSetInProgress: false, isSetPoint: false };
-  if (away.score >= targetScore && away.score - home.score >= 2)
+  const score = { home: rally.home.score, away: rally.away.score };
+  if (winnerAt(score, targetScore))
     return { isSetInProgress: false, isSetPoint: false };
 
-  return { isSetInProgress: true, isSetPoint: false };
+  const isSetPoint =
+    winnerAt({ ...score, home: score.home + 1 }, targetScore) !== null ||
+    winnerAt({ ...score, away: score.away + 1 }, targetScore) !== null;
+  return { isSetInProgress: true, isSetPoint };
 }
 
 export function isSeqChanged(

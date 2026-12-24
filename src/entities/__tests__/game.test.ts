@@ -22,13 +22,9 @@ import {
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
+import { byScore } from "@test/support/fixtures/results";
 
 type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;
-
-const byScore = <T extends "home" | "away">(winner: T) => ({
-  winner,
-  endedBy: "score" as const,
-});
 
 const player = (id: string | null): Player => ({
   id: id as string,
@@ -290,10 +286,10 @@ describe("set derivation", () => {
     });
 
     it.each([
-      ["ended after its last rally", byScore("home"), 1, false],
+      ["ended after its last rally", byScore(true), 1, false],
       [
         "in progress before its last rally, so it can be edited",
-        byScore("home"),
+        byScore(true),
         0,
         true,
       ],
@@ -382,12 +378,7 @@ describe("set derivation", () => {
         [won, { ...open, result: given("home", "set") }],
         "home",
       ],
-      [
-        "with a set stored without a result count",
-        undefined,
-        [won, won],
-        "home",
-      ],
+      ["of a match stored without a set count", undefined, [won, won], "home"],
       ["without a set limit, by the sets won", null, [won, won, lost], "home"],
       ["without a set limit, level", null, [won, lost], "draw"],
       [
@@ -427,13 +418,12 @@ describe("set derivation", () => {
         deriveGameResults(
           gameOf(5, [at(20, 19), at(15, 14), at(15, 13), at(23, 10)]),
         ).sets,
-      ).toEqual([null, null, byScore("home"), byScore("home")]);
+      ).toEqual([null, null, byScore(true), byScore(true)]);
     });
 
     it("ignores a stored score result the rallies no longer support", () => {
       expect(
-        deriveGameResults(gameOf(3, [{ ...open, result: byScore("home") }]))
-          .sets,
+        deriveGameResults(gameOf(3, [{ ...open, result: byScore(true) }])).sets,
       ).toEqual([null]);
     });
 
@@ -444,10 +434,10 @@ describe("set derivation", () => {
       });
       expect(
         deriveGameResults(
-          gameOf(3, [stored(byScore("away")), stored(null), lost]),
+          gameOf(3, [stored(byScore(false)), stored(null), lost]),
         ),
       ).toEqual({
-        sets: [byScore("away"), null, byScore("away")],
+        sets: [byScore(false), null, byScore(false)],
         result: null,
       });
     });
@@ -469,7 +459,7 @@ describe("set derivation", () => {
     it.each([
       ["a set ended before the score decided it", scored(12, 8, bySet), true],
       ["a set whose score had already decided it", scored(25, 8, bySet), false],
-      ["a set that was played out", scored(25, 8, byScore("home")), false],
+      ["a set that was played out", scored(25, 8, byScore(true)), false],
     ])("reports %s", (_label, set, isEarly) => {
       expect(isSetEndedEarly(set)).toBe(isEarly);
     });
@@ -491,7 +481,7 @@ describe("set derivation", () => {
         [scored(25, 8)],
         false,
       ],
-      ["played out", 1, byScore("home"), [scored(25, 8)], false],
+      ["played out", 1, byScore(true), [scored(25, 8)], false],
     ])("reports a match %s", (_label, setCount, result, sets, isEarly) => {
       expect(isMatchEndedEarly({ setCount, result, sets })).toBe(isEarly);
     });
