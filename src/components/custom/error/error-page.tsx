@@ -39,6 +39,8 @@ const ICONS: Record<ErrorPageState, IconType> = {
   unexpected: RiAlertLine,
 };
 
+const WRAPPING_BUTTON = "h-auto min-h-control-lg w-full whitespace-normal";
+
 const HOME: PageLink = { href: "/home", label: "回到首頁" };
 const SIGN_IN: PageLink = { href: "/auth/sign-in", label: "重新登入" };
 
@@ -87,7 +89,7 @@ export function ErrorPage({
       </EmptyHeader>
       <EmptyContent>
         {onRetry && (
-          <Button size="lg" className="w-full" onClick={onRetry}>
+          <Button size="lg" className={WRAPPING_BUTTON} onClick={onRetry}>
             <RiRefreshLine />
             再試一次
           </Button>
@@ -98,7 +100,7 @@ export function ErrorPage({
             href={href}
             size="lg"
             variant={onRetry || index > 0 ? "outline" : "default"}
-            className="w-full"
+            className={WRAPPING_BUTTON}
           >
             {label}
           </Link>

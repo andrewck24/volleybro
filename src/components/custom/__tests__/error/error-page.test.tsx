@@ -1,6 +1,6 @@
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const gameId = "507f1f77bcf86cd799439011";
@@ -75,6 +75,18 @@ describe("ErrorPage", () => {
 
     unmount();
     expect(document.title).toBe("球員資料 | VolleyBro");
+  });
+
+  it("keeps naming the document when the route names it later, then leaves the route's name", async () => {
+    const { unmount } = render(<ErrorPage state="dataNotFound" />);
+
+    document.title = "VolleyBro";
+
+    await waitFor(() =>
+      expect(document.title).toBe("找不到這筆資料 | VolleyBro"),
+    );
+    unmount();
+    expect(document.title).toBe("VolleyBro");
   });
 
   it("leaves the document title alone in a hidden tab", () => {
