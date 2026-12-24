@@ -336,6 +336,31 @@ describe("usePullToRefresh", () => {
       expect(result.current.isRefreshing).toBe(false);
     });
 
+    it("uses the latest refresh and error callbacks during a pending gesture", async () => {
+      const cause = new Error("latest refresh failed");
+      const initialProps = { onRefresh: jest.fn(), onError: jest.fn() };
+      const { result, rerender } = renderHook(
+        ({ onRefresh, onError }: typeof initialProps) =>
+          usePullToRefresh(ref, onRefresh, { threshold: 80, onError }),
+        { initialProps },
+      );
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchstart", 0));
+        el.dispatchEvent(makeTouchEvent("touchmove", 315));
+      });
+      const onError = jest.fn();
+      rerender({ onRefresh: jest.fn().mockRejectedValue(cause), onError });
+
+      await act(async () => {
+        el.dispatchEvent(new TouchEvent("touchend", { bubbles: true }));
+        await jest.advanceTimersByTimeAsync(1000);
+      });
+
+      expect(result.current.refreshError).toBe(cause);
+      expect(onError).toHaveBeenCalledWith(cause);
+    });
+
     it("holds isRefreshing for minRefreshDisplay even when onRefresh rejects fast", async () => {
       const cause = new Error("fast fail");
       const onRefresh = jest

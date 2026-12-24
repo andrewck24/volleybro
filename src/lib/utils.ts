@@ -3,6 +3,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const twMerge = extendTailwindMerge({
   extend: {
+    theme: { spacing: ["control", "control-lg", "gutter"] },
     classGroups: { "font-size": [{ text: ["body-list", "subheadline"] }] },
   },
 });

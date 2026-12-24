@@ -186,17 +186,32 @@ All same-branch knowledge edits participate in this gate before opening the PR. 
 
 ### 4. Open PR and accept (G2)
 
-The GitHub PR is the primary and complete G2 entry point. Its body links the execution issue, and reports G1 acceptance, verification, review findings/fixes, deviations, residual risks, developer actions and review focus. Attach supporting acceptance artifacts to the PR. Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
+The GitHub PR is the primary and complete G2 entry point. Its text replaces the parts of the `pr` template, holds only these and the lines another rule puts in the PR body, and aims for at most 2,000 characters (guidance, not a CI check):
 
-When a PR changes a shared component — anything under `src/components/ui/` or `src/components/custom/`, or a global token — its body lists every caller and attaches a Before and an After screenshot at 390x844 and 1280x800 for each distinct screen that renders it: run `pnpm capture --label before` on `main` and `pnpm capture --label after` on the branch, with the same game and screens. Both are required; a PR with only After screenshots is incomplete. `pnpm capture --publish <PR>` publishes the two runs as one artifact on the PR, and the artifact replaces attached screenshots for the screens it covers: those reachable by URL, in the light theme. Attach every other piece of evidence to the PR body. The repository is public, so publish or attach test-team data only, no screen that shows an account or an invitation, and look at every image before publishing. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the remaining screens as not captured.
+- the execution issue it closes, linked, and the delivery mode;
+- `## Summary`: a few sentences or one diagram;
+- `## Evidence`: the few results that prove the change; a visible change may also show a few key screenshots that make the main point, Before and After side by side where both exist;
+- one line: Standards and Spec verdicts at the reviewed head (plus any later head exempt from re-review, and why), with deviations, open risks and actions the developer must know;
+- `## Merge Danger`: `Door` and `Blast Radius`;
+- `## 摘要`, last.
+
+Details go to PR artifacts, attached only when there is something to put there; a small Fast path needs none. "In the PR", here and in the adapters, means the text or an artifact:
+
+- `assessment`: G1 acceptance, acceptance target, callers, line counts, differences a user can notice, review focus, exclusions, unchanged knowledge pages;
+- `verification`: runs, commits, what was not checked;
+- `review`: base, rounds, findings, dispositions, measurements (wall time, rework causes, finding count, token cost, developer active minutes, `unknown` unless the developer estimates them);
+- `before-after` and `before-after-states`: the full set of screens, side by side, one screen per row;
+- `code-tour`: large changes only.
+
+Reconcile actionable unmitigated risks with existing issue owners, creating a follow-up only when no owner exists; keep parents open for outstanding activation obligations.
+
+Artifacts belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data only, show no account or invitation, and look at every image first.
+
+A PR that changes a shared component (anything under `src/components/ui/` or `src/components/custom/`, or a global token) lists every caller and shows Before and After at 390x844 and 1280x800 for each distinct screen that renders it. Run `pnpm capture --label before` on `main` and `--label after` on the branch, with the same game and screens; `pnpm capture --publish <PR>` publishes `before-after` for screens reachable by URL in the light theme; the others go in `before-after-states`. Above 8 screens, capture every Storybook variant of the component plus the 3 most-used screens, and list the rest as not captured.
 
 When the developer needs to test the app before accepting a PR, deploy the PR head to `volleybro-test` as [`docs/release-runbook.md`](docs/release-runbook.md#test-project-deployment) describes, and give the developer the URL, the head and the steps to test. Do not hand out a per-PR Vercel preview of the app. Storybook and Blueprint keep their own previews.
 
-Keep verification results in the existing `Evidence` section and reversibility (`Door`) and impact scope (`Blast Radius`) in `Merge Danger`. The PR also names the reviewed head and base, acceptance target, exclusions, separate Standards and Spec conclusions, and every blocking disposition. The reviewed head is the last review round's commit; if a later commit requires no re-review (for example, metadata), also record the final head and explain the difference and exemption.
-
-The PR's review section records rounds, review wall time, rework root causes, meaningful finding count, and token/cost measurements. Mark missing values explicitly. Developer-estimated human active minutes are `unknown` when unavailable; never infer them from timestamps.
-
-Record the PR identity, those revisions, and verification evidence in the PR and execution issue. Recheck native CI and branch protection for that exact head before asking for G2. The developer accepts G2 by telling the agent in the conversation to merge the reviewed revision, or by merging it on GitHub; no special syntax is needed.
+Record the PR, the reviewed revision and the verification evidence on the execution issue. Recheck native CI and branch protection for that exact head before asking for G2. The developer accepts G2 by telling the agent in the conversation to merge the reviewed revision, or by merging it on GitHub; no special syntax is needed.
 
 Requests to change the delivery are not unconditional acceptance: implement them, amend same-branch knowledge and rerun affected verification and apply the Pre-PR re-review scope before returning to G2. A changed head or material change to the reviewed base context invalidates earlier acceptance. No substantive delivery code or specification is amended after acceptance before merging.
 
@@ -240,7 +255,7 @@ A Change whose one accepted specification and G1 need several independently rele
 
 1. The developer confirms Fast path once at intake, on the tracker issue, or in the session when there is no issue. For auth, session, production-gate or secrets work the confirmation lists the risks.
 2. Skip `plan-spec`, `plan-tickets`, G1 and slices. Keep the Pre-PR gate, and migration verification when applicable. A bug fix keeps a regression test that fails before the repair and passes after it.
-3. G2 is the only human gate. The pull request body names Fast path and carries a short verification summary.
+3. G2 is the only human gate.
 4. A decision record, including editing its `decision` body or setting `supersededBy`, takes the mode its size calls for. The developer states a new decision explicitly, on the issue or in the session, before implementation; the pull request body names any decision it supersedes.
 5. A commit carries a `Refs: <tracker issue>` trailer when the work came from a tracker issue, and no reference trailer when it did not. It omits `Implements`, and its body states what triggered the work.
 6. A bug found while working on something else gets its own Fast-path pull request, which goes no further than that bug. It needs the item 1 confirmation only when the fix needs the developer's judgement, or touches auth, session, production-gate or secrets work. A choice that follows established practice, such as atomic or idempotent writes, a retryable failure order, Clean Architecture layering or the existing pattern, needs no judgement; the pull request names the practice.
