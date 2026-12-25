@@ -171,10 +171,10 @@ export const TabContainer = ({
         {TAB_ORDER.map((tab) => (
           <div
             key={tab}
+            hidden={activeTab !== tab}
             className={cn(
               "min-h-dvh bg-background pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)]",
               "md:min-h-auto md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))]",
-              activeTab === tab ? "block" : "hidden",
             )}
             style={{
               viewTransitionName: activeTab === tab ? "tab-content" : undefined,

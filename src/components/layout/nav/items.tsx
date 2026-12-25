@@ -101,6 +101,7 @@ const NavButton = ({
 }) => (
   <button
     aria-label={label}
+    aria-current={active ? "page" : undefined}
     onClick={() => onTabSwitch(tab)}
     className={cn(
       "flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-3xl pt-1",

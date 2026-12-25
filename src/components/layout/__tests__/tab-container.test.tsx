@@ -19,6 +19,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
 }));
 
+const tabs = () => (
+  <SwrIsolation>
+    <TabContainer
+      home="home"
+      team="team"
+      notifications="notifications"
+      user="user"
+    />
+  </SwrIsolation>
+);
+
 describe("TabContainer team tab root", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -32,16 +43,7 @@ describe("TabContainer team tab root", () => {
       teams: [createTeam({ id: "team-2" })],
     });
     const user = userEvent.setup();
-    render(
-      <SwrIsolation>
-        <TabContainer
-          home="home"
-          team="team"
-          notifications="notifications"
-          user="user"
-        />
-      </SwrIsolation>,
-    );
+    render(tabs());
     await waitFor(() =>
       expect(storedActiveTeamPreference()).toMatchObject({ teamId: "team-2" }),
     );
@@ -59,17 +61,6 @@ describe("TabContainer remembers pages, not windows", () => {
     localStorage.clear();
     mockReplace.mockClear();
   });
-
-  const tabs = () => (
-    <SwrIsolation>
-      <TabContainer
-        home="home"
-        team="team"
-        notifications="notifications"
-        user="user"
-      />
-    </SwrIsolation>
-  );
 
   async function openAndCloseWindow(visited: string[], windowAddress: string) {
     answerTeamRequests({ teams: [createTeam({ id: "team-2" })] });
@@ -109,10 +100,12 @@ describe("TabContainer remembers pages, not windows", () => {
     mockPathname = "/team/new";
     rerender(tabs());
 
-    expect(screen.getByRole("button", { name: "設定" })).toHaveClass(
-      "text-primary-text",
+    expect(screen.getByRole("button", { name: "設定" })).toHaveAttribute(
+      "aria-current",
+      "page",
     );
-    expect(screen.getByText("user")).toHaveClass("block");
+    expect(screen.getByText("user")).toBeVisible();
+    expect(screen.getByText("team")).not.toBeVisible();
   });
 });
 
