@@ -81,7 +81,7 @@ export const TabContainer = ({
   useEffect(() => {
     const prev = prevPathRef.current;
     const tab = resolveTabFromPath(pathname);
-    tabCurrentRoute.current[tab] = pathname;
+    if (!isWindowAddress(pathname)) tabCurrentRoute.current[tab] = pathname;
     currentPathTabRef.current = tab;
 
     if (pendingScrollRestoreRef.current?.path === pathname) {
