@@ -71,7 +71,7 @@ export const Substitutes = ({
   };
 
   return (
-    <Card className={cn("w-full flex-1 pb-4", className)}>
+    <Card className={cn("w-full flex-1 pb-4", className, "min-h-fit")}>
       <CardHeader>
         <CardTitle>
           <Button
