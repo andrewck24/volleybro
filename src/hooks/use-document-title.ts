@@ -20,7 +20,7 @@ const subscribe = (listener: () => void) => {
 const latestTitle = () => reports.at(-1)?.title;
 const noTitle = () => undefined;
 
-export const useReportedTitle = (title: string, isShown: boolean) => {
+export const useReportTitle = (title: string, isShown: boolean) => {
   useEffect(() => {
     if (!isShown) return;
     const report = { title };

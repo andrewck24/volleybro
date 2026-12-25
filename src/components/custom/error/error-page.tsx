@@ -13,7 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useReportedTitle } from "@/hooks/use-document-title";
+import { useReportTitle } from "@/hooks/use-document-title";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useShownReadErrorKind } from "@/hooks/use-inline-read-errors";
 import {
@@ -69,7 +69,7 @@ export function ErrorPage({
   useShownReadErrorKind(readKindOf(state));
   const isShownOnArrival = state === "pageNotFound";
   const { title, description } = ERROR_PAGE_MESSAGES[state];
-  useReportedTitle(documentTitleOf(title), isVisible && !isCovered);
+  useReportTitle(documentTitleOf(title), isVisible && !isCovered);
 
   const Icon = ICONS[state];
   const parent =

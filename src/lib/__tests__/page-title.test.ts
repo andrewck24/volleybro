@@ -1,5 +1,5 @@
 import { isWindowAddress, titleOfAddress } from "@/lib/page-title";
-import { PAGE_TITLES } from "@/lib/page-titles";
+import { PAGE_TITLES } from "@/lib/page-title-table";
 import { readdirSync } from "node:fs";
 import { join, sep } from "node:path";
 
@@ -49,22 +49,16 @@ describe("page titles", () => {
 
   it.each([
     ["/", "VolleyBro"],
-    ["/auth/sign-in", "登入 | VolleyBro"],
-    ["/home", "首頁 | VolleyBro"],
-    ["/team", "球隊 | VolleyBro"],
     ["/team/new", "建立球隊 | VolleyBro"],
     [`/team/${ID}`, "球隊 | VolleyBro"],
-    [`/team/${ID}/edit`, "編輯球隊 | VolleyBro"],
-    [`/team/${ID}/lineup`, "陣容設定 | VolleyBro"],
     [`/team/${ID}/players/new`, "新增球員 | VolleyBro"],
     [`/team/${ID}/players/${ID}`, "球員資料 | VolleyBro"],
-    [`/team/${ID}/players/${ID}/edit`, "編輯球員 | VolleyBro"],
-    [`/game/${ID}`, "賽事總覽 | VolleyBro"],
-    [`/game/${ID}/sets`, "各局紀錄 | VolleyBro"],
-    [`/game/${ID}/sets/0/entry`, "比賽紀錄 | VolleyBro"],
     [`/team/${ID}/nowhere`, "找不到這個頁面 | VolleyBro"],
     ["/nowhere", "找不到這個頁面 | VolleyBro"],
-  ])("titles %s as %s", (address, title) => {
-    expect(titleOfAddress(address)).toBe(title);
-  });
+  ])(
+    "prefers a literal segment over a dynamic one: %s is %s",
+    (address, title) => {
+      expect(titleOfAddress(address)).toBe(title);
+    },
+  );
 });

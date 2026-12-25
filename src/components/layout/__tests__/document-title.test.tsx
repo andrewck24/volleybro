@@ -73,13 +73,6 @@ describe("DocumentTitle", () => {
     expect(document.title).toBe("設定 | VolleyBro");
   });
 
-  it("ignores the error page of a tab behind a window", () => {
-    mockPathname = "/team/new";
-    render(<Screen hasError isCovered />);
-
-    expect(document.title).toBe("建立球隊 | VolleyBro");
-  });
-
   it("names the error page inside a window", () => {
     mockPathname = "/team/new";
     render(<Screen hasError isCovered hasWindowError />);

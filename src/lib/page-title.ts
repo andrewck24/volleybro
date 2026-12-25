@@ -1,5 +1,5 @@
 import { ERROR_PAGE_MESSAGES } from "@/lib/api/error-messages";
-import { PAGE_TITLES, WINDOW_TITLES } from "@/lib/page-titles";
+import { PAGE_TITLES, WINDOW_TITLES } from "@/lib/page-title-table";
 
 const APP_NAME = "VolleyBro";
 
