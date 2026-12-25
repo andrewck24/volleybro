@@ -57,7 +57,7 @@ It is a Progressive Web App — installable, offline-capable, and equally usable
 | Backend   | MongoDB Atlas · Mongoose · InversifyJS (DI)                                 |
 | Auth      | Better Auth with Google OAuth                                               |
 | PWA       | Serwist (`@serwist/turbopack`)                                              |
-| Quality   | Vitest · React Testing Library · Storybook · Oxlint · Prettier              |
+| Quality   | Vitest · React Testing Library · Storybook · Oxlint · Oxfmt                 |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

@@ -26,7 +26,7 @@ refactor(ui): extract ItemFooter into standalone component
 test(usecases): add coverage for CreateRecord edge cases
 chore(deps): upgrade mongoose to v8
 perf(game): reduce rally list re-renders with memoization
-style(components): apply prettier formatting to team directory
+style(components): apply formatting to team directory
 ```
 
 Write commit messages in English. The body explains _why_; what changed is supporting context the diff already shows. Review never sees a commit body, so this is the only place the rule is applied — and a body fixed after the fact means rewriting history.
@@ -43,7 +43,7 @@ git log -1 --format='%(trailers:only,unfold)'
 
 ## Writing
 
-- Never hard-wrap prose you write or edit, in Markdown or in pull-request bodies. Nothing reflows it for you — `MD013` is off and Prettier leaves prose alone (`proseWrap` defaults to `preserve`) — so manual breaks survive and turn every later edit into a reflow diff. Commit bodies are the exception: commitlint limits their lines to 100 characters.
+- Never hard-wrap prose you write or edit, in Markdown or in pull-request bodies. Nothing reflows it for you — `MD013` is off and Oxfmt leaves prose alone (`proseWrap` defaults to `preserve`) — so manual breaks survive and turn every later edit into a reflow diff. Commit bodies are the exception: commitlint limits their lines to 100 characters.
 - `AGENTS.md` holds pointers rather than summaries, and names no agent provider.
 - Blueprint pages and decision records have their own writing rules in [`docs/agents/blueprint.md`](./docs/agents/blueprint.md).
 

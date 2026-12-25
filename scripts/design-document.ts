@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import postcss from "postcss";
 import { parse } from "yaml";
-import { format, resolveConfig } from "prettier";
+import { format, type FormatOptions } from "oxfmt";
 
 const headings = [
   "Overview",
@@ -268,13 +268,16 @@ export async function checkDesignDocument(
   const result = buildDesignSidecar(document, generatedAt);
   if (write) {
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(
+    const options = JSON.parse(
+      await readFile(new URL("../.oxfmtrc.json", import.meta.url), "utf8"),
+    ) as FormatOptions;
+    const { code, errors } = await format(
       destination,
-      await format(JSON.stringify(result), {
-        ...(await resolveConfig(destination)),
-        parser: "json",
-      }),
+      JSON.stringify(result),
+      options,
     );
+    if (errors.length > 0) throw new Error(errors[0]!.message);
+    await writeFile(destination, code);
   } else if (JSON.stringify(existing) !== JSON.stringify(result))
     throw new Error(
       "Design sidecar is stale; run node scripts/design-document.ts --write",

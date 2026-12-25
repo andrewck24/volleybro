@@ -83,6 +83,7 @@ test("root config patterns widen to every lane", () => {
   for (const changed of [
     "tsconfig.json",
     ".oxlintrc.json",
+    ".oxfmtrc.json",
     "vitest.config.ts",
   ]) {
     const plan = planLanes(["docs/a.md", changed], { all: true });
