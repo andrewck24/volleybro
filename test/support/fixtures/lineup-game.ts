@@ -47,7 +47,10 @@ export const createLineupGame = ({
   liberos?: Slot[];
   entries?: ReturnType<typeof homeRally>[];
   liberoReplacePosition?:
-    Position.NONE | Position.OH | Position.MB | Position.OP;
+    | Position.NONE
+    | Position.OH
+    | Position.MB
+    | Position.OP;
   serve?: "home" | "away";
   numberless?: string[];
 } = {}) => {

@@ -335,7 +335,8 @@ export function mapEntryWrite(
   }
   if (entry?.type === EntryType.SUBSTITUTION) {
     const players = entry.players as
-      { in?: string | null; out?: string | null } | undefined;
+      | { in?: string | null; out?: string | null }
+      | undefined;
     if (!players) return entry;
     return {
       ...entry,

@@ -44,7 +44,8 @@ const createAuth = (db: Db) =>
   betterAuth({ ...authOptions, database: mongodbAdapter(db) });
 
 let connectedAuth:
-  { client: MongoClient; instance: ReturnType<typeof createAuth> } | undefined;
+  | { client: MongoClient; instance: ReturnType<typeof createAuth> }
+  | undefined;
 
 async function getConnectedAuth() {
   const connection = await connectToMongoDB();

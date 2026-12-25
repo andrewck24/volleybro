@@ -3,7 +3,8 @@ function wait(ms: number): Promise<void> {
 }
 
 export type RetryOutcome<T> =
-  { ok: true; value: T } | { ok: false; retryable: boolean; error: unknown };
+  | { ok: true; value: T }
+  | { ok: false; retryable: boolean; error: unknown };
 
 export async function withRetry<T>(
   delays: number[],
