@@ -6,11 +6,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { ReduxProvider } from "@/lib/redux/provider";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { APP_NAME } from "@/lib/page-title";
 import { devices, SPLASH_VERSION } from "@/app/apple-splash/devices";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Saira } from "next/font/google";
 
-const APP_NAME = "VolleyBro";
 const APP_DEFAULT_TITLE = "VolleyBro";
 const APP_DESCRIPTION = "Best volleyball stats app ever.";
 const AUTHOR = "Andrew Tseng";

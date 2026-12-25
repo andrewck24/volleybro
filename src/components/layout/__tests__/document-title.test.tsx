@@ -1,8 +1,5 @@
 import { ErrorPage } from "@/components/custom/error/error-page";
-import {
-  CoveredByWindow,
-  InlineReadErrorVisibility,
-} from "@/components/custom/error/read-error-context";
+import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { DocumentTitle } from "@/components/layout/document-title";
 import { render, within } from "@testing-library/react";
 
@@ -14,22 +11,18 @@ jest.mock("next/navigation", () => ({
 interface ScreenProps {
   hasError?: boolean;
   isTabShown?: boolean;
-  isCovered?: boolean;
   hasWindowError?: boolean;
 }
 
 const Screen = ({
   hasError = false,
   isTabShown = true,
-  isCovered = false,
   hasWindowError = false,
 }: ScreenProps) => (
   <>
     <DocumentTitle />
     <InlineReadErrorVisibility.Provider value={isTabShown}>
-      <CoveredByWindow.Provider value={isCovered}>
-        {hasError && <ErrorPage state="pageNotFound" />}
-      </CoveredByWindow.Provider>
+      {hasError && <ErrorPage state="pageNotFound" />}
     </InlineReadErrorVisibility.Provider>
     {hasWindowError && <ErrorPage state="dataNotFound" />}
   </>
@@ -67,7 +60,7 @@ describe("DocumentTitle", () => {
 
   it("names the error page inside a window", () => {
     mockPathname = "/team/new";
-    render(<Screen hasError isCovered hasWindowError />);
+    render(<Screen hasError hasWindowError />);
 
     expect(document.title).toBe("找不到這筆資料 | VolleyBro");
   });

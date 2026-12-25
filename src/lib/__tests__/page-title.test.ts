@@ -35,27 +35,46 @@ const isExported = (node: ts.Node) =>
     .getModifiers(node)
     ?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
 
-const hasTitleKey = (node: ts.Expression | undefined): boolean =>
-  !!node &&
-  (ts.isSatisfiesExpression(node)
-    ? hasTitleKey(node.expression)
-    : ts.isObjectLiteralExpression(node) &&
-      node.properties.some((property) => isNamed(property.name, "title")));
+const METADATA_EXPORTS = ["metadata", "generateMetadata"];
+
+const statementsOf = (source: string) => [
+  ...ts.createSourceFile("route.tsx", source, ts.ScriptTarget.Latest, true)
+    .statements,
+];
+
+const exportedNamesOf = (statement: ts.Statement): ts.Node[] => {
+  if (ts.isExportDeclaration(statement))
+    return statement.exportClause && ts.isNamedExports(statement.exportClause)
+      ? statement.exportClause.elements.map(({ name }) => name)
+      : [];
+  if (!isExported(statement)) return [];
+  if (ts.isVariableStatement(statement))
+    return statement.declarationList.declarations.map(({ name }) => name);
+  return ts.isFunctionDeclaration(statement) && statement.name
+    ? [statement.name]
+    : [];
+};
+
+const exportsMetadata = (source: string) =>
+  statementsOf(source)
+    .flatMap(exportedNamesOf)
+    .some((name) =>
+      METADATA_EXPORTS.some((expected) => isNamed(name, expected)),
+    );
 
 const hasMetadataTitle = (source: string) =>
-  ts
-    .createSourceFile("route.tsx", source, ts.ScriptTarget.Latest, true)
-    .statements.filter(isExported)
-    .some((statement) =>
-      ts.isVariableStatement(statement)
-        ? statement.declarationList.declarations.some(
-            (declaration) =>
-              isNamed(declaration.name, "generateMetadata") ||
-              (isNamed(declaration.name, "metadata") &&
-                hasTitleKey(declaration.initializer)),
-          )
-        : ts.isFunctionDeclaration(statement) &&
-          isNamed(statement.name, "generateMetadata"),
+  statementsOf(source)
+    .filter(isExported)
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .some(
+      ({ name, initializer }) =>
+        isNamed(name, "metadata") &&
+        !!initializer &&
+        ts.isObjectLiteralExpression(initializer) &&
+        initializer.properties.some((property) =>
+          isNamed(property.name, "title"),
+        ),
     );
 
 const addressPatternOf = (file: string) =>
@@ -79,11 +98,11 @@ const patternsOf = (files: { file: string }[]) => [
 const sampleOf = (pattern: string) => pattern.replace(/\[[^\]]+\]/g, ID);
 
 describe("title sources", () => {
-  it("gives no file under a DocumentTitle layout a metadata title", () => {
+  it("gives no file under a DocumentTitle layout any metadata export", () => {
     expect(
       routeFiles
         .filter(({ file }) => isSignedIn(file))
-        .filter(({ source }) => hasMetadataTitle(source))
+        .filter(({ source }) => exportsMetadata(source))
         .map(({ file }) => file),
     ).toEqual([]);
   });
@@ -150,12 +169,17 @@ describe("page titles", () => {
     [`/team/${ID}`, "球隊 | VolleyBro"],
     [`/team/${ID}/players/new`, "新增球員 | VolleyBro"],
     [`/team/${ID}/players/${ID}`, "球員資料 | VolleyBro"],
-    [`/team/${ID}/nowhere`, "找不到這個頁面 | VolleyBro"],
-    ["/nowhere", "找不到這個頁面 | VolleyBro"],
   ])(
     "prefers a literal segment over a dynamic one: %s is %s",
     (address, title) => {
       expect(titleOfAddress(address)).toBe(title);
+    },
+  );
+
+  it.each([`/team/${ID}/nowhere`, "/nowhere"])(
+    "titles %s as an address that does not exist",
+    (address) => {
+      expect(titleOfAddress(address)).toBe("找不到這個頁面 | VolleyBro");
     },
   );
 });

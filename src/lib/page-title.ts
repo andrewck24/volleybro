@@ -1,7 +1,7 @@
 import { ERROR_PAGE_MESSAGES } from "@/lib/api/error-messages";
 import { PAGE_TITLES, WINDOW_TITLES } from "@/lib/page-title-table";
 
-const APP_NAME = "VolleyBro";
+export const APP_NAME = "VolleyBro";
 
 const isAddressOf = (pattern: string, pathname: string) => {
   const parts = pattern.split("/");
@@ -21,6 +21,8 @@ export const isWindowAddress = (pathname: string) =>
   (patternOf(pathname) ?? "") in WINDOW_TITLES;
 
 export const documentTitleOf = (title: string) => `${title} | ${APP_NAME}`;
+
+export const SIGN_IN_TITLE = documentTitleOf("登入");
 
 export const titleOfAddress = (pathname: string) =>
   documentTitleOf(

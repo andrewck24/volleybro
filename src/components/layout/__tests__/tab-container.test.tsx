@@ -60,6 +60,7 @@ describe("TabContainer document title", () => {
     ["/team/new", "建立球隊 | VolleyBro"],
   ])("titles %s with a failed team tab as %s", (pathname, title) => {
     mockPathname = pathname;
+    answerTeamRequests({ teams: [] });
     render(
       <SwrIsolation>
         <DocumentTitle />
