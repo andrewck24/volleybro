@@ -42,7 +42,7 @@ Every screen is captured at ${Object.values(SIZES)
 const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
-const ARTIFACT_NAME = "before-after";
+const ARTIFACT_NAME = "Visual Diff";
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -208,7 +208,7 @@ function publish(number: string, out: string) {
       "api",
       "--method",
       "PUT",
-      `${endpoint}/artifacts/${ARTIFACT_NAME}`,
+      `${endpoint}/artifacts/${encodeURIComponent(ARTIFACT_NAME)}`,
       "--input",
       "-",
     ],

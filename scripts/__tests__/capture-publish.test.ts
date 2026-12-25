@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempDisposableSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempDisposableSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import type { BrowserContextOptions, Page } from "@playwright/test";
 
@@ -28,6 +36,70 @@ const run = (commit: string, ...screens: string[]): CaptureRun => ({
 
 const images = (mobile: Buffer, desktop = mobile) => ({ mobile, desktop });
 
+const captureCli = fileURLToPath(
+  new URL("../capture/index.ts", import.meta.url),
+);
+
+const shotBytes = (label: string, size: string, route: string) =>
+  `${label} ${size} ${route}`;
+
+function publishRuns(
+  cwd: string,
+  commits: { before: string; after: string },
+  routes: string[],
+) {
+  const out = join(cwd, "out");
+  const bin = join(cwd, "bin");
+  mkdirSync(out);
+  mkdirSync(bin);
+  for (const [label, commit] of Object.entries(commits)) {
+    const screens = routes.map((route, index) => {
+      const images = {
+        mobile: `${index}-mobile-${label}.png`,
+        desktop: `${index}-desktop-${label}.png`,
+      };
+      for (const [size, file] of Object.entries(images)) {
+        writeFileSync(join(out, file), shotBytes(label, size, route));
+      }
+      return { route, images };
+    });
+    writeFileSync(
+      join(out, `${label}.json`),
+      JSON.stringify({ commit, screens }),
+    );
+  }
+  const request = join(cwd, "request");
+  writeFileSync(
+    join(bin, "gh"),
+    `#!/bin/sh
+case "$*" in
+  *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body" ;;
+  *) echo '{"state":"open","head":{"sha":"${commits.after}"}}' ;;
+esac
+`,
+  );
+  chmodSync(join(bin, "gh"), 0o755);
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    [captureCli, "--publish=5", `--out=${out}`],
+    {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${delimiter}${process.env.PATH}`,
+      },
+    },
+  );
+  assert.equal(status, 0, stderr);
+  return {
+    args: readFileSync(`${request}.args`, "utf8").trim().split(" "),
+    payload: JSON.parse(readFileSync(`${request}.body`, "utf8")) as {
+      body: string;
+    },
+  };
+}
+
 const publishable = {
   before: run("base", "/home", "/team/1"),
   after: run("head", "/home", "/team/1"),
@@ -35,7 +107,7 @@ const publishable = {
   pull: { state: "open", headSha: "head" },
 };
 
-test("publishing accepts a newer origin/main commit and refuses the PR head as before", async () => {
+test("publishing accepts a newer origin/main commit, refuses the PR head as before and sends URL and state screens as Visual Diff", async () => {
   using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
   initRepository(repo.path);
   const base = await commitFiles(repo.path, { page: "base" }, "base");
@@ -62,6 +134,26 @@ test("publishing accepts a newer origin/main commit and refuses the PR head as b
     );
   } finally {
     process.chdir(original);
+  }
+
+  git(repo.path, "switch", "--detach", head);
+  const routes = ["/home", "/team/1 (connection lost)"];
+  const { args, payload } = publishRuns(
+    repo.path,
+    { before: main, after: head },
+    routes,
+  );
+  assert.ok(
+    args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
+  );
+  for (const route of routes) {
+    assert.ok(payload.body.includes(`<h2>${route}</h2>`));
+    for (const label of ["before", "after"]) {
+      for (const size of Object.keys(SIZES)) {
+        const bytes = Buffer.from(shotBytes(label, size, route));
+        assert.ok(payload.body.includes(bytes.toString("base64")));
+      }
+    }
   }
 });
 
