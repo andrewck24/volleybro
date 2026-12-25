@@ -1,8 +1,5 @@
 {
   "includeGitInstructions": false,
-  "enabledPlugins": {
-    "ponytail@ponytail": false
-  },
   "hooks": {
     "SessionStart": [
       {
