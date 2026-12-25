@@ -438,7 +438,7 @@ jobs:
               echo 'This attempt promoted nothing. Unless an earlier attempt of this run promoted, which the live alias shows, production is unchanged: do not roll back.'
             elif [ "$CLASSIFY_RESULT" = failure ]; then
               echo 'Classification failed: the promoted deployment is live, not accepted, and no approval opens.'
-              echo 'Read the Production smoke job log. If a check failed there, roll back (docs/release-runbook.md, After a failed release). Otherwise leave production as it is and dispatch normal-retry.'
+              echo 'If the tag and Release of this version exist, it was accepted: do not roll back. Otherwise read the Production smoke job log. If a check other than the session check failed there, roll back (docs/release-runbook.md, After a failed release); if not, leave production as it is and dispatch normal-retry.'
             else
               echo 'This run promoted, or tried to promote, a new deployment. It creates no tag or Release unless finalize-release failed partway, so check both.'
               echo "To return to the previous version, check that the live alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or \`vercel rollback\`."
