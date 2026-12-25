@@ -21,7 +21,7 @@ const createTeam = (
     .execute({ ...input, userId });
 
 describe("creating a team with its owner", () => {
-  it("fails the failpoint lock with its own deadline before Jest timeout", async () => {
+  it("fails the failpoint lock with its own deadline before the test timeout", async () => {
     const locks = mongoose.connection
       .getClient()
       .db("itest-locks")

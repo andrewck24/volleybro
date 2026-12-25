@@ -236,15 +236,13 @@ test("a Jest lane that died with a worker SIGSEGV reruns exactly once", async ()
     ok: false,
     output: "terminated by another process: signal=SIGSEGV",
   };
-  for (const lane of ["app-test", "blueprint"]) {
-    const passing = attempts(crash, { ok: true, output: "" });
-    const result = await withSegfaultRerun(lane, passing.runOnce);
-    assert.deepEqual(result, {
-      attempt: { ok: true, output: "" },
-      retried: true,
-    });
-    assert.equal(passing.calls(), 2);
-  }
+  const passing = attempts(crash, { ok: true, output: "" });
+  const result = await withSegfaultRerun("blueprint", passing.runOnce);
+  assert.deepEqual(result, {
+    attempt: { ok: true, output: "" },
+    retried: true,
+  });
+  assert.equal(passing.calls(), 2);
   const staticRun = attempts(crash);
   assert.deepEqual(await withSegfaultRerun("static", staticRun.runOnce), {
     attempt: crash,
@@ -253,7 +251,7 @@ test("a Jest lane that died with a worker SIGSEGV reruns exactly once", async ()
   assert.equal(staticRun.calls(), 1);
 
   const crashesTwice = attempts(crash, crash);
-  const failed = await withSegfaultRerun("app-test", crashesTwice.runOnce);
+  const failed = await withSegfaultRerun("blueprint", crashesTwice.runOnce);
   assert.equal(failed.attempt.ok, false);
   assert.equal(crashesTwice.calls(), 2);
 });
@@ -264,7 +262,7 @@ test("an ordinary failure or a pass does not rerun the lane", async () => {
     { ok: true, output: "terminated by another process: signal=SIGSEGV" },
   ]) {
     const run = attempts(first);
-    const result = await withSegfaultRerun("app-test", run.runOnce);
+    const result = await withSegfaultRerun("blueprint", run.runOnce);
     assert.equal(result.retried, false);
     assert.equal(run.calls(), 1);
   }

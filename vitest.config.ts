@@ -22,6 +22,12 @@ export default defineConfig({
     globals: true,
     sequence: { hooks: "list" },
     taskTitleValueFormatTruncate: 0,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.d.ts", "src/types/**/*"],
+      reporter: ["clover", "json", "lcov", "text"],
+    },
     vmMemoryLimit: "1GB",
     projects: [
       {

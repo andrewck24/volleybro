@@ -87,6 +87,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "esbuild": "^0.28.2",
     "eslint-plugin-storybook": "^11.0.7",
     "eslint-plugin-testing-library": "^7.16.3",

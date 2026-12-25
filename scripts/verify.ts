@@ -42,7 +42,7 @@ export const LANE_NAMES = Object.keys(LANE_COMMANDS) as LaneName[];
 const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 
 const LOG_DIR = ".verify-logs";
-const JEST_LANES = new Set<string>(["app-test", "integration", "blueprint"]);
+const JEST_LANES = new Set<string>(["blueprint"]);
 
 function isWorkerSegfault(laneName: string, output: string): boolean {
   return (
