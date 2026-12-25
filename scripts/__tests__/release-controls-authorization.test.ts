@@ -11,226 +11,34 @@ import {
   isProducerStep,
   producerStep,
   sourceTreeStep,
-  prepareAcceptedRelease,
   type Fixture,
   type GitHubJob,
   type GitHubStep,
 } from "./support/release-controls-fixture.ts";
 
-function hotfixAuthorization(
-  f: Fixture,
-  current: { checks: object[]; statuses: object[] },
-) {
-  return {
-    pr: {
-      number: 2,
-      state: "open",
-      merged: false,
-      draft: false,
-      title: "fix: repair production",
-      base: {
-        ref: "main",
-        sha: f.merge,
-        repo: { full_name: "owner/repo" },
-      },
-      head: {
-        ref: "hotfix/urgent",
-        sha: f.hotfix,
-        repo: { full_name: "owner/repo" },
-      },
-    },
-    checks: [
-      {
-        ...current.checks[0],
-        head_sha: f.hotfix,
-      },
-    ],
-    statuses: [
-      {
-        ...current.statuses[0],
-        url: `https://api.github.com/repos/owner/repo/statuses/${f.hotfix}`,
-      },
-    ],
-    alias: "dpl_base",
-    baselineSha: f.deployed,
-  };
-}
-
-test("hotfix authorization binds owner dispatch to an exact isolated PR without human approval", async (t) => {
+test("retry state rejects partial reruns by another actor before any release write", async (t) => {
   const f = await fixture(t);
-  const current = JSON.parse(await readFile(f.statePath, "utf8"));
-  const valid = { ...current, ...hotfixAuthorization(f, current) };
-  await writeFile(f.statePath, JSON.stringify(valid));
   const env = {
-    HOTFIX_PR_NUMBER: "2",
-    RELEASE_SHA: f.hotfix,
-    RELEASE_OWNER_LOGIN: "release-owner",
-    GITHUB_ACTOR: "release-owner",
-    GITHUB_TRIGGERING_ACTOR: "release-owner",
     GITHUB_EVENT_NAME: "workflow_dispatch",
-    GITHUB_REF: "refs/heads/main",
+    RELEASE_PR_NUMBER: "1",
+    CONTROLLER_SHA: f.merge,
   };
-  let result = run(f, "authorize-hotfix", env);
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout).authorization, {
-    owner: "release-owner",
-    runId: "9",
-    pullRequest: "2",
-    sha: f.hotfix,
-    mode: "hotfix",
-  });
-
-  const failures: {
-    name: string;
-    env?: Record<string, string | undefined>;
-    state?: Record<string, unknown>;
-    reason: RegExp;
-  }[] = [
-    {
-      name: "wrong explicit SHA",
-      env: { ...env, RELEASE_SHA: f.head },
-      reason: /exact authorized SHA/,
-    },
-    ...[
-      ["missing owner", "RELEASE_OWNER_LOGIN", ""],
-      ["outsider dispatch", "GITHUB_ACTOR", "outsider"],
-      ["outsider rerun", "GITHUB_TRIGGERING_ACTOR", "outsider"],
-      ["missing rerun actor", "GITHUB_TRIGGERING_ACTOR", ""],
-      ["untrusted ref", "GITHUB_REF", "refs/heads/hotfix/urgent"],
-      ["wrong event", "GITHUB_EVENT_NAME", "push"],
-    ].map(([name, key, value]) => ({
-      name: name!,
-      env: { ...env, [key!]: value },
-      reason: /Missing required environment value|release owner dispatch/,
-    })),
-    {
-      name: "fork head",
-      state: {
-        pr: {
-          ...valid.pr,
-          head: {
-            ...valid.pr.head,
-            repo: { full_name: "outside/repo" },
-          },
-        },
-      },
-      reason: /same-repository hotfix/,
-    },
-    {
-      name: "closed PR",
-      state: { pr: { ...valid.pr, state: "closed" } },
-      reason: /remain open, unmerged/,
-    },
-    {
-      name: "draft PR",
-      state: { pr: { ...valid.pr, draft: true } },
-      reason: /remain open, unmerged/,
-    },
-    {
-      name: "merged PR",
-      state: { pr: { ...valid.pr, merged: true } },
-      reason: /remain open, unmerged/,
-    },
-    {
-      name: "non-hotfix branch",
-      state: {
-        pr: { ...valid.pr, head: { ...valid.pr.head, ref: "feat/repair" } },
-      },
-      reason: /same-repository hotfix/,
-    },
-    {
-      name: "check from wrong SHA",
-      state: { checks: [{ ...valid.checks[0], head_sha: f.merge }] },
-      reason: /Latest Verify check/,
-    },
-    {
-      name: "newer failed check",
-      state: {
-        checks: [
-          ...valid.checks,
-          {
-            ...valid.checks[0],
-            conclusion: "failure",
-            started_at: "2026-10-02T00:00:00Z",
-          },
-        ],
-      },
-      reason: /Latest Verify check/,
-    },
-    {
-      name: "review environment without required reviewers",
-      state: { environment: { protection_rules: [] } },
-      reason: /no required reviewers/,
-    },
-    {
-      name: "repair from wrong deployed base",
-      state: { baselineSha: f.head },
-      reason: /does not descend from the deployed production source/,
-    },
-    {
-      name: "head includes unreleased integration history",
-      env: { ...env, RELEASE_SHA: f.merge },
-      state: {
-        pr: { ...valid.pr, head: { ...valid.pr.head, sha: f.merge } },
-        checks: [{ ...valid.checks[0], head_sha: f.merge }],
-        statuses: [
-          {
-            ...valid.statuses[0],
-            url: `https://api.github.com/repos/owner/repo/statuses/${f.merge}`,
-          },
-        ],
-      },
-      reason: /unreleased integration history/,
-    },
-  ];
-  for (const failure of failures) {
-    await writeFile(
-      f.statePath,
-      JSON.stringify({ ...valid, ...(failure.state || {}) }),
-    );
-    result = run(f, "authorize-hotfix", failure.env || env);
-    assert.notEqual(result.status, 0, failure.name);
-    assert.match(result.stderr, failure.reason, failure.name);
-  }
-  await writeFile(f.statePath, JSON.stringify(valid));
-  f.git(["push", "--force", "origin", `${f.merge}:refs/tags/v1.0.0`]);
-  result = run(f, "authorize-hotfix", env);
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /v1\.0\.0 already points at a different commit/);
-});
-
-test("hotfix state rejects partial reruns by another actor before any release write", async (t) => {
-  const f = await fixture(t, {
-    hotfixPath: "docs/repair.md",
-    hotfixDependency: "1.0.0",
-  });
-  const current = JSON.parse(await readFile(f.statePath, "utf8"));
-  await updateApi(f, hotfixAuthorization(f, current));
-  const env = {
-    HOTFIX_PR_NUMBER: "2",
-    RELEASE_SHA: f.hotfix,
-    RELEASE_MODE: "hotfix",
-    GITHUB_EVENT_NAME: "workflow_dispatch",
-  };
-  const authorized = run(f, "authorize-hotfix", env);
+  const authorized = run(f, "authorize-retry", env);
   assert.equal(authorized.status, 0, authorized.stderr);
-  const authorization = JSON.parse(authorized.stdout).authorization;
-  f.git(["checkout", f.hotfix]);
-  const missing = run(f, "stage", env);
-  assert.notEqual(missing.status, 0);
-  assert.match(missing.stderr, /authorization does not match/);
-  assert.deepEqual(JSON.parse(await readFile(f.statePath, "utf8")).calls, []);
-  const staged = run(f, "stage", {
+  const bound = {
     ...env,
-    RELEASE_AUTHORIZATION: JSON.stringify(authorization),
-  });
-  assert.equal(staged.status, 0, staged.stderr);
-  const state = JSON.parse(await readFile(f.env.RELEASE_STATE_FILE, "utf8"));
-  assert.deepEqual(state.authorization, authorization);
-  const calls = JSON.parse(await readFile(f.statePath, "utf8")).calls;
-  for (const action of ["promote", "finalize", "merge-back"]) {
+    RELEASE_MODE: "normal-retry",
+    RELEASE_AUTHORIZATION: JSON.stringify(
+      JSON.parse(authorized.stdout).authorization,
+    ),
+  };
+  const missing = run(f, "stage", { ...bound, RELEASE_AUTHORIZATION: "" });
+  assert.match(missing.stderr, /authorization does not match/);
+  assert.equal(run(f, "stage", bound).status, 0);
+  const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
+  for (const action of ["promote", "finalize"]) {
     const denied = run(f, action, {
-      ...env,
+      ...bound,
       GITHUB_TRIGGERING_ACTOR: "outsider",
     });
     assert.notEqual(denied.status, 0, action);
@@ -240,15 +48,6 @@ test("hotfix state rejects partial reruns by another actor before any release wr
       calls,
     );
   }
-  const { accepted } = await prepareAcceptedRelease(f, {
-    env,
-    staged: true,
-  });
-  const promoted = run(f, "promote", {
-    ...env,
-    RELEASE_STATE_FILE: accepted,
-  });
-  assert.equal(promoted.status, 0, promoted.stderr);
 });
 
 test("source QA reuses successful PR CI on equal full trees, not equal commit SHAs", async (t) => {
@@ -443,44 +242,6 @@ test("owner CI correction proves an unchanged old application tree with the trus
   }
 });
 
-test("hotfix authorization rejects a non-patch version", async (t) => {
-  const f = await fixture(t);
-  const current = JSON.parse(await readFile(f.statePath, "utf8"));
-  f.git(["checkout", "-b", "hotfix/wrong-version", f.deployed]);
-  await writeFile(
-    path.join(f.repo, "package.json"),
-    `${JSON.stringify({ name: "fixture", version: "1.1.0" }, null, 2)}\n`,
-  );
-  await writeFile(
-    path.join(f.repo, "CHANGELOG.md"),
-    "# Changes\n\n## [1.1.0]\n\n- Wrong bump\n",
-  );
-  f.git(["add", "package.json", "CHANGELOG.md"]);
-  f.git(["commit", "-m", "wrong version"]);
-  const wrong = f.git(["rev-parse", "HEAD"]);
-  f.git(["checkout", "main"]);
-  const state = hotfixAuthorization(f, current);
-  state.pr = {
-    ...state.pr,
-    head: { ...state.pr.head, ref: "hotfix/wrong-version", sha: wrong },
-  };
-  state.checks = [{ ...state.checks[0], head_sha: wrong }];
-  state.statuses = [
-    {
-      ...state.statuses[0],
-      url: `https://api.github.com/repos/owner/repo/statuses/${wrong}`,
-    },
-  ];
-  await updateApi(f, state);
-  const result = run(f, "authorize-hotfix", {
-    HOTFIX_PR_NUMBER: "2",
-    RELEASE_SHA: wrong,
-    GITHUB_EVENT_NAME: "workflow_dispatch",
-  });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /one patch above/);
-});
-
 test("authorize validates the real PR, exact check sources and metadata through CLI", async (t) => {
   const f = await fixture(t);
   const valid = run(f, "authorize");
@@ -618,7 +379,7 @@ test("a push that merged an ordinary PR ends without a release", async (t) => {
   const f = await fixture(t);
   const { pr } = JSON.parse(await readFile(f.statePath, "utf8"));
   for (const other of [
-    { ...pr, head: { ...pr.head, ref: "hotfix-merge-back/1" } },
+    { ...pr, head: { ...pr.head, ref: "changeset-release/other" } },
     { ...pr, head: { ...pr.head, repo: { full_name: "attacker/repo" } } },
   ]) {
     await writeFile(f.env.GITHUB_OUTPUT, "");

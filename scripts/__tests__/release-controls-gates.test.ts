@@ -263,13 +263,11 @@ test("normal and retry staging reject a merge whose tree differs from its review
   }
 });
 
-test("normal staging rejects a candidate that omits the deployed hotfix ancestry", async (t) => {
+test("staging rejects a candidate that omits the deployed production source", async (t) => {
   const f = await fixture(t);
-  await updateApi(f, {
-    alias: "dpl_hotfix",
-    baselineSha: f.hotfix,
-    deploymentShas: { dpl_hotfix: f.hotfix },
-  });
+  const tree = f.git(["rev-parse", `${f.deployed}^{tree}`]);
+  const unmerged = f.git(["commit-tree", tree, "-p", f.deployed, "-m", "live"]);
+  await updateApi(f, { baselineSha: unmerged });
   const result = run(f, "stage");
   assert.notEqual(result.status, 0);
   assert.match(
@@ -346,21 +344,6 @@ test("production release routes each smoke outcome to exactly one path", async (
   for (const smoke of ["success", "failure", "skipped"])
     assert.equal(classifies("success", smoke), true);
   assert.equal(classifies("failure", "skipped"), false);
-});
-
-test("every job downstream of the hotfix-only job opts out of the implicit success() check", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const needsOf = (id: string) => [jobs[id]!.needs ?? []].flat();
-  const downstream = (id: string): boolean =>
-    needsOf(id).some((need) => need === "authorize-hotfix" || downstream(need));
-  const unguarded = Object.keys(jobs).filter(
-    (id) => downstream(id) && !String(jobs[id]!.if).includes("always()"),
-  );
-  assert.deepEqual(unguarded, []);
-  const sourceQa = (candidate: string) =>
-    evalIf(jobs["source-qa"]!.if, { candidate: { result: candidate } });
-  assert.equal(sourceQa("success"), true);
-  assert.equal(sourceQa("failure"), false);
 });
 
 test("finalize needs both acceptance jobs and runs only when exactly one succeeded", async () => {
@@ -474,44 +457,7 @@ const stepsOf = (job: WorkflowJob) => job.steps ?? [];
 const downloads = (job: WorkflowJob) =>
   stepsOf(job).filter((s) => s.uses?.startsWith("actions/download-artifact"));
 
-test("only the hotfix authorization job references VERCEL_TOKEN before staging, and only for a verified hotfix mode", async () => {
+test("the authorization job holds no deploy token", async () => {
   const { jobs } = await loadWorkflow("production-release.yml");
   assert.doesNotMatch(JSON.stringify(jobs.authorize!), /VERCEL_TOKEN/);
-  assert.match(
-    JSON.stringify(jobs["authorize-hotfix"]!),
-    /secrets\.VERCEL_TOKEN/,
-  );
-  const hotfix = (mode: string, result: string) => ({
-    authorize: { result, outputs: { mode } },
-  });
-  assert.equal(
-    evalIf(jobs["authorize-hotfix"]!.if, hotfix("hotfix", "success")),
-    true,
-  );
-  for (const mode of ["normal", "normal-retry"])
-    assert.equal(
-      evalIf(jobs["authorize-hotfix"]!.if, hotfix(mode, "success")),
-      false,
-    );
-
-  const candidate = (
-    mode: string,
-    hotfixResult: string,
-    release: string,
-    hotfixRelease = "",
-  ) => ({
-    authorize: { result: "success", outputs: { mode, release } },
-    "authorize-hotfix": {
-      result: hotfixResult,
-      outputs: { release: hotfixRelease },
-    },
-  });
-  const runs = (...args: Parameters<typeof candidate>) =>
-    evalIf(jobs.candidate!.if, candidate(...args));
-  assert.equal(runs("normal", "skipped", "true"), true);
-  assert.equal(runs("normal", "skipped", "false"), false);
-  assert.equal(runs("hotfix", "success", "false", "true"), true);
-  assert.equal(runs("hotfix", "success", "", "false"), false);
-  assert.equal(runs("normal-retry", "skipped", ""), true);
-  assert.equal(runs("hotfix", "failure", ""), false);
 });

@@ -7,8 +7,8 @@ import { promisify } from "node:util";
 import type { ProductionQAReceipt } from "./production-qa-receipt.ts";
 import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 
-export const execFile = promisify(execFileCallback);
-export type CommandError = Error & { code?: number; stderr?: string };
+const execFile = promisify(execFileCallback);
+type CommandError = Error & { code?: number; stderr?: string };
 
 type WorkflowStep = {
   name: string;
@@ -197,11 +197,6 @@ export async function packageVersion(ref: string) {
     .version;
 }
 
-export async function appendSummary(message: string) {
-  if (process.env.GITHUB_STEP_SUMMARY)
-    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
-}
-
 export function json<T>(value: string, label: string): T {
   try {
     return JSON.parse(value);
@@ -257,7 +252,7 @@ function validateStateSchema(state: ReleaseState) {
     fail("Release state is missing deployment identity");
   if (!state.projectId || !state.productionAlias)
     fail("Release state is missing its platform binding");
-  if (!["normal", "normal-retry", "hotfix"].includes(state.releaseMode))
+  if (!["normal", "normal-retry"].includes(state.releaseMode))
     fail("Release state has no trusted release mode");
 }
 
@@ -479,7 +474,7 @@ export async function remoteTagSha(tag: string) {
   return refs.get(`refs/tags/${tag}^{}`) || refs.get(`refs/tags/${tag}`) || "";
 }
 
-export async function isAncestor(base: string, head: string) {
+async function isAncestor(base: string, head: string) {
   try {
     await execFile("git", ["merge-base", "--is-ancestor", base, head]);
     return true;
@@ -496,72 +491,6 @@ export async function assertAncestor(
   message: string,
 ) {
   if (!(await isAncestor(base, head))) fail(message);
-}
-
-function assertPatchVersion(base: string, repair: string) {
-  const [deployed, hotfix] = [
-    [base, "Deployed package version"],
-    [repair, "Hotfix package version"],
-  ].map(([value, label]) => {
-    const match = String(value || "").match(
-      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
-    );
-    if (!match) fail(`${label} is not a stable semantic version`);
-    return match.slice(1).map(Number);
-  }) as [number[], number[]];
-  deployed[2]! += 1;
-  if (hotfix.join(".") !== deployed.join("."))
-    fail("Hotfix package version must be one patch above the deployed version");
-}
-
-export async function pendingChangesetsAt(ref: string) {
-  const files = (
-    await command("git", [
-      "ls-tree",
-      "-r",
-      "--name-only",
-      ref,
-      "--",
-      ".changeset",
-    ])
-  )
-    .split("\n")
-    .filter(
-      (path) =>
-        /^\.changeset\/[^/]+\.md$/.test(path) &&
-        path !== ".changeset/README.md",
-    );
-  return new Map(
-    await Promise.all(
-      files.map(async (path) => [path, await shaAt(ref, path)] as const),
-    ),
-  );
-}
-
-export async function verifyHotfixMetadata(base: string, repair: string) {
-  const basePackageText = await shaAt(base, "package.json");
-  const repairPackageText = await shaAt(repair, "package.json");
-  const basePackage = json<PackageVersion>(basePackageText, "package.json");
-  const repairPackage = json<PackageVersion>(repairPackageText, "package.json");
-  assertPatchVersion(basePackage.version, repairPackage.version);
-  const baseChangelog = await shaAt(base, "CHANGELOG.md");
-  const repairChangelog = await shaAt(repair, "CHANGELOG.md");
-  if (
-    baseChangelog === repairChangelog ||
-    !repairChangelog.includes(`## [${repairPackage.version}]`)
-  ) {
-    fail("Hotfix changelog must describe the patch version");
-  }
-  if ((await pendingChangesetsAt(repair)).size)
-    fail("Hotfix release snapshot must not contain pending changesets");
-  return {
-    basePackage,
-    repairPackage,
-    basePackageText,
-    repairPackageText,
-    baseChangelog,
-    repairChangelog,
-  };
 }
 
 export function releaseOwnerContext() {
@@ -588,7 +517,7 @@ export function validateReleaseAuthorization(
     authorization?.owner !== owner ||
     authorization.runId !== runId ||
     authorization.sha !== sha ||
-    !["normal-retry", "hotfix"].includes(authorization.mode) ||
+    authorization.mode !== "normal-retry" ||
     !/^\d+$/.test(authorization.pullRequest)
   )
     fail(

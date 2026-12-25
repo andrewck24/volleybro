@@ -8,17 +8,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Isolated hotfix or normal retry
+        description: Retry the release of a merged version PR
         required: true
-        default: hotfix
+        default: normal-retry
         type: choice
-        options: [hotfix, normal-retry]
+        options: [normal-retry]
       pull_request:
-        description: Reviewed hotfix PR or previously merged version PR number
+        description: Previously merged version PR number
         required: false
         type: string
       sha:
-        description: Exact hotfix head SHA or version PR merge SHA
+        description: Version PR merge SHA
         required: false
         type: string
 
@@ -45,9 +45,6 @@ jobs:
       release: ${{ steps.authorize.outputs.release }}
       sha: ${{ steps.authorize.outputs.sha }}
       release_authorization: ${{ steps.authorize.outputs.release_authorization }}
-      baseline_deployment: ${{ steps.authorize.outputs.baseline_deployment }}
-      baseline_updated_at: ${{ steps.authorize.outputs.baseline_updated_at }}
-      baseline_sha: ${{ steps.authorize.outputs.baseline_sha }}
       controller_sha: ${{ steps.controller.outputs.controller_sha }}
       mode: ${{ steps.controller.outputs.mode }}
     steps:
@@ -64,7 +61,7 @@ jobs:
           if [ "$EVENT_NAME" = workflow_dispatch ]; then
             controller_sha=$(git rev-parse HEAD)
             case "$DISPATCH_MODE" in
-              hotfix|normal-retry) mode="$DISPATCH_MODE" ;;
+              normal-retry) mode="$DISPATCH_MODE" ;;
               *) echo 'Unsupported release mode' >&2; exit 1 ;;
             esac
           else
@@ -104,7 +101,6 @@ jobs:
           package-manager-cache: false
       - name: Verify release authorization
         id: authorize
-        if: steps.controller.outputs.mode != 'hotfix'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -116,7 +112,6 @@ jobs:
           GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
-          HOTFIX_PR_NUMBER: ${{ inputs.pull_request }}
           RELEASE_PR_NUMBER: ${{ inputs.pull_request }}
           CONTROLLER_SHA: ${{ steps.controller.outputs.controller_sha }}
           MODE: ${{ steps.controller.outputs.mode }}
@@ -127,67 +122,9 @@ jobs:
             node "$RUNNER_TEMP/trusted/release-controls.ts" authorize
           fi
 
-  # The only job that references VERCEL_TOKEN before staging: GitHub sends a
-  # referenced secret to the runner, so only a job-level condition keeps it
-  # off every other mode's runner.
-  authorize-hotfix:
-    needs: authorize
-    if: needs.authorize.outputs.mode == 'hotfix'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      checks: read
-      statuses: read
-      pull-requests: read
-      actions: read
-    outputs:
-      release: ${{ steps.authorize.outputs.release }}
-      sha: ${{ steps.authorize.outputs.sha }}
-      release_authorization: ${{ steps.authorize.outputs.release_authorization }}
-      baseline_deployment: ${{ steps.authorize.outputs.baseline_deployment }}
-      baseline_updated_at: ${{ steps.authorize.outputs.baseline_updated_at }}
-      baseline_sha: ${{ steps.authorize.outputs.baseline_sha }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          fetch-depth: 0
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Verify hotfix authorization
-        id: authorize
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SHA: ${{ github.sha }}
-          RELEASE_SHA: ${{ inputs.sha }}
-          RELEASE_BOT_LOGIN: ${{ vars.RELEASE_BOT_LOGIN }}
-          RELEASE_OWNER_LOGIN: ${{ vars.RELEASE_OWNER_LOGIN }}
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
-          HOTFIX_PR_NUMBER: ${{ inputs.pull_request }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" authorize-hotfix
-
   candidate:
-    needs: [authorize, authorize-hotfix]
-    if: >-
-      always() && !cancelled() && needs.authorize.result == 'success' &&
-      (needs.authorize-hotfix.result == 'success' ||
-      needs.authorize-hotfix.result == 'skipped') &&
-      (needs.authorize-hotfix.outputs.release || needs.authorize.outputs.release) != 'false'
+    needs: [authorize]
+    if: needs.authorize.outputs.release != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -205,7 +142,7 @@ jobs:
           path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.authorize-hotfix.outputs.sha || needs.authorize.outputs.sha }}
+          ref: ${{ needs.authorize.outputs.sha }}
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
@@ -223,13 +160,10 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_SHA: ${{ needs.authorize-hotfix.outputs.sha || needs.authorize.outputs.sha }}
+          RELEASE_SHA: ${{ needs.authorize.outputs.sha }}
           RELEASE_MODE: ${{ needs.authorize.outputs.mode }}
-          RELEASE_AUTHORIZATION: ${{ needs.authorize-hotfix.outputs.release_authorization || needs.authorize.outputs.release_authorization }}
+          RELEASE_AUTHORIZATION: ${{ needs.authorize.outputs.release_authorization }}
           CONTROLLER_SHA: ${{ needs.authorize.outputs.controller_sha }}
-          EXPECTED_BASELINE_DEPLOYMENT: ${{ needs.authorize-hotfix.outputs.baseline_deployment || needs.authorize.outputs.baseline_deployment }}
-          EXPECTED_BASELINE_UPDATED_AT: ${{ needs.authorize-hotfix.outputs.baseline_updated_at || needs.authorize.outputs.baseline_updated_at }}
-          EXPECTED_BASELINE_SHA: ${{ needs.authorize-hotfix.outputs.baseline_sha || needs.authorize.outputs.baseline_sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
         run: node "$RUNNER_TEMP/trusted/release-controls.ts" stage
       - uses: actions/upload-artifact@v7
@@ -591,50 +525,9 @@ jobs:
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-final-state.json
         run: node "$RUNNER_TEMP/trusted/release-controls.ts" finalize
 
-  merge-back:
-    needs: [candidate, finalize-release]
-    if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.finalize-release.result == 'success' &&
-      needs.candidate.outputs.mode == 'hotfix'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-state
-          path: ${{ runner.temp }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Prepare ordinary hotfix merge-back pull request
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          node "$RUNNER_TEMP/trusted/release-controls.ts" merge-back
-
   failure-summary:
     needs:
       - authorize
-      - authorize-hotfix
       - candidate
       - promote
       - production-smoke
@@ -643,7 +536,6 @@ jobs:
       - accept-production-smoke
       - production-acceptance
       - finalize-release
-      - merge-back
       - source-qa
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest

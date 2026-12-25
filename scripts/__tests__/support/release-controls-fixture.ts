@@ -55,8 +55,6 @@ export type Fixture = Awaited<ReturnType<typeof fixture>>;
 export type FixtureOptions = {
   persistedContract?: boolean;
   persistedContractPath?: string;
-  hotfixPath?: string;
-  hotfixDependency?: string;
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
   auth?: { released: string; next: string; live?: string };
@@ -114,8 +112,6 @@ export async function fixture(
   {
     persistedContract = false,
     persistedContractPath = "src/infrastructure/db/schema.ts",
-    hotfixPath = "repair.js",
-    hotfixDependency = "2.0.0",
     changelogEntry = true,
     releaseAuthVersion,
     auth,
@@ -199,44 +195,10 @@ export async function fixture(
   git(["checkout", "main"]);
   git(["merge", "--no-ff", "changeset-release/main", "-m", "merge"]);
   const merge = git(["rev-parse", "HEAD"]);
-  git(["checkout", "-b", "hotfix/urgent", deployed]);
-  await writeFile(
-    path.join(repo, "package.json"),
-    `${JSON.stringify(
-      {
-        name: "fixture",
-        version: "1.0.1",
-        dependencies: { secure: hotfixDependency },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  await writeFile(
-    path.join(repo, "CHANGELOG.md"),
-    "# Changes\n\n## [1.0.1]\n\n- Release changes\n",
-  );
-  const hotfixFile = path.join(repo, hotfixPath);
-  await mkdir(path.dirname(hotfixFile), { recursive: true });
-  await writeFile(
-    hotfixFile,
-    hotfixPath.endsWith(".md") ? "# Repair\n" : "export const fixed = true;\n",
-  );
-  git(["add", "."]);
-  git(["commit", "-m", "security repair"]);
-  const hotfix = git(["rev-parse", "HEAD"]);
-  git(["checkout", "main"]);
   const remote = path.join(root, "origin.git");
   execFileSync("git", ["init", "--bare", remote]);
   git(["remote", "add", "origin", remote]);
-  git([
-    "push",
-    "origin",
-    "main",
-    "changeset-release/main",
-    "hotfix/urgent",
-    "--tags",
-  ]);
+  git(["push", "origin", "main", "changeset-release/main", "--tags"]);
   const eventPath = path.join(root, "event.json");
   await writeFile(
     eventPath,
@@ -288,7 +250,6 @@ export async function fixture(
         [deployed]: "a".repeat(40),
         [merge]: "a".repeat(40),
         [head]: "a".repeat(40),
-        [hotfix]: "a".repeat(40),
       },
       ciRuns: [
         {
@@ -360,7 +321,6 @@ if(a[0]==='api'){
     const merged=[{...s.pr,merged_at:s.pr.merged?'2026-10-01T00:00:00Z':null}];
     result=s.pullLookups<=(s.emptyLookups||0)?[]:s.commitPulls||merged;
   }
-  else if(route.includes('/pulls?'))result=s.mergeBackPr?[s.mergeBackPr]:[];
   else if(route.includes('/pulls/'))result=s.pr;
   else if(route.includes('/check-runs'))result={check_runs:s.checks};
   else if(route.includes('/statuses?'))result=s.statuses;
@@ -372,7 +332,6 @@ if(a[0]==='api'){
   else {const match=route.match(/\/actions\/runs\/(\d+)(?:\/(jobs|approvals|artifacts))?/);if(!match)throw Error('Unexpected route '+route);const id=match[1],kind=match[2];if(kind==='jobs'){const jobs=s.jobs[id]||[];result={total_count:jobs.length,jobs};}else if(kind==='approvals')result=s.approvals[id]||[];else if(kind==='artifacts'){const artifacts=s.artifacts[id]||[];result={total_count:artifacts.length,artifacts};}else result=s.runs[id];}
 }else if(a[0]==='release'&&a[1]==='view'){if(!s.existingRelease)process.exit(1);result={tagName:'v1.0.1'};
 }else if(a[0]==='release'&&a[1]==='create'){s.calls.push(a);s.existingRelease=true;fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));result={};
-}else if(a[0]==='pr'&&a[1]==='create'){const branch=a[a.indexOf('--head')+1],sha=cp.execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();s.calls.push(a);s.mergeBackPr={state:'open',merged_at:null,html_url:'https://example.test/pull/2',base:{ref:'main',repo:{full_name:'owner/repo'}},head:{ref:branch,sha,repo:{full_name:'owner/repo'}}};fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));console.log(s.mergeBackPr.html_url);return;
 }else throw Error('Unexpected gh action');
 console.log(JSON.stringify(result));`,
   );
@@ -421,7 +380,6 @@ globalThis.fetch=async(u,options={})=>{
     deployed,
     merge,
     head,
-    hotfix,
     git,
     eventPath,
     statePath,

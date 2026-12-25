@@ -179,7 +179,7 @@ test("a dispatch takes the controller from the dispatched commit", async (t) => 
     [following, "newer"],
   ] as const) {
     git(cwd, "checkout", "--quiet", "--detach", sha);
-    for (const mode of ["normal-retry", "hotfix"]) {
+    for (const mode of ["normal-retry"]) {
       const { result, runnerTemp, output } = await runExtraction(t, cwd, {
         EVENT_NAME: "workflow_dispatch",
         DISPATCH_MODE: mode,
@@ -233,7 +233,7 @@ test("archiving fails the step when the trusted commit lacks the TS entry point"
   );
   const { result, output } = await runExtraction(t, cwd, {
     EVENT_NAME: "workflow_dispatch",
-    DISPATCH_MODE: "hotfix",
+    DISPATCH_MODE: "normal-retry",
   });
   assert.notEqual(result.status, 0);
   assert.match(

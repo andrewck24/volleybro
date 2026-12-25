@@ -26,11 +26,7 @@ import {
 } from "./core.ts";
 import { issueSourceQAReceipt } from "./source-qa-receipt.ts";
 
-async function reviewedSourceMapping(
-  sha: string,
-  authorization: Authorization | undefined,
-) {
-  if (authorization?.mode === "hotfix") return undefined;
+async function reviewedSourceMapping(sha: string) {
   const reviewed = exactSha(
     await command("git", ["rev-parse", `${sha}^2`]),
     "Reviewed version PR head SHA",
@@ -61,7 +57,7 @@ async function assertNoCliLoadedFiles(root: string) {
 export async function stage() {
   const sha = exactSha(required("RELEASE_SHA"), "Release SHA");
   const releaseMode = required("RELEASE_MODE");
-  if (!["normal", "normal-retry", "hotfix"].includes(releaseMode))
+  if (!["normal", "normal-retry"].includes(releaseMode))
     fail("Unsupported release mode");
   const authorization = process.env.RELEASE_AUTHORIZATION
     ? json<Authorization>(
@@ -78,19 +74,9 @@ export async function stage() {
   if ((await command("git", ["rev-parse", "HEAD"])) !== sha)
     fail("Checkout is not the exact authorized release SHA");
   await assertNoCliLoadedFiles(process.cwd());
-  const reviewedSource = await reviewedSourceMapping(sha, authorization);
+  const reviewedSource = await reviewedSourceMapping(sha);
   const domains = await stagingDomains();
   const baseline = await currentAlias();
-  if (process.env.EXPECTED_BASELINE_SHA) {
-    assertBaseline(baseline, {
-      deploymentId: required("EXPECTED_BASELINE_DEPLOYMENT"),
-      updatedAt: required("EXPECTED_BASELINE_UPDATED_AT"),
-      sha: exactSha(
-        required("EXPECTED_BASELINE_SHA"),
-        "Authorized baseline SHA",
-      ),
-    });
-  }
   await assertAncestor(
     baseline.sha,
     sha,
@@ -152,7 +138,7 @@ export async function stage() {
     ),
     releaseMode,
     baseline,
-    ...(reviewedSource && { reviewedSource }),
+    reviewedSource,
     ...(authorization && { authorization }),
   };
   await appendOutputs({

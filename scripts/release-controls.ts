@@ -2,12 +2,11 @@
 import { pathToFileURL } from "node:url";
 import {
   authorize,
-  authorizeHotfix,
   authorizeRetry,
   validateOpenVersionPr,
 } from "./release-controls/authorize.ts";
 import { fail } from "./release-controls/core.ts";
-import { finalize, prepareMergeBack } from "./release-controls/finalize.ts";
+import { finalize } from "./release-controls/finalize.ts";
 import {
   classifySmoke,
   promote,
@@ -20,7 +19,6 @@ import { recordSourceQA, stage } from "./release-controls/stage.ts";
 const actions: Record<string, () => Promise<void>> = {
   authorize,
   "authorize-retry": authorizeRetry,
-  "authorize-hotfix": authorizeHotfix,
   "validate-version-pr": validateOpenVersionPr,
   stage,
   "record-source-qa": recordSourceQA,
@@ -30,7 +28,6 @@ const actions: Record<string, () => Promise<void>> = {
   "record-smoke-acceptance": recordSmokeAcceptance,
   "record-production-qa": recordProductionQA,
   finalize,
-  "merge-back": prepareMergeBack,
 };
 if (
   process.argv[1] &&
