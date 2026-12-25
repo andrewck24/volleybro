@@ -374,17 +374,6 @@ export const newSetTargetScore = (
     ? scoring.decidingSetPoints
     : (scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
 
-export type StoredResult<R> = { result?: R | null; win?: boolean | null };
-
-export function readResult<R extends SetResult | MatchResult>({
-  result,
-  win,
-}: StoredResult<R>): R | null {
-  if (result !== undefined) return result;
-  if (win === undefined || win === null) return null;
-  return { winner: win ? "home" : "away", endedBy: "score" } as R;
-}
-
 export const isEndedByHand = (
   result: {
     endedBy: SetResult["endedBy"] | MatchResult["endedBy"];
@@ -464,7 +453,7 @@ const judgeSet = (set: ScoredSet): SetResult | null =>
 export const isSetFinished = (set: JudgedSet): boolean =>
   judgeSet(toScoredSet(set)) !== null;
 
-export const isSetCounted = (
+const isSetCounted = (
   set: ScoredSet,
   result: SetResult | null = judgeSet(set),
 ): boolean => set.lastScore !== null || result !== null;
@@ -520,7 +509,7 @@ export type GameResults = {
   result: MatchResult | null;
 };
 
-export function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
+function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
   const results = sets.map(judgeSet);
   return {
     sets: results,

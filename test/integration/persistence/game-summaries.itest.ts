@@ -127,40 +127,28 @@ describe("game summaries", () => {
     });
   });
 
-  it("reads results stored before the result field, unless one is stored, and no score for a set without a rally", async () => {
+  it("counts the sets won from stored results, and no score for a set without a rally", async () => {
     const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
-    const insert = (name: string, stored: object) =>
-      GameModel.collection.insertOne({
-        teamId: new Types.ObjectId(teamId),
-        info: { name, scoring: { setCount: 3 } },
-        teams: { home: {}, away: {} },
-        sets: [true, true, false].map((win) => ({
-          win,
-          startingLineups: lineup,
-          entries: [],
-        })),
-        ...stored,
-      });
-    await insert("Old", { win: true });
-    await insert("Judged again", { win: true, result: null });
-
-    const { data } = await games().findGameSummaries(teamId);
-
-    const unscored = [
-      [null, null, null],
-      [null, null, null],
-    ];
-    expect(
-      data.map(({ info, result, teams }) => ({
-        name: info.name,
-        result,
-        sets: [teams.home.sets, teams.away.sets],
-        scores: [teams.home.scores, teams.away.scores],
+    await GameModel.collection.insertOne({
+      teamId: new Types.ObjectId(teamId),
+      info: { name: "Unscored", scoring: { setCount: 3 } },
+      teams: { home: {}, away: {} },
+      sets: [true, true, false].map((isWon) => ({
+        result: byScore(isWon),
+        startingLineups: lineup,
+        entries: [],
       })),
-    ).toEqual([
-      { name: "Judged again", result: null, sets: [2, 1], scores: unscored },
-      { name: "Old", result: byScore(true), sets: [2, 1], scores: unscored },
-    ]);
+    });
+
+    const [summary] = (await games().findGameSummaries(teamId)).data;
+
+    expect(summary).toMatchObject({
+      result: null,
+      teams: {
+        home: { sets: 2, scores: [null, null, null] },
+        away: { sets: 1, scores: [null, null, null] },
+      },
+    });
   });
 
   it("lists the team's games newest first, one page at a time", async () => {

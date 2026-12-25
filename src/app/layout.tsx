@@ -6,13 +6,11 @@ import { Toaster } from "@/components/ui/toaster";
 import { ReduxProvider } from "@/lib/redux/provider";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { APP_NAME, LANDING_TITLE } from "@/lib/page-title";
 import { devices, SPLASH_VERSION } from "@/app/apple-splash/devices";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Saira } from "next/font/google";
 
-const APP_NAME = "VolleyBro";
-const APP_DEFAULT_TITLE = "VolleyBro｜排球比賽記錄與技術統計 App";
-const APP_TITLE_TEMPLATE = "%s | VolleyBro";
 const APP_DESCRIPTION =
   "用手機逐球記錄排球比賽，查看每局比分與技術統計。支援離線記錄，免費使用。";
 const AUTHOR = "Andrew Tseng";
@@ -32,7 +30,6 @@ const notoSansTC = Noto_Sans_TC({
 export const metadata: Metadata = {
   manifest: "/manifest.json",
   applicationName: APP_NAME,
-  title: { default: APP_DEFAULT_TITLE, template: APP_TITLE_TEMPLATE },
   description: APP_DESCRIPTION,
   keywords: [
     "volleyball",
@@ -63,18 +60,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: APP_NAME,
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: LANDING_TITLE,
     description: APP_DESCRIPTION,
   },
   twitter: {
     card: "summary",
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: LANDING_TITLE,
     description: APP_DESCRIPTION,
   },
 };

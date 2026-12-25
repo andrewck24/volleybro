@@ -61,65 +61,138 @@ test("Verify's job condition stops it on workflow cancellation", () => {
   );
 });
 
-test("Verify reports dependency results in a running workflow", () => {
+const gated = ci.jobs.verify.needs;
+const scopedJobs = ["workflow-tests", "blueprint"];
+
+function runVerify({ results = {}, outputs, event = "pull_request" }) {
   const verify = ci.jobs.verify;
+  const { env: expressions, run } = verify.steps[0];
+  const needs = Object.fromEntries(
+    verify.needs.map((job) => [job, { result: results[job] ?? "success" }]),
+  );
+  needs.scope.outputs = outputs ?? {
+    "workflow-tests": "true",
+    blueprint: "true",
+  };
+  const context = {
+    needs,
+    results: Object.values(needs)
+      .map(({ result }) => result)
+      .filter(Boolean),
+    join: (items, separator) => items.join(separator),
+    github: { event_name: event },
+  };
+  const env = Object.fromEntries(
+    Object.entries(expressions).map(([key, value]) => [
+      key,
+      interpolateActionsTemplate(
+        value.replaceAll("needs.*.result", "results"),
+        context,
+      ),
+    ]),
+  );
+  const result = spawnSync("bash", ["-ec", run], { env, encoding: "utf8" });
+  assert.ifError(result.error);
+  return result;
+}
+
+test("Verify waits for every other job and reports in a running workflow", () => {
+  assert.deepEqual(
+    [...gated].sort(),
+    Object.keys(ci.jobs)
+      .filter((job) => job !== "verify")
+      .sort(),
+  );
   assert.equal(
-    evaluateActionsExpression(verify.if, {
+    evaluateActionsExpression(ci.jobs.verify.if, {
       always: () => true,
       cancelled: () => false,
     }),
     true,
   );
+  assert.equal(runVerify({}).status, 0);
+});
 
-  const { env: expressions, run } = verify.steps[0];
-  const skipped = { "workflow-tests": "skipped" };
-  for (const [label, overrides, status, event, needed] of [
-    ["all jobs succeed", {}, 0],
-    ["static fails", { static: "failure" }, 1],
-    ["blueprint is cancelled", { blueprint: "cancelled" }, 1],
-    ["test is skipped", { test: "skipped" }, 1],
-    ["integration is skipped", { integration: "skipped" }, 1],
-    ["workflow tests are not needed", skipped, 0, undefined, "false"],
-    ["needed workflow tests are skipped", skipped, 1],
-    ["the scope job reports nothing", skipped, 1, undefined, ""],
-    ["workflow tests fail", { "workflow-tests": "failure" }, 1],
-    [
-      "the scope job is skipped",
-      { ...skipped, "workflow-scope": "skipped" },
-      1,
-      undefined,
-      "false",
-    ],
-    ["commitlint is skipped on a PR", { commitlint: "skipped" }, 1],
-    [
-      "commitlint is skipped on a dispatch",
-      { commitlint: "skipped" },
-      0,
-      "workflow_dispatch",
-    ],
-  ]) {
-    const needs = Object.fromEntries(
-      verify.needs.map((job) => [job, { result: overrides[job] ?? "success" }]),
+test("Verify fails on a needed job that failed, was cancelled, was skipped or is missing", () => {
+  for (const job of gated) {
+    for (const result of ["failure", "cancelled", "skipped", ""]) {
+      assert.equal(
+        runVerify({ results: { [job]: result } }).status,
+        1,
+        `${job} ${result || "missing"}`,
+      );
+    }
+  }
+});
+
+test("Verify passes a scoped job only when its skip matches the scope decision", () => {
+  for (const job of scopedJobs) {
+    for (const [needed, result, status] of [
+      ["true", "success", 0],
+      ["false", "skipped", 0],
+      ["false", "success", 1],
+      ["false", "", 1],
+      ["", "skipped", 1],
+      ["", "success", 1],
+    ]) {
+      const outputs = { "workflow-tests": "true", blueprint: "true" };
+      outputs[job] = needed;
+      assert.equal(
+        runVerify({ results: { [job]: result }, outputs }).status,
+        status,
+        `${job} needed=${needed} ${result || "missing"}`,
+      );
+    }
+  }
+});
+
+test("Verify excuses commitlint only outside a pull request", () => {
+  assert.equal(
+    runVerify({
+      results: { commitlint: "skipped" },
+      event: "workflow_dispatch",
+    }).status,
+    0,
+  );
+});
+
+test("a scoped job runs exactly when the scope job says so", () => {
+  for (const job of scopedJobs) {
+    assert.equal(ci.jobs[job].needs, "scope");
+    for (const needed of ["true", "false"]) {
+      assert.equal(
+        evaluateActionsExpression(ci.jobs[job].if, {
+          needs: { scope: { outputs: { [job]: needed } } },
+        }),
+        needed === "true",
+      );
+    }
+  }
+});
+
+test("a dispatched run needs every scoped job", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "scope-dispatch-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const outputPath = join(directory, "output");
+  const step = ci.jobs.scope.steps.find(({ id }) => id === "scope");
+  const result = spawnSync("bash", ["-ec", step.run], {
+    env: {
+      ...process.env,
+      GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_OUTPUT: outputPath,
+    },
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(
+    readFileSync(outputPath, "utf8"),
+    "workflow-tests=true\nblueprint=true\n",
+  );
+  for (const job of scopedJobs) {
+    assert.equal(
+      ci.jobs.scope.outputs[job],
+      `\${{ steps.scope.outputs.${job} }}`,
     );
-    needs["workflow-scope"].outputs = { needed: needed ?? "true" };
-    const context = {
-      needs,
-      results: Object.values(needs).map(({ result }) => result),
-      join: (items, separator) => items.join(separator),
-      github: { event_name: event ?? "pull_request" },
-    };
-    const env = Object.fromEntries(
-      Object.entries(expressions).map(([key, value]) => [
-        key,
-        interpolateActionsTemplate(
-          value.replaceAll("needs.*.result", "results"),
-          context,
-        ),
-      ]),
-    );
-    const result = spawnSync("bash", ["-ec", run], { env, encoding: "utf8" });
-    assert.ifError(result.error);
-    assert.equal(result.status, status, `${label}: ${result.stderr}`);
   }
 });
 
