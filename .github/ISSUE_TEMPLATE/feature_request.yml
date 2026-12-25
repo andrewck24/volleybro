@@ -1,26 +1,26 @@
 name: Feature request
-description: 提出新功能、改善或其他工作
+description: Propose a feature, an improvement or other work
 labels: ["enhancement", "needs-triage"]
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: 為什麼需要
-      placeholder: 目前遇到什麼困難或不足
+      description: Why it is needed
+      placeholder: What is difficult or missing today
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: Proposal
-      description: 想要什麼
-      placeholder: 希望能做到什麼
+      description: What is wanted
+      placeholder: What it should be able to do
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
       label: Alternatives
-      description: 選填；考慮過的其他做法
-      placeholder: 其他做法與不採用的原因
+      description: Optional; other approaches considered
+      placeholder: Other approaches and why not

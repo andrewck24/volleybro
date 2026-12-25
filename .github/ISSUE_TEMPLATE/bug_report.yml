@@ -1,50 +1,50 @@
 name: Bug report
-description: 回報錯誤、非預期行為或 flaky test
+description: Report an error, unexpected behavior or a flaky test
 labels: ["bug", "needs-triage"]
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: 出了什麼問題。flaky test 請寫出測試名稱與開始失敗的時間。
-      placeholder: 簡述遇到的問題
+      description: What is wrong. For a flaky test, name the test and when it started failing.
+      placeholder: Describe the problem briefly
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce
-      description: 重現問題的步驟
+      description: The steps that reproduce the problem
       placeholder: |
-        1. 前往……
-        2. 點擊……
+        1. Go to ...
+        2. Click ...
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
       label: Expected
-      description: 預期的行為
-      placeholder: 應該發生什麼
+      description: The expected behavior
+      placeholder: What should happen
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
       label: Actual
-      description: 實際的行為，可附錯誤訊息或截圖
-      placeholder: 實際發生了什麼
+      description: The actual behavior; error messages or screenshots help
+      placeholder: What happened
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: 選填；只在與問題有關時填寫
-      placeholder: 裝置、作業系統、瀏覽器或版本
+      description: Optional; only when it matters
+      placeholder: Device, OS, browser or version
   - type: textarea
     id: cause
     attributes:
       label: Cause
-      description: 選填；請說明原因是已確認還是推測
-      placeholder: 已確認／推測：……
+      description: Optional; say whether it is confirmed or suspected
+      placeholder: "Confirmed / suspected: ..."
