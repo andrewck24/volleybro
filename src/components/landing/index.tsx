@@ -25,6 +25,7 @@ import {
   RiDeviceLine,
   RiGroupLine,
   RiLineChartLine,
+  RiPencilLine,
   RiShieldKeyholeLine,
   RiUserAddLine,
 } from "react-icons/ri";
@@ -34,6 +35,7 @@ const FEATURE_ICONS: IconType[] = [
   RiUserAddLine,
   RiShieldKeyholeLine,
   BsGrid3X2Gap,
+  RiPencilLine,
   RiAddBoxLine,
   RiLineChartLine,
   RiDeviceLine,
@@ -152,12 +154,7 @@ const SupportingFeatures = () => (
       GUTTER,
     )}
   >
-    <div className="flex flex-col gap-5">
-      <h2 className={SECTION_HEADING}>{COPY.supportTitle}</h2>
-      <p className="max-w-lg text-lg text-free-zone-muted-foreground">
-        {COPY.supportLead}
-      </p>
-    </div>
+    <h2 className={SECTION_HEADING}>{COPY.supportTitle}</h2>
     <ol className="flex flex-col gap-6 md:gap-8">
       {SUPPORTING_FEATURES.map((feature, index) => {
         const Icon = FEATURE_ICONS[index]!;
