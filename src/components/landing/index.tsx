@@ -26,14 +26,12 @@ import {
   RiGroupLine,
   RiLineChartLine,
   RiPencilLine,
-  RiShieldKeyholeLine,
   RiUserAddLine,
 } from "react-icons/ri";
 
 const FEATURE_ICONS: IconType[] = [
   RiGroupLine,
   RiUserAddLine,
-  RiShieldKeyholeLine,
   BsGrid3X2Gap,
   RiPencilLine,
   RiAddBoxLine,

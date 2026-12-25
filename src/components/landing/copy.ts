@@ -27,7 +27,6 @@ export type Feature = { title: string; body: string; dev?: boolean };
 export const SUPPORTING_FEATURES: Feature[] = [
   { title: "建立球隊", body: "輸入隊名，建立自己的球隊。" },
   { title: "邀請隊友", body: "搜尋使用者，邀請隊友加入球隊。" },
-  { title: "角色權限", body: "依擁有者、管理員與一般成員的角色分配權限。" },
   { title: "每場陣容", body: "為每場比賽安排先發球員、場上位置與自由球員。" },
   {
     title: "記錯不用怕",

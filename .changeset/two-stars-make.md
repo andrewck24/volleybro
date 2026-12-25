@@ -6,5 +6,5 @@
 
 #### Landing page
 
-- Clarify the Traditional Chinese landing page and installation instructions, including how to correct a recorded rally
+- Clarify the zh-TW landing page and installation instructions, highlighting how to correct a recorded rally and omitting the role-permissions card
 - Describe VolleyBro more accurately in search results and shared links

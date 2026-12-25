@@ -20,6 +20,9 @@ describe("Landing", () => {
     expect(
       screen.getByRole("heading", { name: "記錯不用怕" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "角色權限" }),
+    ).not.toBeInTheDocument();
     const starts = screen.getAllByRole("link", { name: "開始記錄" });
     expect(starts.length).toBeGreaterThan(1);
     for (const link of starts) expect(link).toHaveAttribute("href", "/home");
