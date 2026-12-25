@@ -16,7 +16,6 @@ GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFL
 | Iteration | the cycle the work is planned in            |
 
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
-- When creating an issue, follow [Triage labels](#triage-labels).
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
 ## Triage labels
