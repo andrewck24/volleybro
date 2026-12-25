@@ -34,7 +34,7 @@
     "test:workflow": "node --test 'scripts/__tests__/*.test.{js,ts}'",
     "test:watch": "jest --watch",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "sh scripts/probe.sh storybook && storybook build",
+    "build-storybook": "storybook build",
     "deploy:storybook-preview": "node scripts/preview-build.ts storybook 'pnpm build-storybook && ./blueprint/node_modules/.bin/wrangler versions upload --config .storybook/wrangler.jsonc'",
     "release:version": "changeset version && node .changeset/changelog-postprocess.js",
     "blueprint": "node scripts/blueprint.ts",
