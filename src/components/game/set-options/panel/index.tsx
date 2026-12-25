@@ -59,7 +59,7 @@ export const SetOptionsPanel = ({
   });
 
   return (
-    <Panel>
+    <Panel className="-mx-1 w-auto self-stretch px-1">
       {optionMode === LineupOptionMode.PLAYERINFO ? (
         <PlayerInfo players={game?.teams.home.players ?? []} />
       ) : optionMode === LineupOptionMode.SUBSTITUTES ? (
