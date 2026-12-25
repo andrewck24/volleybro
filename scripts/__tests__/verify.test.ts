@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   LANE_COMMANDS,
@@ -8,6 +13,9 @@ import {
   planLanes,
   withSegfaultRerun,
 } from "../verify.ts";
+import { git, initRepository } from "./support/git-fixture.ts";
+
+const script = fileURLToPath(new URL("../verify.ts", import.meta.url));
 
 test("full run requested runs every lane", () => {
   const plan = planLanes(["src/foo.ts"], { all: true, full: true });
@@ -105,7 +113,7 @@ test("Blueprint and app-test run alone after the parallel lanes", () => {
 
 test("a decision record change runs Blueprint verification, not application or integration builds", () => {
   const plan = planLanes(
-    ["blueprint/content/decisions/0092-ci-runs-everything.json"],
+    ["blueprint/content/decisions/APP-0001-ci-runs-everything.json"],
     { all: true },
   );
   assert.equal(plan.integration.run, false);
@@ -152,7 +160,94 @@ test("workflow tooling plans the workflow tests, and only the app's own scripts 
   }
   const icons = planLanes(["scripts/generate-icons.ts"], { all: true });
   assert.equal(icons["app-build"].run, true);
-  assert.equal(icons.workflow.run, false);
+  assert.equal(icons.workflow.run, true);
+});
+
+test("a file the workflow tests read plans them, wherever it lives", () => {
+  for (const changed of [
+    "DESIGN.md",
+    ".changeset/changelog-postprocess.js",
+    "blueprint/src/lib/decision-record.ts",
+    "commitlint.title.config.js",
+    "src/app/globals.css",
+    "src/entities/game.ts",
+    ".nvmrc",
+  ]) {
+    assert.equal(
+      planLanes([changed], { all: true }).workflow.run,
+      true,
+      changed,
+    );
+  }
+  for (const changed of ["src/components/foo.tsx", "WORKFLOW.md"]) {
+    assert.equal(planLanes([changed], { all: true }).workflow.run, false);
+  }
+});
+
+test("a Blueprint input plans the Blueprint job, wherever it lives", () => {
+  for (const changed of [
+    "blueprint/src/pages/index.astro",
+    "DESIGN.md",
+    ".gitignore",
+    "postcss.config.ts",
+    "test/support/gates.ts",
+    "test/support/msw/server.ts",
+    "next.config.ts",
+    ".github/workflows/ci.yml",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".nvmrc",
+  ]) {
+    assert.equal(
+      planLanes([changed], { all: true }).blueprint.run,
+      true,
+      changed,
+    );
+  }
+  for (const changed of [
+    "src/components/foo.tsx",
+    "test/support/doubles/index.ts",
+    "WORKFLOW.md",
+    ".github/workflows/claude.yml",
+  ]) {
+    assert.equal(
+      planLanes([changed], { all: true }).blueprint.run,
+      false,
+      changed,
+    );
+  }
+});
+
+test("the CI scope job reads the pull request diff, including a moved script", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "verify-scope-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  initRepository(cwd);
+  const commit = (message: string) => {
+    git(cwd, "add", "-A");
+    git(cwd, "commit", "--quiet", "-m", message);
+  };
+  const needed = () =>
+    execFileSync(process.execPath, [script, "--pr-scope"], {
+      cwd,
+      encoding: "utf8",
+    }).trim();
+  mkdirSync(join(cwd, "scripts"));
+  writeFileSync(join(cwd, "scripts", "tool.ts"), "export {};\n");
+  commit("base");
+  writeFileSync(join(cwd, "page.tsx"), "export {};\n");
+  commit("app only");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=false");
+  git(cwd, "mv", "scripts/tool.ts", "tool.ts");
+  commit("move");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=false");
+  writeFileSync(join(cwd, "DESIGN.md"), "# Design\n");
+  commit("design document only");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=true");
+  writeFileSync(join(cwd, ".gitignore"), "out\n");
+  commit("ignore rules only");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=true");
 });
 
 test("pnpm verify runs static analysis and unit tests, and static no longer runs the workflow tests", () => {

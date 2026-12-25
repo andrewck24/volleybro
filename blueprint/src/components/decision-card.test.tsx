@@ -7,7 +7,7 @@ import type { DecisionRecord } from "@/lib/decision-record";
 function renderFull(card: DecisionRecord) {
   return render(
     <div className="not-prose relative my-6 pl-8 before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-border">
-      <Accordion type="multiple" defaultValue={[card.id]}>
+      <Accordion multiple defaultValue={[card.id]}>
         <DecisionCard record={card} />
       </Accordion>
     </div>,
@@ -16,9 +16,9 @@ function renderFull(card: DecisionRecord) {
 
 const fullRecord = {
   schemaVersion: 2 as const,
-  id: "0001",
+  id: "APP-0001",
   title: "Keep `DecisionRecord` canonical",
-  capabilities: ["platform/delivery-workflow"],
+  capabilities: ["platform/design-system"],
   context: "Routes select records by `capabilities`.",
   decision: "Use `DecisionRecord` as the canonical input.",
   alternatives: [
@@ -33,16 +33,16 @@ const fullRecord = {
 } satisfies DecisionRecord;
 
 describe("DecisionCard", () => {
-  it("keeps the adr anchor id that hash links target", () => {
+  it("keeps the anchor id that hash links target", () => {
     const { container } = renderFull(fullRecord);
 
-    expect(container.innerHTML).toMatch(/ id="adr-0001"/);
+    expect(container.innerHTML).toMatch(/ id="app-0001"/);
   });
 
   it("renders every record field in order and preserves inline code", () => {
     const { container } = renderFull(fullRecord);
 
-    expect(screen.getByText("platform/delivery-workflow")).toBeInTheDocument();
+    expect(screen.getByText("platform/design-system")).toBeInTheDocument();
     expect(
       screen
         .getAllByRole("heading", { level: 4 })
@@ -89,9 +89,9 @@ describe("DecisionCard", () => {
   });
 
   it("marks a superseded record", () => {
-    renderFull({ ...fullRecord, supersededBy: "0045" });
+    renderFull({ ...fullRecord, supersededBy: "APP-0002" });
 
-    expect(screen.getByText("Superseded by ADR-0045")).toBeInTheDocument();
+    expect(screen.getByText("Superseded by APP-0002")).toBeInTheDocument();
   });
 
   it("renders authored strong text", () => {

@@ -10,9 +10,11 @@ Before the Pre-PR review, assess observable behaviour, capability constraints an
 
 Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
 
+Author a flowchart in Mermaid source. Only a layered diagram whose top-down order the layout cannot hold is a static SVG instead.
+
 When a change renames or removes a code identifier, update each mention in Feature pages and in the `title`, `decision` and `consequences` fields of current decision records in the same PR. The `context` and `alternatives` fields keep their original wording as the record of the time. Follow [domain.md](domain.md) for decision edits, including the approval and `Decision-Amend` trailer. Superseded decision records and `docs/changes/archive/` are history.
 
-Verify `#app-<id>` and `#adr-<id>` links in a browser.
+Verify `#app-<id>` links in a browser.
 
 ## Deployment
 
@@ -23,6 +25,6 @@ Workers Builds uses `blueprint/` as its root directory. Each deploy command buil
 
 Two files stop a wrong command in the build settings from publishing a branch, as long as the root directory is `blueprint/`. `blueprint/cloudflare.config.ts` refuses `cf deploy` in a Workers build of any branch but `main`. `blueprint/wrangler.jsonc` exists only to refuse `wrangler` uploads, which do not read the first file. Neither file stops a command that points elsewhere with `--config` or `--cwd`, or a `wrangler` command that uploads nothing, such as `wrangler versions deploy`.
 
-Workers Builds stores the build settings, watch paths included, once for production and once for previews. Both watch-path lists hold `blueprint/*` and the files outside it that can change or fail the build: `DESIGN.md`, `postcss.config.ts`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.npmrc`, `.nvmrc`, `.gitignore`, which Tailwind reads to choose the files it scans, and `test/support/gates.ts` and `test/support/msw/server.ts`, which `astro check` type-checks. When the build starts to read another file outside `blueprint/`, add it to both lists before the merge, or a change to that file alone deploys nothing.
+Workers Builds stores the build settings, watch paths included, once for production and once for previews. Both watch-path lists hold the build's inputs as [`scripts/verify.ts`](../../scripts/verify.ts) states them: `EVERY_LANE_EXACT` and `BLUEPRINT_INPUTS`, leaving out `.github/`. When the build starts to read another file outside `blueprint/`, add it to `BLUEPRINT_INPUTS`, and add it to both lists before the merge, or a change to that file alone deploys nothing.
 
 Read the install, build and deploy commands back from Workers Builds before a deployment change merges. Validate locally with `pnpm --filter blueprint build` and, from `blueprint/`, `pnpm exec cf deploy dist --mode production --dry-run`. `cf previews deploy --dry-run` checks only its arguments.

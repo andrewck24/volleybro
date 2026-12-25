@@ -44,6 +44,10 @@ A test sits at the layer [`docs/testing-strategy.md`](./docs/testing-strategy.md
 
 The Standards review applies that document's Test Value and Test Support Code rules. Flag duplicate proof, and call-shape assertions (asserting which internal function ran or with what arguments instead of the observable result), against those rules and the layer's testing school.
 
+## Delivery checks
+
+What a delivery check over the workflow, the Blueprint or its documents enforces is stated only in its failure message and its test; a check that only requires or forbids wording in another document is removed. Checks on the product's own code are outside this rule.
+
 ## Correctness, load, leanness and security
 
 Review checks correctness, behavior under expected load (races, work repeated per caller, unbounded growth), leanness and security, using `security-review` when available.

@@ -13,26 +13,17 @@ import {
   fail,
   hostname,
   json,
-  loadState,
-  persistedContractChanges,
   positiveInteger,
-  recoveryCompatibilityPlan,
   required,
   stagingDomains,
   validateCandidate,
-  validateConfiguredPlatform,
   validateReleaseAuthorization,
   writeState,
   type Authorization,
   type ReleaseState,
 } from "./core.ts";
-import { issueSourceQAReceipt } from "./source-qa-receipt.ts";
 
-async function reviewedSourceMapping(
-  sha: string,
-  authorization: Authorization | undefined,
-) {
-  if (authorization?.mode === "hotfix") return undefined;
+async function assertReviewedTree(sha: string) {
   const reviewed = exactSha(
     await command("git", ["rev-parse", `${sha}^2`]),
     "Reviewed version PR head SHA",
@@ -45,7 +36,6 @@ async function reviewedSourceMapping(
     fail(
       "Reviewed version PR head and release merge do not have the same tree",
     );
-  return { reviewedSha: reviewed, releaseSha: sha, tree: releaseTree };
 }
 
 const CLI_LOADED_FILE = /^(vercel\.(ts|mts|js|mjs|cjs)|\.env.*)$/;
@@ -63,7 +53,7 @@ async function assertNoCliLoadedFiles(root: string) {
 export async function stage() {
   const sha = exactSha(required("RELEASE_SHA"), "Release SHA");
   const releaseMode = required("RELEASE_MODE");
-  if (!["normal", "normal-retry", "hotfix"].includes(releaseMode))
+  if (!["normal", "normal-retry"].includes(releaseMode))
     fail("Unsupported release mode");
   const authorization = process.env.RELEASE_AUTHORIZATION
     ? json<Authorization>(
@@ -80,19 +70,9 @@ export async function stage() {
   if ((await command("git", ["rev-parse", "HEAD"])) !== sha)
     fail("Checkout is not the exact authorized release SHA");
   await assertNoCliLoadedFiles(process.cwd());
-  const reviewedSource = await reviewedSourceMapping(sha, authorization);
+  await assertReviewedTree(sha);
   const domains = await stagingDomains();
   const baseline = await currentAlias();
-  if (process.env.EXPECTED_BASELINE_SHA) {
-    assertBaseline(baseline, {
-      deploymentId: required("EXPECTED_BASELINE_DEPLOYMENT"),
-      updatedAt: required("EXPECTED_BASELINE_UPDATED_AT"),
-      sha: exactSha(
-        required("EXPECTED_BASELINE_SHA"),
-        "Authorized baseline SHA",
-      ),
-    });
-  }
   await assertAncestor(
     baseline.sha,
     sha,
@@ -154,7 +134,6 @@ export async function stage() {
     ),
     releaseMode,
     baseline,
-    ...(reviewedSource && { reviewedSource }),
     ...(authorization && { authorization }),
   };
   await appendOutputs({
@@ -164,36 +143,4 @@ export async function stage() {
   });
   await writeState(required("RELEASE_STATE_FILE"), output);
   process.stdout.write(`${JSON.stringify(output)}\n`);
-}
-
-export async function recordSourceQA() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  state.sourceQA = await issueSourceQAReceipt(state);
-  await writeState(required("RELEASE_STATE_FILE"), state);
-}
-
-export async function checkPathClassification() {
-  const headSha = await command("git", ["rev-parse", "HEAD"]);
-  const base = await command("git", [
-    "merge-base",
-    exactSha(required("BASE_SHA"), "Base SHA"),
-    headSha,
-  ]);
-  const { unclassifiedPaths } = await persistedContractChanges({
-    baseline: { sha: base },
-    sha: headSha,
-  });
-  if (unclassifiedPaths.length > 0)
-    fail(
-      `Release cannot classify these paths for production-data compatibility: ${unclassifiedPaths.join(", ")}. ` +
-        "Add a pattern to KNOWN_UNRELATED_PATTERNS or PERSISTED_CONTRACT_PATTERNS in scripts/release-controls/core.ts.",
-    );
-}
-
-export async function planRecoveryCompatibility() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  const plan = await recoveryCompatibilityPlan(state);
-  await appendOutputs({ required: String(plan.required) });
 }

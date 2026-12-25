@@ -48,7 +48,7 @@ export function buildReleasePrBody({
 }: ReleaseNotes) {
   const entry = changelogEntryForVersion(changelog, version);
   const body = [
-    "This Changesets version PR contains the release notes accumulated on `main` for this candidate. Review them before merging. Merging by the release owner starts the release. If that run fails or someone else merged, the release owner dispatches `production-release.yml` on `main` with `mode=normal-retry`, this PR's number and its merge SHA. The production QA gate still applies.",
+    "This Changesets version PR contains the release notes accumulated on `main` for this candidate. Review them before merging. Merging by the release owner starts the release. If that run fails or someone else merged, the release owner dispatches `production-release.yml` on `main` with `mode=normal-retry`, this PR's number and its merge SHA. The production acceptance rule still applies.",
     "",
     "# Releases",
     "",

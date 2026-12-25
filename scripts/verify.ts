@@ -81,6 +81,28 @@ const INTEGRATION_PATTERNS = [
   /^test\/setup\/integration\./,
 ];
 
+const WORKFLOW_TEST_INPUTS = [
+  /^scripts\//,
+  /^\.github\//,
+  /^\.changeset\/changelog-postprocess\.js$/,
+  /^DESIGN\.md$/,
+  /^blueprint\/src\/lib\//,
+  /^commitlint[\w.]*\.config\.js$/,
+  /^src\/app\/globals\.css$/,
+  /^src\/entities\//,
+  /^src\/infrastructure\/db\//,
+];
+
+const BLUEPRINT_INPUTS = [
+  /^blueprint\//,
+  /^\.github\/workflows\/ci\.yml$/,
+  /^DESIGN\.md$/,
+  /^\.gitignore$/,
+  /^postcss\.config\.ts$/,
+  /^test\/support\/gates\.ts$/,
+  /^test\/support\/msw\/server\.ts$/,
+];
+
 function affectsEveryLane(changedPath: string): boolean {
   if (EVERY_LANE_EXACT.has(changedPath)) return true;
   if (changedPath.includes("/")) return false;
@@ -149,8 +171,8 @@ export function planLanes(
   return {
     static: { run: true, reason: "static analysis always runs" },
     workflow: laneFor(
-      code.find(isWorkflowTooling),
-      "no scripts/ or .github/ changes",
+      changedPaths.find((p) => WORKFLOW_TEST_INPUTS.some((re) => re.test(p))),
+      "no workflow test input changed",
     ),
     integration: laneFor(
       code.find((p) => INTEGRATION_PATTERNS.some((re) => re.test(p))),
@@ -159,8 +181,8 @@ export function planLanes(
     "app-build": appLane,
     "app-test": appLane,
     blueprint: laneFor(
-      changedPaths.find((p) => p.startsWith("blueprint/")),
-      "no blueprint/ changes",
+      changedPaths.find((p) => BLUEPRINT_INPUTS.some((re) => re.test(p))),
+      "no Blueprint input changed",
     ),
   };
 }
@@ -181,6 +203,12 @@ function git(args: string[]): string {
   });
 }
 
+function diffAgainst(base: string): string[] {
+  return git(["diff", "--name-only", "--no-renames", base])
+    .split("\n")
+    .filter(Boolean);
+}
+
 async function getChangedPaths(): Promise<string[] | null> {
   let mergeBase: string;
   try {
@@ -193,9 +221,7 @@ async function getChangedPaths(): Promise<string[] | null> {
     return null;
   }
 
-  const diffPaths = git(["diff", "--name-only", mergeBase])
-    .split("\n")
-    .filter(Boolean);
+  const diffPaths = diffAgainst(mergeBase);
 
   const statusPaths = git(["status", "--porcelain"])
     .split("\n")
@@ -342,6 +368,12 @@ function printSummary(results: LaneResult[]): void {
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes("--pr-scope")) {
+    const plan = planLanes(diffAgainst("HEAD^1"), { all: true });
+    console.log(`workflow-tests=${plan.workflow.run}`);
+    console.log(`blueprint=${plan.blueprint.run}`);
+    return;
+  }
   const options = parseArgs(process.argv.slice(2));
   const changedPaths = options.all ? await getChangedPaths() : [];
   const plan = planLanes(changedPaths, options);
