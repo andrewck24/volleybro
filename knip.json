@@ -6,7 +6,7 @@
       "entry": [
         "next.config.ts!",
         "src/app/sw.ts!",
-        "scripts/{assert-sw,blueprint,check-workflow,design-document,generate-icons,pr-wait,release-controls,release-pr-body,validate-pr-body,verify}.ts!",
+        "scripts/{assert-sw,blueprint,check-workflow,design-document,generate-icons,pr-wait,preview-build,release-controls,release-pr-body,validate-pr-body,verify}.ts!",
         "scripts/capture/index.ts!",
         "scripts/capture/visual-diff/page.css!",
         ".changeset/changelog-postprocess.js!",

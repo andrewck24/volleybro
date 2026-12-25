@@ -7,6 +7,7 @@ import {
   type WriteStream,
 } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { BLUEPRINT_INPUTS, DEPENDENCY_INPUTS } from "./build-inputs.ts";
 import { resolveScopeBase } from "./git-scope.ts";
 
 export const LANE_COMMANDS = {
@@ -51,14 +52,6 @@ function isWorkerSegfault(laneName: string, output: string): boolean {
   );
 }
 
-const EVERY_LANE_EXACT = new Set([
-  "package.json",
-  "pnpm-lock.yaml",
-  "pnpm-workspace.yaml",
-  ".npmrc",
-  ".nvmrc",
-  "blueprint/package.json",
-]);
 const EVERY_LANE_PATTERNS = [
   /^tsconfig.*\.json$/,
   /^vitest\.config\./,
@@ -84,6 +77,7 @@ const INTEGRATION_PATTERNS = [
 const WORKFLOW_TEST_INPUTS = [
   /^scripts\//,
   /^\.github\//,
+  /^vercel\.json$/,
   /^\.changeset\/changelog-postprocess\.js$/,
   /^DESIGN\.md$/,
   /^blueprint\/src\/lib\//,
@@ -93,18 +87,13 @@ const WORKFLOW_TEST_INPUTS = [
   /^src\/infrastructure\/db\//,
 ];
 
-const BLUEPRINT_INPUTS = [
-  /^blueprint\//,
+const BLUEPRINT_LANE_INPUTS = [
+  ...BLUEPRINT_INPUTS,
   /^\.github\/workflows\/ci\.yml$/,
-  /^DESIGN\.md$/,
-  /^\.gitignore$/,
-  /^postcss\.config\.ts$/,
-  /^test\/support\/gates\.ts$/,
-  /^test\/support\/msw\/server\.ts$/,
 ];
 
 function affectsEveryLane(changedPath: string): boolean {
-  if (EVERY_LANE_EXACT.has(changedPath)) return true;
+  if (DEPENDENCY_INPUTS.has(changedPath)) return true;
   if (changedPath.includes("/")) return false;
   return EVERY_LANE_PATTERNS.some((pattern) => pattern.test(changedPath));
 }
@@ -181,7 +170,7 @@ export function planLanes(
     "app-build": appLane,
     "app-test": appLane,
     blueprint: laneFor(
-      changedPaths.find((p) => BLUEPRINT_INPUTS.some((re) => re.test(p))),
+      changedPaths.find((p) => BLUEPRINT_LANE_INPUTS.some((re) => re.test(p))),
       "no Blueprint input changed",
     ),
   };

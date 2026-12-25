@@ -224,6 +224,10 @@ test("a Blueprint input plans the Blueprint job, wherever it lives", () => {
   }
 });
 
+test("a change to vercel.json runs the workflow tests that guard it", () => {
+  assert.equal(planLanes(["vercel.json"], { all: true }).workflow.run, true);
+});
+
 test("the CI scope job reads the pull request diff, including a moved script", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "verify-scope-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

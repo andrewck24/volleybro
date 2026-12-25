@@ -35,6 +35,7 @@
     "test:watch": "vitest --project backend --project frontend",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "deploy:storybook-preview": "node scripts/preview-build.ts storybook 'pnpm build-storybook && ./blueprint/node_modules/.bin/wrangler versions upload --config .storybook/wrangler.jsonc'",
     "release:version": "changeset version && node .changeset/changelog-postprocess.js",
     "blueprint": "node scripts/blueprint.ts",
     "generate-icons": "node scripts/generate-icons.ts",
