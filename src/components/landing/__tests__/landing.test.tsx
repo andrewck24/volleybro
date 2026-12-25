@@ -18,7 +18,7 @@ describe("Landing", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(4);
     expect(
-      screen.getByRole("heading", { name: "記錯不用怕", exact: true }),
+      screen.getByRole("heading", { name: "記錯不用怕" }),
     ).toBeInTheDocument();
     const starts = screen.getAllByRole("link", { name: "開始記錄" });
     expect(starts.length).toBeGreaterThan(1);
