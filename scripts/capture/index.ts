@@ -42,7 +42,7 @@ Every screen is captured at ${Object.values(SIZES)
 const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
-const ARTIFACT_NAME = "before-after";
+const ARTIFACT_NAME = "Visual Diff";
 const cleanups: (() => unknown)[] = [];
 
 function readOptions() {
@@ -177,7 +177,7 @@ function publish(number: string, out: string) {
   const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
   const pull = JSON.parse(
     execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; head: { sha: string } };
+  ) as { state: string; title: string; head: { sha: string } };
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -201,6 +201,7 @@ function publish(number: string, out: string) {
       after: read(images),
     })),
     { before: before.commit, after: after.commit },
+    pull.title,
   );
   execFileSync(
     "gh",
@@ -208,7 +209,7 @@ function publish(number: string, out: string) {
       "api",
       "--method",
       "PUT",
-      `${endpoint}/artifacts/${ARTIFACT_NAME}`,
+      `${endpoint}/artifacts/${encodeURIComponent(ARTIFACT_NAME)}`,
       "--input",
       "-",
     ],
