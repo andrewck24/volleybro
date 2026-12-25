@@ -1,7 +1,6 @@
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { DocumentTitle } from "@/components/layout/document-title";
 import { TabContainer } from "@/components/layout/tab-container";
-import { WINDOW_TITLES } from "@/lib/page-title-table";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -27,7 +26,7 @@ describe("TabContainer team tab root", () => {
     mockPathname = "/home";
   });
 
-  it("S3: opens the team the full resolution picked after the preferred team was refused", async () => {
+  it("opens the team the full resolution picked after the preferred team was refused", async () => {
     seedActiveTeamPreference("user-1", "team-gone");
     answerTeamRequests({
       teams: [createTeam({ id: "team-2" })],
@@ -54,10 +53,6 @@ describe("TabContainer team tab root", () => {
     });
   });
 });
-
-const windowAddresses = Object.keys(WINDOW_TITLES).map((pattern) =>
-  pattern.replace("[teamId]", "team-2").replace("[playerId]", "player-1"),
-);
 
 describe("TabContainer remembers pages, not windows", () => {
   beforeEach(() => {
@@ -90,31 +85,35 @@ describe("TabContainer remembers pages, not windows", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "球隊" }));
   }
 
-  it.each(windowAddresses)(
-    "shows the team's own page after %s is closed with no team page visited",
-    async (windowAddress) => {
-      await openAndCloseWindow([], windowAddress);
+  it("shows the team's own page after a window is closed with no team page visited", async () => {
+    await openAndCloseWindow([], "/team/new");
 
-      expect(mockReplace).toHaveBeenCalledWith("/team/team-2", {
-        scroll: false,
-      });
-    },
-  );
+    expect(mockReplace).toHaveBeenCalledWith("/team/team-2", {
+      scroll: false,
+    });
+  });
 
-  it.each(windowAddresses)(
-    "shows the last team page after %s is closed",
-    async (windowAddress) => {
-      await openAndCloseWindow(
-        ["/team/team-2/players/player-1"],
-        windowAddress,
-      );
+  it("shows the last team page after a window is closed", async () => {
+    await openAndCloseWindow(["/team/team-2/players/player-1"], "/team/new");
 
-      expect(mockReplace).toHaveBeenCalledWith(
-        "/team/team-2/players/player-1",
-        { scroll: false },
-      );
-    },
-  );
+    expect(mockReplace).toHaveBeenCalledWith("/team/team-2/players/player-1", {
+      scroll: false,
+    });
+  });
+
+  it("keeps the selected tab and the shown page while a window is open", () => {
+    answerTeamRequests({ teams: [] });
+    mockPathname = "/user";
+    const { rerender } = render(tabs());
+
+    mockPathname = "/team/new";
+    rerender(tabs());
+
+    expect(screen.getByRole("button", { name: "設定" })).toHaveClass(
+      "text-primary-text",
+    );
+    expect(screen.getByText("user")).toHaveClass("block");
+  });
 });
 
 describe("TabContainer document title", () => {

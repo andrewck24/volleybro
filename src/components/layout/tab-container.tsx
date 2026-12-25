@@ -49,16 +49,21 @@ export const TabContainer = ({
   const pathname = usePathname();
   const router = useRouter();
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
-  const activeTab = pendingTab ?? resolveTabFromPath(pathname);
+  const [memory, setMemory] = useState<{
+    page?: string;
+    byTab: Partial<Record<Tab, string>>;
+  }>({ byTab: {} });
+  if (!isWindowAddress(pathname) && pathname !== memory.page) {
+    setMemory({
+      page: pathname,
+      byTab: { ...memory.byTab, [resolveTabFromPath(pathname)]: pathname },
+    });
+  }
+  const page = memory.page ?? getTabRoot(resolveTabFromPath(pathname));
+  const activeTab = pendingTab ?? resolveTabFromPath(page);
   const { teamId } = useActiveTeamId();
-  const tabCurrentRoute = useRef<Record<Tab, string>>({
-    home: "/home",
-    team: "/team",
-    notifications: "/notifications",
-    user: "/user",
-  });
   const scrollPositions = useRef<Record<string, number>>({});
-  const prevPathRef = useRef<string>(pathname);
+  const prevPathRef = useRef<string>(page);
   const transitionTargetTabRef = useRef<Tab | null>(null);
   const currentPathTabRef = useRef<Tab | null>(null);
   const pendingScrollRestoreRef = useRef<{ path: string; y: number } | null>(
@@ -73,18 +78,11 @@ export const TabContainer = ({
   };
 
   useEffect(() => {
-    if (teamId && tabCurrentRoute.current["team"] === "/team") {
-      tabCurrentRoute.current["team"] = getTabRoot("team", teamId);
-    }
-  }, [teamId]);
-
-  useEffect(() => {
     const prev = prevPathRef.current;
-    const tab = resolveTabFromPath(pathname);
-    if (!isWindowAddress(pathname)) tabCurrentRoute.current[tab] = pathname;
+    const tab = resolveTabFromPath(page);
     currentPathTabRef.current = tab;
 
-    if (pendingScrollRestoreRef.current?.path === pathname) {
+    if (pendingScrollRestoreRef.current?.path === page) {
       window.scrollTo({
         top: pendingScrollRestoreRef.current.y,
         behavior: "instant",
@@ -94,15 +92,15 @@ export const TabContainer = ({
 
     if (transitionTargetTabRef.current === tab) clearPendingTab(tab);
 
-    if (prev === pathname) return;
-    prevPathRef.current = pathname;
+    if (prev === page) return;
+    prevPathRef.current = page;
     if (resolveTabFromPath(prev) !== tab) return;
     scrollPositions.current[prev] = window.scrollY;
     window.scrollTo({
-      top: scrollPositions.current[pathname] ?? 0,
+      top: scrollPositions.current[page] ?? 0,
       behavior: "instant",
     });
-  }, [pathname]);
+  }, [page]);
 
   const switchTab: TabSwitchProps["onTabSwitch"] = useCallback(
     (newTab) => {
@@ -112,9 +110,8 @@ export const TabContainer = ({
           if (resolveTabFromPath(key) === newTab)
             delete scrollPositions.current[key];
         }
-        tabCurrentRoute.current[newTab] = root;
 
-        if (pathname === root) {
+        if (page === root) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         } else {
           router.replace(root, { scroll: false });
@@ -123,7 +120,7 @@ export const TabContainer = ({
         return;
       }
 
-      scrollPositions.current[pathname] = window.scrollY;
+      scrollPositions.current[page] = window.scrollY;
 
       const direction =
         TAB_ORDER.indexOf(newTab) > TAB_ORDER.indexOf(activeTab)
@@ -131,7 +128,11 @@ export const TabContainer = ({
           : "backward";
       document.documentElement.dataset.direction = direction;
 
-      const route = tabCurrentRoute.current[newTab];
+      const remembered = memory.byTab[newTab];
+      const route =
+        remembered && remembered !== getTabRoot(newTab)
+          ? remembered
+          : getTabRoot(newTab, teamId);
       const targetY = scrollPositions.current[route] ?? 0;
 
       if (typeof document.startViewTransition === "function") {
@@ -153,7 +154,7 @@ export const TabContainer = ({
         router.replace(route, { scroll: false });
       }
     },
-    [activeTab, pathname, router, teamId],
+    [activeTab, memory.byTab, page, router, teamId],
   );
 
   const slots: Record<Tab, React.ReactNode> = {
