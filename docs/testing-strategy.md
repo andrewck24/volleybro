@@ -110,7 +110,8 @@ Use a unique name for any collection no model owns: only model collections are e
 
 - Set `globals.viewport` only when a story requires a fixed width, because it locks the viewport toolbar
 - Review visual changes in the Storybook preview and include the PR screenshots [WORKFLOW.md](../WORKFLOW.md) requires; no hosted pixel-diff service runs
-- Storybook deploys as the `volleybro-storybook` Worker: production from `main`, and a preview for each other branch push that touches a Storybook input
+- Storybook deploys as the `volleybro-storybook` Worker: production from `main`, and a preview for each other branch push that touches a Storybook input: the stories, the `ui`, `custom`, `brand`, `game` and `layout` components, `.storybook/`, `globals.css`, or a shared dependency or style configuration file
+- Accepted limit: a change only in `src/hooks/`, `src/lib/`, `src/entities/` or `public/` builds no Storybook although stories import from the first three and the build copies `public/`, so the deployed Storybook and its copies of `public/` can be out of date until its next build. CI does not build Storybook, so a change elsewhere in `src/` that breaks its build is found at that next build; type errors are still caught
 - A story renders the real component; it never retypes a component's copy or structure
 - A story under a domain folder guards a layout risk Jest cannot verify, and its name states the width or state it guards
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
