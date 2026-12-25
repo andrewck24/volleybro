@@ -43,6 +43,7 @@ beforeEach(() => {
 
 afterEach(() => {
   HTMLElement.prototype.scrollIntoView = priorScroll;
+  Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
   window.history.replaceState(null, "", window.location.pathname);
 });
 
@@ -119,7 +120,6 @@ describe("DecisionTimeline", () => {
     await act(async () => finish());
 
     expect(scrolled).toEqual(["app-0002"]);
-    Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
   });
 
   it("renders nothing for an empty capability result", () => {

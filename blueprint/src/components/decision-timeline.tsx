@@ -20,7 +20,7 @@ function useOpenRecords(decisions: DecisionRecord[]) {
   }, [target]);
 
   useEffect(() => {
-    function openFromHash() {
+    function handleAddressChange() {
       const anchor = window.location.hash.slice(1);
       if (!/^app-[0-9]{4}$/.test(anchor)) return;
       const record = decisions.find(({ id }) => decisionAnchor(id) === anchor);
@@ -31,12 +31,12 @@ function useOpenRecords(decisions: DecisionRecord[]) {
       setTarget({ anchor });
     }
 
-    openFromHash();
-    window.addEventListener("hashchange", openFromHash);
-    window.addEventListener("popstate", openFromHash);
+    handleAddressChange();
+    window.addEventListener("hashchange", handleAddressChange);
+    window.addEventListener("popstate", handleAddressChange);
     return () => {
-      window.removeEventListener("hashchange", openFromHash);
-      window.removeEventListener("popstate", openFromHash);
+      window.removeEventListener("hashchange", handleAddressChange);
+      window.removeEventListener("popstate", handleAddressChange);
     };
   }, [decisions]);
 

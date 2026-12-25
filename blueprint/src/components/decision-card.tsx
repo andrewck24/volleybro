@@ -14,7 +14,7 @@ export function DecisionCard({
   isOpen,
 }: {
   record: DecisionRecord;
-  isOpen?: boolean;
+  isOpen: boolean;
 }) {
   return (
     <AccordionItem
@@ -36,7 +36,7 @@ export function DecisionCard({
       </AccordionTrigger>
       <AccordionContent
         forceMount
-        hidden={isOpen === false}
+        hidden={!isOpen}
         className="flex flex-col gap-4 pb-5"
       >
         <div className="flex flex-wrap gap-1.5">
