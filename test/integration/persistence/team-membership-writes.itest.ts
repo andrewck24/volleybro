@@ -522,7 +522,6 @@ describe("invitations reach the account behind the address", () => {
 
   const buildInviteeIndexAfterUserIdIndexLikeExistingDatabases = async () => {
     const inviteeIndex = "teamId_1_inviteeEmail_1";
-    await PlayerModel.init();
     const spec = (await PlayerModel.collection.indexes()).find(
       (index) => index.name === inviteeIndex,
     )!;

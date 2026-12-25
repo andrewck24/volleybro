@@ -52,7 +52,6 @@ describe("user lookups", () => {
   });
 
   it("rejects a second account holding the same address", async () => {
-    await UserModel.init();
     await UserModel.create({ name: "Alice", email: "alice@example.com" });
 
     await expect(

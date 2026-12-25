@@ -19,6 +19,9 @@ beforeAll(async () => {
     dbName: name,
     appName: name,
   });
+  await Promise.all(
+    Object.values(mongoose.models).map((model) => model.init()),
+  );
 }, 60_000);
 
 afterEach(async () => {

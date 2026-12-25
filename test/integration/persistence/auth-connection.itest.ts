@@ -85,20 +85,24 @@ it("skips MongoDB for an anonymous page and recovers an existing session after t
 
     const recoveredDatabase = mongoose.connection.db!;
     const expectedIndexes = [
-      ["users", "users_email_uidx"],
-      ["sessions", "sessions_token_uidx"],
-      ["sessions", "sessions_userId_idx"],
-      ["accounts", "accounts_userId_idx"],
-      ["verification", "verification_identifier_idx"],
+      ["users", { key: { email: 1 }, unique: true }],
+      ["sessions", { name: "sessions_token_uidx" }],
+      ["sessions", { name: "sessions_userId_idx" }],
+      ["accounts", { name: "accounts_userId_idx" }],
+      ["verification", { name: "verification_identifier_idx" }],
     ] as const;
     const findIndexes = () =>
       Promise.all(
-        expectedIndexes.map(async ([collection, name]) => {
+        expectedIndexes.map(async ([collection, shape]) => {
           const indexes = await recoveredDatabase
             .collection(collection)
             .indexes()
             .catch(() => []);
-          return indexes.find((index) => index.name === name);
+          return indexes.find((index) =>
+            "name" in shape
+              ? index.name === shape.name
+              : index.unique && index.key.email === 1,
+          );
         }),
       );
     const deadline = Date.now() + 2_000;
@@ -108,7 +112,7 @@ it("skips MongoDB for an anonymous page and recovers an existing session after t
       indexes = await findIndexes();
     }
     expect(indexes).toEqual(
-      expectedIndexes.map(([, name]) => expect.objectContaining({ name })),
+      expectedIndexes.map(([, shape]) => expect.objectContaining(shape)),
     );
 
     headers.set("origin", baseURL);
