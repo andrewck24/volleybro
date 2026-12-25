@@ -46,7 +46,7 @@
       "astro": {
         "config": []
       },
-      "ignoreDependencies": ["jest-environment-jsdom", "wrangler"]
+      "ignoreDependencies": ["wrangler"]
     }
   }
 }
