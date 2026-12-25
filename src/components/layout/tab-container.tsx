@@ -110,6 +110,10 @@ export const TabContainer = ({
           if (resolveTabFromPath(key) === newTab)
             delete scrollPositions.current[key];
         }
+        setMemory((current) => ({
+          ...current,
+          byTab: { ...current.byTab, [newTab]: undefined },
+        }));
 
         if (page === root) {
           window.scrollTo({ top: 0, behavior: "smooth" });

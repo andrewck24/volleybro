@@ -92,6 +92,25 @@ describe("TabContainer remembers pages, not windows", () => {
     });
   });
 
+  it("forgets the last page of the selected tab as soon as it is pressed again", async () => {
+    answerTeamRequests({ teams: [createTeam({ id: "team-2" })] });
+    mockPathname = "/team/team-2/players/player-1";
+    const user = userEvent.setup();
+    const { rerender } = render(tabs());
+    await waitFor(() =>
+      expect(storedActiveTeamPreference()).toMatchObject({ teamId: "team-2" }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "球隊" }));
+    mockPathname = "/user";
+    rerender(tabs());
+    await user.click(screen.getByRole("button", { name: "球隊" }));
+
+    expect(mockReplace).toHaveBeenLastCalledWith("/team/team-2", {
+      scroll: false,
+    });
+  });
+
   it("keeps the selected tab and the shown page while a window is open", () => {
     answerTeamRequests({ teams: [] });
     mockPathname = "/user";
