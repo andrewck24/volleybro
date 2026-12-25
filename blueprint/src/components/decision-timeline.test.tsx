@@ -50,7 +50,7 @@ const scrolled: string[] = [];
 
 beforeEach(() => {
   scrolled.length = 0;
-  HTMLElement.prototype.scrollIntoView = jest.fn(function (this: HTMLElement) {
+  HTMLElement.prototype.scrollIntoView = vi.fn(function (this: HTMLElement) {
     scrolled.push(this.id);
   });
 });

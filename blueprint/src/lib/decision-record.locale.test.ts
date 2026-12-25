@@ -1,5 +1,5 @@
-jest.mock("zod", () => {
-  const actual = jest.requireActual("zod");
+vi.mock("zod", async () => {
+  const actual = await vi.importActual<typeof import("zod")>("zod");
   actual.z.config({ localeError: undefined });
   return actual;
 });
