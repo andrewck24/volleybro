@@ -36,6 +36,11 @@ const panelOf = (id: string) =>
     decisions.findIndex((record) => record.id === id)
   ];
 
+const TRANSITION_SECONDS = 0.2;
+const PAST_TRANSITION_START_MS = 100;
+const transition = document.createElement("style");
+transition.textContent = `[data-slot="accordion-content"] { transition-duration: ${TRANSITION_SECONDS}s; }`;
+
 const priorScroll = HTMLElement.prototype.scrollIntoView;
 const scrolled: string[] = [];
 
@@ -47,6 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  transition.remove();
   HTMLElement.prototype.scrollIntoView = priorScroll;
   Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
   window.history.replaceState(null, "", window.location.pathname);
@@ -125,9 +131,6 @@ describe("DecisionTimeline", () => {
   });
 
   it("scrolls only after the height transition of the record ends", async () => {
-    const transition = document.createElement("style");
-    transition.textContent =
-      '[data-slot="accordion-content"] { transition-duration: 0.2s; }';
     document.head.append(transition);
     let finish = () => {};
     const finished = new Promise<void>((resolve) => {
@@ -140,12 +143,24 @@ describe("DecisionTimeline", () => {
     render(<DecisionTimeline decisions={decisions} />);
 
     changeHash("#app-0002");
-    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    await act(
+      () =>
+        new Promise((resolve) => setTimeout(resolve, PAST_TRANSITION_START_MS)),
+    );
     expect(scrolled).toEqual([]);
     await act(async () => finish());
 
     expect(scrolled).toEqual(["app-0002"]);
-    transition.remove();
+  });
+
+  it("still scrolls when the record is closed again before it has opened", async () => {
+    document.head.append(transition);
+    render(<DecisionTimeline decisions={decisions} />);
+
+    changeHash("#app-0002");
+    fireEvent.click(trigger("APP-0002"));
+
+    await waitFor(() => expect(scrolled).toEqual(["app-0002"]));
   });
 
   it("renders nothing for an empty capability result", () => {
