@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "if [ \"$VERCEL_ENV\" = preview ]; then node scripts/preview-build.ts app; test $? -eq 10 && exit 0; fi; exit 1",
+  "ignoreCommand": "VERCEL_ENV=$VERCEL_ENV sh scripts/probe.sh app; exit 0",
   "git": {
     "deploymentEnabled": {
       "main": false,
