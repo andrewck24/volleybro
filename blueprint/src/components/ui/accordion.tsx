@@ -76,7 +76,15 @@ function AccordionContent({
   return (
     <AccordionPrimitive.Panel
       data-slot="accordion-content"
+      data-testid="accordion-content"
       hiddenUntilFound
+      render={(panelProps, { open }) => (
+        <div
+          {...panelProps}
+          role={open ? "region" : undefined}
+          aria-labelledby={open ? panelProps["aria-labelledby"] : undefined}
+        />
+      )}
       className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-[ease-out] data-ending-style:h-0 data-starting-style:h-0"
       {...props}
     >

@@ -32,7 +32,7 @@ const expanded = () =>
     .map((button) => button.getAttribute("aria-expanded"));
 
 const panelOf = (id: string) =>
-  screen.queryAllByRole("region", { hidden: true })[
+  screen.queryAllByTestId("accordion-content")[
     decisions.findIndex((record) => record.id === id)
   ];
 
@@ -90,6 +90,17 @@ describe("DecisionTimeline", () => {
     fireEvent(panelOf("APP-0002"), new Event("beforematch"));
 
     expect(expanded()).toEqual(["false", "true", "false"]);
+  });
+
+  it("announces a region only for an open record", () => {
+    render(<DecisionTimeline decisions={decisions} />);
+    expect(screen.queryAllByRole("region", { hidden: true })).toEqual([]);
+
+    fireEvent.click(trigger("APP-0002"));
+
+    expect(screen.getByRole("region", { name: /APP-0002/ })).toBe(
+      panelOf("APP-0002"),
+    );
   });
 
   it("opens and closes each record on its own", () => {
