@@ -1,3 +1,5 @@
+import { ErrorPage } from "@/components/custom/error/error-page";
+import { DocumentTitle } from "@/components/layout/document-title";
 import { TabContainer } from "@/components/layout/tab-container";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -11,8 +13,9 @@ import {
 } from "@test/support/storage/active-team-preference";
 
 const mockReplace = jest.fn();
+let mockPathname = "/home";
 jest.mock("next/navigation", () => ({
-  usePathname: () => "/home",
+  usePathname: () => mockPathname,
   useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
 }));
 
@@ -20,6 +23,7 @@ describe("TabContainer team tab root", () => {
   beforeEach(() => {
     localStorage.clear();
     mockReplace.mockClear();
+    mockPathname = "/home";
   });
 
   it("S3: opens the team the full resolution picked after the preferred team was refused", async () => {
@@ -47,5 +51,27 @@ describe("TabContainer team tab root", () => {
     expect(mockReplace).toHaveBeenCalledWith("/team/team-2", {
       scroll: false,
     });
+  });
+});
+
+describe("TabContainer document title", () => {
+  it.each([
+    ["/team", "找不到這個頁面 | VolleyBro"],
+    ["/team/new", "建立球隊 | VolleyBro"],
+  ])("titles %s with a failed team tab as %s", (pathname, title) => {
+    mockPathname = pathname;
+    render(
+      <SwrIsolation>
+        <DocumentTitle />
+        <TabContainer
+          home="home"
+          team={<ErrorPage state="pageNotFound" />}
+          notifications="notifications"
+          user="user"
+        />
+      </SwrIsolation>,
+    );
+
+    expect(document.title).toBe(title);
   });
 });

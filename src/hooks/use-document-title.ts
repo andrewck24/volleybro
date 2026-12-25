@@ -1,13 +1,41 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
-export const useDocumentTitle = (title: string, isShown: boolean) => {
+type Report = { title: string };
+
+let reports: Report[] = [];
+const listeners = new Set<() => void>();
+
+const publish = (next: Report[]) => {
+  reports = next;
+  listeners.forEach((listener) => listener());
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const latestTitle = () => reports.at(-1)?.title;
+const noTitle = () => undefined;
+
+export const useReportedTitle = (title: string, isShown: boolean) => {
   useEffect(() => {
     if (!isShown) return;
-    let replaced = document.title;
+    const report = { title };
+    publish([...reports, report]);
+    return () => publish(reports.filter((other) => other !== report));
+  }, [title, isShown]);
+};
+
+export const useDocumentTitle = (fallback: string) => {
+  const title =
+    useSyncExternalStore(subscribe, latestTitle, noTitle) ?? fallback;
+
+  useEffect(() => {
     const claim = () => {
-      if (document.title === title) return;
-      replaced = document.title;
-      document.title = title;
+      if (document.title !== title) document.title = title;
     };
     claim();
     const observer = new MutationObserver(claim);
@@ -16,9 +44,6 @@ export const useDocumentTitle = (title: string, isShown: boolean) => {
       childList: true,
       characterData: true,
     });
-    return () => {
-      observer.disconnect();
-      if (document.title === title) document.title = replaced;
-    };
-  }, [title, isShown]);
+    return () => observer.disconnect();
+  }, [title]);
 };

@@ -1,6 +1,9 @@
 "use client";
 
-import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
+import {
+  CoveredByWindow,
+  InlineReadErrorVisibility,
+} from "@/components/custom/error/read-error-context";
 import { Button, Link } from "@/components/ui/button";
 import {
   Empty,
@@ -10,13 +13,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useReportedTitle } from "@/hooks/use-document-title";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useShownReadErrorKind } from "@/hooks/use-inline-read-errors";
 import {
   ERROR_PAGE_MESSAGES,
   type ErrorPageState,
 } from "@/lib/api/error-messages";
+import { documentTitleOf } from "@/lib/page-title";
 import { parentPageOf, type PageLink } from "@/lib/parent-page";
 import { usePathname } from "next/navigation";
 import { useContext } from "react";
@@ -59,12 +63,13 @@ export function ErrorPage({
   isParentMissing = false,
 }: ErrorPageProps) {
   const isVisible = useContext(InlineReadErrorVisibility);
+  const isCovered = useContext(CoveredByWindow);
   const isHydrated = useHydrated();
   const pathname = usePathname();
   useShownReadErrorKind(readKindOf(state));
   const isShownOnArrival = state === "pageNotFound";
   const { title, description } = ERROR_PAGE_MESSAGES[state];
-  useDocumentTitle(`${title} | VolleyBro`, isVisible && !isShownOnArrival);
+  useReportedTitle(documentTitleOf(title), isVisible && !isCovered);
 
   const Icon = ICONS[state];
   const parent =
