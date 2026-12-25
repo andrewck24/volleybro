@@ -18,6 +18,10 @@ env:
 jobs:
   test:
     name: Test
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     cache-mode: read
@@ -35,7 +39,7 @@ jobs:
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm test
+      - run: pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   static:
     name: Static checks
@@ -63,12 +67,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm knip --production --check-suppressions
 
-  workflow-scope:
-    name: Workflow test scope
+  scope:
+    name: Job scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      needed: ${{ steps.scope.outputs.needed }}
+      workflow-tests: ${{ steps.scope.outputs.workflow-tests }}
+      blueprint: ${{ steps.scope.outputs.blueprint }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,17 +86,17 @@ jobs:
       - id: scope
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            node scripts/verify.ts --pr-workflow-tests >> "$GITHUB_OUTPUT"
+            node scripts/verify.ts --pr-scope >> "$GITHUB_OUTPUT"
           else
-            echo needed=true >> "$GITHUB_OUTPUT"
+            printf '%s\n' workflow-tests=true blueprint=true >> "$GITHUB_OUTPUT"
           fi
 
   workflow-tests:
     name: Workflow tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: workflow-scope
-    if: needs.workflow-scope.outputs.needed == 'true'
+    needs: scope
+    if: needs.scope.outputs['workflow-tests'] == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
@@ -138,6 +143,8 @@ jobs:
     name: Blueprint
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    needs: scope
+    if: needs.scope.outputs.blueprint == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
@@ -193,15 +200,7 @@ jobs:
   verify:
     name: Verify
     needs:
-      [
-        test,
-        static,
-        workflow-scope,
-        workflow-tests,
-        integration,
-        blueprint,
-        commitlint,
-      ]
+      [test, static, scope, workflow-tests, integration, blueprint, commitlint]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -211,28 +210,32 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           TEST_RESULT: ${{ needs.test.result }}
           STATIC_RESULT: ${{ needs.static.result }}
-          WORKFLOW_SCOPE_RESULT: ${{ needs['workflow-scope'].result }}
-          WORKFLOW_TESTS_NEEDED: ${{ needs['workflow-scope'].outputs.needed }}
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          WORKFLOW_TESTS_NEEDED: ${{ needs.scope.outputs['workflow-tests'] }}
           WORKFLOW_TESTS_RESULT: ${{ needs['workflow-tests'].result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          BLUEPRINT_NEEDED: ${{ needs.scope.outputs.blueprint }}
           BLUEPRINT_RESULT: ${{ needs.blueprint.result }}
           COMMITLINT_RESULT: ${{ needs.commitlint.result }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           echo "test=$TEST_RESULT"
           echo "static=$STATIC_RESULT"
-          echo "workflow-scope=$WORKFLOW_SCOPE_RESULT needed=$WORKFLOW_TESTS_NEEDED"
-          echo "workflow-tests=$WORKFLOW_TESTS_RESULT"
+          echo "scope=$SCOPE_RESULT"
+          echo "workflow-tests=$WORKFLOW_TESTS_RESULT needed=$WORKFLOW_TESTS_NEEDED"
           WORKFLOW_TESTS="$WORKFLOW_TESTS_NEEDED $WORKFLOW_TESTS_RESULT"
           echo "integration=$INTEGRATION_RESULT"
-          echo "blueprint=$BLUEPRINT_RESULT"
+          echo "blueprint=$BLUEPRINT_RESULT needed=$BLUEPRINT_NEEDED"
+          BLUEPRINT="$BLUEPRINT_NEEDED $BLUEPRINT_RESULT"
           echo "commitlint=$COMMITLINT_RESULT"
           if [[ " $RESULTS " == *" failure "* ||
                 " $RESULTS " == *" cancelled "* ||
                 "$TEST_RESULT" != success ||
+                "$STATIC_RESULT" != success ||
                 "$INTEGRATION_RESULT" != success ||
-                "$WORKFLOW_SCOPE_RESULT" != success ||
+                "$SCOPE_RESULT" != success ||
                 ( "$WORKFLOW_TESTS" != "true success" && "$WORKFLOW_TESTS" != "false skipped" ) ||
+                ( "$BLUEPRINT" != "true success" && "$BLUEPRINT" != "false skipped" ) ||
                 ( "$EVENT_NAME" == pull_request && "$COMMITLINT_RESULT" != success ) ]]; then
             exit 1
           fi

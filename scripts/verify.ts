@@ -93,6 +93,16 @@ const WORKFLOW_TEST_INPUTS = [
   /^src\/infrastructure\/db\//,
 ];
 
+const BLUEPRINT_INPUTS = [
+  /^blueprint\//,
+  /^\.github\/workflows\/ci\.yml$/,
+  /^DESIGN\.md$/,
+  /^\.gitignore$/,
+  /^postcss\.config\.ts$/,
+  /^test\/support\/gates\.ts$/,
+  /^test\/support\/msw\/server\.ts$/,
+];
+
 function affectsEveryLane(changedPath: string): boolean {
   if (EVERY_LANE_EXACT.has(changedPath)) return true;
   if (changedPath.includes("/")) return false;
@@ -171,8 +181,8 @@ export function planLanes(
     "app-build": appLane,
     "app-test": appLane,
     blueprint: laneFor(
-      changedPaths.find((p) => p.startsWith("blueprint/")),
-      "no blueprint/ changes",
+      changedPaths.find((p) => BLUEPRINT_INPUTS.some((re) => re.test(p))),
+      "no Blueprint input changed",
     ),
   };
 }
@@ -358,9 +368,10 @@ function printSummary(results: LaneResult[]): void {
 }
 
 async function main(): Promise<void> {
-  if (process.argv.includes("--pr-workflow-tests")) {
-    const { workflow } = planLanes(diffAgainst("HEAD^1"), { all: true });
-    console.log(`needed=${workflow.run}`);
+  if (process.argv.includes("--pr-scope")) {
+    const plan = planLanes(diffAgainst("HEAD^1"), { all: true });
+    console.log(`workflow-tests=${plan.workflow.run}`);
+    console.log(`blueprint=${plan.blueprint.run}`);
     return;
   }
   const options = parseArgs(process.argv.slice(2));
