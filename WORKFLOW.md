@@ -9,7 +9,7 @@ This file is the delivery contract, from intake to cleanup. A developer must be 
 | Integration branch, PR base  | `main`; verify the remote default before branching                                                                                                                           |
 | While working                | The narrowest tests, lint and type checks that apply                                                                                                                         |
 | After a slice                | `pnpm verify`: format, design document, lint, type checks, unused code (Knip), unit tests, workflow conformance                                                              |
-| Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI runs every check; `scripts/verify.ts` says when it skips the workflow tests or Blueprint |
+| Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI leaves the app build to Vercel and scopes workflow and Blueprint checks by changed files |
 | Work, spec and slices        | GitHub issues and the Atelier Dev project; [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)                                                                    |
 | Review and evidence          | The GitHub pull request                                                                                                                                                      |
 | Current capability knowledge | `blueprint/content/features/`; [`docs/agents/blueprint.md`](docs/agents/blueprint.md)                                                                                        |

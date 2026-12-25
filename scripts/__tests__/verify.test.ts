@@ -184,7 +184,7 @@ test("a file the workflow tests read plans them, wherever it lives", () => {
   }
 });
 
-test("a file the Blueprint build or tests read plans the Blueprint job, wherever it lives", () => {
+test("a Blueprint input plans the Blueprint job, wherever it lives", () => {
   for (const changed of [
     "blueprint/src/pages/index.astro",
     "DESIGN.md",
