@@ -46,7 +46,7 @@ The Standards review applies that document's Test Value and Test Support Code ru
 
 ## Delivery checks
 
-What a delivery check (in `scripts/`, a git hook or a CI job) enforces is stated only in its failure message and its test; a check that only requires or forbids wording in another document is removed.
+What a delivery check over the workflow, the Blueprint or its documents enforces is stated only in its failure message and its test; a check that only requires or forbids wording in another document is removed. Checks on the product's own code are outside this rule.
 
 ## Correctness, load, leanness and security
 

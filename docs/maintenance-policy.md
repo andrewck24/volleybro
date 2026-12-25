@@ -16,7 +16,7 @@ Run these in order and report each finding once. Diff security review belongs to
 
 ### Dependency and security updates
 
-Dependabot opens GitHub Actions version PRs every Tuesday at 09:00 Asia/Taipei. The Iteration maintenance step batches npm version updates into one PR for the root and Blueprint workspaces. Dependabot security alerts and security updates remain event-driven. A developer merges dependency pull requests, which never release to production or start an agent automatically. See the [release runbook](./release-runbook.md#dependency-maintenance).
+Dependabot opens GitHub Actions version PRs every Tuesday at 09:00 Asia/Taipei. The Iteration maintenance step batches npm version updates into one PR for the root and Blueprint workspaces. Dependabot security alerts and security updates remain event-driven. See the [release runbook](./release-runbook.md#dependency-maintenance).
 
 Dependency PRs target the default integration branch and run CI without deploying production or dispatching an agent. The developer decides when to start an agent for compatibility analysis, migration, failed CI or sensitive updates. The agent delivers a reviewed PR when safe or a decision issue when it cannot proceed safely.
 

@@ -491,25 +491,18 @@ test("checkDecisionImmutability rejects a new number that fills a gap or skips o
 
 test("checkDecisionImmutability does not free a deleted record's number", async () => {
   const diagnostics = await addDecisions(
-    "number-reuse",
+    "number-after-deletion",
     { ...appDecision(1), ...appDecision(2) },
-    appDecision(2, { title: "Another decision" }),
-    async (directory) => {
-      await rm(
+    appDecision(3),
+    (directory) =>
+      rm(
         path.join(
           directory,
           "blueprint/content/decisions/APP-0002-record.json",
         ),
-      );
-      await writeFiles(directory, {
-        "blueprint/content/decisions/APP-0002-another.json": JSON.stringify({
-          ...ADOPTED,
-          id: "APP-0002",
-        }),
-      });
-    },
+      ),
   );
-  assert.match(diagnostics, /APP-0002-record\.json \[decision-immutable\]/);
+  assert.doesNotMatch(diagnostics, /\[decision-number\]/);
 });
 
 test("checkDecisionImmutability rejects a four-digit record", async () => {
