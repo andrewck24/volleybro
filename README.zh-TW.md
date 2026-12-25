@@ -206,8 +206,8 @@ pnpm build        # 生產版本建置
 pnpm test         # 測試套件
 pnpm test:watch   # 監看模式執行測試
 pnpm storybook    # 元件工作台，:6006
-pnpm verify       # format:check + typecheck + lint + test
-pnpm verify:all   # verify + 應用建置 + service worker 檢查 + blueprint 建置
+pnpm verify       # 靜態檢查（格式、型別、lint、未使用的程式碼、設計文件、workflow）+ 單元測試
+pnpm verify:all   # verify + 這次修改需要的整合測試、應用建置、workflow 與 Blueprint 檢查
 ```
 
 commit 前請先通過 `pnpm verify`；開 PR 前請先通過 `pnpm verify:all`。
