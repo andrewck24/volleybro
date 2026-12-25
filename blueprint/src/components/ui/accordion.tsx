@@ -1,15 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { Accordion as AccordionPrimitive } from "radix-ui";
+import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 
 import { cn } from "@/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
-function Accordion({
+type StyledProps<Part extends React.ElementType> = Omit<
+  React.ComponentProps<Part>,
+  "className"
+> & { className?: string };
+
+function Accordion<Value>({
   className,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Root>) {
+}: Omit<AccordionPrimitive.Root.Props<Value>, "className"> & {
+  className?: string;
+}) {
   return (
     <AccordionPrimitive.Root
       data-slot="accordion"
@@ -22,7 +29,7 @@ function Accordion({
 function AccordionItem({
   className,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Item>) {
+}: StyledProps<typeof AccordionPrimitive.Item>) {
   return (
     <AccordionPrimitive.Item
       data-slot="accordion-item"
@@ -36,7 +43,7 @@ function AccordionTrigger({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Trigger>) {
+}: StyledProps<typeof AccordionPrimitive.Trigger>) {
   return (
     <AccordionPrimitive.Header className="flex [&]:my-0">
       <AccordionPrimitive.Trigger
@@ -65,11 +72,12 @@ function AccordionContent({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof AccordionPrimitive.Content>) {
+}: StyledProps<typeof AccordionPrimitive.Panel>) {
   return (
-    <AccordionPrimitive.Content
+    <AccordionPrimitive.Panel
       data-slot="accordion-content"
-      className="data-closed:animate-accordion-up data-open:animate-accordion-down overflow-hidden text-sm"
+      hiddenUntilFound
+      className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-[ease-out] data-ending-style:h-0 data-starting-style:h-0"
       {...props}
     >
       <div
@@ -80,7 +88,7 @@ function AccordionContent({
       >
         {children}
       </div>
-    </AccordionPrimitive.Content>
+    </AccordionPrimitive.Panel>
   );
 }
 

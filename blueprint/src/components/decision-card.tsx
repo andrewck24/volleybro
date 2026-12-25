@@ -9,13 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { decisionAnchor, type DecisionRecord } from "@/lib/decision-record";
 import { renderInline } from "@/lib/render-inline";
 
-export function DecisionCard({
-  record,
-  isOpen,
-}: {
-  record: DecisionRecord;
-  isOpen: boolean;
-}) {
+export function DecisionCard({ record }: { record: DecisionRecord }) {
   return (
     <AccordionItem
       value={record.id}
@@ -34,11 +28,7 @@ export function DecisionCard({
           )}
         </span>
       </AccordionTrigger>
-      <AccordionContent
-        forceMount
-        hidden={!isOpen}
-        className="flex flex-col gap-4 pb-5"
-      >
+      <AccordionContent className="flex flex-col gap-4 pb-5">
         <div className="flex flex-wrap gap-1.5">
           {record.capabilities.map((capability) => (
             <Badge key={capability} variant="outline">

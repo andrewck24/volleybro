@@ -7,8 +7,8 @@ import type { DecisionRecord } from "@/lib/decision-record";
 function renderFull(card: DecisionRecord) {
   return render(
     <div className="not-prose relative my-6 pl-8 before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-border">
-      <Accordion type="multiple" defaultValue={[card.id]}>
-        <DecisionCard record={card} isOpen />
+      <Accordion multiple defaultValue={[card.id]}>
+        <DecisionCard record={card} />
       </Accordion>
     </div>,
   );
