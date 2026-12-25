@@ -150,12 +150,22 @@ test("normal retry preserves merged version SHA and binds owner authorization th
     RELEASE_MODE: "normal-retry",
     RELEASE_AUTHORIZATION: JSON.stringify(authorized.authorization),
   };
+  const missing = run(f, "stage", { ...bound, RELEASE_AUTHORIZATION: "" });
+  assert.match(missing.stderr, /authorization does not match/);
   assert.equal(run(f, "stage", bound).status, 0);
-  const denied = run(f, "promote", {
-    ...bound,
-    GITHUB_TRIGGERING_ACTOR: "outsider",
-  });
-  assert.notEqual(denied.status, 0);
+  const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
+  for (const action of ["promote", "finalize"]) {
+    const denied = run(f, action, {
+      ...bound,
+      GITHUB_TRIGGERING_ACTOR: "outsider",
+    });
+    assert.notEqual(denied.status, 0, action);
+    assert.match(denied.stderr, /release owner dispatch/);
+    assert.deepEqual(
+      JSON.parse(await readFile(f.statePath, "utf8")).calls,
+      calls,
+    );
+  }
   for (const override of [
     { GITHUB_ACTOR: "outsider" },
     { GITHUB_REF: "refs/heads/other" },

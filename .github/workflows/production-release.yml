@@ -129,12 +129,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
     outputs:
       candidate_id: ${{ steps.stage.outputs.candidate_id }}
       baseline: ${{ steps.stage.outputs.baseline }}
       sha: ${{ steps.stage.outputs.sha }}
-      mode: ${{ needs.authorize.outputs.mode }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -185,7 +183,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read
     outputs:
       production_deployment_id: ${{ steps.promote.outputs.production_deployment_id }}
       production_sha: ${{ steps.promote.outputs.production_sha }}
@@ -291,7 +288,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      actions: read
     outputs:
       outcome: ${{ steps.classify.outputs.outcome }}
       auth: ${{ steps.classify.outputs.auth }}
@@ -386,7 +382,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      actions: read
     steps:
       - uses: actions/download-artifact@v8
         with:

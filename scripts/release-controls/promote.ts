@@ -132,7 +132,15 @@ async function runtimeCode(ref: string, file: string) {
 
 async function authCodeChanged(tag: string, sha: string) {
   const changes = (
-    await command("git", ["diff", "--name-status", "--no-renames", tag, sha])
+    await command("git", [
+      "-c",
+      "core.quotepath=false",
+      "diff",
+      "--name-status",
+      "--no-renames",
+      tag,
+      sha,
+    ])
   )
     .split("\n")
     .filter(Boolean)

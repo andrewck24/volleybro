@@ -44,8 +44,7 @@ export type Workflow = {
 };
 export type Fixture = Awaited<ReturnType<typeof fixture>>;
 export type FixtureOptions = {
-  persistedContract?: boolean;
-  persistedContractPath?: string;
+  changedFile?: string;
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
   auth?: { released: string; next: string; live?: string };
@@ -56,8 +55,7 @@ const lockfile = (version: string) =>
 export async function fixture(
   t: TestContext,
   {
-    persistedContract = false,
-    persistedContractPath = "src/infrastructure/db/schema.ts",
+    changedFile,
     changelogEntry = true,
     releaseAuthVersion,
     auth,
@@ -102,8 +100,8 @@ export async function fixture(
     await writeAuth(auth.next);
     git(["add", "."]);
   }
-  if (persistedContract) {
-    const contractPath = path.join(repo, persistedContractPath);
+  if (changedFile) {
+    const contractPath = path.join(repo, changedFile);
     await mkdir(path.dirname(contractPath), { recursive: true });
     await writeFile(contractPath, "export const schemaRevision = 2;\n");
   }
@@ -208,7 +206,6 @@ export async function fixture(
 const s=JSON.parse(fs.readFileSync(process.env.API_STATE)),a=process.argv.slice(2);let result;
 if(a[0]==='api'){
   const route=a[1];
-  if(s.failRoute&&route.includes(s.failRoute)){process.stderr.write('simulated GitHub API outage\n');process.exit(1);}
   if(/\/commits\/[0-9a-f]+\/pulls$/.test(route)){
     s.pullLookups=(s.pullLookups||0)+1;fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));
     const merged=[{...s.pr,merged_at:s.pr.merged?'2026-10-01T00:00:00Z':null}];
@@ -235,10 +232,10 @@ globalThis.fetch=async(u,options={})=>{
   const save=()=>fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));
   if(options.method==='POST'){
     s.calls.push([url.pathname]);save();
-    const match=url.pathname.match(/^\/v(10|1)\/projects\/test\/(promote)\/(dpl_cand|dpl_base)$/);
+    const match=url.pathname.match(/^\/v10\/projects\/test\/promote\/(dpl_cand)$/);
     if(!match)throw Error('Unexpected mutation '+url.pathname);
     if(s.mutationStatus)return new Response('',{status:s.mutationStatus});
-    s.pendingAlias=match[3];s.remainingPolls=s.delayPolls||0;save();
+    s.pendingAlias=match[1];s.remainingPolls=s.delayPolls||0;save();
     return new Response(null,{status:202});
   }
   if(url.pathname.includes('/v4/aliases/')){
@@ -250,20 +247,18 @@ globalThis.fetch=async(u,options={})=>{
   if(url.pathname.includes('/v13/deployments/')){
     const id=url.pathname.split('/').at(-1);
     if(id==='dpl_cand')return Response.json({id,projectId:'test',readyState:s.readiness||'READY',target:'production',meta:{releaseSha:process.env.RELEASE_SHA},alias:[],...s.candidate});
-    return Response.json({id,projectId:'test',readyState:'READY',target:'production',meta:{releaseSha:(s.deploymentShas||{})[id]||s.baselineSha},...(s.deployments||{})[id]});
+    return Response.json({id,projectId:'test',readyState:'READY',target:'production',meta:{releaseSha:s.baselineSha}});
   }
   if(url.pathname==='/v10/projects/test/env'){if(s.envStatus)return new Response('',{status:s.envStatus});return Response.json({envs:s.envs||[]});}
   if(url.pathname==='/v9/projects/test')return Response.json(s.project||{id:'test',ssoProtection:{deploymentType:'all_except_custom_domains'}});
   if(url.pathname==='/v9/projects/test/domains')return Response.json(s.domains||{domains:[{name:'app.test',gitBranch:null}]});
-  return new Response('',{status:s.healthStatus||200});
+  return new Response('',{status:200});
 };`,
   );
   return {
     root,
     repo,
     remote,
-    persistedContract,
-    persistedContractPath,
     deployed,
     merge,
     head,
@@ -282,7 +277,6 @@ globalThis.fetch=async(u,options={})=>{
       VERCEL_PROJECT: "test",
       VERCEL_PROJECT_ID: "test",
       VERCEL_ORG_ID: "team_test",
-      VERCEL_TEAM_SLUG: "test-team",
       PRODUCTION_ALIAS: "app.test",
       RELEASE_STATE_FILE: path.join(root, "staged.json"),
 

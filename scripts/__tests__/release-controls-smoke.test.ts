@@ -219,13 +219,12 @@ test("classify-smoke judges added auth files, better-auth version, env and query
   await updateApi(unchanged, { envs, envStatus: 500 });
   assert.equal((await classify(unchanged, env)).auth, "unknown");
 
-  assert.equal(
-    await authOf(t, {
-      persistedContract: true,
-      persistedContractPath: "src/lib/auth.ts",
-    }),
-    "changed",
-  );
-  assert.equal(await authOf(t, { persistedContract: true }), "unchanged");
+  for (const [changedFile, auth] of [
+    ["src/lib/auth.ts", "changed"],
+    ["src/infrastructure/services/auth/é.ts", "changed"],
+    ["src/infrastructure/db/schema.ts", "unchanged"],
+  ]) {
+    assert.equal(await authOf(t, { changedFile }), auth, changedFile);
+  }
   assert.equal(await authOf(t, { releaseAuthVersion: "1.8.0" }), "changed");
 });

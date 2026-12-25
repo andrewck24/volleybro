@@ -9,40 +9,6 @@ import {
   type Fixture,
 } from "./support/release-controls-fixture.ts";
 
-test("retry state rejects partial reruns by another actor before any release write", async (t) => {
-  const f = await fixture(t);
-  const env = {
-    GITHUB_EVENT_NAME: "workflow_dispatch",
-    RELEASE_PR_NUMBER: "1",
-    CONTROLLER_SHA: f.merge,
-  };
-  const authorized = run(f, "authorize-retry", env);
-  assert.equal(authorized.status, 0, authorized.stderr);
-  const bound = {
-    ...env,
-    RELEASE_MODE: "normal-retry",
-    RELEASE_AUTHORIZATION: JSON.stringify(
-      JSON.parse(authorized.stdout).authorization,
-    ),
-  };
-  const missing = run(f, "stage", { ...bound, RELEASE_AUTHORIZATION: "" });
-  assert.match(missing.stderr, /authorization does not match/);
-  assert.equal(run(f, "stage", bound).status, 0);
-  const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
-  for (const action of ["promote", "finalize"]) {
-    const denied = run(f, action, {
-      ...bound,
-      GITHUB_TRIGGERING_ACTOR: "outsider",
-    });
-    assert.notEqual(denied.status, 0, action);
-    assert.match(denied.stderr, /release owner dispatch/);
-    assert.deepEqual(
-      JSON.parse(await readFile(f.statePath, "utf8")).calls,
-      calls,
-    );
-  }
-});
-
 test("authorize validates the real PR, exact check sources and metadata through CLI", async (t) => {
   const f = await fixture(t);
   const valid = run(f, "authorize");

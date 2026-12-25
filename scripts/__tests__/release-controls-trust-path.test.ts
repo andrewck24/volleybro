@@ -179,15 +179,13 @@ test("a dispatch takes the controller from the dispatched commit", async (t) => 
     [following, "newer"],
   ] as const) {
     git(cwd, "checkout", "--quiet", "--detach", sha);
-    for (const mode of ["normal-retry"]) {
-      const { result, runnerTemp, output } = await runExtraction(t, cwd, {
-        EVENT_NAME: "workflow_dispatch",
-        DISPATCH_MODE: mode,
-      });
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(output, `controller_sha=${sha}\nmode=${mode}\n`);
-      await assertExtractedMarker(runnerTemp, marker);
-    }
+    const { result, runnerTemp, output } = await runExtraction(t, cwd, {
+      EVENT_NAME: "workflow_dispatch",
+      DISPATCH_MODE: "normal-retry",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(output, `controller_sha=${sha}\nmode=normal-retry\n`);
+    await assertExtractedMarker(runnerTemp, marker);
   }
   const unknown = await runExtraction(t, cwd, {
     EVENT_NAME: "workflow_dispatch",

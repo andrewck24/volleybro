@@ -23,7 +23,6 @@ A retry uses the fresh run's candidate and gate; do not rerun an old controller 
 1. Read the run's failure summary. When nothing was promoted, or only `finalize-release` failed after acceptance, do not roll back; fix the cause and dispatch `normal-retry`.
 2. Otherwise confirm the formal alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or `vercel rollback`. The Hobby plan reaches only the [previous production deployment](https://vercel.com/docs/instant-rollback); after a retry that may be an unaccepted attempt at the same release, so fix forward then.
 3. A rollback turns off automatic production domain assignment; check what the alias serves before the next release.
-4. Never roll back production data. When the release changed a data format, prefer fixing forward.
 
 ## Smoke session
 
