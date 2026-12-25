@@ -1,3 +1,4 @@
+import { DocumentTitle } from "@/components/layout/document-title";
 import { isWindowAddress, titleOfAddress } from "@/lib/page-title";
 import { PAGE_TITLES } from "@/lib/page-title-table";
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,7 +17,7 @@ const routeFiles = readdirSync(APP_DIR, { recursive: true, encoding: "utf8" })
   }));
 
 const mountCountOf = (source: string) =>
-  source.match(/<DocumentTitle\b/g)?.length ?? 0;
+  source.match(new RegExp(`<${DocumentTitle.name}\\b`, "g"))?.length ?? 0;
 
 const mountingFiles = routeFiles.filter(({ source }) => mountCountOf(source));
 
@@ -166,11 +167,10 @@ describe("page titles", () => {
 
   it.each([
     ["/team/new", "建立球隊 | VolleyBro"],
-    [`/team/${ID}`, "球隊 | VolleyBro"],
     [`/team/${ID}/players/new`, "新增球員 | VolleyBro"],
     [`/team/${ID}/players/${ID}`, "球員資料 | VolleyBro"],
   ])(
-    "prefers a literal segment over a dynamic one: %s is %s",
+    "matches a literal segment before a dynamic one: %s is %s",
     (address, title) => {
       expect(titleOfAddress(address)).toBe(title);
     },

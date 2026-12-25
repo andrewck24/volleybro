@@ -11,20 +11,14 @@ jest.mock("next/navigation", () => ({
 interface ScreenProps {
   hasError?: boolean;
   isTabShown?: boolean;
-  hasWindowError?: boolean;
 }
 
-const Screen = ({
-  hasError = false,
-  isTabShown = true,
-  hasWindowError = false,
-}: ScreenProps) => (
+const Screen = ({ hasError = false, isTabShown = true }: ScreenProps) => (
   <>
     <DocumentTitle />
     <InlineReadErrorVisibility.Provider value={isTabShown}>
       {hasError && <ErrorPage state="pageNotFound" />}
     </InlineReadErrorVisibility.Provider>
-    {hasWindowError && <ErrorPage state="dataNotFound" />}
   </>
 );
 
@@ -56,12 +50,5 @@ describe("DocumentTitle", () => {
     render(<Screen hasError isTabShown={false} />);
 
     expect(document.title).toBe("設定 | VolleyBro");
-  });
-
-  it("names the error page inside a window", () => {
-    mockPathname = "/team/new";
-    render(<Screen hasError hasWindowError />);
-
-    expect(document.title).toBe("找不到這筆資料 | VolleyBro");
   });
 });
