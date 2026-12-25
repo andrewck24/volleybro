@@ -153,11 +153,11 @@ const SupportingFeatures = () => (
     )}
   >
     <h2 className={SECTION_HEADING}>{COPY.supportTitle}</h2>
-    <ol className="flex flex-col gap-6 md:gap-8">
+    <ol className="grid auto-rows-fr gap-6 md:gap-8">
       {SUPPORTING_FEATURES.map((feature, index) => {
         const Icon = FEATURE_ICONS[index]!;
         return (
-          <li key={feature.title} className="flex items-start gap-4 lg:gap-6">
+          <li key={feature.title} className="flex items-center gap-4 lg:gap-6">
             <span
               aria-hidden
               className="grid size-12 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-md lg:size-16 dark:text-chart-1"
@@ -165,7 +165,7 @@ const SupportingFeatures = () => (
               <Icon className="size-6 lg:size-8" />
             </span>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <h3 className="mt-[0.17em] text-lg font-bold [text-box:trim-both_cap_alphabetic] md:text-2xl">
                 {feature.title}
                 {feature.dev && (
