@@ -16,8 +16,38 @@ GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFL
 | Iteration | the cycle the work is planned in            |
 
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
-- When creating an issue, follow [Triage labels](triage-labels.md).
+- When creating an issue, follow [Triage labels](#triage-labels).
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
+
+## Triage labels
+
+These are the issue creation labels and the GitHub mapping of the triage playbook's state roles.
+
+### Category roles
+
+Apply exactly one category when creating an issue.
+
+| Label           | Use                                                                  |
+| --------------- | -------------------------------------------------------------------- |
+| `bug`           | Current behavior is wrong.                                           |
+| `documentation` | The deliverable is only docs or written decisions or guidance.       |
+| `enhancement`   | All other work, including features, refactors, tooling and research. |
+
+When creating an issue, add `needs-triage` if the developer has yet to confirm the work. Omit it for confirmed work.
+
+### State roles
+
+| Role              | Carrier      | Value             |
+| ----------------- | ------------ | ----------------- |
+| `needs-triage`    | label        | `needs-triage`    |
+| `needs-info`      | label        | `needs-info`      |
+| `ready-for-agent` | label        | `ready-for-agent` |
+| `ready-for-human` | label        | `ready-for-human` |
+| `wontfix`         | close reason | not planned       |
+
+A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats.
+
+`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request.
 
 ## Research and working notes
 
