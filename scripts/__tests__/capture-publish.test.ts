@@ -70,11 +70,19 @@ function publishRuns(
   }
   const request = join(cwd, "request");
   writeFileSync(
+    `${request}.pull`,
+    JSON.stringify({
+      state: "open",
+      title: 'fix(nav): keep <menu> & "tabs"',
+      head: { sha: commits.after },
+    }),
+  );
+  writeFileSync(
     join(bin, "gh"),
     `#!/bin/sh
 case "$*" in
   *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body" ;;
-  *) echo '{"state":"open","head":{"sha":"${commits.after}"}}' ;;
+  *) cat "${request}.pull" ;;
 esac
 `,
   );
@@ -146,6 +154,9 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
   assert.ok(
     args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
   );
+  const title = "fix(nav): keep &lt;menu&gt; &amp; &quot;tabs&quot;";
+  assert.ok(payload.body.includes(`<title>${title}</title>`));
+  assert.ok(payload.body.includes(`<h1>${title}</h1>`));
   for (const route of routes) {
     assert.ok(payload.body.includes(`<h2>${route}</h2>`));
     for (const label of ["before", "after"]) {
@@ -241,7 +252,7 @@ async function withPages(
       });
       const page = await context.newPage();
       await page.setContent(
-        comparisonPage(pairs, { before: "base", after: "head" }),
+        comparisonPage(pairs, { before: "base", after: "head" }, "title"),
       );
       await check(page, engine);
     } finally {
@@ -427,6 +438,7 @@ test("the page embeds every image once and escapes routes and commits", () => {
       { route: "/team/1", before: shot("c1", "c2"), after: shot("d1", "d2") },
     ],
     { before: "<base>", after: "<head-sha>" },
+    "title",
   );
 
   const embedded = (bytes: string) =>

@@ -177,7 +177,7 @@ function publish(number: string, out: string) {
   const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
   const pull = JSON.parse(
     execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; head: { sha: string } };
+  ) as { state: string; title: string; head: { sha: string } };
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -201,6 +201,7 @@ function publish(number: string, out: string) {
       after: read(images),
     })),
     { before: before.commit, after: after.commit },
+    pull.title,
   );
   execFileSync(
     "gh",
