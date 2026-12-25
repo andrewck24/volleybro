@@ -1,6 +1,6 @@
 # Release contract
 
-This file is VolleyBro's canonical release policy: what must hold for code to reach production, who may decide each step, and what recovery may do. [`WORKFLOW.md`](../WORKFLOW.md) links here and owns the delivery lifecycle up to merge. [`release-runbook.md`](release-runbook.md) owns the operating steps and does not repeat these rules. The release controller (`scripts/release-controls.ts` and `scripts/release-controls/`) and `.github/workflows/production-release.yml` implement and verify the rules; where a rule is a mechanical check, it names the module that enforces it, and that module's tests and failure messages describe the check in full (APP-0041).
+This file is VolleyBro's canonical release policy: what must hold for code to reach production, who may decide each step, and what recovery may do. [`WORKFLOW.md`](../WORKFLOW.md) links here and owns the delivery lifecycle up to merge. [`release-runbook.md`](release-runbook.md) owns the operating steps and does not repeat these rules. The release controller (`scripts/release-controls.ts` and `scripts/release-controls/`) and `.github/workflows/production-release.yml` implement and verify the rules; where a rule is a mechanical check, it names the module that enforces it, and that module's tests and failure messages describe the check in full ([coding standards](../CODING_STANDARDS.md#delivery-checks)).
 
 ## Principles
 

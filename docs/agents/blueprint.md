@@ -10,9 +10,11 @@ Before the Pre-PR review, assess observable behaviour, capability constraints an
 
 Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
 
+Author a flowchart in Mermaid source. Only a layered diagram whose top-down order the layout cannot hold is a static SVG instead.
+
 When a change renames or removes a code identifier, update each mention in Feature pages and in the `title`, `decision` and `consequences` fields of current decision records in the same PR. The `context` and `alternatives` fields keep their original wording as the record of the time. Follow [domain.md](domain.md) for decision edits, including the approval and `Decision-Amend` trailer. Superseded decision records and `docs/changes/archive/` are history.
 
-Verify `#app-<id>` and `#adr-<id>` links in a browser.
+Verify `#app-<id>` links in a browser.
 
 ## Deployment
 

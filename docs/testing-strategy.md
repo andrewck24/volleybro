@@ -4,7 +4,7 @@ Choose the test tier, replacement boundaries and file location before writing a 
 
 ## Test Tiers
 
-Choose a tier by the dependencies the test actually touches (APP-0042, APP-0078). Use the corresponding file suffix and location (APP-0048).
+Choose a tier by the dependencies the test actually touches. Use the corresponding file suffix and location.
 
 | Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
 | ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
@@ -14,7 +14,7 @@ Choose a tier by the dependencies the test actually touches (APP-0042, APP-0078)
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing (APP-0078).
+End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing.
 
 Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
@@ -44,7 +44,7 @@ Do not assert on implementation call order outside controller tests.
 
 ### What a unit test may replace
 
-A unit test replaces only what is out of process — the network and the database — and framework runtime its environment cannot run, such as the Next router under jsdom (APP-0043). Everything else stays real.
+A unit test replaces only what is out of process — the network and the database — and framework runtime its environment cannot run, such as the Next router under jsdom. Everything else stays real.
 
 | Layer                                     | School    | What to replace                                   | What stays real                              |
 | ----------------------------------------- | --------- | ------------------------------------------------- | -------------------------------------------- |
@@ -59,7 +59,7 @@ A unit test replaces only what is out of process — the network and the databas
 
 **London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
 
-Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver (APP-0047). A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
+Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
@@ -72,9 +72,9 @@ Register each test’s handlers with `server.use` from `@test/support/msw/server
 
 ### API routes
 
-Each API route whose handler the repository writes has exactly one unit test file, `__tests__/route.test.ts` beside its `route.ts`, holding every unit case for that route (APP-0046). Request-schema rejections belong there: validation completes before any use case runs, so a case asserting the 400 `VALIDATION` response and that the controller was not called also shows nothing was written.
+Each API route whose handler the repository writes has exactly one unit test file, `__tests__/route.test.ts` beside its `route.ts`, holding every unit case for that route. Request-schema rejections belong there: validation completes before any use case runs, so a case asserting the 400 `VALIDATION` response and that the controller was not called also shows nothing was written.
 
-A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test (APP-0046).
+A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
 Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `jest.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
@@ -82,9 +82,9 @@ Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, a
 
 ## Integration Tests
 
-Use the engine and topology of the production database in a disposable instance, including real transactions when testing atomic writes (APP-0044). Replace auth services with DI doubles via `useFakeAuth` from `test/integration/support/auth.ts`.
+Use the engine and topology of the production database in a disposable instance, including real transactions when testing atomic writes. Replace auth services with DI doubles via `useFakeAuth` from `test/integration/support/auth.ts`.
 
-The directory says what a test proves (APP-0045):
+The directory says what a test proves:
 
 - **`test/integration/api/`** — assertions that depend on a real database read or write reached through a route. Arrange and read data only through routes and repository interfaces, never through the driver, a Mongoose schema, or a helper that writes through them.
 - **`test/integration/persistence/`** — database behaviour itself, entering at a repository or use case. These tests may use the driver directly.
@@ -109,8 +109,10 @@ Use a unique name for any collection no model owns: only model collections are e
 ### Storybook (visual review)
 
 - Set `globals.viewport` only when a story requires a fixed width, because it locks the viewport toolbar
-- Review visual changes in the Storybook preview and include the PR screenshots [WORKFLOW.md](../WORKFLOW.md) requires (APP-0088)
-- A story renders the real component; it never retypes a component's copy or structure (APP-0089)
+- Review visual changes in the Storybook preview and include the PR screenshots [WORKFLOW.md](../WORKFLOW.md) requires; no hosted pixel-diff service runs
+- Storybook deploys as the `volleybro-storybook` Worker: production from `main`, and a preview for each other branch push that touches a Storybook input
+- A story renders the real component; it never retypes a component's copy or structure
+- A story under a domain folder guards a layout risk Jest cannot verify, and its name states the width or state it guards
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
 
@@ -145,7 +147,7 @@ A helper starts inside the test file that needs it. When a second test file need
 
 ### Setup Files
 
-Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root (APP-0048).
+Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root.
 
 Use the project’s setup files listed in `jest.config.ts`. Keep the real database driver in integration tests.
 
@@ -159,10 +161,10 @@ Use the project’s setup files listed in `jest.config.ts`. Keep the real databa
 
 ## Story Coverage Requirements
 
-| Layer                                | Story required                              | Story location          |
-| ------------------------------------ | ------------------------------------------- | ----------------------- |
-| `ui/`                                | **Yes** — every component                   | `src/stories/ui/`       |
-| `custom/`                            | **Yes** — cross-domain composites           | `src/stories/custom/`   |
-| `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only (APP-0089) | `src/stories/{domain}/` |
+| Layer                                | Story required                    | Story location          |
+| ------------------------------------ | --------------------------------- | ----------------------- |
+| `ui/`                                | **Yes** — every component         | `src/stories/ui/`       |
+| `custom/`                            | **Yes** — cross-domain composites | `src/stories/custom/`   |
+| `{domain}/` (e.g., `team/`, `user/`) | Optional — layout-sensitive only  | `src/stories/{domain}/` |
 
 Add required stories before the PR is merged.

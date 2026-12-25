@@ -71,7 +71,7 @@ The checklist in the execution issue description is the single source of slice s
 
 ```markdown
 - [ ] **S01 — <title>** · pending
-  - Capabilities: `platform/delivery-workflow`
+  - Capabilities: `team-management/membership`
   - Outcome: <the narrow complete behavior>
   - Acceptance: <criteria that prove it>
   - Verification: <commands or checks>
