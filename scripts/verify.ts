@@ -29,11 +29,9 @@ export const LANE_COMMANDS = {
 type LaneName = keyof typeof LANE_COMMANDS;
 type LaneDecision = { run: boolean; reason: string };
 type LanePlan = Record<LaneName, LaneDecision>;
-type Attempt = { ok: boolean; output: string };
 type LaneResult = {
   lane: LaneName;
   status: "pass" | "fail" | "skip";
-  retried?: boolean;
   log?: string;
   seconds: number;
 };
@@ -43,15 +41,6 @@ export const LANE_NAMES = Object.keys(LANE_COMMANDS) as LaneName[];
 const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 
 const LOG_DIR = ".verify-logs";
-const JEST_LANES = new Set<string>(["blueprint"]);
-
-function isWorkerSegfault(laneName: string, output: string): boolean {
-  return (
-    JEST_LANES.has(laneName) &&
-    /terminated by another process: signal=SIGSEGV/.test(output)
-  );
-}
-
 const EVERY_LANE_PATTERNS = [
   /^tsconfig.*\.json$/,
   /^vitest\.config\./,
@@ -280,38 +269,22 @@ function runCommand(
   });
 }
 
-export async function withSegfaultRerun(
-  laneName: string,
-  runOnce: () => Promise<Attempt>,
-): Promise<{ attempt: Attempt; retried: boolean }> {
-  const first = await runOnce();
-  if (first.ok || !isWorkerSegfault(laneName, first.output)) {
-    return { attempt: first, retried: false };
-  }
-  process.stderr.write(
-    `[${laneName}] a Jest worker died with SIGSEGV; rerunning the lane once\n`,
-  );
-  return { attempt: await runOnce(), retried: true };
-}
-
-async function runAttempt(
+async function runLaneCommands(
   laneName: LaneName,
   children: Children,
   log: WriteStream,
-): Promise<Attempt> {
-  let output = "";
+): Promise<boolean> {
   const sink = (chunk: Buffer) => {
     log.write(chunk);
-    output += chunk;
   };
   try {
     for (const command of LANE_COMMANDS[laneName]) {
       await runCommand(command, laneName, children, sink);
     }
-    return { ok: true, output };
+    return true;
   } catch (error) {
     process.stderr.write(`[${laneName}] ${(error as Error).message}\n`);
-    return { ok: false, output };
+    return false;
   }
 }
 
@@ -323,16 +296,11 @@ async function runLane(
   mkdirSync(LOG_DIR, { recursive: true });
   const logPath = `${LOG_DIR}/${laneName}.log`;
   const log = createWriteStream(logPath);
-  let runs = 0;
-  const { attempt, retried } = await withSegfaultRerun(laneName, () => {
-    if (runs++ > 0) log.write("\n--- rerun after a Jest worker SIGSEGV ---\n");
-    return runAttempt(laneName, children, log);
-  });
+  const isPassed = await runLaneCommands(laneName, children, log);
   await new Promise<void>((resolve) => log.end(resolve));
   return {
     lane: laneName,
-    status: attempt.ok ? "pass" : "fail",
-    retried,
+    status: isPassed ? "pass" : "fail",
     log: logPath,
     seconds: (Date.now() - start) / 1000,
   };
@@ -350,8 +318,7 @@ function printSummary(results: LaneResult[]): void {
   for (const { lane, status, seconds } of results) {
     console.log(`${lane.padEnd(11)} ${status.padEnd(7)} ${seconds.toFixed(1)}`);
   }
-  for (const { lane, status, retried, log } of results) {
-    if (retried) console.log(`${lane}: rerun once after a Jest worker SIGSEGV`);
+  for (const { lane, status, log } of results) {
     if (status === "fail") console.log(`${lane}: full output in ${log}`);
   }
 }
