@@ -179,22 +179,20 @@ test("a dispatch takes the controller from the dispatched commit", async (t) => 
     [following, "newer"],
   ] as const) {
     git(cwd, "checkout", "--quiet", "--detach", sha);
-    for (const mode of ["normal-retry", "hotfix"]) {
-      const { result, runnerTemp, output } = await runExtraction(t, cwd, {
-        EVENT_NAME: "workflow_dispatch",
-        DISPATCH_MODE: mode,
-      });
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(output, `controller_sha=${sha}\nmode=${mode}\n`);
-      await assertExtractedMarker(runnerTemp, marker);
-    }
+    const { result, runnerTemp, output } = await runExtraction(t, cwd, {
+      EVENT_NAME: "workflow_dispatch",
+      DISPATCH_MODE: "normal-retry",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(output, `controller_sha=${sha}\nmode=normal-retry\n`);
+    await assertExtractedMarker(runnerTemp, marker);
   }
-  const recover = await runExtraction(t, cwd, {
+  const unknown = await runExtraction(t, cwd, {
     EVENT_NAME: "workflow_dispatch",
-    DISPATCH_MODE: "recover",
+    DISPATCH_MODE: "normal",
   });
-  assert.notEqual(recover.result.status, 0);
-  assert.match(recover.result.stderr, /Unsupported release mode/);
+  assert.notEqual(unknown.result.status, 0);
+  assert.match(unknown.result.stderr, /Unsupported release mode/);
 });
 
 test("extraction fails the step when the trusted commit lacks the module directory", async (t) => {
@@ -233,7 +231,7 @@ test("archiving fails the step when the trusted commit lacks the TS entry point"
   );
   const { result, output } = await runExtraction(t, cwd, {
     EVENT_NAME: "workflow_dispatch",
-    DISPATCH_MODE: "hotfix",
+    DISPATCH_MODE: "normal-retry",
   });
   assert.notEqual(result.status, 0);
   assert.match(
@@ -258,7 +256,7 @@ test("the uploaded controller runs after artifact transfer to a bare runner", as
   assert.ok(upload?.with.path);
   const uploaded = runnerPath(upload.with.path, runnerTemp);
   for (const [id, job] of Object.entries(jobs)) {
-    if (["authorize", "production-smoke", "recover"].includes(id)) continue;
+    if (["authorize", "production-smoke"].includes(id)) continue;
     const callers = job.steps.flatMap((step, index) =>
       (step.run ?? "")
         .split("\n")
@@ -321,7 +319,7 @@ test("the uploaded controller runs after artifact transfer to a bare runner", as
   }
 });
 
-test("release state, receipts and compatibility reports are extracted outside the trusted controller", () => {
+test("release state is extracted outside the trusted controller", () => {
   assert.ok(upload);
   const controllerArtifactName = upload.with.name;
   const isDownload = (step: WorkflowStep) =>
@@ -366,16 +364,6 @@ test("release state, receipts and compatibility reports are extracted outside th
       }
     }
   }
-
-  const { steps: sourceQa } = jobs["source-qa"]!;
-  const stateDownload = sourceQa.find(
-    (step) => isDownload(step) && step.with.name === "production-release-state",
-  );
-  assert.ok(stateDownload);
-  const stateFile = `${stateDownload.with.path}/release-state.json`;
-  for (const step of sourceQa.filter((step) => step.env?.RELEASE_STATE_FILE))
-    assert.equal(step.env?.RELEASE_STATE_FILE, stateFile);
-  assert.equal(sourceQa.find(isUpload)?.with.path, stateFile);
 });
 
 test("controller modules only use static imports the bare directory can resolve", async () => {

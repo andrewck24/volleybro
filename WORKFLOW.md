@@ -15,7 +15,7 @@ This file is the delivery contract, from intake to cleanup. A developer must be 
 | Current capability knowledge | `blueprint/content/features/`; [`docs/agents/blueprint.md`](docs/agents/blueprint.md)                                 |
 | Vocabulary and decisions     | `GLOSSARY.md` and `blueprint/content/decisions/`; [`docs/agents/domain.md`](docs/agents/domain.md)                    |
 | Version and changelog        | `.changeset/`                                                                                                         |
-| Release and hotfix           | [`docs/release-contract.md`](docs/release-contract.md); steps in [`docs/release-runbook.md`](docs/release-runbook.md) |
+| Release                      | [`docs/release-contract.md`](docs/release-contract.md); steps in [`docs/release-runbook.md`](docs/release-runbook.md) |
 
 When a local gate fails, read `.verify-logs/<lane>.log` before rerunning it.
 
@@ -59,6 +59,7 @@ One fresh-context agent reads the spec, and the slices when there are any, once 
 - Aim for at most 5 slices and 30 changed `src` files; past that, look for a split.
 - Work either changes structure (behaviour stays; existing tests and a dependency-direction check pass) or behaviour, never both.
 - One spec whose parts can ship separately is delivered in **shards**: the spec lists them, their order, and which one proves each criterion. Each shard has its own branch, pull request and G2, and no G1 of its own.
+- Every pull request leaves `main` ready to release: it works without a later pull request, and users never meet a half-finished feature. When a release also needs a data script or a setting, the pull request text says what to run and when.
 
 ### Status and labels
 
