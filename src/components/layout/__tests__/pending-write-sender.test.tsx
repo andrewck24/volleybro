@@ -9,6 +9,10 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 
+jest.mock("next/navigation", () => ({
+  usePathname: () => "/team/new",
+}));
+
 it("sends restored entries for both matches only after reconnect confirms their recorder", async () => {
   const store = makeStore();
   store.dispatch(
