@@ -10,7 +10,7 @@
     "type-check": "astro check",
     "test": "jest",
     "deploy:content": "node build/deploy-content.mjs",
-    "deploy:preview": "pnpm build && cf previews deploy dist"
+    "deploy:preview": "node ../scripts/preview-build.ts blueprint 'pnpm build && cf previews deploy dist'"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
