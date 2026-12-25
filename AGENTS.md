@@ -9,6 +9,7 @@ Read [`WORKFLOW.md`](WORKFLOW.md) before intake, planning, implementation, revie
 - [`docs/testing-strategy.md`](docs/testing-strategy.md) — what to test at which layer.
 - [`docs/maintenance-policy.md`](docs/maintenance-policy.md) — dependency and deprecation policy.
 - `node_modules/next/dist/docs/` — the Next.js documentation for the installed version; read the relevant guide before using a Next.js API, since the version may be newer than what you remember.
+- [`PRODUCT.md`](PRODUCT.md) — product purpose, users, positioning and constraints.
 - [`DESIGN.md`](DESIGN.md) — colour and elevation tokens.
 
 Before invoking a skill, read the adapters its row in [`docs/agents/skill-adapters.md`](docs/agents/skill-adapters.md) names; repository gates and those adapters govern the skills.
