@@ -4,18 +4,18 @@ This file is the delivery contract, from intake to cleanup. A developer must be 
 
 ## Repository profile
 
-| Responsibility               | Binding                                                                                                               |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Integration branch, PR base  | `main`; verify the remote default before branching                                                                    |
-| While working                | The narrowest tests, lint and type checks that apply                                                                  |
-| After a slice                | `pnpm verify`: format, design document, lint, type checks, unused code (Knip), unit tests, workflow conformance       |
-| Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI runs every check                  |
-| Work, spec and slices        | GitHub issues and the Atelier Dev project; [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)             |
-| Review and evidence          | The GitHub pull request                                                                                               |
-| Current capability knowledge | `blueprint/content/features/`; [`docs/agents/blueprint.md`](docs/agents/blueprint.md)                                 |
-| Vocabulary and decisions     | `GLOSSARY.md` and `blueprint/content/decisions/`; [`docs/agents/domain.md`](docs/agents/domain.md)                    |
-| Version and changelog        | `.changeset/`                                                                                                         |
-| Release                      | [`docs/release-contract.md`](docs/release-contract.md); steps in [`docs/release-runbook.md`](docs/release-runbook.md) |
+| Responsibility               | Binding                                                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Integration branch, PR base  | `main`; verify the remote default before branching                                                                                                                           |
+| While working                | The narrowest tests, lint and type checks that apply                                                                                                                         |
+| After a slice                | `pnpm verify`: format, design document, lint, type checks, unused code (Knip), unit tests, workflow conformance                                                              |
+| Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI runs every check; `scripts/verify.ts` says when it skips the workflow tests or Blueprint |
+| Work, spec and slices        | GitHub issues and the Atelier Dev project; [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)                                                                    |
+| Review and evidence          | The GitHub pull request                                                                                                                                                      |
+| Current capability knowledge | `blueprint/content/features/`; [`docs/agents/blueprint.md`](docs/agents/blueprint.md)                                                                                        |
+| Vocabulary and decisions     | `GLOSSARY.md` and `blueprint/content/decisions/`; [`docs/agents/domain.md`](docs/agents/domain.md)                                                                           |
+| Version and changelog        | `.changeset/`                                                                                                                                                                |
+| Release                      | [`docs/release-contract.md`](docs/release-contract.md); steps in [`docs/release-runbook.md`](docs/release-runbook.md)                                                        |
 
 When a local gate fails, read `.verify-logs/<lane>.log` before rerunning it.
 

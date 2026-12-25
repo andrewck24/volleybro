@@ -184,6 +184,42 @@ test("a file the workflow tests read plans them, wherever it lives", () => {
   }
 });
 
+test("a file the Blueprint build or tests read plans the Blueprint job, wherever it lives", () => {
+  for (const changed of [
+    "blueprint/src/pages/index.astro",
+    "DESIGN.md",
+    ".gitignore",
+    "postcss.config.ts",
+    "test/support/gates.ts",
+    "test/support/msw/server.ts",
+    "next.config.ts",
+    ".github/workflows/ci.yml",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".npmrc",
+    ".nvmrc",
+  ]) {
+    assert.equal(
+      planLanes([changed], { all: true }).blueprint.run,
+      true,
+      changed,
+    );
+  }
+  for (const changed of [
+    "src/components/foo.tsx",
+    "test/support/doubles/index.ts",
+    "WORKFLOW.md",
+    ".github/workflows/claude.yml",
+  ]) {
+    assert.equal(
+      planLanes([changed], { all: true }).blueprint.run,
+      false,
+      changed,
+    );
+  }
+});
+
 test("the CI scope job reads the pull request diff, including a moved script", (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "verify-scope-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -193,7 +229,7 @@ test("the CI scope job reads the pull request diff, including a moved script", (
     git(cwd, "commit", "--quiet", "-m", message);
   };
   const needed = () =>
-    execFileSync(process.execPath, [script, "--pr-workflow-tests"], {
+    execFileSync(process.execPath, [script, "--pr-scope"], {
       cwd,
       encoding: "utf8",
     }).trim();
@@ -202,10 +238,16 @@ test("the CI scope job reads the pull request diff, including a moved script", (
   commit("base");
   writeFileSync(join(cwd, "page.tsx"), "export {};\n");
   commit("app only");
-  assert.equal(needed(), "needed=false");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=false");
   git(cwd, "mv", "scripts/tool.ts", "tool.ts");
   commit("move");
-  assert.equal(needed(), "needed=true");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=false");
+  writeFileSync(join(cwd, "DESIGN.md"), "# Design\n");
+  commit("design document only");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=true");
+  writeFileSync(join(cwd, ".gitignore"), "out\n");
+  commit("ignore rules only");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=true");
 });
 
 test("pnpm verify runs static analysis and unit tests, and static no longer runs the workflow tests", () => {
