@@ -27,6 +27,7 @@ import { byScore } from "@test/support/fixtures/results";
 const mockGameId = game.id;
 vi.mock("next/navigation", () => ({
   useParams: () => ({ gameId: mockGameId }),
+  usePathname: () => `/game/${mockGameId}`,
   useRouter: () => ({ push: vi.fn() }),
 }));
 

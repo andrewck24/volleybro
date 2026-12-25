@@ -94,9 +94,9 @@ describe("CTAButton", () => {
       await user.click(screen.getByRole("button", { name: "開始使用" }));
 
       const dialog = screen.getByRole("alertdialog", {
-        name: "安裝此應用程式到主頁面",
+        name: "將 VolleyBro 加入主畫面",
       });
-      expect(dialog).toHaveTextContent("點擊下方的分享");
+      expect(dialog).toHaveTextContent("點選瀏覽器的分享");
       expect(dialog).toHaveTextContent("加入主畫面");
       expect(within(dialog).getAllByRole("button")).toHaveLength(1);
       await waitFor(() =>
@@ -131,12 +131,12 @@ describe("CTAButton", () => {
 
       firePrompt(prompt);
       await user.click(
-        await screen.findByRole("button", { name: "安裝應用程式" }),
+        await screen.findByRole("button", { name: "加入主畫面" }),
       );
 
       expect(prompt).toHaveBeenCalledTimes(1);
       expect(
-        screen.queryByRole("button", { name: "安裝應用程式" }),
+        screen.queryByRole("button", { name: "加入主畫面" }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole("link", { name: "開始使用" })).toHaveAttribute(
         "href",
@@ -154,7 +154,7 @@ describe("CTAButton", () => {
 
       firePrompt(vi.fn().mockRejectedValue(failure));
       await user.click(
-        await screen.findByRole("button", { name: "安裝應用程式" }),
+        await screen.findByRole("button", { name: "加入主畫面" }),
       );
 
       expect(consoleError).toHaveBeenCalledWith(
@@ -162,7 +162,7 @@ describe("CTAButton", () => {
         failure,
       );
       expect(
-        screen.queryByRole("button", { name: "安裝應用程式" }),
+        screen.queryByRole("button", { name: "加入主畫面" }),
       ).not.toBeInTheDocument();
       expect(screen.getByRole("link", { name: "開始使用" })).toHaveAttribute(
         "href",

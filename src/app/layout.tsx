@@ -6,14 +6,13 @@ import { Toaster } from "@/components/ui/toaster";
 import { ReduxProvider } from "@/lib/redux/provider";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { APP_NAME, LANDING_TITLE } from "@/lib/page-title";
 import { devices, SPLASH_VERSION } from "@/app/apple-splash/devices";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Saira } from "next/font/google";
 
-const APP_NAME = "VolleyBro";
-const APP_DEFAULT_TITLE = "VolleyBro";
-const APP_TITLE_TEMPLATE = "%s | VolleyBro";
-const APP_DESCRIPTION = "Best volleyball stats app ever.";
+const APP_DESCRIPTION =
+  "用手機逐球記錄排球比賽，查看每局比分與技術統計。支援離線記錄，免費使用。";
 const AUTHOR = "Andrew Tseng";
 
 const saira = Saira({
@@ -31,14 +30,23 @@ const notoSansTC = Noto_Sans_TC({
 export const metadata: Metadata = {
   manifest: "/manifest.json",
   applicationName: APP_NAME,
-  title: { default: APP_DEFAULT_TITLE, template: APP_TITLE_TEMPLATE },
   description: APP_DESCRIPTION,
-  keywords: ["volleyball", "stats", "app", "volleybro", "VolleyBro"],
+  keywords: [
+    "volleyball",
+    "stats",
+    "app",
+    "volleybro",
+    "VolleyBro",
+    "排球",
+    "排球記錄",
+    "排球統計",
+    "計分表",
+  ],
   authors: [{ name: APP_NAME }, { name: AUTHOR }],
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: APP_DEFAULT_TITLE,
+    title: APP_NAME,
     startupImage: devices.map(({ media, width, height }) => ({
       url: `/apple-splash/${width}x${height}?v=${SPLASH_VERSION}`,
       media,
@@ -52,18 +60,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: APP_NAME,
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: LANDING_TITLE,
     description: APP_DESCRIPTION,
   },
   twitter: {
     card: "summary",
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: LANDING_TITLE,
     description: APP_DESCRIPTION,
   },
 };
@@ -133,14 +135,6 @@ export default async function RootLayout({
           rel="apple-touch-icon"
           sizes="180x180"
           href="/apple-touch-icon-180x180.png"
-        />
-
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content="VolleyBro" />
-        <meta property="og:site_name" content="VolleyBro" />
-        <meta
-          property="og:description"
-          content="Best volleyball stats app ever"
         />
       </head>
       <body>

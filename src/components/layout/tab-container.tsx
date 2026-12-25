@@ -1,7 +1,11 @@
 "use client";
-import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
+import {
+  CoveredByWindow,
+  InlineReadErrorVisibility,
+} from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
 import { useActiveTeamId } from "@/hooks/use-data";
+import { isWindowAddress } from "@/lib/page-title";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -176,7 +180,9 @@ export const TabContainer = ({
             }}
           >
             <InlineReadErrorVisibility.Provider value={activeTab === tab}>
-              {slots[tab]}
+              <CoveredByWindow.Provider value={isWindowAddress(pathname)}>
+                {slots[tab]}
+              </CoveredByWindow.Provider>
             </InlineReadErrorVisibility.Provider>
           </div>
         ))}

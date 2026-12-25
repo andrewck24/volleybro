@@ -1,10 +1,11 @@
+import type { Metadata } from "next";
+import { ERROR_PAGE_MESSAGES } from "@/lib/api/error-messages";
+import { documentTitleOf } from "@/lib/page-title";
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { StatusBarColor } from "@/components/layout/status-bar-color";
-import { ERROR_PAGE_MESSAGES } from "@/lib/api/error-messages";
-import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: ERROR_PAGE_MESSAGES.pageNotFound.title,
+  title: documentTitleOf(ERROR_PAGE_MESSAGES.pageNotFound.title),
 };
 
 const NotFound = () => (

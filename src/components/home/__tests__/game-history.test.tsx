@@ -5,7 +5,11 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
-const summary = (id: string, isEarly: boolean, winner: "home" | "draw") => ({
+const summary = (
+  id: string,
+  isEarly: boolean,
+  winner: "home" | "away" | "draw",
+) => ({
   id,
   isEarly,
   result: { winner, endedBy: "manual" },
@@ -52,6 +56,38 @@ describe("the games list", () => {
     const [early, played] = screen.getAllByRole("link");
     expect(early).toHaveTextContent("提前結束的比賽");
     expect(played).not.toHaveTextContent("提前結束的比賽");
+  });
+
+  it("says in words whether each match was won, lost or is in progress", async () => {
+    server.use(
+      http.get("/api/games", () =>
+        HttpResponse.json({
+          gameSummaries: [
+            summary("game-1", false, "home"),
+            summary("game-2", false, "away"),
+            { ...summary("game-3", false, "home"), result: null },
+          ],
+          hasMore: false,
+          lastId: "game-3",
+        }),
+      ),
+    );
+
+    render(
+      <SwrIsolation>
+        <GameHistory
+          teamId="team-1"
+          isLoading={false}
+          refreshError={undefined}
+        />
+      </SwrIsolation>,
+    );
+
+    expect(await screen.findByText("獲勝")).toBeVisible();
+    const [won, lost, open] = screen.getAllByRole("link");
+    expect(won).toHaveTextContent("獲勝");
+    expect(lost).toHaveTextContent("落敗");
+    expect(open).toHaveTextContent("進行中");
   });
 
   it("keeps both teams' set scores in one scroll area per match", async () => {

@@ -9,7 +9,6 @@ import {
   toGameDoc,
   type RawGame,
 } from "@/infrastructure/db/repositories/game.mapping.mongo";
-import { byScore } from "@test/support/fixtures/results";
 import { Types } from "mongoose";
 
 const playerHexId = "64b000000000000000000001";
@@ -21,7 +20,6 @@ describe("game document mapping", () => {
     const stored = {
       _id: new Types.ObjectId(),
       teamId: new Types.ObjectId(teamHexId),
-      win: false,
       teams: {
         home: {
           name: "Home",
@@ -75,7 +73,7 @@ describe("game document mapping", () => {
   it("toGameDoc stores client ids as playerId and drops the entity id", () => {
     const domainGame = {
       id: "ignored",
-      win: false,
+      result: null,
       teamId: teamHexId,
       teams: {
         home: {
@@ -88,7 +86,7 @@ describe("game document mapping", () => {
       },
       sets: [
         {
-          win: null,
+          result: null,
           startingLineups: { home: { starting: [] } },
           lineups: {
             home: {
@@ -143,23 +141,15 @@ describe("game document mapping", () => {
     expect(substitution.players).toEqual({ in: inHexId, out: null });
   });
 
-  it.each([
-    ["a result saved only as win", { win: false }, "away"],
-    ["no result at all", {}, undefined],
-    [
-      "a result saved over an older win",
-      { result: null, win: true },
-      undefined,
-    ],
-  ])("toGame reads %s", (_label, stored, winner) => {
+  it("reads a set or a match without a stored result as in progress", () => {
     const game = toGame({
       _id: new Types.ObjectId(),
-      teamId: new Types.ObjectId(),
-      ...stored,
-    });
+      teamId: new Types.ObjectId(teamHexId),
+      sets: [{ startingLineups: { home: {} }, entries: [] }],
+    } as unknown as RawGame);
 
-    expect(game.result?.winner).toBe(winner);
-    expect(game).not.toHaveProperty("win");
+    expect(game.result).toBeNull();
+    expect(game.sets[0]!.result).toBeNull();
   });
 
   describe("an entry's recorder on read", () => {
@@ -203,24 +193,5 @@ describe("game document mapping", () => {
         );
       },
     );
-  });
-
-  it("reads the result of a set stored before results from its win", () => {
-    const set = (win: boolean | null) => ({
-      win,
-      startingLineups: { home: {} },
-      entries: [],
-    });
-    const stored = {
-      _id: new Types.ObjectId(),
-      teamId: new Types.ObjectId(teamHexId),
-      sets: [set(true), set(false), set(null)],
-    } as unknown as RawGame;
-
-    expect(toGame(stored).sets.map(({ result }) => result)).toEqual([
-      byScore(true),
-      byScore(false),
-      null,
-    ]);
   });
 });
