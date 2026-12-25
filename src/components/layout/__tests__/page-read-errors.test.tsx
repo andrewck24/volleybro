@@ -696,8 +696,14 @@ describe("page read failures", () => {
     renderPage(<EditForm teamId={teamId} playerId={playerId} isDialog />);
 
     expect(
-      await screen.findByRole("heading", { name: "找不到球員" }),
+      await screen.findByRole("heading", { name: "找不到這筆資料" }),
     ).toBeVisible();
+    expect(
+      screen.getByText("資料可能已經刪除，或你沒有查看權限。"),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "再試一次" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(anyToast()).toHaveLength(0);
   });

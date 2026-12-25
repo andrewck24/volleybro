@@ -1,17 +1,14 @@
-import { ErrorPage } from "@/components/custom/error/error-page";
-import { StatusBarColor } from "@/components/layout/status-bar-color";
-import { ERROR_PAGE_MESSAGES } from "@/lib/api/error-messages";
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: ERROR_PAGE_MESSAGES.signInFailed.title,
+const SignInErrorPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) => {
+  const { error } = await searchParams;
+  const code = [error].flat()[0] || "sign_in_failed";
+
+  redirect(`/auth/sign-in?error=${encodeURIComponent(code)}`);
 };
-
-const SignInErrorPage = () => (
-  <main className="flex min-h-dvh flex-col">
-    <StatusBarColor color="var(--color-background)" />
-    <ErrorPage state="signInFailed" />
-  </main>
-);
 
 export default SignInErrorPage;

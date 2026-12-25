@@ -37,8 +37,6 @@ export const Connection: Story = {
 
 export const Server: Story = { args: { state: "server", onRetry: () => {} } };
 
-export const SignInFailed: Story = { args: { state: "signInFailed" } };
-
 export const Unexpected: Story = {
   args: { state: "unexpected", onRetry: () => {} },
 };

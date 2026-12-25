@@ -31,12 +31,7 @@ const ABSORBED_REASONS = [
 ] as const;
 
 export type ErrorPageState =
-  | "pageNotFound"
-  | "dataNotFound"
-  | "connection"
-  | "server"
-  | "signInFailed"
-  | "unexpected";
+  "pageNotFound" | "dataNotFound" | "connection" | "server" | "unexpected";
 
 export const ERROR_PAGE_MESSAGES: Record<ErrorPageState, ErrorMessage> = {
   pageNotFound: {
@@ -54,10 +49,6 @@ export const ERROR_PAGE_MESSAGES: Record<ErrorPageState, ErrorMessage> = {
   server: {
     title: "伺服器暫時無法回應",
     description: "請稍後再試一次。",
-  },
-  signInFailed: {
-    title: "登入沒有完成",
-    description: "請重新登入。如果持續失敗，請換一個帳號。",
   },
   unexpected: {
     title: "發生錯誤",

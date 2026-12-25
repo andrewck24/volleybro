@@ -1,17 +1,12 @@
 "use client";
 
+import { MissingDataState } from "@/components/custom/error/missing-data-state";
 import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { MembershipSection } from "@/components/team/players/membership-section";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DialogBody } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import {
   Form,
   FormControl,
@@ -33,11 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { canManageTeam, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
-import {
-  useHeldReadError,
-  useInlineReadErrors,
-  useShownReadErrorKind,
-} from "@/hooks/use-inline-read-errors";
+import { useHeldReadError } from "@/hooks/use-inline-read-errors";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
@@ -50,7 +41,6 @@ import {
 } from "@/interface/validations/player";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { FiUser } from "react-icons/fi";
 import { useEffect, useState } from "react";
 import { type Resolver } from "react-hook-form";
 import { RiSaveLine } from "react-icons/ri";
@@ -91,10 +81,6 @@ export function EditForm({
   let content;
   const readError = errorInsteadOf(player, error);
   const isPlayerUnresolved = !player || !!readError;
-  useInlineReadErrors([readError]);
-  useShownReadErrorKind(
-    isDialog && isMissing(readError) ? "dataNotFound" : undefined,
-  );
   useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, {
     error: teamError,
     isValidating: isTeamValidating,
@@ -114,16 +100,7 @@ export function EditForm({
       />
     );
   } else if (isMissing(readError)) {
-    content = (
-      <Empty>
-        <EmptyMedia variant="icon">
-          <FiUser />
-        </EmptyMedia>
-        <EmptyHeader>
-          <EmptyTitle>找不到球員</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
+    content = <MissingDataState errors={[readError]} />;
   } else if (readError) {
     content = <ServerErrorState error={readError} onRetry={handleRetry} />;
   } else if (!player) {

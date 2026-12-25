@@ -25,7 +25,6 @@ import {
   RiAlertLine,
   RiCloudOffLine,
   RiFileCloseLine,
-  RiLoginBoxLine,
   RiRefreshLine,
   RiSearchLine,
   RiWifiOffLine,
@@ -36,22 +35,17 @@ const ICONS: Record<ErrorPageState, IconType> = {
   dataNotFound: RiFileCloseLine,
   connection: RiWifiOffLine,
   server: RiCloudOffLine,
-  signInFailed: RiLoginBoxLine,
   unexpected: RiAlertLine,
 };
 
 const WRAPPING_BUTTON = "h-auto min-h-control-lg w-full px-2 whitespace-normal";
 
 const HOME: PageLink = { href: "/home", label: "回到首頁" };
-const SIGN_IN: PageLink = { href: "/auth/sign-in", label: "重新登入" };
 
 const readKindOf = (state: ErrorPageState) =>
   state === "dataNotFound" || state === "connection" || state === "server"
     ? state
     : undefined;
-
-const isShownOnArrival = (state: ErrorPageState) =>
-  state === "pageNotFound" || state === "signInFailed";
 
 interface ErrorPageProps {
   state: ErrorPageState;
@@ -71,23 +65,18 @@ export function ErrorPage({
   const { title, description } = ERROR_PAGE_MESSAGES[state];
   useDocumentTitle(
     `${title} | VolleyBro`,
-    isVisible && !isShownOnArrival(state),
+    isVisible && state !== "pageNotFound",
   );
 
   const Icon = ICONS[state];
   const parent =
     isHydrated && !isParentMissing ? parentPageOf(pathname) : undefined;
   const waysBack = parent ? [parent, HOME] : [HOME];
-  const links =
-    state === "signInFailed"
-      ? [SIGN_IN]
-      : onRetry
-        ? waysBack.slice(0, 1)
-        : waysBack;
+  const links = onRetry ? waysBack.slice(0, 1) : waysBack;
 
   return (
     <Empty className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full justify-center-safe overflow-y-auto">
-      <EmptyHeader role={isShownOnArrival(state) ? undefined : "alert"}>
+      <EmptyHeader role={state === "pageNotFound" ? undefined : "alert"}>
         <EmptyMedia variant="icon">
           <Icon />
         </EmptyMedia>

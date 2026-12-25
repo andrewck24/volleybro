@@ -56,13 +56,6 @@ describe("ErrorPage", () => {
     expect(actions()).toEqual(["再試一次", "回到首頁"]);
   });
 
-  it("offers only another sign-in when sign-in failed", () => {
-    mockPathname = "/auth/error";
-    render(<ErrorPage state="signInFailed" />);
-
-    expect(actions()).toEqual(["重新登入"]);
-  });
-
   it("announces a state that appears after loading", () => {
     render(<ErrorPage state="dataNotFound" />);
 
