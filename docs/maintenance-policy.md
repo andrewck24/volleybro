@@ -11,7 +11,6 @@ Run once on `main` at the end of each Atelier Dev Iteration. Add findings to the
 Run these in order and report each finding once. Diff security review belongs to the [Pre-PR gate](../WORKFLOW.md#pre-pr-gate).
 
 - [ ] **Agent-triggered** — Run `ponytail-audit` for bugs, security, load, missing test coverage, slow paths, and opportunities to delete, merge or split code.
-- [ ] **Agent-triggered** — Run `ponytail-debt` to list `shortcut:` comments and flag shortcuts that meet their upgrade conditions.
 - [ ] **Agent-triggered** — Sweep tests added or modified this Iteration with [`test-audit`](./agents/test-audit.md). Open a separate campaign issue only for a subsystem-wide problem.
 - [ ] **Developer-triggered** — Use `git log` to find this Iteration's hot spots, run `/improve-codebase-architecture`, and grill one candidate.
 
