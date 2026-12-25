@@ -12,4 +12,4 @@ Read [`WORKFLOW.md`](WORKFLOW.md) before intake, planning, implementation, revie
 - [`PRODUCT.md`](PRODUCT.md) — product purpose, users, positioning and constraints.
 - [`DESIGN.md`](DESIGN.md) — colour and elevation tokens.
 
-Before invoking a skill, read the adapters its row in [`docs/agents/skill-adapters.md`](docs/agents/skill-adapters.md) names; repository gates and those adapters govern the skills.
+Before invoking a skill, read the adapters its row in [`docs/agents/skill-adapters.md`](docs/agents/skill-adapters.md) names, if it has one; repository gates and those adapters govern the skills.

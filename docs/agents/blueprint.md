@@ -6,13 +6,13 @@ Blueprint presents VolleyBro Features, the Design System and decision records. A
 
 Blueprint records only the main decisions about a feature: the behaviour a user notices, the constraints a future change could break and the accepted limits. An open problem goes to an issue, never to a page. Implementation details belong in the code and its tests.
 
-Promote verified knowledge through [artifact-lifecycle.md](artifact-lifecycle.md) on the same branch before the delivery PR. Use the narrowest Feature for capability behavior and constraints and `DESIGN.md` for shared UI and UX rules. Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
+Before the Pre-PR review, assess observable behaviour, capability constraints and reusable UI and UX rules, and promote only supported knowledge on the delivery branch. Use the narrowest Feature for capability behavior and constraints and `DESIGN.md` and its explicit supplements for shared UI and UX rules, which Blueprint presents. Record each page left unchanged and why in the pull request. PR feedback that changes behaviour or constraints updates this knowledge on the same branch before G2 is asked again. The branch describes the intended merged state, which becomes current when it merges. Keep tracker IDs, workspace, claim and retry state and transcripts out of Blueprint prose.
+
+Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
 
 When a change renames or removes a code identifier, update each mention in Feature pages and in the `title`, `decision` and `consequences` fields of current decision records in the same PR. The `context` and `alternatives` fields keep their original wording as the record of the time. Follow [domain.md](domain.md) for decision edits, including the approval and `Decision-Amend` trailer. Superseded decision records and `docs/changes/archive/` are history.
 
-`InteractiveFlowchart` renders the registered Mermaid `flowchart` and `graph` diagrams through Pele. Authored details use source node IDs. Optional authored paths provide ordered node IDs. Links and images are disabled. Source, node, edge and output limits are enforced. Frontmatter, init directives, raw HTML, custom styles and classes, links and user-defined edge IDs are rejected.
-
-The decision record validator initializes Zod's locale explicitly so rule-specific messages survive bundling. Verify `#app-<id>` and `#adr-<id>` links in a browser. The decision timeline opens the target accordion after hydration and realigns the anchor afterward.
+Verify `#app-<id>` and `#adr-<id>` links in a browser.
 
 ## Deployment
 

@@ -107,7 +107,6 @@ async function validateSharedSkills(root: string) {
 const SKILL_ADAPTERS = "docs/agents/skill-adapters.md";
 const SKILL_ADAPTER_ROW = /^\|\s*`([^`]+)`\s*\|(.*)\|\s*$/;
 const BACKTICKED = /`([^`]+)`/g;
-const NO_ADAPTER = "no adapter";
 
 async function validateSkillAdapters(root: string, agentsContent: string) {
   const lockPath = path.join(root, "skills-lock.json");
@@ -143,26 +142,18 @@ async function validateSkillAdapters(root: string, agentsContent: string) {
     if (skill && cell !== undefined) rows.set(skill, cell.trim());
   }
 
-  for (const skill of skills) {
-    if (!rows.has(skill)) {
-      diagnostics.push(
-        `${SKILL_ADAPTERS} [skill-adapter]: ${skill} has no row; name its adapters or write "${NO_ADAPTER}"`,
-      );
-    }
-  }
   for (const [skill, cell] of rows) {
     if (!skills.has(skill)) {
       diagnostics.push(
         `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} names no installed skill`,
       );
     }
-    if (cell === NO_ADAPTER) continue;
     const adapters = [...cell.matchAll(BACKTICKED)].map(
       ([, adapter]) => adapter!,
     );
     if (adapters.length === 0) {
       diagnostics.push(
-        `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} must list adapter paths in backticks or say "${NO_ADAPTER}"`,
+        `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} must list adapter paths in backticks; a skill with no adapter has no row`,
       );
     }
     for (const adapter of adapters) {
