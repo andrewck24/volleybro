@@ -66,7 +66,7 @@ Put reconciliation scripts under `scripts/migrations/` with a dry run by default
 
 ## TypeScript dual toolchain
 
-`typescript` 6.x supplies the JS Compiler API, which `next build` needs. TS 7 lacks `lib/typescript.js`. The Storybook and Testing Library lint plugins still pull in `@typescript-eslint/utils` and ESLint transitively. Their rules run under Oxlint with TypeScript 7 despite the peer warning. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
+`typescript` 6.x supplies the JS Compiler API. TS 7 lacks `lib/typescript.js`. The Storybook and Testing Library lint plugins still pull in `@typescript-eslint/utils` and ESLint transitively. Their rules run under Oxlint with TypeScript 7 despite the peer warning. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
 
 `tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI.
 
@@ -76,4 +76,4 @@ Keep the explicit `node node_modules/tsgo/bin/tsc` invocation in `typecheck`. Th
 
 When upgrading a mocked dependency, compare its real API with all affected setup and inline mocks. Check removed methods, changed signatures and new required fields. Fix the mocks and run the owning layer's boundary tests before merging.
 
-After a Node upgrade, reassess the [Jest lane retry](../scripts/verify.ts) for Node 24.15's intermittent V8 `SIGSEGV` and remove it once the crash no longer reproduces. It covers only the Blueprint lane, the one that still runs Jest.
+After a Node upgrade, reassess the [Jest lane retry](../scripts/verify.ts) for Node 24.15's intermittent V8 `SIGSEGV` and remove it once the crash no longer reproduces.
