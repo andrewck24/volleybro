@@ -77,6 +77,7 @@ const INTEGRATION_PATTERNS = [
 const WORKFLOW_TEST_INPUTS = [
   /^scripts\//,
   /^\.github\//,
+  /^vercel\.json$/,
   /^\.changeset\/changelog-postprocess\.js$/,
   /^DESIGN\.md$/,
   /^blueprint\/src\/lib\//,

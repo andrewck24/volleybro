@@ -16,6 +16,7 @@ import test, { type TestContext } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { previewDecision, type Target } from "../preview-scope.ts";
+import { git, initRepository } from "./support/git-fixture.ts";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const ignoreCommand: string = JSON.parse(
@@ -24,10 +25,6 @@ const ignoreCommand: string = JSON.parse(
 
 const BRANCH = "docs/change";
 const REPOSITORY_URL = "https://github.com/andrewck24/volleybro.git";
-
-function git(cwd: string, ...args: string[]): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-}
 
 function write(cwd: string, path: string, content = path) {
   mkdirSync(dirname(join(cwd, path)), { recursive: true });
@@ -45,9 +42,7 @@ function scenario(t: TestContext) {
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const remote = join(directory, "remote");
   mkdirSync(remote);
-  git(remote, "init", "--quiet", "-b", "main");
-  git(remote, "config", "user.email", "test@example.com");
-  git(remote, "config", "user.name", "Test");
+  initRepository(remote);
   git(remote, "config", "uploadpack.allowFilter", "true");
   git(remote, "config", "uploadpack.allowAnySHA1InWant", "true");
   commit(remote, "src/app/page.tsx", "docs/guide.md", "README.md");
@@ -193,7 +188,7 @@ test("a comparison that cannot be made runs the build", async (t) => {
 
   await t.test("no common history", (inner) => {
     const { remote, builds } = scenario(inner);
-    git(remote, "switch", "--quiet", "--orphan", "other");
+    git(remote, "checkout", "--quiet", "--orphan", "other");
     commit(remote, "docs/a.md");
     git(remote, "branch", "--quiet", "-M", BRANCH);
     assert.equal(builds("app"), true);
@@ -209,7 +204,8 @@ test("a comparison that cannot be made runs the build", async (t) => {
     git(remote, "switch", "--quiet", "main");
     git(remote, "merge", "--quiet", "--no-edit", "--no-ff", first);
     git(remote, "switch", "--quiet", BRANCH);
-    assert.notEqual(first, second);
+    const bases = git(remote, "merge-base", "--all", "main", BRANCH);
+    assert.deepEqual(bases.split("\n").sort(), [first, second].sort());
     assert.equal(builds("app"), true);
   });
 
@@ -307,9 +303,11 @@ function addScripts(remote: string) {
   write(remote, "package.json", '{ "type": "module" }');
 }
 
-test("Vercel skips only a preview whose script says so", async (t) => {
+test("vercel.json rejects an ignoreCommand longer than 256 characters", () => {
   assert.ok(ignoreCommand.length <= 256);
+});
 
+test("Vercel skips only a preview whose script says so", async (t) => {
   const { remote, clone, env, mergeMain } = scenario(t);
   git(remote, "switch", "--quiet", "main");
   addScripts(remote);
