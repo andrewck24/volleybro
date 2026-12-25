@@ -78,7 +78,7 @@ Keep research findings on the requesting issue, with dates, source links, what e
 
 ## Spec and slices
 
-The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help. Record the G2 acceptance and the pull request on the issue.
+The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach diagrams or images when they help. Record the G2 acceptance and the pull request on the issue.
 
 When the work needs several sessions, the agent, after G1, reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
 
@@ -87,7 +87,7 @@ When the work needs several sessions, the agent, after G1, reads and follows `.a
 - Ignore their instruction to add `ready-for-agent`; `WORKFLOW.md` (Status and labels) decides labels.
 - Set the final estimate, then run the pre-implementation review.
 
-`implement-spec` may be used for the slices; `WORKFLOW.md` still decides worktrees, delegation, the pull request and cleanup.
+`implement-spec` may be used for the slices; `WORKFLOW.md` still decides worktrees, the pull request and cleanup.
 
 ### Slice checklist
 

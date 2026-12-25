@@ -82,8 +82,6 @@ Git hooks need no per-worktree setup: `prepare` points the shared `core.hooksPat
 - **Claude Code** (desktop worktree sessions): a `SessionStart` hook (matcher `startup`) in the main checkout's `.claude/settings.json`. Those sessions read hooks from the main checkout and run them there, so the hook passes the worktree path from its input's `cwd` field: `sh "$D/scripts/worktree-setup.sh" "$D"`. Subagents with `isolation: "worktree"` start no session, so their brief includes the install.
 - **Codex app**: set the local environment's setup script to `sh scripts/worktree-setup.sh`.
 
-Delegate to Codex through `codex:rescue` or the companion runtime, never a bare `codex exec`, which idles when its stdin is left open.
-
 `.worktreeinclude` lists `.env.local`, so agent tooling that reads that file copies it into each worktree it creates. A worktree made with plain `git worktree add`, or by a tool that ignores the file, gets no copy: copy `.env.local` yourself before running `pnpm build` or `pnpm dev`.
 
 Remove a worktree that still holds symlinks with `git worktree remove --force <path>`.
