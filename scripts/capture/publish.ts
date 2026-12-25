@@ -146,7 +146,9 @@ for (const compare of document.querySelectorAll(".compare")) {
 export function comparisonPage(
   pairs: ScreenPair[],
   commits: { before: string; after: string },
+  title: string,
 ) {
+  const heading = escapeHtml(title);
   const short = (commit: string) => escapeHtml(commit.slice(0, 7));
   const revs = { before: short(commits.before), after: short(commits.after) };
   return `<!doctype html>
@@ -154,13 +156,13 @@ export function comparisonPage(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Before and after</title>
+<title>${heading}</title>
 <style>${style()}</style>
 </head>
 <body>
 <article>
 <header>
-<h1>Before and after</h1>
+<h1>${heading}</h1>
 <div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="rev-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="rev-after">after@${revs.after}</span></div>
 </header>
 <div role="toolbar" aria-label="Comparison options">
