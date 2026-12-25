@@ -1,3 +1,4 @@
+import type { MockInstance } from "vitest";
 import {
   API_UNAUTHORIZED_EVENT,
   ApiClientError,
@@ -11,14 +12,14 @@ const respond = (status: number, body: object) =>
   server.use(http.get("/api/test", () => HttpResponse.json(body, { status })));
 
 describe("apiClient", () => {
-  let dispatchSpy: jest.SpyInstance;
+  let dispatchSpy: MockInstance;
 
   beforeEach(() => {
-    dispatchSpy = jest.spyOn(window, "dispatchEvent");
+    dispatchSpy = vi.spyOn(window, "dispatchEvent");
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("carries the current value a conflict answers with", async () => {
@@ -106,11 +107,9 @@ describe("apiClient", () => {
 
   describe("on timeout", () => {
     it("aborts via AbortSignal.timeout and rejects with a TRANSIENT ApiClientError", async () => {
-      jest
-        .spyOn(global, "fetch")
-        .mockRejectedValue(
-          new DOMException("The signal timed out", "TimeoutError"),
-        );
+      vi.spyOn(global, "fetch").mockRejectedValue(
+        new DOMException("The signal timed out", "TimeoutError"),
+      );
 
       let caught: unknown;
       try {

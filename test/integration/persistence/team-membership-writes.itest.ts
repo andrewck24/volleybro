@@ -503,10 +503,10 @@ describe("invitations reach the account behind the address", () => {
 
   const raceBothPreWriteChecks = () => {
     const spies = [
-      jest
+      vi
         .spyOn(PlayerRepositoryImpl.prototype, "findInvitedByTeamIdAndEmail")
         .mockResolvedValue(null),
-      jest
+      vi
         .spyOn(PlayerRepositoryImpl.prototype, "findByTeamIdAndUserId")
         .mockResolvedValue(null),
     ];
@@ -514,7 +514,7 @@ describe("invitations reach the account behind the address", () => {
   };
 
   const raceInvitationPreWriteCheck = () => {
-    const spy = jest
+    const spy = vi
       .spyOn(PlayerRepositoryImpl.prototype, "findInvitedByTeamIdAndEmail")
       .mockResolvedValue(null);
     return () => spy.mockRestore();

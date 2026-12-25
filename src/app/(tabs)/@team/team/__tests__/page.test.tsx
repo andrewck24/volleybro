@@ -10,11 +10,11 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import TeamEntryPage from "../page";
 
-const mockReplace = jest.fn();
+const mockReplace = vi.fn();
 let mockPathname: string;
 const guide = "歡迎使用 VolleyBro !";
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ replace: mockReplace }),
 }));

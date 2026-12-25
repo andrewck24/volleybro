@@ -7,7 +7,7 @@ const back = () => {
 
 describe("useBackConfirmation", () => {
   it("asks instead of leaving, and keeps the trap armed for a second press", () => {
-    const onLeave = jest.fn();
+    const onLeave = vi.fn();
     const { result } = renderHook(() => useBackConfirmation(true, onLeave));
 
     act(back);
@@ -23,7 +23,7 @@ describe("useBackConfirmation", () => {
   });
 
   it("leaves once confirmed, and stops trapping", () => {
-    const onLeave = jest.fn();
+    const onLeave = vi.fn();
     const { result } = renderHook(() => useBackConfirmation(true, onLeave));
 
     act(back);
@@ -37,7 +37,7 @@ describe("useBackConfirmation", () => {
   });
 
   it("does not trap while inactive", () => {
-    const onLeave = jest.fn();
+    const onLeave = vi.fn();
     const { result } = renderHook(() => useBackConfirmation(false, onLeave));
 
     act(back);

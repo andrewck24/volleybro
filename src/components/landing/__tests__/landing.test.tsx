@@ -7,7 +7,7 @@ beforeEach(() => {
   setUserAgent(WINDOWS);
 });
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("Landing", () => {

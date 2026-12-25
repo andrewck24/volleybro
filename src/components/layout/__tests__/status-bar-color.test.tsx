@@ -27,7 +27,7 @@ describe("StatusBarColor", () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     metas.splice(0).forEach((meta) => meta.remove());
     document.documentElement.className = "";
     document.documentElement.style.backgroundColor = "";
@@ -88,7 +88,7 @@ describe("StatusBarColor", () => {
   });
 
   it("reads the resolved html theme color rather than an in-flight body color", async () => {
-    const computedStyleSpy = jest.spyOn(window, "getComputedStyle");
+    const computedStyleSpy = vi.spyOn(window, "getComputedStyle");
     render(<StatusBarColor color="var(--color-card)" />);
 
     const htmlColor = "rgb(29, 35, 45)";

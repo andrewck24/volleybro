@@ -2,17 +2,16 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockCreateTeamController =
-  jest.fn<(input: unknown) => Promise<unknown>>();
-const mockGetSession = jest.fn<() => Promise<unknown>>();
+const mockCreateTeamController = vi.fn<(input: unknown) => Promise<unknown>>();
+const mockGetSession = vi.fn<() => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/team/team.controller", () => ({
+vi.mock("@/interface/controllers/team/team.controller", () => ({
   createTeamController: mockCreateTeamController,
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
@@ -24,14 +23,14 @@ let POST: (req: never) => Promise<RouteResponse>;
 
 describe("POST /api/teams", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
     ({ POST } = await import("../route"));
   });
 
   it("returns 401 when session is missing", async () => {
-    const consoleSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockGetSession.mockResolvedValue(null);
     const req = routeRequest("http://localhost/api/teams", "POST", {
       name: "RyuJin",

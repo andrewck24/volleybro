@@ -77,9 +77,9 @@ const mousePointerEvent = (type: string, buttons: number) =>
   );
 
 const clickFollowingPointerCapture = (element: Element) => {
-  const capture = jest
+  const capture = vi
     .spyOn(HTMLElement.prototype, "setPointerCapture")
-    .mockImplementation();
+    .mockImplementation(() => {});
   const { elementFromPoint } = document;
   document.elementFromPoint = () => element;
 
@@ -272,7 +272,7 @@ describe("SummaryDrawerCard structure", () => {
 describe("SummaryDrawerCard handle / expansion", () => {
   it("clicking the handle calls onToggle", async () => {
     const user = userEvent.setup();
-    const onToggle = jest.fn();
+    const onToggle = vi.fn();
     render(
       <SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />,
     );
@@ -283,7 +283,7 @@ describe("SummaryDrawerCard handle / expansion", () => {
 
   it("expands the drawer when a collapsed row is tapped", async () => {
     const user = userEvent.setup();
-    const onToggle = jest.fn();
+    const onToggle = vi.fn();
     render(
       <SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />,
     );
@@ -310,7 +310,7 @@ describe("SummaryDrawerCard handle / expansion", () => {
 
   it("leaves the collapsed drawer as it is on Escape", async () => {
     const user = userEvent.setup();
-    const onToggle = jest.fn();
+    const onToggle = vi.fn();
     render(
       <SummaryDrawerCard {...baseProps} state="idle" onToggle={onToggle} />,
     );
@@ -425,7 +425,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 
 describe("SummaryDrawerCard backdrop overlay", () => {
   it("shows the app scrim while the drawer itself stays non-modal", async () => {
-    const onToggle = jest.fn();
+    const onToggle = vi.fn();
     document.body.style.pointerEvents = "";
     render(
       <SummaryDrawerCard {...baseProps} state="expanded" onToggle={onToggle} />,
@@ -445,8 +445,8 @@ describe("SummaryDrawerCard backdrop overlay", () => {
 describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
   it("tapping the Preview bar while editing and complete calls onSubmit, not onToggle", async () => {
     const user = userEvent.setup();
-    const onToggle = jest.fn();
-    const onSubmit = jest.fn();
+    const onToggle = vi.fn();
+    const onSubmit = vi.fn();
     render(
       <SummaryDrawerCard
         {...baseProps}
@@ -463,7 +463,7 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
   });
 
   it("submits when the Preview bar is clicked with a mouse, whose click follows the captured pointer", async () => {
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     render(
       <SummaryDrawerCard
         {...baseProps}
@@ -481,8 +481,8 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
 
   it("tapping the Preview bar while editing and incomplete does nothing", async () => {
     const user = userEvent.setup();
-    const onToggle = jest.fn();
-    const onSubmit = jest.fn();
+    const onToggle = vi.fn();
+    const onSubmit = vi.fn();
     render(
       <SummaryDrawerCard
         {...baseProps}
@@ -502,7 +502,7 @@ describe("SummaryDrawerCard Preview bar wiring (recording)", () => {
 describe("SummaryDrawerCard failed-write marking", () => {
   it("marks only the failed row and hands its entry id to a discard", async () => {
     const user = userEvent.setup();
-    const onEntryDiscard = jest.fn();
+    const onEntryDiscard = vi.fn();
     const failedId = allEntries[1]!.id;
     render(
       <SummaryDrawerCard
@@ -645,7 +645,7 @@ describe("SummaryDrawer", () => {
   });
 
   it("reads the failed rows from the queue without a selector that changes on every call", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       renderDrawer(
         initializedStore(),
@@ -704,7 +704,7 @@ describe("SummaryDrawer", () => {
 
   it("shows the in-progress draft as the Preview above the committed rows, and a tap on it submits when complete", async () => {
     const user = userEvent.setup();
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     const store = initializedStore();
     act(() => {
       store.dispatch(
@@ -736,7 +736,7 @@ describe("SummaryDrawer", () => {
 
   it("resets preview state when the draft advances", async () => {
     const user = userEvent.setup();
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     const { rerender } = render(
       <SummaryDrawerCard
         {...baseProps}

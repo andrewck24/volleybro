@@ -2,26 +2,23 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Position } from "@/entities/team";
 
 const mockUpdateTeamLineupsController =
-  jest.fn<(teamId: string, lineups: unknown) => Promise<unknown>>();
-const mockGetSession = jest.fn<() => Promise<unknown>>();
-const mockContainerGet = jest.fn<() => unknown>();
+  vi.fn<(teamId: string, lineups: unknown) => Promise<unknown>>();
+const mockGetSession = vi.fn<() => Promise<unknown>>();
+const mockContainerGet = vi.fn<() => unknown>();
 
-jest.mock(
-  "@/interface/controllers/team/update-team-lineups.controller",
-  () => ({
-    updateTeamLineupsController: mockUpdateTeamLineupsController,
-  }),
-);
+vi.mock("@/interface/controllers/team/update-team-lineups.controller", () => ({
+  updateTeamLineupsController: mockUpdateTeamLineupsController,
+}));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
-jest.mock("@/infrastructure/di/inversify.config", () => ({
+vi.mock("@/infrastructure/di/inversify.config", () => ({
   container: { get: mockContainerGet },
 }));
 
@@ -44,19 +41,17 @@ let PATCH: (
 
 describe("PATCH /api/teams/[teamId]/lineups", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
     mockContainerGet.mockReturnValue({
-      verifyTeamRole: jest
-        .fn<() => Promise<void>>()
-        .mockResolvedValue(undefined),
+      verifyTeamRole: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     });
     ({ PATCH } = await import("../route"));
   });
 
   it("returns 401 when session is missing", async () => {
-    const consoleSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockGetSession.mockResolvedValue(null);
     const req = routeRequest(
       `http://localhost/api/teams/${VALID_OBJECT_ID}/lineups`,

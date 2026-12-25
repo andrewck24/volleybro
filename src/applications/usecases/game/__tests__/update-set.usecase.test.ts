@@ -7,7 +7,7 @@ import { createMockGameRepository } from "@test/support/doubles/repositories";
 import { UpdateSetUseCase } from "@/applications/usecases/game/update-set.usecase";
 import { NotFoundError } from "@/entities/errors";
 import { Set } from "@/entities/game";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
 let mockAuthService: ReturnType<typeof createMockAuthenticationService>;

@@ -18,7 +18,7 @@ describe("EntryProgressBar", () => {
         steps={steps}
         activeStep={0}
         reachableSteps={[0]}
-        onStepChange={jest.fn()}
+        onStepChange={vi.fn()}
       />,
     );
 
@@ -34,7 +34,7 @@ describe("EntryProgressBar", () => {
         steps={steps}
         activeStep={0}
         reachableSteps={[0, 1]}
-        onStepChange={jest.fn()}
+        onStepChange={vi.fn()}
       />,
     );
     expect(screen.getByText("選擇球員")).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe("EntryProgressBar", () => {
         steps={steps}
         activeStep={1}
         reachableSteps={[0, 1]}
-        onStepChange={jest.fn()}
+        onStepChange={vi.fn()}
       />,
     );
 
@@ -52,7 +52,7 @@ describe("EntryProgressBar", () => {
   });
 
   it("marks unreachable steps with aria-disabled while keeping them focusable", async () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -71,7 +71,7 @@ describe("EntryProgressBar", () => {
   });
 
   it("calls onStepChange when tapping a reachable step", async () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -88,7 +88,7 @@ describe("EntryProgressBar", () => {
   });
 
   it("changes only to an adjacent reachable step after a swipe", () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -112,7 +112,7 @@ describe("EntryProgressBar", () => {
   });
 
   it("does not let a swipe reach an unreachable step, mirroring the tap guard", () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -140,7 +140,7 @@ describe("EntryProgressBar", () => {
   ])(
     "keeps the step and the next tap when a pinch has its second finger %s",
     (_, getSecondTarget) => {
-      const onStepChange = jest.fn();
+      const onStepChange = vi.fn();
       render(
         <EntryProgressBar
           steps={steps}
@@ -168,7 +168,7 @@ describe("EntryProgressBar", () => {
   );
 
   it("accepts the next tap after a swipe that ends without a click", () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -193,7 +193,7 @@ describe("EntryProgressBar", () => {
   });
 
   it("still calls onStepChange for a plain tap with no drag", () => {
-    const onStepChange = jest.fn();
+    const onStepChange = vi.fn();
     render(
       <EntryProgressBar
         steps={steps}
@@ -220,7 +220,7 @@ describe("EntryProgressBar", () => {
         steps={steps}
         activeStep={0}
         reachableSteps={[0]}
-        onStepChange={jest.fn()}
+        onStepChange={vi.fn()}
       />,
     );
 

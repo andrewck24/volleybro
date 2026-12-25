@@ -14,7 +14,7 @@ import type { ICreateInvitationUseCase } from "@/applications/usecases/player/cr
 import { CreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
 import { ConflictError, NotFoundError, PlayerReason } from "@/entities/errors";
 import { narrowPlayer, PlayerRole, type PlayerFields } from "@/entities/player";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("CreateInvitationUseCase", () => {
   let useCase: ICreateInvitationUseCase;

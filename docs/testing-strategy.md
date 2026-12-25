@@ -6,11 +6,11 @@ Choose the test tier, replacement boundaries and file location before writing a 
 
 Choose a tier by the dependencies the test actually touches. Use the corresponding file suffix and location.
 
-| Tier        | What it touches                                                                             | File                                                         | Runs with                                            |
-| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                     | `pnpm test` (Jest `backend` and `frontend` projects) |
-| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/` | `pnpm test:integration` (Jest `integration` project) |
-| End-to-end  | A real client, the web app in a browser or a mobile app, against a deployed backend         | `*.e2e.ts` under `test/e2e/`                                 | `pnpm test:smoke` (Playwright)                       |
+| Tier        | What it touches                                                                             | File                                                         | Runs with                                              |
+| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
+| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                     | `pnpm test` (Vitest `backend` and `frontend` projects) |
+| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/` | `pnpm test:integration` (Vitest `integration` project) |
+| End-to-end  | A real client, the web app in a browser or a mobile app, against a deployed backend         | `*.e2e.ts` under `test/e2e/`                                 | `pnpm test:smoke` (Playwright)                         |
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
@@ -68,7 +68,7 @@ Register each test’s handlers with `server.use` from `@test/support/msw/server
 - MSW matches a path and ignores its query string; read `new URL(request.url).searchParams` inside the handler to assert it.
 - To hold a request in flight, await `deferred()` from `@test/support/gates` in the handler and call its `release` from the test; `delay("infinite")` never answers.
 - A test that renders a real SWR hook wraps it in `SwrIsolation` from `@test/support/react/swr-isolation`, so one test's cached response never answers another.
-- `jest.useFakeTimers()` stops MSW from answering; use `jest.useFakeTimers({ doNotFake: ["nextTick"] })`.
+- Under `vi.useFakeTimers()` an MSW response takes real event-loop turns, so wait for the timer the code schedules (`vi.waitFor` on `vi.getTimerCount()`) before advancing it.
 
 ### API routes
 
@@ -76,7 +76,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `jest.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
 ---
 
@@ -100,7 +100,7 @@ Use a unique name for any collection no model owns: only model collections are e
 
 ## Frontend Testing Split
 
-### Jest + React Testing Library (behavioral)
+### Vitest + React Testing Library (behavioral)
 
 - Test user interactions, conditional rendering, and accessibility (`jest-axe`)
 - Assert on visible output and DOM state. Do not assert on CSS classes or computed styles, since selectors and style rules can change independently of the rendered result.
@@ -113,7 +113,7 @@ Use a unique name for any collection no model owns: only model collections are e
 - Storybook deploys as the `volleybro-storybook` Worker: production from `main`, and a preview for a branch that differs from its merge base on `main` in a Storybook input: the stories, the `ui`, `custom`, `brand`, `game` and `layout` components, `.storybook/`, `globals.css`, or a shared dependency or style configuration file ([`scripts/build-inputs.ts`](../scripts/build-inputs.ts)). The two branches of the release pull request build no preview. `pnpm deploy:storybook-preview` is the preview's deploy command
 - A change only in `src/hooks/`, `src/lib/`, `src/entities/` or `public/` builds no Storybook, so the deployed one can be out of date until its next build. CI does not build Storybook, so a change there that breaks its build is found only then
 - A story renders the real component; it never retypes a component's copy or structure
-- A story under a domain folder guards a layout risk Jest cannot verify, and its name states the width or state it guards
+- A story under a domain folder guards a layout risk Vitest cannot verify, and its name states the width or state it guards
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing
 - `fn()` from `storybook/test` is used only for action spying in the Actions panel, not for assertions
 
@@ -121,7 +121,7 @@ Use a unique name for any collection no model owns: only model collections are e
 
 ## Test Support Code
 
-Place shared Jest code under `test/support/` and import it as `@test/support/...`. Group helpers by what they do.
+Place shared test code under `test/support/` and import it as `@test/support/...`. Group helpers by what they do.
 
 | Directory   | Holds                                                                                                          | Example                                  |
 | ----------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -134,7 +134,7 @@ Place shared Jest code under `test/support/` and import it as `@test/support/...
 | `storage/`  | Seeders for browser storage                                                                                    | `seedActiveTeamPreference`               |
 | (root)      | `gates.ts` holds MSW responses; `pending-writes.ts` drives a store's pending write until retries are exhausted | `deferred`, `exhaustPendingWriteRetries` |
 
-`test/setup/` wires Jest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
+`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
 
 Place shared Node script test code under `scripts/__tests__/support/` and use relative imports.
 
@@ -148,9 +148,9 @@ A helper starts inside the test file that needs it. When a second test file need
 
 ### Setup Files
 
-Jest setup files live under `test/setup/`; only `jest.config.ts` stays at the repository root.
+Vitest setup files live under `test/setup/`; only `vitest.config.ts` stays at the repository root.
 
-Use the project’s setup files listed in `jest.config.ts`. Keep the real database driver in integration tests.
+Use the project’s setup files listed in `vitest.config.ts`. Keep the real database driver in integration tests.
 
 **Rule:** A mock belongs in a setup file when _every_ test in that project needs it to run at all. Browser API stubs and database connection setup qualify. Business-logic fakes do not.
 

@@ -85,30 +85,28 @@ describe("persistence wiring", () => {
     });
 
     try {
-      await jest.isolateModulesAsync(async () => {
-        const React = await import("react");
-        const { useSelector: useIsolatedSelector } =
-          await import("react-redux");
-        const { renderToString } = await import("react-dom/server");
-        const { ReduxProvider: ColdReduxProvider } =
-          await import("@/lib/redux/provider");
-        const ColdQueue = () => {
-          const ids = useIsolatedSelector(
-            (state: { pendingWrites: PendingWritesState }) =>
-              state.pendingWrites.pending
-                .map((pending) => pending.entry.id)
-                .join(","),
-          );
-          return React.createElement("span", { "data-testid": "queued" }, ids);
-        };
-        markup = renderToString(
-          React.createElement(
-            ColdReduxProvider,
-            null,
-            React.createElement(ColdQueue),
-          ),
+      vi.resetModules();
+      const React = await import("react");
+      const { useSelector: useIsolatedSelector } = await import("react-redux");
+      const { renderToString } = await import("react-dom/server");
+      const { ReduxProvider: ColdReduxProvider } =
+        await import("@/lib/redux/provider");
+      const ColdQueue = () => {
+        const ids = useIsolatedSelector(
+          (state: { pendingWrites: PendingWritesState }) =>
+            state.pendingWrites.pending
+              .map((pending) => pending.entry.id)
+              .join(","),
         );
-      });
+        return React.createElement("span", { "data-testid": "queued" }, ids);
+      };
+      markup = renderToString(
+        React.createElement(
+          ColdReduxProvider,
+          null,
+          React.createElement(ColdQueue),
+        ),
+      );
 
       expect(reads).toBe(0);
       expect(markup).toContain('data-testid="queued"');

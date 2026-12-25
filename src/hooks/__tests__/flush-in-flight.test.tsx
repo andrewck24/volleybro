@@ -54,7 +54,7 @@ beforeEach(() => {
 
 it("keeps a rally recorded while a flush was already in flight", async () => {
   const { promise: firstAnswer, release: settle } = deferred();
-  const { promise: laterAnswer } = deferred();
+  const { promise: laterAnswer, release: settleLater } = deferred();
   const sent: string[][] = [];
   server.use(
     http.get("/api/games/game-1", () => HttpResponse.json(serverGame())),
@@ -117,4 +117,9 @@ it("keeps a rally recorded while a flush was already in flight", async () => {
     ),
   );
   expect(sent[0]).toEqual(["q1"]);
+
+  await act(async () => settleLater());
+  await waitFor(() =>
+    expect(store.getState().pendingWrites.pending).toEqual([]),
+  );
 });

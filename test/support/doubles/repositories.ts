@@ -1,55 +1,56 @@
+import type { Mocked } from "vitest";
 import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import type { IUserRepository } from "@/applications/repositories/user.repository.interface";
 
-export function createMockPlayerRepository(): jest.Mocked<IPlayerRepository> {
+export function createMockPlayerRepository(): Mocked<IPlayerRepository> {
   return {
-    findById: jest.fn(),
-    findByTeamId: jest.fn(),
-    findByUserId: jest.fn(),
-    findByUserIdOrInvitedEmail: jest.fn(),
-    findInvitedByTeamIdAndEmail: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    updateRoleIf: jest.fn(),
-    updateIf: jest.fn(),
-    delete: jest.fn(),
-    findByTeamIdAndUserId: jest.fn(),
-    linkUserToInvitations: jest.fn(),
+    findById: vi.fn(),
+    findByTeamId: vi.fn(),
+    findByUserId: vi.fn(),
+    findByUserIdOrInvitedEmail: vi.fn(),
+    findInvitedByTeamIdAndEmail: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    updateRoleIf: vi.fn(),
+    updateIf: vi.fn(),
+    delete: vi.fn(),
+    findByTeamIdAndUserId: vi.fn(),
+    linkUserToInvitations: vi.fn(),
   };
 }
 
-export function createMockTeamRepository(): jest.Mocked<ITeamRepository> {
+export function createMockTeamRepository(): Mocked<ITeamRepository> {
   return {
-    findById: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    transferOwnership: jest.fn(),
-    updateLineups: jest.fn(),
-    removeNonOwnerFromLineups: jest.fn().mockResolvedValue(true),
+    findById: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    transferOwnership: vi.fn(),
+    updateLineups: vi.fn(),
+    removeNonOwnerFromLineups: vi.fn().mockResolvedValue(true),
   };
 }
 
-export function createMockGameRepository(): jest.Mocked<IGameRepository> {
+export function createMockGameRepository(): Mocked<IGameRepository> {
   return {
-    findById: jest.fn(),
-    create: jest.fn(),
-    addSet: jest.fn(),
-    updateSet: jest.fn(),
-    upsertEntries: jest.fn(),
-    completeSet: jest.fn(),
-    changeTargetScore: jest.fn(),
-    changeScoring: jest.fn(),
-    changeSetResult: jest.fn(),
-    changeMatchResult: jest.fn(),
-    findGameSummaries: jest.fn(),
+    findById: vi.fn(),
+    create: vi.fn(),
+    addSet: vi.fn(),
+    updateSet: vi.fn(),
+    upsertEntries: vi.fn(),
+    completeSet: vi.fn(),
+    changeTargetScore: vi.fn(),
+    changeScoring: vi.fn(),
+    changeSetResult: vi.fn(),
+    changeMatchResult: vi.fn(),
+    findGameSummaries: vi.fn(),
   };
 }
 
-export function createMockUserRepository(): jest.Mocked<IUserRepository> {
+export function createMockUserRepository(): Mocked<IUserRepository> {
   return {
-    findById: jest.fn(),
-    findByEmail: jest.fn(),
+    findById: vi.fn(),
+    findByEmail: vi.fn(),
   };
 }

@@ -6,10 +6,10 @@ import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { NextRequest } from "next/server";
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: async () => ({ user: { id: "0".repeat(24) } }) } },
 }));
-jest.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 it("restricts team-scoped user lookup to team admins", async () => {
   const teams = container.get<ITeamRepository>(TYPES.TeamRepository);

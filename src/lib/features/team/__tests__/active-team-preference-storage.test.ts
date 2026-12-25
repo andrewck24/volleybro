@@ -16,12 +16,11 @@ async function storageInBrowser(
     configurable: true,
     get: getStorage,
   });
-  let storage!: ActiveTeamPreferenceStorage;
-  await jest.isolateModulesAsync(async () => {
-    const imported =
-      await import("@/lib/features/team/active-team-preference-storage");
-    storage = imported.localStorageActiveTeamPreference;
-  });
+  vi.resetModules();
+  const imported =
+    await import("@/lib/features/team/active-team-preference-storage");
+  const storage: ActiveTeamPreferenceStorage =
+    imported.localStorageActiveTeamPreference;
   return storage;
 }
 
@@ -80,15 +79,13 @@ describe("active team preference storage", () => {
     });
 
     try {
-      let imported: { load: () => unknown } | undefined;
-      await jest.isolateModulesAsync(async () => {
-        const storageModule =
-          await import("@/lib/features/team/active-team-preference-storage");
-        imported = storageModule.localStorageActiveTeamPreference;
-      });
+      vi.resetModules();
+      const storageModule =
+        await import("@/lib/features/team/active-team-preference-storage");
+      const imported = storageModule.localStorageActiveTeamPreference;
 
       expect(reads).toBe(0);
-      expect(imported!.load()).toBeNull();
+      expect(imported.load()).toBeNull();
       expect(reads).toBeGreaterThan(0);
     } finally {
       if (original) {
@@ -102,7 +99,7 @@ describe("active team preference storage", () => {
   it("notifies subscribers on save and clear, but not when a save changes nothing", async () => {
     const backing = memoryStorage();
     const storage = await storageInBrowser(() => backing);
-    const listener = jest.fn();
+    const listener = vi.fn();
     const unsubscribe = storage.subscribe(listener);
 
     storage.save(preference);
@@ -134,7 +131,7 @@ describe("active team preference storage", () => {
 
   it("behaves as an empty store when the storage throws, without throwing", async () => {
     const storage = await storageInBrowser(throwingStorage);
-    const listener = jest.fn();
+    const listener = vi.fn();
     storage.subscribe(listener);
 
     expect(storage.load()).toBeNull();

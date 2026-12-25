@@ -18,9 +18,9 @@ import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
-const mockRouterPush = jest.fn();
+const mockRouterPush = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 
@@ -230,9 +230,9 @@ describe("ActionButton / NewGameForm home team name", () => {
   });
 
   it("does not reset form defaults on an unrelated render", async () => {
-    jest.useFakeTimers({ doNotFake: ["nextTick"] });
-    jest.setSystemTime(new Date(2026, 0, 1, 12));
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 0, 1, 12));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const Parent = () => {
       const [count, setCount] = useState(0);
       return (
@@ -257,13 +257,13 @@ describe("ActionButton / NewGameForm home team name", () => {
       const initialDate = format(new Date(2026, 0, 1), "PPP", { locale: zhTW });
       const nextDate = format(new Date(2026, 0, 2), "PPP", { locale: zhTW });
       const visibleDate = await within(dialog).findByText(initialDate);
-      jest.setSystemTime(new Date(2026, 0, 2, 12));
+      vi.setSystemTime(new Date(2026, 0, 2, 12));
       fireEvent.click(screen.getByText("render 0"));
 
       expect(visibleDate).toBeInTheDocument();
       expect(within(dialog).queryByText(nextDate)).not.toBeInTheDocument();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

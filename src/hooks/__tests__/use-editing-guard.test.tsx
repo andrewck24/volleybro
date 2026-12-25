@@ -51,7 +51,7 @@ describe("useEditingGuard", () => {
 
     expect(result.current.writing).toBe(false);
 
-    const details = { cancel: jest.fn() };
+    const details = { cancel: vi.fn() };
     act(() => result.current.guardDismiss(details));
     expect(details.cancel).not.toHaveBeenCalled();
   });
@@ -72,7 +72,7 @@ describe("useEditingGuard", () => {
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
     expect(result.current.writing).toBe(true);
 
-    const details = { cancel: jest.fn() };
+    const details = { cancel: vi.fn() };
     act(() => result.current.guardDismiss(details));
     expect(details.cancel).toHaveBeenCalledTimes(1);
 
@@ -97,7 +97,7 @@ describe("useEditingGuard", () => {
 
     const { result } = renderHook(() => useEditingGuard(), { wrapper });
 
-    const details = { cancel: jest.fn() };
+    const details = { cancel: vi.fn() };
     act(() => result.current.guardDismiss(details));
     expect(details.cancel).not.toHaveBeenCalled();
 

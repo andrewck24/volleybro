@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 
 const gameId = "507f1f77bcf86cd799439011";
 let mockPathname: string;
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 
@@ -39,7 +39,7 @@ describe("ErrorPage", () => {
   });
 
   it("offers a retry, then one way back, when a read fails", async () => {
-    const handleRetry = jest.fn();
+    const handleRetry = vi.fn();
     render(<ErrorPage state="connection" onRetry={handleRetry} />);
 
     expect(actions()).toEqual(["再試一次", "回到比賽總覽"]);

@@ -5,7 +5,7 @@ import {
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const setup = (onValueChange = jest.fn()) => {
+const setup = (onValueChange = vi.fn()) => {
   render(
     <SegmentedPicker label="陣容配置" value="1" onValueChange={onValueChange}>
       <SegmentedPickerItem value="0">1</SegmentedPickerItem>
