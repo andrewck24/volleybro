@@ -30,6 +30,32 @@ const ABSORBED_REASONS = [
   CommonReason.UNHANDLED_ERROR,
 ] as const;
 
+export type ErrorPageState =
+  "pageNotFound" | "dataNotFound" | "connection" | "server" | "unexpected";
+
+export const ERROR_PAGE_MESSAGES: Record<ErrorPageState, ErrorMessage> = {
+  pageNotFound: {
+    title: "找不到這個頁面",
+    description: "網址可能有誤，或頁面已經移除。",
+  },
+  dataNotFound: {
+    title: "找不到這筆資料",
+    description: "資料可能已經刪除，或你沒有查看權限。",
+  },
+  connection: {
+    title: "無法連線到伺服器",
+    description: "請檢查網路連線，然後再試一次。",
+  },
+  server: {
+    title: "伺服器暫時無法回應",
+    description: "請稍後再試一次。",
+  },
+  unexpected: {
+    title: "發生錯誤",
+    description: "請再試一次。已保存的紀錄不會受影響。",
+  },
+};
+
 export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
   SESSION_EXPIRED: { title: "登入逾期", description: "請重新登入" },
   LATER_SUBSTITUTION_INVALID: {

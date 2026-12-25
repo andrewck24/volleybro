@@ -1,6 +1,6 @@
 "use client";
 
-import { ServerErrorState } from "@/components/custom/error/server-error-state";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { GuidesForNewUser } from "@/components/custom/guides/new-user";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useActiveTeamId } from "@/hooks/use-data";
@@ -10,8 +10,14 @@ import { useEffect } from "react";
 export const TeamEntry = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { teamId, isLoading, hasLoadedMemberships, error, retry } =
-    useActiveTeamId();
+  const {
+    teamId,
+    isLoading,
+    hasLoadedMemberships,
+    preferredTeamFailure,
+    error,
+    retry,
+  } = useActiveTeamId();
 
   useEffect(() => {
     if (pathname === "/team" && teamId) {
@@ -27,9 +33,13 @@ export const TeamEntry = () => {
     );
   }
 
-  if (error) {
+  const failure = hasLoadedMemberships
+    ? preferredTeamFailure
+    : error && { error, retry };
+
+  if (failure) {
     return (
-      <ServerErrorState error={error} className="m-2" onRetry={() => retry()} />
+      <ReadErrorPage errors={[failure.error]} onRetry={() => failure.retry()} />
     );
   }
 

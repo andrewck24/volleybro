@@ -1,7 +1,14 @@
-import AuthError from "@/components/auth/error";
+import { redirect } from "next/navigation";
 
-const ErrorPage = () => {
-  return <AuthError />;
+const SignInErrorPage = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>;
+}) => {
+  const { error } = await searchParams;
+  const code = [error].flat()[0] || "sign_in_failed";
+
+  redirect(`/auth/sign-in?error=${encodeURIComponent(code)}`);
 };
 
-export default ErrorPage;
+export default SignInErrorPage;

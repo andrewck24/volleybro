@@ -1,9 +1,10 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { Button } from "@/components/ui/button";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { DialogBody, DialogFooter } from "@/components/ui/dialog";
 import {
@@ -149,7 +150,7 @@ export default TeamForm;
 
 export function EditTeamWorkspace({ teamId }: { teamId: string }) {
   const router = useRouter();
-  const { team, isLoading, mutate } = useTeam(teamId);
+  const { team, error, mutate } = useTeam(teamId);
 
   const onSubmit = async (formData: TeamFormValues) => {
     const teamData = await apiClient<TeamView>(`/api/teams/${teamId}`, {
@@ -161,21 +162,16 @@ export function EditTeamWorkspace({ teamId }: { teamId: string }) {
     router.replace(`/team/${teamId}?tab=about`);
   };
 
-  if (isLoading) return <EditTeamWorkspaceSkeleton />;
-
-  if (!team) {
+  const readError = errorInsteadOf(team, error);
+  if (readError)
     return (
-      <div className="p-4">
-        <Alert>
-          <AlertTitle>找不到球隊</AlertTitle>
-          <AlertDescription>此球隊不存在或已被刪除。</AlertDescription>
-        </Alert>
-        <Button className="mt-4" onClick={() => router.back()}>
-          返回
-        </Button>
-      </div>
+      <ReadErrorPage
+        errors={[readError]}
+        onRetry={() => mutate()}
+        isParentMissing={isMissing(readError)}
+      />
     );
-  }
+  if (!team) return <EditTeamSkeleton />;
 
   return (
     <TeamForm
@@ -187,7 +183,7 @@ export function EditTeamWorkspace({ teamId }: { teamId: string }) {
   );
 }
 
-function EditTeamWorkspaceSkeleton() {
+export function EditTeamSkeleton() {
   return (
     <Card className="w-full space-y-4 p-4">
       <Skeleton className="h-5 w-24" />

@@ -1,15 +1,24 @@
 "use client";
-import { ServerErrorState } from "@/components/custom/error/server-error-state";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { Teams, TeamsSkeleton } from "@/components/game/banner/teams";
 import { Header } from "@/components/game/overview-header";
 import { SetsList } from "@/components/game/sets/list";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGame } from "@/hooks/use-data";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 
 const SetsOverview = ({ gameId }: { gameId: string }) => {
   const { game, error, isLoading, mutate } = useGame(gameId);
-  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
+  const readError = errorInsteadOf(game, error);
+  if (readError)
+    return (
+      <ReadErrorPage
+        errors={[readError]}
+        onRetry={() => mutate()}
+        isParentMissing={isMissing(readError)}
+      />
+    );
   if (isLoading || !game) return <MatchSetsSkeleton />;
 
   return (

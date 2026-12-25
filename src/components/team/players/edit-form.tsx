@@ -1,16 +1,12 @@
 "use client";
 
+import { MissingDataState } from "@/components/custom/error/missing-data-state";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { MembershipSection } from "@/components/team/players/membership-section";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DialogBody } from "@/components/ui/dialog";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
 import {
   Form,
   FormControl,
@@ -32,9 +28,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { canManageTeam, narrowPlayer } from "@/entities/player";
 import { usePlayer, useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
+import { useHeldReadError } from "@/hooks/use-inline-read-errors";
 import { apiClient } from "@/lib/api/api-client";
 import type { ErrorMessage } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { POSITION_OPTIONS } from "@/lib/constants/labels";
 import type { PlayerView } from "@/lib/features/team/types";
 import {
@@ -43,7 +41,6 @@ import {
 } from "@/interface/validations/player";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { FiUser } from "react-icons/fi";
 import { useEffect, useState } from "react";
 import { type Resolver } from "react-hook-form";
 import { RiSaveLine } from "react-icons/ri";
@@ -54,6 +51,7 @@ import { useSWRConfig } from "swr";
 interface EditFormProps {
   teamId: string;
   playerId: string;
+  isDialog?: boolean;
   onStateChange?: (isDirty: boolean) => void;
   onSuccess?: () => void;
 }
@@ -61,30 +59,52 @@ interface EditFormProps {
 export function EditForm({
   teamId,
   playerId,
+  isDialog = false,
   onStateChange,
   onSuccess,
 }: EditFormProps) {
-  const { player, isLoading, error, mutate } = usePlayer(playerId);
+  const { player, error, mutate } = usePlayer(playerId);
   const { user } = useUser();
-  const { team } = useTeam(teamId);
-  const { players: teamPlayers } = useTeamPlayers(teamId);
+  const {
+    team,
+    error: teamError,
+    isValidating: isTeamValidating,
+    mutate: mutateTeam,
+  } = useTeam(teamId);
+  const {
+    players: teamPlayers,
+    error: teamPlayersError,
+    isValidating: isTeamPlayersValidating,
+    mutate: mutateTeamPlayers,
+  } = useTeamPlayers(teamId);
 
   let content;
-  if (isLoading) {
-    content = <PlayerEditFormSkeleton />;
-  } else if (error) {
-    content = <ServerErrorState error={error} onRetry={() => mutate()} />;
-  } else if (!player) {
+  const readError = errorInsteadOf(player, error);
+  const isPlayerUnresolved = !player || !!readError;
+  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, {
+    error: teamError,
+    isValidating: isTeamValidating,
+  });
+  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}/players`, {
+    error: teamPlayersError,
+    isValidating: isTeamPlayersValidating,
+  });
+  const handleRetry = () =>
+    Promise.all([mutate(), mutateTeam(), mutateTeamPlayers()]);
+  if (readError && !isDialog) {
     content = (
-      <Empty>
-        <EmptyMedia variant="icon">
-          <FiUser />
-        </EmptyMedia>
-        <EmptyHeader>
-          <EmptyTitle>找不到球員</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <ReadErrorPage
+        errors={[readError, teamError, teamPlayersError]}
+        onRetry={handleRetry}
+        isParentMissing={isMissing(teamError)}
+      />
     );
+  } else if (isMissing(readError)) {
+    content = <MissingDataState errors={[readError]} />;
+  } else if (readError) {
+    content = <ServerErrorState error={readError} onRetry={handleRetry} />;
+  } else if (!player) {
+    content = <PlayerEditFormSkeleton />;
   } else {
     const currentUserPlayer = teamPlayers?.find((p) => p.userId === user?.id);
     const showMembership =

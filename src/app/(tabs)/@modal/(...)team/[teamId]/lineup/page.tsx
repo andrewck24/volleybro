@@ -15,7 +15,7 @@ const LineupModalPage = (props: { params: Promise<{ teamId: string }> }) => {
       clearDraft={() => {}}
     >
       <DialogBody>
-        <Lineup teamId={teamId} />
+        <Lineup teamId={teamId} isDialog />
       </DialogBody>
     </EditDialogContainer>
   );

@@ -1,9 +1,10 @@
 import { SwrIsolation } from "@test/support/react/swr-isolation";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@test/support/msw/server";
+import { RefreshAll } from "@test/support/react/refresh-all";
 import EditTeamModalPage from "../page";
 
 const mockTeamId = "507f1f77bcf86cd799439011";
@@ -25,10 +26,11 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-async function setup() {
+async function setup(extra?: React.ReactNode) {
   render(
     <SwrIsolation>
       <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+      {extra}
     </SwrIsolation>,
   );
   const nameField = await screen.findByPlaceholderText("日本國家男子排球隊");
@@ -83,5 +85,56 @@ describe("EditTeamModalPage", () => {
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(patchBody).toEqual({ name: "New Name", nickname: "TT" });
     await waitFor(() => expect(teamFetches).toBe(2));
+  });
+
+  it("offers a retry instead of an empty form when the team cannot be read", async () => {
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () =>
+        HttpResponse.json(
+          { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+          { status: 500 },
+        ),
+      ),
+    );
+    render(
+      <SwrIsolation>
+        <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+      </SwrIsolation>,
+    );
+
+    const retry = await screen.findByRole("button", { name: "再試一次" });
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () => HttpResponse.json(team)),
+    );
+    await userEvent.click(retry);
+
+    expect(await screen.findByDisplayValue(team.name)).toBeVisible();
+  });
+
+  it("says the team cannot be found, without a retry, when a refresh is refused", async () => {
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () => HttpResponse.json(team)),
+    );
+    const nameField = await setup(<RefreshAll />);
+    await userEvent.type(nameField, " draft");
+    server.use(
+      http.get(`/api/teams/${mockTeamId}`, () =>
+        HttpResponse.json(
+          { code: "AUTHORIZATION", reason: "NOT_TEAM_MEMBER" },
+          { status: 403 },
+        ),
+      ),
+    );
+
+    fireEvent.click(screen.getByText("全部重新整理"));
+
+    expect(
+      await screen.findByRole("heading", { name: "找不到這筆資料" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "再試一次" }),
+    ).not.toBeInTheDocument();
   });
 });

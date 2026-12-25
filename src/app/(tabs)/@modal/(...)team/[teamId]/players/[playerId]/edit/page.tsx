@@ -27,6 +27,7 @@ const PlayerEditModalPage = (props: {
       <EditForm
         teamId={teamId}
         playerId={playerId}
+        isDialog
         onStateChange={setIsDirty}
         onSuccess={() => router.back()}
       />

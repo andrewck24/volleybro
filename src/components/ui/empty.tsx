@@ -1,5 +1,8 @@
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import type { StyledProps } from "@/components/ui/styled-props";
 import { cn } from "@/lib/utils";
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
@@ -50,6 +53,7 @@ function EmptyMedia({
 }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
+      aria-hidden
       data-slot="empty-media"
       data-variant={variant}
       className={cn(emptyMediaVariants({ variant, className }))}
@@ -58,14 +62,20 @@ function EmptyMedia({
   );
 }
 
-function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="empty-title"
-      className={cn("text-lg font-medium tracking-tight", className)}
-      {...props}
-    />
-  );
+function EmptyTitle({
+  className,
+  render,
+  ...props
+}: StyledProps<"h2"> & Pick<useRender.ComponentProps<"h2">, "render">) {
+  const slotProps = {
+    "data-slot": "empty-title",
+    className: cn("text-lg font-medium tracking-tight", className),
+  };
+  return useRender({
+    defaultTagName: "h2",
+    render,
+    props: mergeProps<"h2">(slotProps, props),
+  });
 }
 
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
