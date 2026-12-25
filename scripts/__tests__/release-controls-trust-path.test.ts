@@ -344,9 +344,8 @@ test("release state is extracted outside the trusted controller", () => {
     for (const { with: artifact } of downloads.filter(
       (step) => step !== controller,
     )) {
-      const name = artifact.name ?? artifact.pattern!;
-      const uploadedPaths = paths(name);
-      assert.ok(uploadedPaths.length, name);
+      const uploadedPaths = paths(artifact.name!);
+      assert.ok(uploadedPaths.length, artifact.name);
       for (const uploadPath of uploadedPaths) {
         assert.match(
           uploadPath,

@@ -264,30 +264,12 @@ test("a required authentication variable missing from production opens the manua
   assert.equal((await classify(f, env)).auth, "unchanged");
 });
 
-test("a rerun classifies only the smoke result that belongs to the staged candidate's attempt", async (t) => {
+test("classify-smoke refuses a rerun of that job alone", async (t) => {
   const f = await fixture(t);
   const env = await prepareSmokeRun(f);
-  const verdict = path.join(f.root, "verdict.json");
-  const rerun = {
+  const result = run(f, "classify-smoke", {
     ...env,
     GITHUB_RUN_ATTEMPT: "2",
-    PRIOR_VERDICT_FILE: verdict,
-  };
-  const outputs = await classify(f, rerun, { SMOKE_RUN_ATTEMPT: "1" });
-  assert.equal(outputs.outcome, "pass");
-  for (const override of [
-    { SMOKE_RUN_ATTEMPT: "2" },
-    { SMOKE_RUN_ATTEMPT: "" },
-    { SMOKE_RUN_ATTEMPT: "1", GITHUB_RUN_ID: "10" },
-  ]) {
-    const result = run(f, "classify-smoke", { ...rerun, ...override });
-    assert.match(result.stderr, /different workflow run or attempt/);
-  }
-  await writeFile(verdict, "{}");
-  const again = run(f, "classify-smoke", {
-    ...rerun,
-    SMOKE_RUN_ATTEMPT: "1",
   });
-  assert.match(again.stderr, /already classified/);
-  await classify(f, env, { PRIOR_VERDICT_FILE: verdict });
+  assert.match(result.stderr, /different workflow run or attempt/);
 });

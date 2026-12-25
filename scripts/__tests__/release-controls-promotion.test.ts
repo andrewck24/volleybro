@@ -60,14 +60,8 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   let result = run(f, "finalize");
   assert.match(result.stderr, /before candidate is confirmed on production/);
   await updateApi(f, { alias: "dpl_cand" });
-  for (const [action, override] of [
-    ["finalize", {}],
-    ["finalize", { CLASSIFY_RUN_ATTEMPT: "1" }],
-    ["promote", { CLASSIFY_RUN_ATTEMPT: "2" }],
-  ] as const) {
-    result = run(f, action, { GITHUB_RUN_ATTEMPT: "2", ...override });
-    assert.match(result.stderr, /different workflow run or attempt/);
-  }
+  result = run(f, "finalize", { GITHUB_RUN_ATTEMPT: "2" });
+  assert.match(result.stderr, /different workflow run or attempt/);
   assert.equal(f.git(["tag", "--list", "v1.0.1"]), "");
   result = run(f, "finalize");
   assert.equal(result.status, 0, result.stderr);
@@ -89,14 +83,27 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   assert.match(result.stderr, /different commit/);
 });
 
-test("finalize completes a rerun that classified the release again", async (t) => {
+test("normal retry releases a SHA that the live deployment already serves", async (t) => {
   const f = await fixture(t);
-  await prepareFinalRelease(f);
-  const result = run(f, "finalize", {
-    GITHUB_RUN_ATTEMPT: "2",
-    CLASSIFY_RUN_ATTEMPT: "2",
-  });
-  assert.equal(result.status, 0, result.stderr);
+  await updateApi(f, { alias: "dpl_failed_run", baselineSha: f.merge });
+  const env = {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    RELEASE_MODE: "normal-retry",
+    RELEASE_PR_NUMBER: "1",
+    CONTROLLER_SHA: f.merge,
+  };
+  const authorized = run(f, "authorize-retry", env);
+  assert.equal(authorized.status, 0, authorized.stderr);
+  const bound = {
+    ...env,
+    RELEASE_AUTHORIZATION: JSON.stringify(
+      JSON.parse(authorized.stdout).authorization,
+    ),
+  };
+  for (const action of ["stage", "promote", "finalize"]) {
+    const result = run(f, action, bound);
+    assert.equal(result.status, 0, result.stderr);
+  }
   assert.equal(f.git(["rev-parse", "v1.0.1"]), f.merge);
 });
 

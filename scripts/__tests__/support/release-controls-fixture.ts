@@ -34,7 +34,6 @@ export type WorkflowJob = {
   needs?: string | string[];
   if?: string;
   environment?: string | { name: string };
-  outputs?: Record<string, string>;
   concurrency?: unknown;
   permissions: Record<string, string>;
   "cache-mode"?: string;

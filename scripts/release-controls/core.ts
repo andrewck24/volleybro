@@ -411,10 +411,6 @@ export function assertReleaseRun(
     fail("Only the release owner may run or rerun this release");
 }
 
-export function runAttempt() {
-  return process.env.GITHUB_RUN_ATTEMPT || "1";
-}
-
 export async function deployment(id: string) {
   return vercel<Deployment>(`/v13/deployments/${encodeURIComponent(id)}`);
 }
@@ -457,9 +453,7 @@ export async function appendOutputs(
   await fs.appendFile(required("GITHUB_OUTPUT"), `${lines.join("\n")}\n`);
 }
 
-export async function loadState(
-  isAcceptedAttempt = (attempt: string) => attempt === runAttempt(),
-): Promise<ReleaseState> {
+export async function loadState(): Promise<ReleaseState> {
   const state = json<ReleaseState>(
     await fs.readFile(required("RELEASE_STATE_FILE"), "utf8"),
     "release state",
@@ -467,7 +461,7 @@ export async function loadState(
   validateStateSchema(state);
   if (
     state.releaseRunId !== required("GITHUB_RUN_ID") ||
-    !isAcceptedAttempt(state.releaseRunAttempt)
+    state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
   )
     fail("Release state belongs to a different workflow run or attempt");
   assertReleaseRun(state.authorization, state.sha);
