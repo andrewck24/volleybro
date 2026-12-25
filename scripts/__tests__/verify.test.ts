@@ -6,13 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import {
-  LANE_COMMANDS,
-  LANE_NAMES,
-  laneStages,
-  planLanes,
-  withSegfaultRerun,
-} from "../verify.ts";
+import { LANE_COMMANDS, LANE_NAMES, laneStages, planLanes } from "../verify.ts";
 import { git, initRepository } from "./support/git-fixture.ts";
 
 const script = fileURLToPath(new URL("../verify.ts", import.meta.url));
@@ -265,51 +259,4 @@ test("pnpm verify runs static analysis and unit tests, and static no longer runs
     LANE_COMMANDS.static.some((command) => command.includes("test:workflow")),
     false,
   );
-});
-
-function attempts(...results: { ok: boolean; output: string }[]) {
-  let calls = 0;
-  const runOnce = async () => {
-    const result = results[calls++];
-    assert.ok(result);
-    return result;
-  };
-  return { runOnce, calls: () => calls };
-}
-
-test("a Jest lane that died with a worker SIGSEGV reruns exactly once", async () => {
-  const crash = {
-    ok: false,
-    output: "terminated by another process: signal=SIGSEGV",
-  };
-  const passing = attempts(crash, { ok: true, output: "" });
-  const result = await withSegfaultRerun("blueprint", passing.runOnce);
-  assert.deepEqual(result, {
-    attempt: { ok: true, output: "" },
-    retried: true,
-  });
-  assert.equal(passing.calls(), 2);
-  const staticRun = attempts(crash);
-  assert.deepEqual(await withSegfaultRerun("static", staticRun.runOnce), {
-    attempt: crash,
-    retried: false,
-  });
-  assert.equal(staticRun.calls(), 1);
-
-  const crashesTwice = attempts(crash, crash);
-  const failed = await withSegfaultRerun("blueprint", crashesTwice.runOnce);
-  assert.equal(failed.attempt.ok, false);
-  assert.equal(crashesTwice.calls(), 2);
-});
-
-test("an ordinary failure or a pass does not rerun the lane", async () => {
-  for (const first of [
-    { ok: false, output: "Expected 2, received 3" },
-    { ok: true, output: "terminated by another process: signal=SIGSEGV" },
-  ]) {
-    const run = attempts(first);
-    const result = await withSegfaultRerun("blueprint", run.runOnce);
-    assert.equal(result.retried, false);
-    assert.equal(run.calls(), 1);
-  }
 });

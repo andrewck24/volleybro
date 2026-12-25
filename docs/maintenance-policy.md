@@ -75,5 +75,3 @@ Keep the explicit `node node_modules/tsgo/bin/tsc` invocation in `typecheck`. Th
 ## Mock drift
 
 When upgrading a mocked dependency, compare its real API with all affected setup and inline mocks. Check removed methods, changed signatures and new required fields. Fix the mocks and run the owning layer's boundary tests before merging.
-
-After a Node upgrade, reassess the [Jest lane retry](../scripts/verify.ts) for Node 24.15's intermittent V8 `SIGSEGV` and remove it once the crash no longer reproduces.
