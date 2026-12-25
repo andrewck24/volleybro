@@ -102,7 +102,7 @@ const withWriteFailure = (
 
 afterEach(() => {
   releaseGates();
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 const expectPlayerInLineup = async (teamId: string, playerId: string) => {
@@ -241,7 +241,7 @@ describe("membership removal transactions", () => {
 
   describe("transfer racing a departure while updatedAt stays the same", () => {
     beforeEach(() => {
-      jest.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
+      vi.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
     });
 
     it("refuses leave from a stale snapshot after a transfer made the unlisted leaver the owner", async () => {

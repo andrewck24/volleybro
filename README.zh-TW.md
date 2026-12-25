@@ -57,7 +57,7 @@ VolleyBro 讓排球隊伍在不影響比賽節奏的情況下，記錄、理解�
 | 後端     | MongoDB Atlas · Mongoose · InversifyJS（依賴注入）                    |
 | 認證     | Better Auth + Google OAuth                                            |
 | PWA      | Serwist（`@serwist/turbopack`）                                       |
-| 品質     | Jest · React Testing Library · Storybook · Oxlint · Prettier          |
+| 品質     | Vitest · React Testing Library · Storybook · Oxlint · Prettier        |
 
 <p align="right">(<a href="#readme-top">回到頂端</a>)</p>
 

@@ -1,3 +1,4 @@
+import type { MockInstance } from "vitest";
 import {
   useLeavePageWarning,
   suppressLeaveWarning,
@@ -5,16 +6,16 @@ import {
 import { renderHook } from "@testing-library/react";
 
 describe("useLeavePageWarning", () => {
-  let addSpy: jest.SpyInstance;
-  let removeSpy: jest.SpyInstance;
+  let addSpy: MockInstance;
+  let removeSpy: MockInstance;
 
   beforeEach(() => {
-    addSpy = jest.spyOn(window, "addEventListener");
-    removeSpy = jest.spyOn(window, "removeEventListener");
+    addSpy = vi.spyOn(window, "addEventListener");
+    removeSpy = vi.spyOn(window, "removeEventListener");
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("adds beforeunload listener when isDirty is true", () => {
@@ -71,7 +72,7 @@ describe("useLeavePageWarning", () => {
 
     suppressLeaveWarning();
 
-    const event = { preventDefault: jest.fn() } as unknown as BeforeUnloadEvent;
+    const event = { preventDefault: vi.fn() } as unknown as BeforeUnloadEvent;
     handler(event);
 
     expect(event.preventDefault).not.toHaveBeenCalled();
@@ -87,12 +88,12 @@ describe("useLeavePageWarning", () => {
 
     suppressLeaveWarning();
     const firstEvent = {
-      preventDefault: jest.fn(),
+      preventDefault: vi.fn(),
     } as unknown as BeforeUnloadEvent;
     handler(firstEvent);
 
     const secondEvent = {
-      preventDefault: jest.fn(),
+      preventDefault: vi.fn(),
     } as unknown as BeforeUnloadEvent;
     handler(secondEvent);
 

@@ -149,7 +149,7 @@ describe("pending-writes persistence", () => {
   });
 
   it("survives an unwritable store instead of taking the app down", () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const storage: PendingWritesStorage = {
       load: async () => null,
       save: () => {
@@ -180,7 +180,7 @@ describe("pending-writes persistence", () => {
   });
 
   it("a failed write does not stall the writes behind it", () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const saved: PersistedQueue[] = [];
     let fail = true;
     const storage: PendingWritesStorage = {
@@ -255,7 +255,7 @@ describe("localStoragePendingWrites", () => {
   });
 
   it("fails the probe when the store throws on a write", async () => {
-    const setItem = jest
+    const setItem = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("QuotaExceededError");
@@ -267,7 +267,7 @@ describe("localStoragePendingWrites", () => {
   });
 
   it("fails the probe when the store accepts a write and keeps nothing", async () => {
-    const getItem = jest
+    const getItem = vi
       .spyOn(Storage.prototype, "getItem")
       .mockReturnValue(null);
 
@@ -277,7 +277,7 @@ describe("localStoragePendingWrites", () => {
   });
 
   it("swallows recorder-hint storage failures", () => {
-    const setItem = jest
+    const setItem = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("QuotaExceededError");
@@ -296,7 +296,7 @@ describe("localStoragePendingWrites", () => {
   });
 
   it("does not swallow a failure to write", () => {
-    const setItem = jest
+    const setItem = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
         throw new Error("QuotaExceededError");
@@ -549,7 +549,7 @@ describe("restorePendingWrites", () => {
 
   it("starts empty when there is nothing stored, and sends nothing", async () => {
     const store = makeStore(stored(null));
-    const dispatch = jest.spyOn(store, "dispatch");
+    const dispatch = vi.spyOn(store, "dispatch");
 
     await restorePendingWrites(store.dispatch, stored(null));
     await restorePendingWrites(
@@ -644,7 +644,7 @@ describe("restorePendingWrites", () => {
   });
 
   it("treats an unreadable store as nothing stored", async () => {
-    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const store = makeStore(stored(null));
 
     await restorePendingWrites(store.dispatch, {

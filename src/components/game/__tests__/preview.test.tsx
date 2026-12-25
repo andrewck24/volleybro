@@ -88,8 +88,8 @@ const initializedStore = (game: unknown = mockGame) => {
 };
 
 const setUpPreview = (
-  onSubmit = jest.fn(),
-  onExpandDrawer: (() => void) | undefined = jest.fn(),
+  onSubmit = vi.fn(),
+  onExpandDrawer: (() => void) | undefined = vi.fn(),
 ) => {
   const store = initializedStore();
   renderPreview(
@@ -205,7 +205,7 @@ describe("GamePreview submission", () => {
         }),
       );
     });
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     renderPreview(
       store,
       <GamePreview gameId="game-1" mode="editing" onSubmit={onSubmit} />,
@@ -250,7 +250,7 @@ describe("GamePreview submission", () => {
     });
     renderPreview(
       store,
-      <GamePreview gameId="game-1" mode="editing" onSubmit={jest.fn()} />,
+      <GamePreview gameId="game-1" mode="editing" onSubmit={vi.fn()} />,
       fullGame,
     );
     await user.click(screen.getByTestId("preview-trigger"));
@@ -423,7 +423,7 @@ describe("GamePreview empty-entries guard", () => {
       );
     });
 
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     renderPreview(
       store,
       <GamePreview gameId="game-1" mode="general" onSubmit={onSubmit} />,
@@ -456,7 +456,7 @@ describe("GamePreview editing write status", () => {
         }),
       );
     });
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     renderPreview(
       store,
       <GamePreview gameId="game-1" mode="editing" onSubmit={onSubmit} />,

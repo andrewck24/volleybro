@@ -2,19 +2,19 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EntryType, MoveType } from "@/entities/game";
 
 const mockRecordEntriesController =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+  vi.fn<(input: unknown) => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/game/entry.controller", () => ({
+vi.mock("@/interface/controllers/game/entry.controller", () => ({
   recordEntriesController: mockRecordEntriesController,
 }));
 
-jest.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: jest.fn() } },
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
@@ -28,8 +28,8 @@ let PUT: (
 
 describe("PUT /api/games/[gameId]/sets/entries", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     ({ PUT } = await import("../route"));
   });
 
@@ -116,7 +116,7 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
   it.each([
     ["?si=2", 2],
     ["", 0],
-  ])("passes set index from query %p as %p", async (query, setIndex) => {
+  ])("passes set index from query %o as %o", async (query, setIndex) => {
     mockRecordEntriesController.mockResolvedValue({});
 
     await put([], query);

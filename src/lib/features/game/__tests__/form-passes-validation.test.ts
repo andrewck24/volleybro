@@ -65,7 +65,7 @@ describe("what the new-game form submits", () => {
   });
 
   it.each(["", "0", "100", "15.5"])(
-    "stops deciding-set points of %p before they are sent",
+    "stops deciding-set points of %o before they are sent",
     (decidingSetPoints) => {
       const defaults = newGameFormDefaults("My Team");
       const { error } = MatchInfoFormSchema.safeParse({

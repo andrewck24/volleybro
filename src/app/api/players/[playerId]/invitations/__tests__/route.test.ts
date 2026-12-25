@@ -2,18 +2,18 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockAcceptInvitation = jest.fn<(input: unknown) => Promise<unknown>>();
-const mockLeaveTeam = jest.fn<(input: unknown) => Promise<unknown>>();
-const mockGetSession = jest.fn<() => Promise<unknown>>();
+const mockAcceptInvitation = vi.fn<(input: unknown) => Promise<unknown>>();
+const mockLeaveTeam = vi.fn<(input: unknown) => Promise<unknown>>();
+const mockGetSession = vi.fn<() => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/player/invitation.controller", () => ({
+vi.mock("@/interface/controllers/player/invitation.controller", () => ({
   acceptInvitationController: mockAcceptInvitation,
   leaveTeamController: mockLeaveTeam,
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
@@ -29,8 +29,8 @@ let PATCH: (
 
 describe("PATCH /api/players/[playerId]/invitations", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
     ({ PATCH } = await import("../route"));
   });

@@ -3,16 +3,16 @@ import {
   silenceConsoleError,
 } from "@test/support/http/route-request";
 import { PlayerStatus, Position } from "@/entities/player";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockUpdatePlayer = jest.fn<(input: unknown) => Promise<unknown>>();
-const mockGetSession = jest.fn<() => Promise<unknown>>();
+const mockUpdatePlayer = vi.fn<(input: unknown) => Promise<unknown>>();
+const mockGetSession = vi.fn<() => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/player/player.controller", () => ({
+vi.mock("@/interface/controllers/player/player.controller", () => ({
   updatePlayerController: mockUpdatePlayer,
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
@@ -28,8 +28,8 @@ let PATCH: (
 
 describe("PATCH /api/players/[playerId]", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
     ({ PATCH } = await import("../route"));
   });

@@ -12,9 +12,9 @@ import { server } from "@test/support/msw/server";
 import NewTeamModalPage from "../page";
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
-const mockReplace = jest.fn();
+const mockReplace = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace }),
 }));
 

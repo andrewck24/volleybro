@@ -242,7 +242,7 @@ describe("SyncIndicator", () => {
   });
 
   it("does not open the surrounding block's overview on tap", async () => {
-    const onSurroundingClick = jest.fn();
+    const onSurroundingClick = vi.fn();
     enqueue(store, "e1");
     failToThreshold(store, ["e1"]);
     const user = userEvent.setup();
@@ -254,7 +254,7 @@ describe("SyncIndicator", () => {
   });
 
   it("acknowledges a recovery with the check mark, then clears itself", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       enqueue(store, "e1");
       failToThreshold(store, ["e1"]);
@@ -272,17 +272,17 @@ describe("SyncIndicator", () => {
       ).toBeInTheDocument();
 
       act(() => {
-        jest.advanceTimersByTime(1500);
+        vi.advanceTimersByTime(1500);
       });
 
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it("does not acknowledge a routine send -- only a recovery from exhausted", () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       enqueue(store, "e1");
       renderIndicator();
@@ -293,7 +293,7 @@ describe("SyncIndicator", () => {
 
       expect(screen.queryByRole("button")).not.toBeInTheDocument();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

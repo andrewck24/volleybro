@@ -21,6 +21,11 @@ const transientError = () =>
     status: 503,
   });
 
+const advancePastRetryWait = async (delay: number) => {
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(0));
+  await vi.advanceTimersByTimeAsync(delay);
+};
+
 const unavailable = () =>
   HttpResponse.json(
     { code: "TRANSIENT", reason: "NETWORK_ERROR" },
@@ -29,11 +34,11 @@ const unavailable = () =>
 
 describe("flushPendingWrites", () => {
   beforeEach(() => {
-    jest.useFakeTimers({ doNotFake: ["nextTick"] });
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("sends the whole batch with the set index", async () => {
@@ -60,7 +65,7 @@ describe("flushPendingWrites", () => {
 
     const promise = flushPendingWrites("game-1", 0, entries);
     for (const delay of PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS) {
-      await jest.advanceTimersByTimeAsync(delay);
+      await advancePastRetryWait(delay);
     }
     const result = await promise;
 
@@ -78,9 +83,7 @@ describe("flushPendingWrites", () => {
       userId: "recorder",
       canSend: () => isAllowed,
     });
-    await jest.advanceTimersByTimeAsync(
-      PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS[0]!,
-    );
+    await advancePastRetryWait(PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS[0]!);
     expect(await send).toBeUndefined();
     expect(requests).toHaveLength(1);
   });
@@ -90,7 +93,7 @@ describe("flushPendingWrites", () => {
 
     const promise = flushPendingWrites("game-1", 0, entries);
     for (const delay of PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS) {
-      await jest.advanceTimersByTimeAsync(delay);
+      await advancePastRetryWait(delay);
     }
     const result = await promise;
 

@@ -21,7 +21,7 @@ import {
 import userEvent from "@testing-library/user-event";
 
 describe("AlertDialog primitive convergence", () => {
-  const renderOpen = (onOpenChange = jest.fn()) =>
+  const renderOpen = (onOpenChange = vi.fn()) =>
     render(
       <AlertDialog open onOpenChange={onOpenChange}>
         <AlertDialogContent>
@@ -53,7 +53,7 @@ describe("AlertDialog primitive convergence", () => {
   });
 
   it("does not close on Escape (footer is the only exit)", () => {
-    const onOpenChange = jest.fn();
+    const onOpenChange = vi.fn();
     renderOpen(onOpenChange);
     fireEvent.keyDown(screen.getByRole("alertdialog"), {
       key: "Escape",
@@ -82,7 +82,7 @@ describe("AlertDialog primitive convergence", () => {
 });
 
 describe("AlertDialog header and footer", () => {
-  const renderWithHeader = (onOpenChange = jest.fn()) =>
+  const renderWithHeader = (onOpenChange = vi.fn()) =>
     render(
       <AlertDialog open onOpenChange={onOpenChange}>
         <AlertDialogContent>
@@ -111,7 +111,7 @@ describe("AlertDialog header and footer", () => {
   });
 
   it("ignores an outside click and closes through the footer cancel", () => {
-    const onOpenChange = jest.fn();
+    const onOpenChange = vi.fn();
     renderWithHeader(onOpenChange);
 
     fireEvent.pointerDown(document.body);

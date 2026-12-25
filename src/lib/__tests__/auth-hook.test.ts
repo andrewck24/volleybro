@@ -5,7 +5,7 @@ import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { handleUserCreated } from "@/lib/auth-hook";
 
-jest.mock("@/lib/auth", () => ({ auth: { api: {} } }));
+vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
 
 describe("handleUserCreated (auth hook)", () => {
   const playerRepository = createMockPlayerRepository();
@@ -20,12 +20,12 @@ describe("handleUserCreated (auth hook)", () => {
   });
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
   });
 
   it("connects to the database before linking pending invitations", async () => {
     const order: string[] = [];
-    jest.mocked(connectToMongoDB).mockImplementation(async () => {
+    vi.mocked(connectToMongoDB).mockImplementation(async () => {
       order.push("connect");
       return undefined as never;
     });
@@ -44,8 +44,8 @@ describe("handleUserCreated (auth hook)", () => {
   });
 
   it("logs connection failures and continues the auth flow", async () => {
-    jest.mocked(connectToMongoDB).mockRejectedValue(new Error("no server"));
-    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(connectToMongoDB).mockRejectedValue(new Error("no server"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     playerRepository.linkUserToInvitations.mockResolvedValue(1);
 
     await expect(
@@ -104,9 +104,9 @@ describe("handleUserCreated (auth hook)", () => {
     ],
   ])("logs the user id, not the email, when it %s", async (_, arrange) => {
     const logs = [
-      jest.spyOn(console, "log").mockImplementation(() => {}),
-      jest.spyOn(console, "warn").mockImplementation(() => {}),
-      jest.spyOn(console, "error").mockImplementation(() => {}),
+      vi.spyOn(console, "log").mockImplementation(() => {}),
+      vi.spyOn(console, "warn").mockImplementation(() => {}),
+      vi.spyOn(console, "error").mockImplementation(() => {}),
     ];
     arrange();
 

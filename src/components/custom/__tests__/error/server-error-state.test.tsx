@@ -11,7 +11,7 @@ describe("ServerErrorState", () => {
   });
 
   it("renders retry button when onRetry is provided", () => {
-    const handleRetry = jest.fn();
+    const handleRetry = vi.fn();
     render(<ServerErrorState onRetry={handleRetry} />);
 
     expect(
@@ -26,7 +26,7 @@ describe("ServerErrorState", () => {
   });
 
   it("calls onRetry when retry button is clicked", () => {
-    const handleRetry = jest.fn();
+    const handleRetry = vi.fn();
     render(<ServerErrorState onRetry={handleRetry} />);
 
     fireEvent.click(screen.getByRole("button", { name: /再試一次/ }));

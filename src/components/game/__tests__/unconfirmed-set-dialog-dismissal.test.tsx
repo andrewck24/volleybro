@@ -14,8 +14,8 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 
-const push = jest.fn();
-jest.mock("next/navigation", () => ({
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
 }));
 

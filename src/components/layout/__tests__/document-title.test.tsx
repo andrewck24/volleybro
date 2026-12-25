@@ -4,7 +4,7 @@ import { DocumentTitle } from "@/components/layout/document-title";
 import { render, within } from "@testing-library/react";
 
 let mockPathname: string;
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 

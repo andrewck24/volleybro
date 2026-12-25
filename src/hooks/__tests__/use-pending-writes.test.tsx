@@ -98,7 +98,7 @@ const realSetTimeout = globalThis.setTimeout;
 const advanceUntil = async (condition: () => boolean) => {
   for (let i = 0; i < 400 && !condition(); i++) {
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(50);
+      await vi.advanceTimersByTimeAsync(50);
     });
     await new Promise((resolve) => realSetTimeout(resolve, 2));
   }
@@ -432,11 +432,11 @@ describe("usePendingWrites", () => {
 
   describe("with backoff", () => {
     beforeEach(() => {
-      jest.useFakeTimers({ doNotFake: ["nextTick"] });
+      vi.useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("schedules a background retry after a retryable failure and eventually writes once", async () => {
@@ -460,7 +460,7 @@ describe("usePendingWrites", () => {
       );
 
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(2000);
+        await vi.advanceTimersByTimeAsync(2000);
       });
       await advanceUntil(() => pendingIds().length === 0);
 
@@ -545,7 +545,7 @@ describe("usePendingWrites", () => {
       expect(puts).toHaveLength(3);
 
       await act(async () => {
-        await jest.advanceTimersByTimeAsync(2000);
+        await vi.advanceTimersByTimeAsync(2000);
       });
       await advanceUntil(() => pendingIds().length === 0);
 

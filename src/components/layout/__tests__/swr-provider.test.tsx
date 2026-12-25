@@ -10,9 +10,9 @@ import useSWR from "swr";
 import { server } from "@test/support/msw/server";
 import { anyToast, dismissToast } from "@test/support/react/toasts";
 
-const mockPush = jest.fn();
+const mockPush = vi.fn();
 const mockRouter = { push: mockPush };
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
 }));
 

@@ -37,7 +37,7 @@ describe("TransferOwnershipUseCase", () => {
   let useCase: TransferOwnershipUseCase;
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     useCase = new TransferOwnershipUseCase(
       players,
       teams,
