@@ -133,6 +133,12 @@ describe("set derivation", () => {
       expect(getPreviousRally(entries, 2)?.home.score).toBe(1);
     });
 
+    it("skips a stored rally without a winner when looking back", () => {
+      const { win: _win, ...unreadable } = rally(true, 2, 0);
+      const entries = [rally(true, 1, 0), unreadable];
+      expect(getPreviousRally(entries, 2)?.home.score).toBe(1);
+    });
+
     it("returns null before the first entry", () => {
       expect(getPreviousRally([rally(true, 1, 0)], 0)).toBeNull();
     });

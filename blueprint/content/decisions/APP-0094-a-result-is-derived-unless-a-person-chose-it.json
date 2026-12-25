@@ -6,7 +6,7 @@
     "game-recording/rally-recording",
     "game-recording/persistence"
   ],
-  "decision": "Each set and match stores a result that names the winner and how it ended, or null while in progress. A result a person chose stays until it is undone. Every other result is derived from the rallies, the targets and the format by one domain function, which the server, the client and the data script all call. A choice is a command that carries the result the screen was opened with and is written by one conditional update. This narrows APP-0004, where a stored winner was only ever derived, and APP-0019, where the client read a stored win as the server's confirmation: a non-null result still means the server holds it, but it can now come from a person as well as from the score, so how it ended is read before any code assumes the score decided it.",
+  "decision": "Each set and match stores a result that names the winner and how it ended, or null while in progress. A result a person chose stays until it is undone. Every other result is derived from the rallies, the targets and the format by one domain function, which the server and the client call. A choice is a command that carries the result the screen was opened with and is written by one conditional update. This narrows APP-0004, where a stored winner was only ever derived, and APP-0019, where the client read a stored win as the server's confirmation: a non-null result still means the server holds it, but it can now come from a person as well as from the score, so how it ended is read before any code assumes the score decided it.",
   "context": "A match stops when the court time runs out, a set is cut short, or a session is played without a set limit. None of these can be derived from the rallies. A boolean win cannot say draw, and cannot say whether a late or corrected rally may change it.",
   "alternatives": [
     {
@@ -23,7 +23,6 @@
     }
   ],
   "consequences": [
-    "The stored win field is read only as a fallback for games written before results, and can be removed after the data script has run.",
     "Clients older than this change cannot read the new results.",
     "The games list query returns each set's last score, target and result, and the domain decides whether the match ended early.",
     "A result chosen by hand can disagree with the score, so every place that shows it says that it was chosen by hand or that it ended early."
