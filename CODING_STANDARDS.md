@@ -30,6 +30,10 @@ Issue IDs and ticket numbers belong in commit trailers and pull-request bodies, 
 - File suffixes: `.usecase.ts` for use cases, `.mongo.ts` for repository implementations.
 - Variables and functions: `camelCase`; booleans take an `is`/`has`/`can` prefix; event handlers a `handle` prefix; constants are `UPPER_SNAKE_CASE`.
 
+## Domain types at the boundary
+
+A change to a domain type starts in `src/entities/`, then updates the matching `*ResponseSchema` in `src/lib/features/*/types.ts` to the controller output. `*View` types stay inferred with `z.infer`, presentation code and boundary tests use them, and casts that become unnecessary go. A diff that changes or renames entity fields carries the schema and view updates, or the pull request says why the boundary needs none.
+
 ## File placement
 
 `src/app` holds only files Next.js gives a meaning by name, such as `page`, `layout`, `default`, `error`, `route` and metadata files like `robots.ts`, with their `__tests__`. A route file composes; the UI it renders is defined elsewhere. Components go under `src/components/`, in the layer [Components](./blueprint/content/features/platform/design-system/components/index.mdx) assigns; hooks go in `src/hooks/`, and other logic in `src/lib/` or the layer it belongs to. `globals.css`, `sw.ts`, `serwist-provider.tsx` and `apple-splash/devices.ts` predate this rule and are not precedent.
@@ -39,6 +43,10 @@ Issue IDs and ticket numbers belong in commit trailers and pull-request bodies, 
 A test sits at the layer [`docs/testing-strategy.md`](./docs/testing-strategy.md) assigns it, mocking only what that layer's school says to mock.
 
 The Standards review applies that document's Test Value and Test Support Code rules. Flag duplicate proof, and call-shape assertions (asserting which internal function ran or with what arguments instead of the observable result), against those rules and the layer's testing school.
+
+## Delivery checks
+
+What a delivery check over the workflow, the Blueprint or its documents enforces is stated only in its failure message and its test; a check that only requires or forbids wording in another document is removed. Checks on the product's own code are outside this rule.
 
 ## Correctness, load, leanness and security
 

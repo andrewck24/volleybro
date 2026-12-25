@@ -6,21 +6,16 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import {
-  decisionAnchor,
-  decisionLabel,
-  pullRequestNumber,
-  type DecisionRecord,
-} from "@/lib/decision-record";
+import { decisionAnchor, type DecisionRecord } from "@/lib/decision-record";
 import { renderInline } from "@/lib/render-inline";
 
-function supersessionLabel(supersededBy: string) {
-  const pr = pullRequestNumber(supersededBy);
-  if (pr) return `PR #${pr}`;
-  return decisionLabel(supersededBy);
-}
-
-export function DecisionCard({ record }: { record: DecisionRecord }) {
+export function DecisionCard({
+  record,
+  isOpen,
+}: {
+  record: DecisionRecord;
+  isOpen: boolean;
+}) {
   return (
     <AccordionItem
       value={record.id}
@@ -30,16 +25,20 @@ export function DecisionCard({ record }: { record: DecisionRecord }) {
       <span className="absolute top-5 -left-5 size-2.5 rounded-full border-2 border-background bg-primary" />
       <AccordionTrigger className="hover:no-underline">
         <span className="flex min-w-0 flex-wrap items-center gap-2 pr-2">
-          <Badge variant="outline">{decisionLabel(record.id)}</Badge>
+          <Badge variant="outline">{record.id}</Badge>
           <span>{renderInline(record.title)}</span>
           {record.supersededBy && (
             <Badge variant="secondary">
-              Superseded by {supersessionLabel(record.supersededBy)}
+              Superseded by {record.supersededBy}
             </Badge>
           )}
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex flex-col gap-4 pb-5">
+      <AccordionContent
+        forceMount
+        hidden={!isOpen}
+        className="flex flex-col gap-4 pb-5"
+      >
         <div className="flex flex-wrap gap-1.5">
           {record.capabilities.map((capability) => (
             <Badge key={capability} variant="outline">

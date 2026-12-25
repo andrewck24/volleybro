@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
   "id": "APP-0079",
-  "title": "Production data is isolated before v1.0 with all existing records retained",
-  "capabilities": ["platform/delivery-workflow"],
+  "title": "Production data is isolated and never rolled back",
+  "capabilities": ["platform/clean-architecture"],
   "context": "The production database was activated before v1.0. All existing records were retained as real team data.",
-  "decision": "Production and test are isolated behind separate database-scoped users, with auth secrets separated by environment. Production activation retained every existing record and is permanent. Continue the established production-data policy: support remaining legacy records, prove candidate writes readable by the exact permitted recovery baseline, block promotion when proof is missing or uncertain, recover code only, and never roll back production data.",
+  "decision": "Production and test are isolated behind separate database-scoped users, with auth secrets separated by environment. Production activation retained every existing record and is permanent. Current code reads legacy-format records while any remain. Production data is never rolled back.",
   "alternatives": [
     {
       "option": "Keep sharing one database until the v1.0 cutover",
@@ -20,11 +20,11 @@
     }
   ],
   "consequences": [
-    "Releases follow the post-activation policy; unclassified changes stop promotion and persisted-contract risks require exact-source compatibility proof.",
-    "Pre-activation deployments are not valid recovery targets."
+    "Work against test never reaches production data.",
+    "A change to a persisted shape keeps reading the legacy format while any such record remains."
   ],
   "revisitTriggers": [
-    "The production data retention or recovery-target policy changes.",
+    "The production data retention policy changes.",
     "Evidence proves that no legacy-format production records remain, allowing the legacy-read obligation to retire."
   ],
   "originChange": "production-database-activated",

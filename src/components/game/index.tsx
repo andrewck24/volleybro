@@ -1,7 +1,8 @@
 "use client";
 import { matchStateOf } from "@/lib/features/game/helpers";
 import { LoadingCourt } from "@/components/custom/court";
-import { ServerErrorState } from "@/components/custom/error/server-error-state";
+import { ErrorPage } from "@/components/custom/error/error-page";
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { GameCourt } from "@/components/game/court";
 import { GameHeader } from "@/components/game/header";
 import {
@@ -37,6 +38,7 @@ import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { useScoreTip } from "@/hooks/use-score-tip";
+import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
@@ -63,7 +65,16 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
     if (game) dispatch(gameActions.initialize({ game, setIndex }));
   }, [setIndex, game, dispatch]);
 
-  if (error) return <ServerErrorState error={error} onRetry={() => mutate()} />;
+  const readError = errorInsteadOf(game, error);
+  if (readError)
+    return (
+      <ReadErrorPage
+        errors={[readError]}
+        onRetry={() => mutate()}
+        isParentMissing={isMissing(readError)}
+      />
+    );
+  if (game && !game.sets[setIndex]) return <ErrorPage state="dataNotFound" />;
   if (isLoading || !isInitialized) return <GameSkeleton />;
 
   return <RecordingPage gameId={gameId} setIndex={setIndex} />;

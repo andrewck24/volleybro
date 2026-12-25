@@ -107,7 +107,6 @@ async function validateSharedSkills(root: string) {
 const SKILL_ADAPTERS = "docs/agents/skill-adapters.md";
 const SKILL_ADAPTER_ROW = /^\|\s*`([^`]+)`\s*\|(.*)\|\s*$/;
 const BACKTICKED = /`([^`]+)`/g;
-const NO_ADAPTER = "no adapter";
 
 async function validateSkillAdapters(root: string, agentsContent: string) {
   const lockPath = path.join(root, "skills-lock.json");
@@ -143,26 +142,18 @@ async function validateSkillAdapters(root: string, agentsContent: string) {
     if (skill && cell !== undefined) rows.set(skill, cell.trim());
   }
 
-  for (const skill of skills) {
-    if (!rows.has(skill)) {
-      diagnostics.push(
-        `${SKILL_ADAPTERS} [skill-adapter]: ${skill} has no row; name its adapters or write "${NO_ADAPTER}"`,
-      );
-    }
-  }
   for (const [skill, cell] of rows) {
     if (!skills.has(skill)) {
       diagnostics.push(
         `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} names no installed skill`,
       );
     }
-    if (cell === NO_ADAPTER) continue;
     const adapters = [...cell.matchAll(BACKTICKED)].map(
       ([, adapter]) => adapter!,
     );
     if (adapters.length === 0) {
       diagnostics.push(
-        `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} must list adapter paths in backticks or say "${NO_ADAPTER}"`,
+        `${SKILL_ADAPTERS} [skill-adapter]: row ${skill} must list adapter paths in backticks; a skill with no adapter has no row`,
       );
     }
     for (const adapter of adapters) {
@@ -342,6 +333,9 @@ export async function checkDecisionRecordLength(root: string) {
 
 const DECISIONS_DIR = "blueprint/content/decisions";
 const APP_FILENAME = /^(APP-\d{4})-[a-z0-9-]+\.json$/;
+const AMENDABLE_ID = /^((?:APP-)?\d{4})-/;
+const NON_APP_CAPABILITY =
+  /^platform\/(delivery-workflow|testing|blueprint)(\/|$)/;
 const AMEND_TRAILER = "Decision-Amend";
 
 export async function checkDecisionImmutability(root: string) {
@@ -350,7 +344,8 @@ export async function checkDecisionImmutability(root: string) {
   let mergeBase;
   let changes;
   let amended;
-  let appPaths;
+  let headPaths;
+  let basePaths;
   try {
     mergeBase = await git(root, ["merge-base", base, "HEAD"]);
     changes = (
@@ -370,18 +365,21 @@ export async function checkDecisionImmutability(root: string) {
         (line) => line.split("\t") as [status: string, relativePath: string],
       );
     if (!changes.length) return [];
-    appPaths = (
-      await git(root, [
-        "ls-tree",
-        "-r",
-        "--name-only",
-        "HEAD",
-        "--",
-        DECISIONS_DIR,
-      ])
-    )
-      .split("\n")
-      .filter((file) => path.basename(file).startsWith("APP-"));
+    const listRecords = async (revision: string) =>
+      (
+        await git(root, [
+          "ls-tree",
+          "-r",
+          "--name-only",
+          revision,
+          "--",
+          DECISIONS_DIR,
+        ])
+      )
+        .split("\n")
+        .filter(Boolean);
+    headPaths = await listRecords("HEAD");
+    basePaths = await listRecords(mergeBase);
     amended = new Set(
       (
         await git(root, [
@@ -400,19 +398,10 @@ export async function checkDecisionImmutability(root: string) {
     ];
   }
 
-  const diagnostics = await checkAppDecisionNumbers(root, appPaths);
+  const diagnostics = await checkAppDecisionNumbers(root, headPaths, basePaths);
   for (const [status, relativePath] of changes) {
-    const filename = path.basename(relativePath);
-    if (status === "A") {
-      if (!filename.startsWith("APP-")) {
-        diagnostics.push(
-          `${relativePath} [decision-number]: new records must use APP-xxxx`,
-        );
-      }
-      continue;
-    }
-    const id =
-      APP_FILENAME.exec(filename)?.[1] ?? filename.match(/^(\d{4})-/)?.[1];
+    if (status === "A") continue;
+    const id = AMENDABLE_ID.exec(path.basename(relativePath))?.[1];
     if (id && amended.has(id)) continue;
 
     const approval = `or add a "${AMEND_TRAILER}: ${id ?? "<id>"}" trailer the developer approved`;
@@ -445,11 +434,19 @@ export async function checkDecisionImmutability(root: string) {
   return diagnostics;
 }
 
-async function checkAppDecisionNumbers(root: string, files: string[]) {
+function appId(file: string) {
+  return APP_FILENAME.exec(path.basename(file))?.[1];
+}
+
+async function checkAppDecisionNumbers(
+  root: string,
+  files: string[],
+  baseFiles: string[],
+) {
   const diagnostics = [];
   const pathsById = new Map<string, string>();
   for (const file of files) {
-    const id = APP_FILENAME.exec(path.basename(file))?.[1];
+    const id = appId(file);
     if (!id) {
       diagnostics.push(
         `${file} [decision-number]: expected an APP-xxxx-<slug>.json filename`,
@@ -460,14 +457,22 @@ async function checkAppDecisionNumbers(root: string, files: string[]) {
       pathsById.set(id, file);
     }
   }
-  for (const [index, id] of [...pathsById.keys()].sort().entries()) {
-    const expected = `APP-${String(index + 1).padStart(4, "0")}`;
+  const baseIds = new Set(baseFiles.map(appId));
+  const number = (id: string) => Number(id.slice("APP-".length));
+  let highest = Math.max(
+    0,
+    ...[...baseIds].flatMap((id) => (id ? [number(id)] : [])),
+  );
+  for (const id of [...pathsById.keys()].sort()) {
+    if (baseIds.has(id)) continue;
+    const expected = `APP-${String(highest + 1).padStart(4, "0")}`;
     if (id !== expected) {
       diagnostics.push(
-        `${pathsById.get(id)} [decision-number]: App records must use ${expected} next, without gaps`,
+        `${pathsById.get(id)} [decision-number]: a new record must use ${expected}, the highest App number plus one`,
       );
       break;
     }
+    highest += 1;
   }
   const recordDiagnostics = await Promise.all(
     files.map(async (file) => {
@@ -475,13 +480,18 @@ async function checkAppDecisionNumbers(root: string, files: string[]) {
         const record = parseDecisionRecord(
           JSON.parse(await git(root, ["show", `HEAD:${file}`])),
         );
-        if (record.id !== APP_FILENAME.exec(path.basename(file))?.[1]) {
+        if (record.id !== appId(file)) {
           throw new Error("id must match the filename");
         }
         if (record.supersededBy && !pathsById.has(record.supersededBy)) {
           throw new Error("supersededBy must identify an existing App record");
         }
-        return [];
+        return record.capabilities
+          .filter((capability) => NON_APP_CAPABILITY.test(capability))
+          .map(
+            (capability) =>
+              `${file} [decision-scope]: a decision record covers App behaviour or App architecture only, not ${capability}; state the rule in the document that owns it`,
+          );
       } catch (error) {
         return [`${file} [decision-number]: ${(error as Error).message}`];
       }

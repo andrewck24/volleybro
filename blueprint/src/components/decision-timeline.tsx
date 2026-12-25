@@ -1,17 +1,46 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { DecisionCard } from "@/components/decision-card";
 import { Accordion } from "@/components/ui/accordion";
-import type { DecisionRecord } from "@/lib/decision-record";
+import { decisionAnchor, type DecisionRecord } from "@/lib/decision-record";
 
-function useScrollToDecisionAnchor() {
+function useOpenRecords(decisions: DecisionRecord[]) {
+  const [openIds, setOpenIds] = useState<string[]>([]);
+  const [target, setTarget] = useState<{ anchor: string }>();
+
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!/^(?:app|adr)-[0-9]{4}$/.test(id)) return;
-    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
-  }, []);
+    if (!target) return;
+    const card = document.getElementById(target.anchor);
+    const animations = card?.getAnimations?.({ subtree: true }) ?? [];
+    Promise.allSettled(animations.map(({ finished }) => finished)).then(() =>
+      card?.scrollIntoView(),
+    );
+  }, [target]);
+
+  useEffect(() => {
+    function handleAddressChange() {
+      const anchor = window.location.hash.slice(1);
+      if (!/^app-[0-9]{4}$/.test(anchor)) return;
+      const record = decisions.find(({ id }) => decisionAnchor(id) === anchor);
+      if (!record) return;
+      setOpenIds((ids) =>
+        ids.includes(record.id) ? ids : [...ids, record.id],
+      );
+      setTarget({ anchor });
+    }
+
+    handleAddressChange();
+    window.addEventListener("hashchange", handleAddressChange);
+    window.addEventListener("popstate", handleAddressChange);
+    return () => {
+      window.removeEventListener("hashchange", handleAddressChange);
+      window.removeEventListener("popstate", handleAddressChange);
+    };
+  }, [decisions]);
+
+  return [openIds, setOpenIds] as const;
 }
 
 export function DecisionTimeline({
@@ -19,17 +48,19 @@ export function DecisionTimeline({
 }: {
   decisions?: DecisionRecord[];
 }) {
-  useScrollToDecisionAnchor();
+  const [openIds, setOpenIds] = useOpenRecords(decisions);
 
   if (decisions.length === 0) return null;
 
-  const defaultOpen = decisions.map((record) => record.id);
-
   return (
     <div className="not-prose relative my-6 pl-8 before:absolute before:inset-y-3 before:left-3 before:w-px before:bg-border">
-      <Accordion type="multiple" defaultValue={defaultOpen}>
+      <Accordion type="multiple" value={openIds} onValueChange={setOpenIds}>
         {decisions.map((record) => (
-          <DecisionCard key={record.id} record={record} />
+          <DecisionCard
+            key={record.id}
+            record={record}
+            isOpen={openIds.includes(record.id)}
+          />
         ))}
       </Accordion>
     </div>

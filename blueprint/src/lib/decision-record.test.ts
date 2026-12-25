@@ -2,9 +2,9 @@ import { decisionSearchIdentity, parseDecisionRecord } from "./decision-record";
 
 const decision = {
   schemaVersion: 2 as const,
-  id: "0001",
+  id: "APP-0001",
   title: "Keep workflow repository-owned",
-  capabilities: ["platform/delivery-workflow"],
+  capabilities: ["platform/design-system"],
   context: "Manual delivery must remain possible.",
   decision: "Use a repository-owned workflow contract.",
   alternatives: [
@@ -22,25 +22,19 @@ describe("parseDecisionRecord", () => {
     expect(parseDecisionRecord(decision)).toEqual(decision);
   });
 
-  it("accepts a Feature decision that names its replacement", () => {
-    const superseded = { ...decision, supersededBy: "0045" };
-    expect(parseDecisionRecord(superseded)).toEqual(superseded);
-  });
-
-  it("accepts a pull request of this repository as the replacement", () => {
-    const superseded = {
-      ...decision,
-      supersededBy: "https://github.com/andrewck24/volleybro/pull/610",
-    };
+  it("accepts a decision that names its replacement", () => {
+    const superseded = { ...decision, supersededBy: "APP-0002" };
     expect(parseDecisionRecord(superseded)).toEqual(superseded);
   });
 
   it.each([
     { ...decision, supersededBy: "two-gate-workflow" },
+    { ...decision, supersededBy: "0045" },
     {
       ...decision,
-      supersededBy: "https://github.com/another/repo/pull/610",
+      supersededBy: "https://github.com/andrewck24/volleybro/pull/610",
     },
+    { ...decision, id: "0001" },
     { ...decision, id: "decision-1" },
     { ...decision, schemaVersion: 3 },
     {
@@ -70,31 +64,10 @@ describe("parseDecisionRecord", () => {
   });
 });
 
-it("accepts App decision identifiers", () => {
-  const input = { ...decision, id: "APP-0001", supersededBy: "APP-0002" };
-  expect(parseDecisionRecord(input)).toEqual(input);
+it("indexes a decision by the id and anchor of its Feature card", () => {
+  expect(decisionSearchIdentity(decision)).toEqual({
+    id: "app-0001",
+    title: `APP-0001 ${decision.title}`,
+    url: "/features/platform/design-system#app-0001",
+  });
 });
-
-it.each([
-  "0045",
-  "ADR-0045",
-  "https://github.com/andrewck24/volleybro/pull/610",
-])("rejects an App replacement outside its namespace (%s)", (supersededBy) => {
-  expect(() =>
-    parseDecisionRecord({ ...decision, id: "APP-0001", supersededBy }),
-  ).toThrow(/supersededBy/);
-});
-
-it.each([
-  ["0001", "ADR-0001", "adr-0001"],
-  ["APP-0001", "APP-0001", "app-0001"],
-])(
-  "indexes %s by the label and anchor of its Feature card",
-  (id, label, anchor) => {
-    expect(decisionSearchIdentity({ ...decision, id })).toEqual({
-      id: anchor,
-      title: `${label} ${decision.title}`,
-      url: `/features/platform/delivery-workflow#${anchor}`,
-    });
-  },
-);

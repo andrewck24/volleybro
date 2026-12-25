@@ -113,7 +113,7 @@ test("Blueprint and app-test run alone after the parallel lanes", () => {
 
 test("a decision record change runs Blueprint verification, not application or integration builds", () => {
   const plan = planLanes(
-    ["blueprint/content/decisions/0092-ci-runs-everything.json"],
+    ["blueprint/content/decisions/APP-0001-ci-runs-everything.json"],
     { all: true },
   );
   assert.equal(plan.integration.run, false);

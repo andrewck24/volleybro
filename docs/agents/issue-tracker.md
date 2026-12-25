@@ -16,12 +16,45 @@ GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFL
 | Iteration | the cycle the work is planned in            |
 
 - Reference an issue as `#<N>`, or `<owner>/<repo>#<N>` across repositories. Commit trailers follow `WORKFLOW.md` (Branch and commit strategy); a pull request closes its issue with `Closes #<N>`.
-- When creating an issue, follow [Triage labels](triage-labels.md).
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
+
+## Triage labels
+
+These are the issue creation labels and the GitHub mapping of the triage playbook's state roles.
+
+### Category roles
+
+Apply exactly one category when creating an issue.
+
+| Label           | Use                                                                  |
+| --------------- | -------------------------------------------------------------------- |
+| `bug`           | Current behavior is wrong.                                           |
+| `documentation` | The deliverable is only docs or written decisions or guidance.       |
+| `enhancement`   | All other work, including features, refactors, tooling and research. |
+
+When creating an issue, add `needs-triage` if the developer has yet to confirm the work. Omit it for confirmed work.
+
+### State roles
+
+| Role              | Carrier      | Value             |
+| ----------------- | ------------ | ----------------- |
+| `needs-triage`    | label        | `needs-triage`    |
+| `needs-info`      | label        | `needs-info`      |
+| `ready-for-agent` | label        | `ready-for-agent` |
+| `ready-for-human` | label        | `ready-for-human` |
+| `wontfix`         | close reason | not planned       |
+
+A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats.
+
+`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request.
+
+## Research and working notes
+
+Keep research findings on the requesting issue, with dates, source links, what each supports, evidence gaps and relevant dissent. Research is not an accepted specification. Working measurements and plans stay on the issue too; only adopted knowledge needed to understand the delivered capability enters repository authorities.
 
 ## Spec and slices
 
-The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help.
+The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help. Record the G2 acceptance and the pull request on the issue.
 
 When the work needs several sessions, the agent, after G1, reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
 
@@ -38,7 +71,7 @@ The checklist in the execution issue description is the single source of slice s
 
 ```markdown
 - [ ] **S01 — <title>** · pending
-  - Capabilities: `platform/delivery-workflow`
+  - Capabilities: `team-management/membership`
   - Outcome: <the narrow complete behavior>
   - Acceptance: <criteria that prove it>
   - Verification: <commands or checks>

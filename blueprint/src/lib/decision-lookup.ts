@@ -1,9 +1,7 @@
-import { decisionLabel, type DecisionRecord } from "@/lib/decision-record";
+import type { DecisionRecord } from "@/lib/decision-record";
 
 function compareDecisions(a: DecisionRecord, b: DecisionRecord): number {
-  const familyOrder =
-    Number(a.id.startsWith("APP-")) - Number(b.id.startsWith("APP-"));
-  return familyOrder || decisionLabel(a.id).localeCompare(decisionLabel(b.id));
+  return a.id.localeCompare(b.id);
 }
 
 export function allDecisionsFrom(records: DecisionRecord[]): DecisionRecord[] {

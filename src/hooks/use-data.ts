@@ -1,6 +1,7 @@
 import { PlayerStatus } from "@/entities/player";
 import type { User } from "@/entities/user";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
+import { isRefused } from "@/lib/api/read-error";
 import {
   readGame,
   readGameSummary,
@@ -94,9 +95,6 @@ export const useUserPlayers = (userId: string | undefined) => {
   };
 };
 
-const isTeamRefusal = (error: ApiClientError | undefined) =>
-  error?.code === "AUTHORIZATION" || error?.code === "NOT_FOUND";
-
 const useTeamRequest = (
   teamId: string,
   onError?: SWRConfiguration<TeamView, ApiClientError>["onError"],
@@ -113,7 +111,7 @@ const useTeamRequest = (
 const usePreferredTeam = (teamId: string | undefined) => {
   const swrConfig = useSWRConfig();
   const { data, error, mutate } = useTeamRequest(teamId ?? "", (err, key) => {
-    if (!isTeamRefusal(err)) {
+    if (!isRefused(err)) {
       swrConfig.onError(err, key, swrConfig);
     }
   });
@@ -166,7 +164,7 @@ export const useActiveTeamId = () => {
   } = usePreferredTeam(preference?.teamId);
 
   const isUserUnavailable = !!userError && !user;
-  const preferredTeamStatus = isTeamRefusal(preferredTeamError)
+  const preferredTeamStatus = isRefused(preferredTeamError)
     ? "refused"
     : isUserUnavailable || (!preferredTeam && preferredTeamError)
       ? "failed"
@@ -190,7 +188,7 @@ export const useActiveTeamId = () => {
     decidePreferenceAction({
       ...preferenceState,
       teamId,
-      loadedTeamId: team && !isTeamRefusal(teamError) ? teamId : undefined,
+      loadedTeamId: team && !isRefused(teamError) ? teamId : undefined,
     }),
   );
   usePreloadTeamPlayers(preference?.teamId);
@@ -206,6 +204,9 @@ export const useActiveTeamId = () => {
     teamId,
     isLoading,
     hasLoadedMemberships,
+    preferredTeamFailure: hasPreferredTeamFailure
+      ? { error: preferredTeamError, retry: mutatePreferredTeam }
+      : undefined,
     error:
       userError ??
       playersError ??

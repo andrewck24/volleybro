@@ -3,6 +3,7 @@ import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import Lineup from "@/components/team/lineup";
 import { Position } from "@/entities/team";
 import { useTeam, useTeamPlayers } from "@/hooks/use-data";
+import { lineupActions } from "@/lib/features/team/lineup-slice";
 import type { LineupView } from "@/lib/features/team/types";
 import { makeStore } from "@/lib/redux/store";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
@@ -425,4 +426,93 @@ it("shows the stored libero replacement choice each time the dialog opens", asyn
   const [storedMode, storedPosition] = within(dialog).getAllByRole("combobox");
   expect(storedMode).toHaveTextContent("手動替換");
   expect(storedPosition).toHaveTextContent("OH");
+});
+
+describe("when a read has failed but the data is cached", () => {
+  const lineupWith = (...ids: string[]): LineupView => ({
+    options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+    starting: [empty, empty, empty, empty, empty, empty],
+    liberos: [],
+    substitutes: ids.map((id) => ({ id })),
+  });
+  const players = ["Ann", "Bob"].map((id) => createPlayer({ id }));
+  const team = createTeam({ name: "一隊", lineups: [lineupWith("Ann")] });
+  const teamPath = `/api/teams/${team.id}`;
+  const crash = () =>
+    HttpResponse.json(
+      { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+      { status: 500 },
+    );
+
+  const RefreshStatus = () => {
+    const { error } = useTeam(team.id);
+    return error ? <p>更新失敗</p> : null;
+  };
+
+  it("keeps unsaved edits and can still save them", async () => {
+    const save = jest.fn();
+    server.use(
+      http.get(teamPath, () => HttpResponse.json(team)),
+      http.get(`${teamPath}/players`, () => HttpResponse.json(players)),
+      http.patch(`${teamPath}/lineups`, async ({ request }) => {
+        const lineups = await request.json();
+        save(lineups);
+        return HttpResponse.json(lineups);
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <Provider store={makeStore()}>
+        <SwrIsolation>
+          <Lineup teamId={team.id} />
+          <RefreshTeam teamId={team.id} />
+          <RefreshStatus />
+        </SwrIsolation>
+      </Provider>,
+    );
+    await user.click(await screen.findByText("輪轉"));
+
+    server.use(http.get(teamPath, crash));
+    await user.click(screen.getByRole("button", { name: "重新載入一隊" }));
+    await screen.findByText("更新失敗");
+
+    await user.click(screen.getByRole("button", { name: "儲存陣容" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith([
+        expect.objectContaining({ substitutes: [{ id: "Ann" }] }),
+      ]),
+    );
+  });
+
+  it("shows this team's lineup, not the one another page left in the store", async () => {
+    server.use(
+      http.get(teamPath, () => HttpResponse.json(team)),
+      http.get(`${teamPath}/players`, () => HttpResponse.json(players)),
+    );
+    const store = makeStore();
+    const user = userEvent.setup();
+    const page = (content: React.ReactNode) => (
+      <Provider store={store}>
+        <SwrIsolation cache={cache}>
+          {content}
+          <RefreshTeam teamId={team.id} />
+          <RefreshRoster teamId={team.id} />
+          <RefreshStatus />
+        </SwrIsolation>
+      </Provider>
+    );
+    const cache = new Map();
+    const { rerender } = render(page(null));
+    await screen.findByRole("button", { name: "重新載入一隊" });
+    server.use(http.get(teamPath, crash));
+    await user.click(screen.getByRole("button", { name: "重新載入一隊" }));
+    await screen.findByText("更新失敗");
+    store.dispatch(
+      lineupActions.initialize([lineupWith("other-1", "other-2")]),
+    );
+
+    rerender(page(<Lineup teamId={team.id} />));
+
+    expect(await screen.findByText("替補名單 (1/6)")).toBeVisible();
+  });
 });
