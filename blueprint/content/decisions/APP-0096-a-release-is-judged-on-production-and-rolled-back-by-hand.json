@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0096",
+  "title": "A release is judged on production and rolled back by hand",
+  "capabilities": ["platform/delivery-workflow"],
+  "context": "The release run carried automatic rollback, a recovery mode, a cross-version compatibility proof, a hotfix path and receipts that repeated the job graph. Rollback and recovery never worked in production, and the rest repeated other checks or guarded work a single developer does not do.",
+  "decision": "A release is judged on production and undone by hand. A smoke regression fails the run and leaves no tag; the developer rolls back the code. A person is asked only when the runtime authentication code, the better-auth version or an authentication setting changed since the last release, or the check cannot say. No compatibility proof gates promotion. Production and test stay isolated behind separate database-scoped users, with auth secrets separated by environment. Production activation retained every record and is permanent. Current code reads legacy records while any remain. Never roll back production data; a release that changes a data format is fixed forward. An urgent repair is an ordinary pull request released by the next version pull request.",
+  "alternatives": [
+    {
+      "option": "Repair automatic rollback and recovery",
+      "reason": "Each rebuilds what the Vercel dashboard already does, on a path that runs too rarely to stay trusted."
+    },
+    {
+      "option": "Keep the compatibility proof without rollback",
+      "reason": "It guards only the return to an older version, which a developer now decides case by case."
+    },
+    {
+      "option": "Compare against the deployment production serves",
+      "reason": "A release that was never accepted would become the base and hide its own authentication change."
+    }
+  ],
+  "consequences": [
+    "Production can serve a regression until the developer rolls back.",
+    "On the Hobby plan only the previous production deployment can be restored, so some failures are fixed forward.",
+    "A change that only moves line breaks or edits whitespace inside a string does not ask for a sign-in check."
+  ],
+  "revisitTriggers": [
+    "A regression stays live long enough to harm a user before anyone rolls it back.",
+    "The project gains a second maintainer or a plan that can restore older deployments."
+  ],
+  "originChange": "release-lean"
+}

@@ -189,12 +189,12 @@ test("a dispatch takes the controller from the dispatched commit", async (t) => 
       await assertExtractedMarker(runnerTemp, marker);
     }
   }
-  const recover = await runExtraction(t, cwd, {
+  const unknown = await runExtraction(t, cwd, {
     EVENT_NAME: "workflow_dispatch",
-    DISPATCH_MODE: "recover",
+    DISPATCH_MODE: "normal",
   });
-  assert.notEqual(recover.result.status, 0);
-  assert.match(recover.result.stderr, /Unsupported release mode/);
+  assert.notEqual(unknown.result.status, 0);
+  assert.match(unknown.result.stderr, /Unsupported release mode/);
 });
 
 test("extraction fails the step when the trusted commit lacks the module directory", async (t) => {
@@ -258,7 +258,7 @@ test("the uploaded controller runs after artifact transfer to a bare runner", as
   assert.ok(upload?.with.path);
   const uploaded = runnerPath(upload.with.path, runnerTemp);
   for (const [id, job] of Object.entries(jobs)) {
-    if (["authorize", "production-smoke", "recover"].includes(id)) continue;
+    if (["authorize", "production-smoke"].includes(id)) continue;
     const callers = job.steps.flatMap((step, index) =>
       (step.run ?? "")
         .split("\n")

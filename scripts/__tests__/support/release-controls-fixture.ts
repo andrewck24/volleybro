@@ -200,7 +200,7 @@ export async function fixture(
   };
   await stub(
     "pnpm",
-    "const fs=require('fs'),s=JSON.parse(fs.readFileSync(process.env.API_STATE)),a=process.argv.slice(2);s.calls.push(a);s.pnpmCwd=process.cwd();fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));if(a.includes('--scope')||a.includes('promote')||a.includes('rollback')){console.error('User not found. (404)');process.exit(1);}if(!process.env.VERCEL_PROJECT_ID||!process.env.VERCEL_ORG_ID){console.error('Missing linked project context');process.exit(1);}console.log(JSON.stringify(a.includes('--prod')?{id:'dpl_cand',url:'candidate.test'}:{id:'dpl_preview',url:'random-preview.test'}));",
+    "const fs=require('fs'),s=JSON.parse(fs.readFileSync(process.env.API_STATE)),a=process.argv.slice(2);s.calls.push(a);s.pnpmCwd=process.cwd();fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));if(a.includes('--scope')||a.includes('promote')){console.error('User not found. (404)');process.exit(1);}if(!process.env.VERCEL_PROJECT_ID||!process.env.VERCEL_ORG_ID){console.error('Missing linked project context');process.exit(1);}console.log(JSON.stringify(a.includes('--prod')?{id:'dpl_cand',url:'candidate.test'}:{id:'dpl_preview',url:'random-preview.test'}));",
   );
   await stub(
     "gh",
@@ -235,7 +235,7 @@ globalThis.fetch=async(u,options={})=>{
   const save=()=>fs.writeFileSync(process.env.API_STATE,JSON.stringify(s));
   if(options.method==='POST'){
     s.calls.push([url.pathname]);save();
-    const match=url.pathname.match(/^\/v(10|1)\/projects\/test\/(promote|rollback)\/(dpl_cand|dpl_base)$/);
+    const match=url.pathname.match(/^\/v(10|1)\/projects\/test\/(promote)\/(dpl_cand|dpl_base)$/);
     if(!match)throw Error('Unexpected mutation '+url.pathname);
     if(s.mutationStatus)return new Response('',{status:s.mutationStatus});
     s.pendingAlias=match[3];s.remainingPolls=s.delayPolls||0;save();

@@ -1,22 +1,29 @@
 # Release operations
 
-[release-contract.md](release-contract.md) owns configuration, authorization, deployment boundaries and recovery policy; this document owns recurring operating steps, not a second copy of those rules.
+[release-contract.md](release-contract.md) owns configuration, authorization, deployment boundaries and rollback policy; this document owns recurring operating steps, not a second copy of those rules.
 
 ## Before a release
 
 1. Confirm the approved GitHub secrets/variables and protected environments in the release contract. CI credentials belong in GitHub, not `.env.local` or `.env.example`; verify actual repository/project/team scope without printing secrets. Recheck reviewers and access when configuration changes.
-2. Read the current production deployment ID, immutable URL, source SHA and tag. Unknown source identity or DB compatibility is a stop, not a reason to invent a baseline.
-3. Inspect any existing production run before starting another. Production mutations/finalization share a lock; QA waits do not hold it, allowing owner recovery while a run waits. Do not cancel an ambiguous promote/rollback or bypass approval for an urgent repair; stale candidates still fail baseline checks.
+2. Read the current production deployment ID, immutable URL, source SHA and tag. Unknown source identity is a stop, not a reason to invent a baseline.
+3. Inspect any existing production run before starting another. Promotion and finalization share a lock that QA waits do not hold. Do not cancel an ambiguous promote or bypass approval for an urgent repair; stale candidates still fail baseline checks.
 
 ## Normal release
 
 1. Inspect `changeset-release/main`, title `release: update versions`, its bot identity and latest required checks. Main pushes with pending changesets prepare it automatically when release automation is enabled. Without a new push, use `gh workflow run changesets.yml --ref main`; this prepares versions only, not release authorization.
 2. Inspect `pnpm changeset status` and the latest version PR. The developer merges or explicitly authorizes the Agent to merge it; that merge fixes the release source SHA. Later main commits do not replace this candidate. There is no scheduled automatic merge.
-3. The release owner's merge starts `production-release.yml` as a push to `main`; a push that merged any other PR ends without a release. If the run fails or someone else merged, the owner dispatches it from `main`: `mode=normal-retry`, `pull_request` set to the merged version PR number and `sha` to its full merge SHA. Actions stage the production-config deployment and assemble source evidence from native CI receipts. Reuse a scope only when its trusted producer tested the same complete Git tree as the authorized source. If an older exact application SHA lacks receipts, run `gh workflow run ci.yml --ref main -f source=<exact-application-SHA>` on the trusted main revision used by the fresh controller, then wait for Test and Integration; this CI-only mode uses no app secrets or environment and does not change the app tree/version. When production data is active, a contract-risk change runs only the dedicated exact-baseline compatibility suite when it exists, and it must report both required directional assertions as passed with none skipped; without the suite the release promotes as forward-only (no rollback or recover to the baseline; repair is a forward fix) and the run summary and Release say so; unclassified paths stop before promotion. Routine unit/integration suites are not rerun. Read the authorize and candidate jobs' API validation logs and the `Record release recovery receipt` job summary. Missing, mismatched or stale source evidence is a hard stop: fix its source or coverage, then start a fresh authorized run. Do not create a release-only Preview, set per-release evidence variables or approve an evidence-only gate. The release contract defines the recovery-proof contract and when an Agent is needed.
-4. Actions recheck the baseline under the lock, promote and run the automated production smoke. The release contract's post-promotion acceptance rule decides whether the run finalizes by itself or waits at the protected gate; when it waits, the reviewer performs the live checks that rule names at the formal alias.
+3. The release owner's merge starts `production-release.yml` as a push to `main`; a push that merged any other PR ends without a release. If the run fails or someone else merged, the owner dispatches it from `main`: `mode=normal-retry`, `pull_request` set to the merged version PR number and `sha` to its full merge SHA.
+4. Actions stage, recheck the baseline under the lock, promote and run the production smoke. The release contract's post-promotion acceptance rule decides whether the run finalizes by itself or waits at the protected gate; when it waits, the reviewer performs the live checks that rule names at the formal alias.
 5. Verify the final deployment/source SHA, exact-SHA tag and GitHub Release. Failed or pending QA is not release success. Record the run evidence on the operational issue.
 
-If a normal release run failed, the version PR was merged by someone else, or a controller-only correction was merged afterwards, dispatch `normal-retry` with the same inputs. Use the fresh run's candidate and production-QA gate; do not rerun the old controller or bump the app version just to retry deployment. Existing hotfix dispatches use `mode=hotfix` (the default).
+A retry uses the fresh run's candidate and gate; do not rerun an old controller or bump the app version just to retry deployment.
+
+## After a failed release
+
+1. Read the run's failure summary. When nothing was promoted, or only `finalize-release` failed after acceptance, do not roll back; fix the cause and dispatch `normal-retry`.
+2. Otherwise confirm the formal alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or `vercel rollback`. The Hobby plan reaches only the [previous production deployment](https://vercel.com/docs/instant-rollback); after a retry that may be an unaccepted attempt at the same release, so fix forward then.
+3. A rollback turns off automatic production domain assignment; check what the alias serves before the next release.
+4. Never roll back production data. When the release changed a data format, prefer fixing forward.
 
 ## Smoke session
 
@@ -69,10 +76,3 @@ Do not fall back after an installed CLI fails: resolve authentication or deploym
 ## Dependency maintenance
 
 Follow [maintenance-policy.md](maintenance-policy.md) for schedules and Agent collaboration. Treat graph coverage, alert visibility and native updater compatibility as separate proofs; local SBOM generation or upload success alone is insufficient. Keep the relevant automation flag false when its proof fails or is unavailable. New workspaces require submission mapping and graph read-back.
-
-## Hotfix and recovery
-
-1. Use `hotfix/*` from the verified deployed tag/SHA and prepare the isolated patch version/changelog. Complete independent Agent review and inspect the latest trusted checks. The configured release owner dispatches `production-release.yml` on `main` with `pull_request` and `sha` set to the PR number and its exact reviewed head SHA. Inspect the authorization record in the run log; a changed head requires fresh review, checks and dispatch. Apply the same candidate and production QA as normal release; dispatch is not a substitute for review. The owner may approve these protected QA jobs without a second account.
-2. After publication, the developer starts an Agent first for merge-back. Read the accepted run, deployment and tag before retrying; use the generated PR when available. Preserve the repair parent, unpublished main work and pending changesets, with fresh checks and explicit merge authorization. Follow the release contract's hotfix synchronization steps; do not rebase shared history or republish to resolve a merge conflict.
-3. For failed checks or unknown metadata, leave the formal deployment unchanged and record the failure. Rollback requires the accepted artifact's exact current-DB compatibility evidence, then health verification; unknown compatibility or a forward-only release means stop and notify, never reverse data.
-4. If a promoted run is cancelled or remains pending, inspect its live state first. The configured owner dispatches `production-release.yml` on `main` with `mode=recover` and the original run ID. Use the original accepted artifact while it is retained; the controller validates its provenance, machine-verified recovery receipt, data-compatibility policy and live alias under the lock before restoring the recorded compatible baseline. Legacy artifacts, missing/expired proof or a changed alias require a fresh authorized release run or recovery decision; do not reinterpret artifacts, invent a baseline or republish. The recovery summary reports health without creating a success tag/Release.

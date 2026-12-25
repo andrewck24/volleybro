@@ -27,5 +27,6 @@
     "The production data retention or recovery-target policy changes.",
     "Evidence proves that no legacy-format production records remain, allowing the legacy-read obligation to retire."
   ],
-  "originChange": "production-database-activated"
+  "originChange": "production-database-activated",
+  "supersededBy": "APP-0096"
 }
