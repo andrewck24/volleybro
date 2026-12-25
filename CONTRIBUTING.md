@@ -113,7 +113,7 @@ Headings, domains, bullet style and what to omit follow [`.claude/skills/writing
 
 Commit the generated `.changeset/*.md` file along with your changes. PRs that omit a changeset when required will not trigger an automated version PR.
 
-GitHub milestones are a separate release-planning gate for target windows, grouping, and delivery order. They do not select semantic version impact, and a Changeset does not replace milestone planning. See `WORKFLOW.md` for release-bound and exemption rules.
+GitHub milestones are a separate release-planning gate for target windows, grouping, and delivery order. They do not select semantic version impact, and a Changeset does not replace milestone planning.
 
 > Agent users: the [`writing-changesets` skill](.claude/skills/writing-changesets/SKILL.md) is available in this project to guide changeset authoring.
 
@@ -123,5 +123,5 @@ GitHub milestones are a separate release-planning gate for target windows, group
 
 Consult **[docs/maintenance-policy.md](./docs/maintenance-policy.md)** when upgrading dependencies. It covers:
 
-- Major version bump workflow (dedicated branch, migration guide, full suite verification)
+- Major version bump workflow (dedicated branch, migration guide)
 - Mock drift: verifying mock surfaces after upgrading mocked dependencies

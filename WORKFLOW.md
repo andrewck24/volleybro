@@ -12,7 +12,7 @@ This file is the delivery contract, from intake to cleanup. A developer must be 
 | Before a pull request        | `pnpm verify:all`: the above plus the lanes the diff reaches; `--full` runs all. CI runs every check                  |
 | Work, spec and slices        | GitHub issues and the Atelier Dev project; [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md)             |
 | Review and evidence          | The GitHub pull request                                                                                               |
-| Current capability knowledge | `blueprint/content/features/`; [`docs/agents/artifact-lifecycle.md`](docs/agents/artifact-lifecycle.md)               |
+| Current capability knowledge | `blueprint/content/features/`; [`docs/agents/blueprint.md`](docs/agents/blueprint.md)                                 |
 | Vocabulary and decisions     | `GLOSSARY.md` and `blueprint/content/decisions/`; [`docs/agents/domain.md`](docs/agents/domain.md)                    |
 | Version and changelog        | `.changeset/`                                                                                                         |
 | Release and hotfix           | [`docs/release-contract.md`](docs/release-contract.md); steps in [`docs/release-runbook.md`](docs/release-runbook.md) |
@@ -79,7 +79,7 @@ When work must wait or move to another session, push the branch and keep one wor
 
 ## Pre-PR gate
 
-1. Update affected knowledge on the branch (`docs/agents/artifact-lifecycle.md`) and add a changeset when one applies.
+1. Update affected knowledge on the branch (`docs/agents/blueprint.md`) and add a changeset when one applies.
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.

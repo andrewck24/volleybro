@@ -19,9 +19,13 @@ GitHub issues in `andrewck24/volleybro` hold intake, specs and progress. `WORKFL
 - When creating an issue, follow [Triage labels](triage-labels.md).
 - Linear is read-only history and takes no new work. The repository autolink resolves an old `ATE-<num>` reference to its Linear record.
 
+## Research and working notes
+
+Keep research findings on the requesting issue, with dates, source links, what each supports, evidence gaps and relevant dissent. Research is not an accepted specification. Working measurements and plans stay on the issue too; only adopted knowledge needed to understand the delivered capability enters repository authorities.
+
 ## Spec and slices
 
-The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help.
+The issue description is the spec; keep no parallel document. Cite the sources consulted, what each supports and the strongest one that disagrees. Attach a Claude artifact when diagrams, variants or images help. Record the G2 acceptance and the pull request on the issue.
 
 When the work needs several sessions, the agent, after G1, reads and follows `.agents/skills/to-spec/SKILL.md`, then `.agents/skills/to-tickets/SKILL.md`, with these overrides. No separate command from the developer is needed.
 

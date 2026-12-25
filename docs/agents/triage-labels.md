@@ -24,8 +24,6 @@ When creating an issue, add `needs-triage` if the developer has yet to confirm t
 | `ready-for-human` | label        | `ready-for-human` |
 | `wontfix`         | close reason | not planned       |
 
-A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats. A blocked issue carries a native blocked-by relation, not a label or status of its own.
+A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats.
 
-`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request; `WORKFLOW.md` (Status and labels) says when each label is set.
-
-The labels themselves are created and renamed on the GitHub repository by hand, outside this repository's files.
+`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request.

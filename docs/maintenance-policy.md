@@ -46,9 +46,7 @@ The Iteration release is a fallback after the dependency PRs merge. Releases can
 
 Use a dedicated branch under the [workflow branch rules](../WORKFLOW.md#branch-and-commit-strategy). Keep feature work separate.
 
-1. Read the official migration guide, apply all required changes, update affected setup and config, and note completed migration steps in the PR.
-2. Run `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build`. Resolve every failure before merging.
-3. Get a second review of the diff.
+Read the official migration guide, apply all required changes, update affected setup and config, and note completed migration steps in the PR.
 
 ## pnpm and dependency submissions
 
@@ -62,7 +60,7 @@ GitHub Actions `pnpm/setup` and Vercel Corepack read the root pin. Cloudflare Wo
 
 ## Constraints an upgrade adds to existing data
 
-Before upgrading a schema-owning dependency, check its changelog for new indexes and constraints, even in minor releases. Check existing data against each constraint and assume lazy application unless the adapter documents otherwise. For example, Better Auth 1.7 lazily creates a unique `(issuer, accountId)` index on first write. Multiple legacy accounts missing both fields blocked the index and hence sign-in. A fresh test database passed, and the client reported an account-link error. Use production-shaped data and server logs to diagnose these failures.
+Before upgrading a schema-owning dependency, check its changelog for new indexes and constraints, even in minor releases. Check existing data against each constraint and assume lazy application unless the adapter documents otherwise. A fresh test database passes and the client may report an unrelated error, so diagnose with production-shaped data and server logs.
 
 Put reconciliation scripts under `scripts/migrations/` with a dry run by default and `--apply` for writes. Convert records that still belong to someone, verify that the constraint holds afterward, and make reruns idempotent. Once all environments are accounted for, delete the script and its test in a pull request that states what it did, where and when. Git history keeps the code. If no environment needs the script, delete it without running it.
 
@@ -79,9 +77,3 @@ Keep the explicit `node node_modules/tsgo/bin/tsc` invocation in `typecheck`. Th
 When upgrading a mocked dependency, compare its real API with all affected setup and inline mocks. Check removed methods, changed signatures and new required fields. Fix the mocks and run the owning layer's boundary tests before merging.
 
 After a Node upgrade, reassess the [Jest lane retry](../scripts/verify.ts) for Node 24.15's intermittent V8 `SIGSEGV` and remove it once the crash no longer reproduces.
-
-## Type boundary drift
-
-For domain type updates, change entities in `src/entities/` first (IDs, enums, names and optionality), then update `*ResponseSchema` in `src/lib/features/*/types.ts` to match controller output. Keep `*View` types inferred with `z.infer` and use them in presentation and boundary tests. Remove unnecessary casts and keep entity imports in `src/components/` and `src/lib/features/` limited to enum values.
-
-Run `pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build`. Review requires corresponding schema and view updates when entity fields or names change, or an explicit PR note explaining why the boundary needs no update.

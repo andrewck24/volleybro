@@ -168,15 +168,11 @@ test("reports a provider skill bridge that targets another directory", async () 
   );
 });
 
-test("reports an installed skill without an adapter row", async () => {
-  assert.match(
-    (
-      await messages({
-        ".agents/skills/local-skill/SKILL.md": "# Local skill\n",
-      })
-    ).join("\n"),
-    /\[skill-adapter\]: local-skill has no row/,
-  );
+test("accepts an installed skill without a row as having no adapter", async () => {
+  const root = await makeRepository({
+    ".agents/skills/local-skill/SKILL.md": "# Local skill\n",
+  });
+  assert.deepEqual(await checkWorkflow(root), []);
 });
 
 test("reports an AGENTS.md that does not point to the skill adapter map", async () => {
@@ -188,10 +184,10 @@ test("reports an AGENTS.md that does not point to the skill adapter map", async 
   );
 });
 
-test("reports an adapter row that names neither paths nor no adapter", async () => {
+test("reports an adapter row that names no adapter path", async () => {
   const agents = REPOSITORY_FILES["docs/agents/skill-adapters.md"].replace(
     "`docs/agents/issue-tracker.md`",
-    "issue tracker",
+    "no adapter",
   );
   assert.match(
     (await messages({ "docs/agents/skill-adapters.md": agents })).join("\n"),
@@ -206,7 +202,8 @@ test("reports an adapter row naming a missing file or no installed skill", async
   );
   const diagnostics = (
     await messages({
-      "docs/agents/skill-adapters.md": agents + "| `removed` | no adapter |\n",
+      "docs/agents/skill-adapters.md":
+        agents + "| `removed` | `docs/agents/issue-tracker.md` |\n",
     })
   ).join("\n");
   assert.match(diagnostics, /to-spec names docs\/agents\/missing\.md/);
