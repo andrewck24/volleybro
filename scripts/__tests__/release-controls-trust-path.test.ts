@@ -321,7 +321,7 @@ test("the uploaded controller runs after artifact transfer to a bare runner", as
   }
 });
 
-test("release state, receipts and compatibility reports are extracted outside the trusted controller", () => {
+test("release state is extracted outside the trusted controller", () => {
   assert.ok(upload);
   const controllerArtifactName = upload.with.name;
   const isDownload = (step: WorkflowStep) =>

@@ -4,37 +4,10 @@ import {
 } from "node:child_process";
 import fs from "node:fs/promises";
 import { promisify } from "node:util";
-import type { ProductionQAReceipt } from "./production-qa-receipt.ts";
-import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 
 const execFile = promisify(execFileCallback);
 type CommandError = Error & { code?: number; stderr?: string };
 
-type WorkflowStep = {
-  name: string;
-  status: string;
-  conclusion: string | null;
-};
-export type WorkflowJob = WorkflowStep & {
-  id: number;
-  run_attempt?: number;
-  steps?: WorkflowStep[];
-};
-export type WorkflowRun = {
-  id: number;
-  path: string;
-  repository?: { id: number; full_name: string };
-  head_repository?: { id: number; full_name: string };
-  event: string;
-  head_sha: string;
-  head_branch: string;
-  run_attempt: number;
-  workflow_id: number;
-  status: string;
-  actor?: { login: string };
-  triggering_actor?: { login: string };
-};
-export type Workflow = { id: number; path: string };
 export type Inventory<T> = T & { total_count: number };
 export type PullRequest = {
   number: number;
@@ -48,11 +21,6 @@ export type PullRequest = {
   html_url: string;
   base: { ref: string; sha: string; repo: { full_name: string } };
   head: { ref: string; sha: string; repo?: { full_name: string } };
-};
-export type Review = {
-  state: string;
-  environments: string[];
-  user: { login: string; id: number };
 };
 
 type Deployment = {
@@ -86,21 +54,18 @@ export type ReleaseState = {
   projectId: string;
   productionAlias: string;
   baseline: Baseline;
-  reviewedSource?: { reviewedSha: string; releaseSha: string; tree: string };
   authorization?: Authorization;
-  sourceQA?: SourceQAReceipt;
-  productionQA?: ProductionQAReceipt;
 };
 
 const VERCEL_API = "https://api.vercel.com";
-export const SHA_PATTERN = /^[0-9a-f]{40}$/;
+const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const RELEASE_STATE_VERSION = 4;
-const PRODUCTION_WORKFLOW = ".github/workflows/production-release.yml";
 export const AUTH_CONTRACT_PATTERNS = [
   /^src\/infrastructure\/services\/auth\//,
   /^src\/app\/api\/auth\//,
   /^src\/lib\/auth\.ts$/,
 ];
+
 export function fail(message: string): never {
   throw new Error(message);
 }
@@ -217,10 +182,6 @@ export function positiveInteger(value: unknown, label: string) {
   return result;
 }
 
-function workflowFile(run: WorkflowRun) {
-  return String(run?.path || "").split("@")[0];
-}
-
 export function hostname(value: unknown, label: string) {
   const raw = String(value || "").toLowerCase();
   let url;
@@ -264,101 +225,6 @@ export function validateConfiguredPlatform(state: ReleaseState) {
       hostname(required("PRODUCTION_ALIAS"), "Production alias")
   )
     fail("Release state platform binding does not match current configuration");
-}
-
-export function validateWorkflowRun(
-  run: WorkflowRun,
-  {
-    id,
-    path: expectedPath,
-    repository,
-    event,
-    sha,
-    attempt,
-  }: {
-    id?: string | number;
-    path?: string;
-    repository?: string;
-    event?: string;
-    sha?: string;
-    attempt?: string | number;
-  } = {},
-) {
-  if (
-    (id && String(run?.id) !== String(id)) ||
-    workflowFile(run) !== expectedPath ||
-    run.repository?.full_name !== repository ||
-    run.head_repository?.full_name !== repository ||
-    (event && run.event !== event) ||
-    (sha && run.head_sha !== sha) ||
-    (attempt && String(run.run_attempt) !== String(attempt))
-  )
-    fail(`Untrusted ${expectedPath || "workflow"} run provenance`);
-  return run;
-}
-
-async function workflowRun(id: string | number) {
-  return github<WorkflowRun>(
-    `actions/runs/${positiveInteger(id, "Workflow run ID")}`,
-  );
-}
-
-export function complete<T>(items: T[], total: number, label: string) {
-  if (!Array.isArray(items) || total > items.length)
-    fail(`${label} inventory is incomplete`);
-  return items;
-}
-
-export async function workflowJobs(id: string | number) {
-  const response = await github<Inventory<{ jobs: WorkflowJob[] }>>(
-    `actions/runs/${positiveInteger(id, "Workflow run ID")}/jobs?filter=latest&per_page=100`,
-  );
-  return complete(response.jobs, response.total_count, "Workflow job");
-}
-
-export async function productionRun(id: string, attempt?: string) {
-  const [run, jobs] = await Promise.all([workflowRun(id), workflowJobs(id)]);
-  validateWorkflowRun(run, {
-    id,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt,
-  });
-  return { run, jobs };
-}
-
-export function uniqueCompletedJob(
-  jobs: WorkflowJob[],
-  name: string,
-  attempt: string | number,
-) {
-  const matches = jobs.filter(
-    (job) =>
-      job.name === name &&
-      (!job.run_attempt || String(job.run_attempt) === String(attempt)),
-  );
-  return matches.length === 1 && matches[0]!.status === "completed"
-    ? matches[0]
-    : undefined;
-}
-
-export function successfulJob(
-  jobs: WorkflowJob[],
-  name: string,
-  attempt: string | number,
-) {
-  const job = uniqueCompletedJob(jobs, name, attempt);
-  if (job?.conclusion !== "success")
-    fail(`${name} is not a unique successful native workflow job`);
-  return job;
-}
-
-export function jobEvidence(job: WorkflowJob) {
-  return {
-    id: positiveInteger(job.id, `${job.name} job ID`),
-    name: job.name,
-    conclusion: job.conclusion,
-  };
 }
 
 function deploymentSourceSha(value: Deployment, label: string) {

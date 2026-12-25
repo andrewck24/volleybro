@@ -10,23 +10,18 @@ import { finalize } from "./release-controls/finalize.ts";
 import {
   classifySmoke,
   promote,
-  recordProductionQA,
-  recordSmokeAcceptance,
   summarizeSmoke,
 } from "./release-controls/promote.ts";
-import { recordSourceQA, stage } from "./release-controls/stage.ts";
+import { stage } from "./release-controls/stage.ts";
 
 const actions: Record<string, () => Promise<void>> = {
   authorize,
   "authorize-retry": authorizeRetry,
   "validate-version-pr": validateOpenVersionPr,
   stage,
-  "record-source-qa": recordSourceQA,
   promote,
   "summarize-smoke": summarizeSmoke,
   "classify-smoke": classifySmoke,
-  "record-smoke-acceptance": recordSmokeAcceptance,
-  "record-production-qa": recordProductionQA,
   finalize,
 };
 if (

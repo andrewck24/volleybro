@@ -13,20 +13,17 @@ import {
   fail,
   hostname,
   json,
-  loadState,
   positiveInteger,
   required,
   stagingDomains,
   validateCandidate,
-  validateConfiguredPlatform,
   validateReleaseAuthorization,
   writeState,
   type Authorization,
   type ReleaseState,
 } from "./core.ts";
-import { issueSourceQAReceipt } from "./source-qa-receipt.ts";
 
-async function reviewedSourceMapping(sha: string) {
+async function assertReviewedTree(sha: string) {
   const reviewed = exactSha(
     await command("git", ["rev-parse", `${sha}^2`]),
     "Reviewed version PR head SHA",
@@ -39,7 +36,6 @@ async function reviewedSourceMapping(sha: string) {
     fail(
       "Reviewed version PR head and release merge do not have the same tree",
     );
-  return { reviewedSha: reviewed, releaseSha: sha, tree: releaseTree };
 }
 
 const CLI_LOADED_FILE = /^(vercel\.(ts|mts|js|mjs|cjs)|\.env.*)$/;
@@ -74,7 +70,7 @@ export async function stage() {
   if ((await command("git", ["rev-parse", "HEAD"])) !== sha)
     fail("Checkout is not the exact authorized release SHA");
   await assertNoCliLoadedFiles(process.cwd());
-  const reviewedSource = await reviewedSourceMapping(sha);
+  await assertReviewedTree(sha);
   const domains = await stagingDomains();
   const baseline = await currentAlias();
   await assertAncestor(
@@ -138,7 +134,6 @@ export async function stage() {
     ),
     releaseMode,
     baseline,
-    reviewedSource,
     ...(authorization && { authorization }),
   };
   await appendOutputs({
@@ -148,11 +143,4 @@ export async function stage() {
   });
   await writeState(required("RELEASE_STATE_FILE"), output);
   process.stdout.write(`${JSON.stringify(output)}\n`);
-}
-
-export async function recordSourceQA() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  state.sourceQA = await issueSourceQAReceipt(state);
-  await writeState(required("RELEASE_STATE_FILE"), state);
 }

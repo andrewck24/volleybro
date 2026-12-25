@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -7,9 +8,7 @@ import {
   fixture,
   run,
   updateApi,
-  prepareAcceptedRelease,
   type Workflow,
-  type WorkflowJob,
 } from "./support/release-controls-fixture.ts";
 
 test("stage runs the real CLI and records exact checkout SHA, baseline, and candidate", async (t) => {
@@ -118,9 +117,8 @@ test("stage permits protected generated aliases but rejects production or unknow
   }
   await updateApi(f, { candidate, project: undefined, domains: undefined });
   assert.equal(run(f, "stage").status, 0);
-  const { accepted } = await prepareAcceptedRelease(f, { staged: true });
   await updateApi(f, { project: { id: "test", ssoProtection: null } });
-  const denied = run(f, "promote", { RELEASE_STATE_FILE: accepted });
+  const denied = run(f, "promote");
   assert.notEqual(denied.status, 0);
   assert.match(denied.stderr, /Standard Protection/);
   const state = JSON.parse(await readFile(f.statePath, "utf8"));
@@ -153,12 +151,6 @@ test("normal retry preserves merged version SHA and binds owner authorization th
     RELEASE_AUTHORIZATION: JSON.stringify(authorized.authorization),
   };
   assert.equal(run(f, "stage", bound).status, 0);
-  const staged = JSON.parse(await readFile(f.env.RELEASE_STATE_FILE, "utf8"));
-  assert.deepEqual(staged.reviewedSource, {
-    reviewedSha: f.head,
-    releaseSha: f.merge,
-    tree: f.git(["rev-parse", `${f.merge}^{tree}`]),
-  });
   const denied = run(f, "promote", {
     ...bound,
     GITHUB_TRIGGERING_ACTOR: "outsider",
@@ -286,7 +278,11 @@ type Needs = Record<
   { result: string; outputs?: Record<string, string> }
 >;
 
-function evalIf(expression: string | undefined, needs: Needs) {
+function evalIf(
+  expression: string | undefined,
+  needs: Needs,
+  isCancelled = false,
+) {
   const needsContext = Object.fromEntries(
     Object.entries(needs).map(([id, { result, outputs = {} }]) => [
       id,
@@ -301,40 +297,85 @@ function evalIf(expression: string | undefined, needs: Needs) {
   const js = String(expression)
     .replace(/needs\.([\w-]+)\./g, (_, id) => `needs["${id}"].`)
     .replace(/always\(\)/g, "true")
-    .replace(/cancelled\(\)/g, "false");
+    .replace(/cancelled\(\)/g, String(isCancelled));
   return new Function("needs", `return (${js});`)(needsContext);
 }
 
-test("production release routes each smoke outcome to exactly one path", async () => {
+const RESULTS = ["success", "failure", "cancelled", "skipped"];
+
+test("the release is tagged only after an unchanged-auth pass or a successful manual approval", async () => {
   const { jobs } = await loadWorkflow("production-release.yml");
-  const classify = (outcome: string, auto_accept = "false") => ({
+  const { if: condition } = jobs["finalize-release"]!;
+  let reached = 0;
+  for (const candidate of RESULTS)
+    for (const promote of RESULTS)
+      for (const classify of RESULTS)
+        for (const outcome of ["pass", "infrastructure", "regression", ""])
+          for (const auto_accept of ["true", "false", ""])
+            for (const approval of RESULTS) {
+              const needs = {
+                candidate: { result: candidate },
+                promote: { result: promote },
+                "classify-production-smoke": {
+                  result: classify,
+                  outputs: { outcome, auto_accept },
+                },
+                "production-acceptance": { result: approval },
+              };
+              const isAutoAccepted =
+                classify === "success" &&
+                outcome === "pass" &&
+                auto_accept === "true" &&
+                approval === "skipped";
+              const isAllowed =
+                candidate === "success" &&
+                promote === "success" &&
+                outcome !== "regression" &&
+                (isAutoAccepted || approval === "success");
+              const label = JSON.stringify(needs);
+              assert.equal(evalIf(condition, needs), isAllowed, label);
+              assert.equal(evalIf(condition, needs, true), false, label);
+              reached += Number(isAllowed);
+            }
+  assert.ok(reached > 0);
+  const writers = Object.entries(jobs)
+    .filter(([, job]) => job.permissions?.contents === "write")
+    .map(([id]) => id);
+  assert.deepEqual(writers, ["finalize-release"]);
+});
+
+test("a smoke regression fails the run and never opens the manual gate", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
+  const needs = (result: string, outcome: string, auto_accept = "false") => ({
     candidate: { result: "success" },
     promote: { result: "success" },
-    "production-smoke": { result: "success" },
-    "classify-production-smoke": {
-      result: "success",
-      outputs: { outcome, auto_accept },
-    },
-    "production-acceptance": { result: "skipped" },
-    "accept-production-smoke": { result: "skipped" },
+    "classify-production-smoke": { result, outputs: { outcome, auto_accept } },
   });
-  const runs = (needs: Needs) =>
-    [
-      "reject-regression",
-      "production-acceptance",
-      "accept-production-smoke",
-    ].filter((id) => evalIf(jobs[id]!.if, needs));
-  assert.deepEqual(runs(classify("regression")), ["reject-regression"]);
-  assert.deepEqual(runs(classify("infrastructure")), ["production-acceptance"]);
-  assert.deepEqual(runs(classify("pass", "false")), ["production-acceptance"]);
-  assert.deepEqual(runs(classify("pass", "true")), ["accept-production-smoke"]);
-  assert.deepEqual(
-    runs({
-      ...classify("pass", "true"),
-      "classify-production-smoke": { result: "failure" },
-    }),
-    ["production-acceptance"],
+  const runs = (value: Needs) =>
+    ["reject-regression", "production-acceptance"].filter((id) =>
+      evalIf(jobs[id]!.if, value),
+    );
+  for (const result of ["success", "failure"])
+    assert.deepEqual(runs(needs(result, "regression")), ["reject-regression"]);
+  assert.deepEqual(runs(needs("success", "infrastructure")), [
+    "production-acceptance",
+  ]);
+  assert.deepEqual(runs(needs("success", "pass")), ["production-acceptance"]);
+  assert.deepEqual(runs(needs("success", "pass", "true")), []);
+  assert.deepEqual(runs(needs("failure", "")), ["production-acceptance"]);
+  for (const result of ["cancelled", "skipped"])
+    assert.deepEqual(runs(needs(result, "")), []);
+  const [step] = jobs["reject-regression"]!.steps;
+  assert.equal(spawnSync("bash", ["-ec", step!.run!]).status, 1);
+  const environment = jobs["production-acceptance"]!.environment;
+  assert.equal(
+    typeof environment === "object" && environment.name,
+    "production-release-review",
   );
+});
+
+test("smoke is classified after any promoted smoke run", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
   const classifies = (promote: string, smoke: string) =>
     evalIf(jobs["classify-production-smoke"]!.if, {
       candidate: { result: "success" },
@@ -344,32 +385,6 @@ test("production release routes each smoke outcome to exactly one path", async (
   for (const smoke of ["success", "failure", "skipped"])
     assert.equal(classifies("success", smoke), true);
   assert.equal(classifies("failure", "skipped"), false);
-});
-
-test("finalize needs both acceptance jobs and runs only when exactly one succeeded", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const job = jobs["finalize-release"]!;
-  const finalize = (human: string, smoke: string) =>
-    evalIf(job.if, {
-      candidate: { result: "success" },
-      "production-acceptance": { result: human },
-      "accept-production-smoke": { result: smoke },
-    });
-  assert.equal(finalize("success", "skipped"), true);
-  assert.equal(finalize("skipped", "success"), true);
-  assert.equal(finalize("success", "success"), false);
-  assert.equal(finalize("skipped", "skipped"), false);
-  assert.equal(finalize("failure", "skipped"), false);
-  assert.equal(finalize("skipped", "failure"), false);
-  for (const id of ["production-acceptance", "accept-production-smoke"]) {
-    const upload = jobs[id]!.steps.find((step) =>
-      step.uses?.startsWith("actions/upload-artifact"),
-    );
-    assert.ok(
-      downloads(job).some((step) => step.with.name === upload!.with.name),
-      `finalize-release downloads what ${id} uploads`,
-    );
-  }
 });
 
 test("every job referenced by a condition or output is declared in needs", async () => {
@@ -451,11 +466,6 @@ test("jobs in the production-smoke environment hold no artifact, deploy token or
   );
   assert.equal(classifyStep?.env?.VERCEL_TOKEN, "${{ secrets.VERCEL_TOKEN }}");
 });
-
-const stepsOf = (job: WorkflowJob) => job.steps ?? [];
-
-const downloads = (job: WorkflowJob) =>
-  stepsOf(job).filter((s) => s.uses?.startsWith("actions/download-artifact"));
 
 test("the authorization job holds no deploy token", async () => {
   const { jobs } = await loadWorkflow("production-release.yml");

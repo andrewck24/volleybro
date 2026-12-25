@@ -17,14 +17,9 @@ import {
   validateCandidate,
   validateConfiguredPlatform,
   vercel,
-  writeState,
   type DeploymentIdentity,
   type ReleaseState,
 } from "./core.ts";
-import {
-  issueHumanReceipt,
-  issueSmokeReceipt,
-} from "./production-qa-receipt.ts";
 
 type SmokeResult = { project: string; title: string; status: string };
 type SmokeSuite = {
@@ -200,7 +195,7 @@ async function smokeVerdict(state: ReleaseState) {
     isCandidate(before) && isCandidate(after)
       ? smokeOutcome(json(required("SMOKE_RESULTS"), "smoke results"))
       : "regression";
-  return { before, after, outcome, auth: await authChange(state) };
+  return { outcome, auth: await authChange(state) };
 }
 
 export async function summarizeSmoke() {
@@ -229,46 +224,10 @@ export async function summarizeSmoke() {
 export async function classifySmoke() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  const { after, outcome, auth } = await smokeVerdict(state);
+  const { outcome, auth } = await smokeVerdict(state);
   await appendOutputs({
     outcome,
     auth,
-    after_deployment_id: after.deploymentId,
-    after_sha: after.sha,
     auto_accept: String(outcome === "pass" && auth === "unchanged"),
   });
-}
-
-export async function recordSmokeAcceptance() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  const before = aliasFromEnv("SMOKE_BEFORE");
-  const after = aliasFromEnv("SMOKE_AFTER");
-  if (
-    required("SMOKE_OUTCOME") !== "pass" ||
-    required("SMOKE_AUTH") !== "unchanged" ||
-    required("SMOKE_AUTO_ACCEPT") !== "true" ||
-    [before, after].some(
-      (alias) =>
-        alias.deploymentId !== state.candidateId || alias.sha !== state.sha,
-    )
-  )
-    fail(
-      "Smoke acceptance refused: classification is not an unchanged-auth pass on the candidate",
-    );
-  state.productionQA = await issueSmokeReceipt(state, before, after);
-  await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
-}
-
-export async function recordProductionQA() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  const production = await currentAlias();
-  if (
-    production.deploymentId !== state.candidateId ||
-    production.sha !== state.sha
-  )
-    fail("Production QA does not target the promoted candidate");
-  state.productionQA = await issueHumanReceipt(state);
-  await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
 }

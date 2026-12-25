@@ -84,7 +84,6 @@ test("PR edits trigger only the separate metadata workflow", () => {
   assert.notEqual(
     interpolateActionsTemplate(ci.concurrency.group, {
       github: { ...github, workflow: ci.name },
-      inputs: { source: "" },
     }),
     interpolateActionsTemplate(metadata.concurrency.group, { github }),
   );
@@ -123,33 +122,20 @@ test("Verify reports dependency results in a running workflow", () => {
   );
 
   const { env: expressions, run } = verify.steps[0];
-  for (const [
-    label,
-    overrides,
-    status,
-    source = "",
-    event = "pull_request",
-  ] of [
+  for (const [label, overrides, status, event = "pull_request"] of [
     ["all jobs succeed", {}, 0],
     ["static fails", { static: "failure" }, 1],
-    ["source identity fails", { "source-identity": "failure" }, 1],
     ["blueprint is cancelled", { blueprint: "cancelled" }, 1],
     ["test is skipped", { test: "skipped" }, 1],
     ["integration is skipped", { integration: "skipped" }, 1],
+    ["workflow tests are skipped", { "workflow-tests": "skipped" }, 1],
+    ["commitlint is skipped on a PR", { commitlint: "skipped" }, 1],
     [
-      "workflow tests are skipped without a source",
-      { "workflow-tests": "skipped" },
-      1,
-    ],
-    [
-      "workflow tests are skipped with a source",
-      { "workflow-tests": "skipped" },
+      "commitlint is skipped on a dispatch",
+      { commitlint: "skipped" },
       0,
-      "source-sha",
       "workflow_dispatch",
     ],
-    ["commitlint is skipped on a PR", { commitlint: "skipped" }, 1],
-    ["commitlint is skipped on push", { commitlint: "skipped" }, 0, "", "push"],
   ]) {
     const needs = Object.fromEntries(
       verify.needs.map((job) => [job, { result: overrides[job] ?? "success" }]),
@@ -158,7 +144,6 @@ test("Verify reports dependency results in a running workflow", () => {
       needs,
       results: Object.values(needs).map(({ result }) => result),
       join: (items, separator) => items.join(separator),
-      inputs: { source },
       github: { event_name: event },
     };
     const env = Object.fromEntries(

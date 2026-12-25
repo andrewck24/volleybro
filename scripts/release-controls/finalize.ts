@@ -10,16 +10,10 @@ import {
   shaAt,
   validateConfiguredPlatform,
 } from "./core.ts";
-import {
-  assertProductionQAReceipt,
-  verifyProductionQAApproval,
-} from "./production-qa-receipt.ts";
 
 export async function finalize() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  assertProductionQAReceipt(state);
-  await verifyProductionQAApproval(state);
   const production = await currentAlias();
   if (
     production.deploymentId !== state.candidateId ||

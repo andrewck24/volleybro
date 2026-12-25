@@ -4,73 +4,27 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
-    inputs:
-      source:
-        description: Optional exact application SHA for owner-dispatched CI evidence
-        type: string
-        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ inputs.source || github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 env:
   HUSKY: 0
 
 jobs:
-  source-identity:
-    name: Source identity
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    if: >-
-      inputs.source == '' ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-       github.actor == vars.RELEASE_OWNER_LOGIN && github.triggering_actor == vars.RELEASE_OWNER_LOGIN)
-    cache-mode: none
-    outputs:
-      sha: ${{ steps.source.outputs.sha }}
-      tree: ${{ steps.source.outputs.tree }}
-    steps:
-      - name: Validate requested source
-        env:
-          SOURCE: ${{ inputs.source }}
-        run: |
-          if [ -n "$SOURCE" ] && ! [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "Source must be an exact commit SHA" >&2
-            exit 1
-          fi
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.source || github.sha }}
-          persist-credentials: false
-      - id: source
-        run: |
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
-
   test:
     name: Test
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: source-identity
     cache-mode: read
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source || github.sha }}
           persist-credentials: false
-      - name: Producer workflow ${{ github.workflow_sha }}
-        run: ":"
-      - name: Source tree ${{ needs.source-identity.outputs.tree }} at ${{ needs.source-identity.outputs.sha }}
-        env:
-          TESTED_SHA: ${{ needs.source-identity.outputs.sha }}
-          TESTED_TREE: ${{ needs.source-identity.outputs.tree }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$TESTED_SHA"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$TESTED_TREE"
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           install: false
@@ -87,7 +41,6 @@ jobs:
     name: Static checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: inputs.source == ''
     steps:
       - uses: actions/checkout@v7
         with:
@@ -114,7 +67,6 @@ jobs:
     name: Workflow tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: inputs.source == ''
     strategy:
       fail-fast: false
       matrix:
@@ -155,22 +107,11 @@ jobs:
     name: Integration
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: source-identity
     cache-mode: read
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.source || github.sha }}
           persist-credentials: false
-      - name: Producer workflow ${{ github.workflow_sha }}
-        run: ":"
-      - name: Source tree ${{ needs.source-identity.outputs.tree }} at ${{ needs.source-identity.outputs.sha }}
-        env:
-          TESTED_SHA: ${{ needs.source-identity.outputs.sha }}
-          TESTED_TREE: ${{ needs.source-identity.outputs.tree }}
-        run: |
-          test "$(git rev-parse HEAD)" = "$TESTED_SHA"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$TESTED_TREE"
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
           install: false
@@ -195,7 +136,6 @@ jobs:
     name: Blueprint
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: inputs.source == ''
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
@@ -250,16 +190,7 @@ jobs:
   # parallel jobs report through.
   verify:
     name: Verify
-    needs:
-      [
-        source-identity,
-        test,
-        static,
-        workflow-tests,
-        integration,
-        blueprint,
-        commitlint,
-      ]
+    needs: [test, static, workflow-tests, integration, blueprint, commitlint]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -273,7 +204,6 @@ jobs:
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           BLUEPRINT_RESULT: ${{ needs.blueprint.result }}
           COMMITLINT_RESULT: ${{ needs.commitlint.result }}
-          SOURCE: ${{ inputs.source }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           echo "test=$TEST_RESULT"
@@ -286,7 +216,7 @@ jobs:
                 " $RESULTS " == *" cancelled "* ||
                 "$TEST_RESULT" != success ||
                 "$INTEGRATION_RESULT" != success ||
-                ( -z "$SOURCE" && "$WORKFLOW_TESTS_RESULT" != success ) ||
+                "$WORKFLOW_TESTS_RESULT" != success ||
                 ( "$EVENT_NAME" == pull_request && "$COMMITLINT_RESULT" != success ) ]]; then
             exit 1
           fi
