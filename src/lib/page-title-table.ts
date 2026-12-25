@@ -7,9 +7,6 @@ export const WINDOW_TITLES: Record<string, string> = {
 };
 
 export const PAGE_TITLES: Record<string, string> = {
-  "/": "",
-  "/auth/error": "登入",
-  "/auth/sign-in": "登入",
   "/home": "首頁",
   "/notifications": "通知",
   "/user": "設定",

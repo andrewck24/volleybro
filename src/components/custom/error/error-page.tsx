@@ -13,7 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { useReportTitle } from "@/hooks/use-document-title";
+import { useTitleOverride } from "@/hooks/use-title-override";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useShownReadErrorKind } from "@/hooks/use-inline-read-errors";
 import {
@@ -69,7 +69,10 @@ export function ErrorPage({
   useShownReadErrorKind(readKindOf(state));
   const isShownOnArrival = state === "pageNotFound";
   const { title, description } = ERROR_PAGE_MESSAGES[state];
-  useReportTitle(documentTitleOf(title), isVisible && !isCovered);
+  const titleRef = useTitleOverride(
+    documentTitleOf(title),
+    isVisible && !isCovered,
+  );
 
   const Icon = ICONS[state];
   const parent =
@@ -78,7 +81,10 @@ export function ErrorPage({
   const links = onRetry ? waysBack.slice(0, 1) : waysBack;
 
   return (
-    <Empty className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full justify-center-safe overflow-y-auto">
+    <Empty
+      ref={titleRef}
+      className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full justify-center-safe overflow-y-auto"
+    >
       <EmptyHeader role={isShownOnArrival ? undefined : "alert"}>
         <EmptyMedia variant="icon">
           <Icon />

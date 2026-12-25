@@ -1,10 +1,16 @@
 "use client";
 
-import { useDocumentTitle } from "@/hooks/use-document-title";
+import { titleOverrideStore } from "@/hooks/use-title-override";
 import { titleOfAddress } from "@/lib/page-title";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 
 export function DocumentTitle() {
-  useDocumentTitle(titleOfAddress(usePathname()));
-  return null;
+  const pathname = usePathname();
+  const override = useSyncExternalStore(
+    titleOverrideStore.subscribe,
+    titleOverrideStore.latest,
+    titleOverrideStore.onServer,
+  );
+  return <title>{override ?? titleOfAddress(pathname)}</title>;
 }

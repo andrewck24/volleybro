@@ -4,7 +4,7 @@ import {
   InlineReadErrorVisibility,
 } from "@/components/custom/error/read-error-context";
 import { DocumentTitle } from "@/components/layout/document-title";
-import { render, waitFor } from "@testing-library/react";
+import { render, within } from "@testing-library/react";
 
 let mockPathname: string;
 jest.mock("next/navigation", () => ({
@@ -38,24 +38,16 @@ const Screen = ({
 describe("DocumentTitle", () => {
   beforeEach(() => {
     mockPathname = "/user";
-    document.title = "VolleyBro";
   });
 
   it("names the document after the address, and follows it", () => {
     const { rerender } = render(<Screen />);
     expect(document.title).toBe("設定 | VolleyBro");
+    expect(within(document.head).getAllByText(/VolleyBro/)).toHaveLength(1);
 
     mockPathname = "/team/new";
     rerender(<Screen />);
     expect(document.title).toBe("建立球隊 | VolleyBro");
-  });
-
-  it("takes the title back when the router writes another one", async () => {
-    render(<Screen />);
-
-    document.title = "球隊 | VolleyBro";
-
-    await waitFor(() => expect(document.title).toBe("設定 | VolleyBro"));
   });
 
   it("names an error page while it is shown, then the address again", () => {

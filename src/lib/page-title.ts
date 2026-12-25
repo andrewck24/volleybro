@@ -20,8 +20,7 @@ const patternOf = (pathname: string) =>
 export const isWindowAddress = (pathname: string) =>
   (patternOf(pathname) ?? "") in WINDOW_TITLES;
 
-export const documentTitleOf = (title: string) =>
-  title ? `${title} | ${APP_NAME}` : APP_NAME;
+export const documentTitleOf = (title: string) => `${title} | ${APP_NAME}`;
 
 export const titleOfAddress = (pathname: string) =>
   documentTitleOf(

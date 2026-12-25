@@ -1,6 +1,5 @@
 import "@/app/globals.css";
 import { SerwistProvider } from "@/app/serwist-provider";
-import { DocumentTitle } from "@/components/layout/document-title";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { ThemeProvider } from "@/components/layout/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
@@ -31,7 +30,6 @@ const notoSansTC = Noto_Sans_TC({
 export const metadata: Metadata = {
   manifest: "/manifest.json",
   applicationName: APP_NAME,
-  title: APP_DEFAULT_TITLE,
   description: APP_DESCRIPTION,
   keywords: ["volleyball", "stats", "app", "volleybro", "VolleyBro"],
   authors: [{ name: APP_NAME }, { name: AUTHOR }],
@@ -151,7 +149,6 @@ export default async function RootLayout({
                 enableSystem
                 disableTransitionOnChange
               >
-                <DocumentTitle />
                 {children}
                 <Toaster />
                 <Analytics />

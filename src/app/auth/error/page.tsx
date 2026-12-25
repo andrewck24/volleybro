@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+
+export const metadata: Metadata = { title: "登入 | VolleyBro" };
 
 const SignInErrorPage = async ({
   searchParams,
