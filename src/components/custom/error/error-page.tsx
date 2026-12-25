@@ -62,11 +62,9 @@ export function ErrorPage({
   const isHydrated = useHydrated();
   const pathname = usePathname();
   useShownReadErrorKind(readKindOf(state));
+  const isShownOnArrival = state === "pageNotFound";
   const { title, description } = ERROR_PAGE_MESSAGES[state];
-  useDocumentTitle(
-    `${title} | VolleyBro`,
-    isVisible && state !== "pageNotFound",
-  );
+  useDocumentTitle(`${title} | VolleyBro`, isVisible && !isShownOnArrival);
 
   const Icon = ICONS[state];
   const parent =
@@ -76,7 +74,7 @@ export function ErrorPage({
 
   return (
     <Empty className="min-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-10rem)] w-full justify-center-safe overflow-y-auto">
-      <EmptyHeader role={state === "pageNotFound" ? undefined : "alert"}>
+      <EmptyHeader role={isShownOnArrival ? undefined : "alert"}>
         <EmptyMedia variant="icon">
           <Icon />
         </EmptyMedia>

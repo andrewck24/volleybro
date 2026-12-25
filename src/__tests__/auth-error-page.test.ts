@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
 
 describe("/auth/error", () => {
+  beforeEach(() => jest.clearAllMocks());
+
   it.each([
     ["its code", { error: "state_mismatch" }, "state_mismatch"],
     ["a cancelled sign-in", { error: "access_denied" }, "access_denied"],
