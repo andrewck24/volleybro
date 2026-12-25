@@ -228,13 +228,7 @@ test("hotfix state rejects partial reruns by another actor before any release wr
   const state = JSON.parse(await readFile(f.env.RELEASE_STATE_FILE, "utf8"));
   assert.deepEqual(state.authorization, authorization);
   const calls = JSON.parse(await readFile(f.statePath, "utf8")).calls;
-  for (const action of [
-    "record-recovery-evidence",
-    "promote",
-    "rollback-if-compatible",
-    "finalize",
-    "merge-back",
-  ]) {
+  for (const action of ["promote", "finalize", "merge-back"]) {
     const denied = run(f, action, {
       ...env,
       GITHUB_TRIGGERING_ACTOR: "outsider",

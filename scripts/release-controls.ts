@@ -15,17 +15,7 @@ import {
   recordSmokeAcceptance,
   summarizeSmoke,
 } from "./release-controls/promote.ts";
-import {
-  recordRecoveryEvidence,
-  recoverVerify,
-  rollbackIfCompatible,
-} from "./release-controls/recovery.ts";
-import {
-  checkPathClassification,
-  planRecoveryCompatibility,
-  recordSourceQA,
-  stage,
-} from "./release-controls/stage.ts";
+import { recordSourceQA, stage } from "./release-controls/stage.ts";
 
 const actions: Record<string, () => Promise<void>> = {
   authorize,
@@ -34,16 +24,11 @@ const actions: Record<string, () => Promise<void>> = {
   "validate-version-pr": validateOpenVersionPr,
   stage,
   "record-source-qa": recordSourceQA,
-  "plan-recovery-compatibility": planRecoveryCompatibility,
-  "check-path-classification": checkPathClassification,
   promote,
   "summarize-smoke": summarizeSmoke,
   "classify-smoke": classifySmoke,
   "record-smoke-acceptance": recordSmokeAcceptance,
-  "rollback-if-compatible": rollbackIfCompatible,
-  "record-recovery-evidence": recordRecoveryEvidence,
   "record-production-qa": recordProductionQA,
-  "recover-verify": recoverVerify,
   finalize,
   "merge-back": prepareMergeBack,
 };

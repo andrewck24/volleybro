@@ -366,16 +366,6 @@ test("release state, receipts and compatibility reports are extracted outside th
       }
     }
   }
-
-  const { steps: sourceQa } = jobs["source-qa"]!;
-  const stateDownload = sourceQa.find(
-    (step) => isDownload(step) && step.with.name === "production-release-state",
-  );
-  assert.ok(stateDownload);
-  const stateFile = `${stateDownload.with.path}/release-state.json`;
-  for (const step of sourceQa.filter((step) => step.env?.RELEASE_STATE_FILE))
-    assert.equal(step.env?.RELEASE_STATE_FILE, stateFile);
-  assert.equal(sourceQa.find(isUpload)?.with.path, stateFile);
 });
 
 test("controller modules only use static imports the bare directory can resolve", async () => {

@@ -29,18 +29,10 @@ import {
   assertProductionQAReceipt,
   verifyProductionQAApproval,
 } from "./production-qa-receipt.ts";
-import {
-  forwardOnlyNotice,
-  verifyRecoveryEvidence,
-} from "./recovery-receipt.ts";
-
 export async function finalize() {
   const state = await loadState();
   validateConfiguredPlatform(state);
   assertProductionQAReceipt(state);
-  const { facts } = await verifyRecoveryEvidence(state, state.releaseRunId, {
-    ignoreExpiry: true,
-  });
   await verifyProductionQAApproval(state);
   const production = await currentAlias();
   if (
@@ -83,8 +75,6 @@ export async function finalize() {
       await shaAt(state.sha, "CHANGELOG.md"),
       version,
     );
-    const forwardOnly = forwardOnlyNotice(facts).trim();
-    const text = [notes, forwardOnly].filter(Boolean).join("\n\n");
     await command("gh", [
       "release",
       "create",
@@ -93,7 +83,7 @@ export async function finalize() {
       state.sha,
       "--title",
       tag,
-      ...(text ? ["--notes", text] : []),
+      ...(notes ? ["--notes", notes] : []),
       ...(notes ? [] : ["--generate-notes"]),
     ]);
   }

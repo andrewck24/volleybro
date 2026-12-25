@@ -55,9 +55,6 @@ export type Fixture = Awaited<ReturnType<typeof fixture>>;
 export type FixtureOptions = {
   persistedContract?: boolean;
   persistedContractPath?: string;
-  compatibilityTest?: boolean;
-  baselineCompatibilityTest?: boolean;
-  removeCompatibilityTest?: boolean;
   hotfixPath?: string;
   hotfixDependency?: string;
   changelogEntry?: boolean;
@@ -100,10 +97,6 @@ export const JOB = {
   classify: release["classify-production-smoke"]!.name,
   smokeAcceptance: release["accept-production-smoke"]!.name,
   qa: release["production-acceptance"]!.name,
-  compatibility: release["recovery-evidence"]!.name,
-  compatibilityStep: release["recovery-evidence"]!.steps.find(
-    (step) => step.id === "compatibility",
-  )!.name!,
   finalize: release["finalize-release"]!.name ?? "finalize-release",
 };
 export const producerStep = (sha: string) =>
@@ -121,9 +114,6 @@ export async function fixture(
   {
     persistedContract = false,
     persistedContractPath = "src/infrastructure/db/schema.ts",
-    compatibilityTest = false,
-    baselineCompatibilityTest = false,
-    removeCompatibilityTest = false,
     hotfixPath = "repair.js",
     hotfixDependency = "2.0.0",
     changelogEntry = true,
@@ -139,17 +129,6 @@ export async function fixture(
   await mkdir(bin);
   const git = (args: string[]) => gitIn(repo, ...args);
   initRepository(repo);
-  const compatibilityPath = path.join(
-    repo,
-    "test/integration/persistence/release-compatibility.itest.ts",
-  );
-  if (removeCompatibilityTest) {
-    await mkdir(path.dirname(compatibilityPath), { recursive: true });
-    await writeFile(
-      compatibilityPath,
-      "// fixture: prior compatibility coverage removed by this source\n",
-    );
-  }
   await mkdir(path.join(repo, ".changeset"));
   await writeFile(
     path.join(repo, "package.json"),
@@ -161,13 +140,6 @@ export async function fixture(
   );
   await writeFile(path.join(repo, "CHANGELOG.md"), "# Changes\n");
   await writeFile(path.join(repo, "pnpm-lock.yaml"), lockfile("1.7.12"));
-  if (baselineCompatibilityTest) {
-    await mkdir(path.dirname(compatibilityPath), { recursive: true });
-    await writeFile(
-      compatibilityPath,
-      "// fixture: existing integration coverage in the deployed baseline\\n",
-    );
-  }
   const writeAuth = async (source: string) => {
     await mkdir(path.join(repo, "src/lib"), { recursive: true });
     await writeFile(path.join(repo, "src/lib/auth.ts"), source);
@@ -193,14 +165,6 @@ export async function fixture(
     await mkdir(path.dirname(contractPath), { recursive: true });
     await writeFile(contractPath, "export const schemaRevision = 2;\n");
   }
-  if (compatibilityTest) {
-    await mkdir(path.dirname(compatibilityPath), { recursive: true });
-    await writeFile(
-      compatibilityPath,
-      "// fixture: dedicated integration coverage in the release source\n",
-    );
-  }
-  if (removeCompatibilityTest) await rm(compatibilityPath);
   await writeFile(
     path.join(repo, ".changeset", "one.md"),
     "---\\nfixture: patch\\n---\\n",
@@ -454,8 +418,6 @@ globalThis.fetch=async(u,options={})=>{
     remote,
     persistedContract,
     persistedContractPath,
-    compatibilityTest,
-    removeCompatibilityTest,
     deployed,
     merge,
     head,
@@ -594,15 +556,8 @@ export async function prepareAcceptedRelease(
   f: Fixture,
   options: SourceReleaseOptions = {},
 ) {
-  const { env = {} } = options;
   const source = await prepareSourceRelease(f, options);
-  const accepted = path.join(f.root, "accepted.json");
-  const result = run(f, "record-recovery-evidence", {
-    ...env,
-    RELEASE_ACCEPTED_STATE_FILE: accepted,
-  });
-  assert.equal(result.status, 0, result.stderr);
-  return { ...source, accepted };
+  return { ...source, accepted: f.env.RELEASE_STATE_FILE };
 }
 
 export async function prepareFinalRelease(f: Fixture) {
@@ -646,25 +601,4 @@ export async function outputsOf(f: Fixture) {
         line.slice(line.indexOf("=") + 1),
       ]),
   );
-}
-
-const RECOVERY_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-export function receiptBytes(text: string) {
-  const { recoveryEvidence } = JSON.parse(text);
-  if (recoveryEvidence) {
-    assert.equal(
-      Date.parse(recoveryEvidence.expiresAt) -
-        Date.parse(recoveryEvidence.issuedAt),
-      RECOVERY_RECEIPT_TTL_MS,
-    );
-    text = text
-      .replaceAll(recoveryEvidence.issuedAt, "<issuedAt>")
-      .replaceAll(recoveryEvidence.expiresAt, "<expiresAt>");
-  }
-  const shas = new Map<string, string>();
-  return text.replace(/\b[0-9a-f]{40}\b/g, (sha) => {
-    if (!shas.has(sha)) shas.set(sha, `<sha${shas.size + 1}>`);
-    return shas.get(sha)!;
-  });
 }

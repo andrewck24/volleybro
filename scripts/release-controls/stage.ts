@@ -14,9 +14,7 @@ import {
   hostname,
   json,
   loadState,
-  persistedContractChanges,
   positiveInteger,
-  recoveryCompatibilityPlan,
   required,
   stagingDomains,
   validateCandidate,
@@ -171,29 +169,4 @@ export async function recordSourceQA() {
   validateConfiguredPlatform(state);
   state.sourceQA = await issueSourceQAReceipt(state);
   await writeState(required("RELEASE_STATE_FILE"), state);
-}
-
-export async function checkPathClassification() {
-  const headSha = await command("git", ["rev-parse", "HEAD"]);
-  const base = await command("git", [
-    "merge-base",
-    exactSha(required("BASE_SHA"), "Base SHA"),
-    headSha,
-  ]);
-  const { unclassifiedPaths } = await persistedContractChanges({
-    baseline: { sha: base },
-    sha: headSha,
-  });
-  if (unclassifiedPaths.length > 0)
-    fail(
-      `Release cannot classify these paths for production-data compatibility: ${unclassifiedPaths.join(", ")}. ` +
-        "Add a pattern to KNOWN_UNRELATED_PATTERNS or PERSISTED_CONTRACT_PATTERNS in scripts/release-controls/core.ts.",
-    );
-}
-
-export async function planRecoveryCompatibility() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  const plan = await recoveryCompatibilityPlan(state);
-  await appendOutputs({ required: String(plan.required) });
 }

@@ -25,7 +25,6 @@ import {
   issueHumanReceipt,
   issueSmokeReceipt,
 } from "./production-qa-receipt.ts";
-import { verifyRecoveryEvidence } from "./recovery-receipt.ts";
 
 type SmokeResult = { project: string; title: string; status: string };
 type SmokeSuite = {
@@ -62,7 +61,6 @@ export async function promote() {
   const state = await loadState();
   validateConfiguredPlatform(state);
   if (state.sha !== required("RELEASE_SHA")) fail("Release state SHA mismatch");
-  await verifyRecoveryEvidence(state);
   assertBaseline(await currentAlias(), state.baseline);
   const candidate = await deployment(state.candidateId);
   validateCandidate(
@@ -265,9 +263,6 @@ export async function recordSmokeAcceptance() {
 export async function recordProductionQA() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  await verifyRecoveryEvidence(state, state.releaseRunId, {
-    ignoreExpiry: true,
-  });
   const production = await currentAlias();
   if (
     production.deploymentId !== state.candidateId ||

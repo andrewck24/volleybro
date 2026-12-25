@@ -91,7 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # On a pull request HEAD is GitHub's merge commit; the release path check diffs it against its first parent, the base. Full history lets the decision-record check find the merge-base and read every commit trailer.
+          # Full history lets the decision-record check find the merge-base and read every commit trailer.
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
@@ -106,9 +106,6 @@ jobs:
       - run: pnpm format:check
       - run: node scripts/design-document.ts --check
       - run: pnpm check:workflow
-      - name: Classify changed paths for the release
-        if: github.event_name == 'pull_request'
-        run: BASE_SHA=$(git rev-parse HEAD^1) node scripts/release-controls.ts check-path-classification
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm knip --production --check-suppressions

@@ -9,7 +9,6 @@ import {
   successfulJob,
   validateWorkflowRun,
   workflowJobs,
-  workflowRun,
   type Inventory,
   type ReleaseState,
   type Workflow,
@@ -19,9 +18,7 @@ import {
 
 type Scope = "unit" | "integration";
 
-export type SourceScopeReceipt = Awaited<
-  ReturnType<typeof sourceScopeEvidence>
->;
+type SourceScopeReceipt = Awaited<ReturnType<typeof sourceScopeEvidence>>;
 
 export type SourceQAReceipt = {
   sourceSha: string;
@@ -227,74 +224,4 @@ export async function issueSourceQAReceipt(
     boundRunAttempt: state.releaseRunAttempt,
     scopes: { unit: scopes.unit, integration: scopes.integration },
   };
-}
-
-async function verifyReusableSourceQA(
-  state: ReleaseState,
-  receipt: SourceScopeReceipt,
-  expectedName: string,
-) {
-  const repository = required("GITHUB_REPOSITORY");
-  const [workflow, run, jobs] = await Promise.all([
-    github<Workflow>("actions/workflows/ci.yml"),
-    workflowRun(receipt.producerRunId),
-    workflowJobs(receipt.producerRunId),
-  ]);
-  validateWorkflowRun(run, {
-    id: receipt.producerRunId,
-    path: CI_WORKFLOW,
-    repository,
-    attempt: receipt.producerRunAttempt,
-  });
-  if (
-    run.status !== "completed" ||
-    String(run.workflow_id) !== receipt.workflowId ||
-    workflow.path !== CI_WORKFLOW ||
-    String(workflow.id) !== receipt.workflowId
-  )
-    fail("Reusable source QA producer is no longer trusted");
-  const actual = await sourceScopeEvidence(
-    state,
-    run,
-    jobs,
-    workflow,
-    receipt.scope,
-    expectedName,
-  );
-  if (JSON.stringify(actual) !== JSON.stringify(receipt))
-    fail("Reusable source QA native job receipt changed");
-}
-
-export async function verifySourceQAScopes(
-  state: ReleaseState & { sourceQA: SourceQAReceipt },
-) {
-  for (const [scope, name] of SOURCE_QA_SCOPES) {
-    await verifyReusableSourceQA(state, state.sourceQA.scopes[scope], name);
-  }
-}
-
-export function assertSourceQAReceipt(
-  state: ReleaseState,
-  expectedRunId = state.releaseRunId,
-): asserts state is ReleaseState & { sourceQA: SourceQAReceipt } {
-  const receipt = state.sourceQA;
-  if (
-    !receipt ||
-    receipt.sourceSha !== state.sha ||
-    receipt.boundRunId !== String(expectedRunId) ||
-    receipt.boundRunAttempt !== String(state.releaseRunAttempt) ||
-    !receipt.scopes ||
-    !(["unit", "integration"] as const).every((scope) => {
-      const evidence = receipt.scopes[scope];
-      return (
-        evidence?.scope === scope &&
-        evidence.sourceSha === state.sha &&
-        evidence.kind === "ci-reuse" &&
-        evidence.job?.id &&
-        evidence.job?.name &&
-        evidence.job?.conclusion === "success"
-      );
-    })
-  )
-    fail("No exact-source QA receipt is bound to this release run");
 }
