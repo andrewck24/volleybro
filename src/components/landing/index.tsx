@@ -97,7 +97,7 @@ const Hero = () => (
         <CTAButton size="lg" className={cn("h-12 px-6", BTN_PRIMARY)}>
           開始記錄
         </CTAButton>
-        <p className="absolute top-full left-0 mt-[calc(0.3*var(--court-meter))] text-base font-medium whitespace-nowrap text-court-foreground">
+        <p className="absolute top-full left-0 mt-[calc(0.3*var(--court-meter))] text-base font-medium whitespace-nowrap text-court-foreground max-[23.75rem]:text-sm">
           {COPY.heroNote}
         </p>
       </div>
