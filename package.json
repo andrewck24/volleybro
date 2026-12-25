@@ -36,7 +36,6 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "release:version": "changeset version && node .changeset/changelog-postprocess.js",
-    "backfill:results": "node --experimental-transform-types scripts/backfill-results.ts",
     "blueprint": "node scripts/blueprint.ts",
     "generate-icons": "node scripts/generate-icons.ts",
     "check:workflow": "node scripts/check-workflow.ts",
