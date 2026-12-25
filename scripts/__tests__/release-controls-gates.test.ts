@@ -154,7 +154,7 @@ test("normal retry preserves merged version SHA and binds owner authorization th
   assert.match(missing.stderr, /authorization does not match/);
   assert.equal(run(f, "stage", bound).status, 0);
   const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
-  for (const action of ["promote", "finalize"]) {
+  for (const action of ["promote", "classify-smoke", "finalize"]) {
     const denied = run(f, action, {
       ...bound,
       GITHUB_TRIGGERING_ACTOR: "outsider",
@@ -422,6 +422,24 @@ test("the workflow hands each job the run attempt that produced its inputs", asy
   assert.equal(
     envOf("finalize-release", "finalize")?.CLASSIFY_RUN_ATTEMPT,
     "${{ needs.classify-production-smoke.outputs.run_attempt }}",
+  );
+});
+
+test("a successful classification records its verdict where a later attempt looks for it", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
+  const { steps } = jobs["classify-production-smoke"]!;
+  const at = steps.findIndex((step) => step.run?.includes("classify-smoke"));
+  const restore = steps
+    .slice(0, at)
+    .find((step) => step.with?.pattern === "production-release-verdict");
+  const record = steps
+    .slice(at + 1)
+    .find((step) => step.with?.name === "production-release-verdict");
+  assert.ok(restore && record);
+  assert.equal(record.if, undefined);
+  assert.equal(
+    steps[at]!.env?.PRIOR_VERDICT_FILE,
+    `${restore.with.path}/${path.posix.basename(record.with.path!)}`,
   );
 });
 

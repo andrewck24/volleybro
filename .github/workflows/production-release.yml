@@ -307,6 +307,11 @@ jobs:
         with:
           name: production-release-state
           path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: production-release-verdict
+          merge-multiple: true
+          path: ${{ runner.temp }}/verdict
       - uses: actions/setup-node@v7
         with:
           node-version-file: ${{ runner.temp }}/trusted/node-version
@@ -324,7 +329,15 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
+          PRIOR_VERDICT_FILE: ${{ runner.temp }}/verdict/release-state.json
         run: node "$RUNNER_TEMP/trusted/release-controls.ts" classify-smoke
+      - uses: actions/upload-artifact@v7
+        with:
+          name: production-release-verdict
+          path: ${{ runner.temp }}/release-state.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 31
       - name: Explain the manual gate
         if: steps.classify.outputs.outcome == 'infrastructure'
         run: |
@@ -442,7 +455,7 @@ jobs:
               echo 'Nothing was promoted by this run. Production is unchanged: do not roll back.'
             elif [ "$CLASSIFY_RESULT" = failure ]; then
               echo 'Classification failed: the promoted deployment is live, not accepted, and no approval opens.'
-              echo 'Read the Production smoke job log first. If a check failed, roll back and dispatch normal-retry. Otherwise do not roll back: choose "Re-run failed jobs", not "Re-run all jobs" (docs/release-runbook.md, After a failed release).'
+              echo 'Do not roll back yet: follow docs/release-runbook.md, After a failed release.'
             else
               echo 'This run promoted, or tried to promote, a new deployment. It creates no tag or Release unless finalize-release failed partway, so check both.'
               echo "To return to the previous version, check that the live alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or \`vercel rollback\`."

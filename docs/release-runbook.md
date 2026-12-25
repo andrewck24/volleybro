@@ -21,7 +21,7 @@ A retry uses the fresh run's candidate and gate; do not rerun an old controller 
 ## After a failed release
 
 1. Read the run's failure summary. When nothing was promoted, or only `finalize-release` failed after acceptance, do not roll back; fix the cause and dispatch `normal-retry`.
-2. When only classification failed (`Classify production smoke`), read the `Production smoke` job log. If no check failed there, do not roll back: choose "Re-run failed jobs", which judges the same smoke result. Do not use "Re-run all jobs". If the rerun fails too, continue with the next step.
+2. When `Classify production smoke` failed, read the `Production smoke` job log. If that job succeeded and no check failed in it, do not roll back: choose "Re-run failed jobs", which judges the same smoke result. Do not use "Re-run all jobs". Otherwise, or if the rerun fails too, continue with the next step and then dispatch `normal-retry`.
 3. Otherwise confirm the formal alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or `vercel rollback`. The Hobby plan reaches only the [previous production deployment](https://vercel.com/docs/instant-rollback); after a retry that may be an unaccepted attempt at the same release, so fix forward then.
 4. A rollback turns off automatic production domain assignment; check what the alias serves before the next release.
 

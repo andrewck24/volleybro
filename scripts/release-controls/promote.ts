@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import {
@@ -249,6 +250,9 @@ export async function summarizeSmoke() {
 export async function classifySmoke() {
   const smokeAttempt = process.env.SMOKE_RUN_ATTEMPT || runAttempt();
   const state = await loadState((attempt) => attempt === smokeAttempt);
+  const isRerunOfEarlierState = state.releaseRunAttempt !== runAttempt();
+  if (isRerunOfEarlierState && existsSync(required("PRIOR_VERDICT_FILE")))
+    fail("This release was already classified; dispatch normal-retry instead");
   validateConfiguredPlatform(state);
   const { outcome, auth } = await smokeVerdict(state);
   await appendOutputs({

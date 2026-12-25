@@ -64,7 +64,7 @@ Invariants:
 - Vercel may assign generated aliases despite `--skip-domain`, which controls custom production domain assignment. Staging and promotion require project-bound Standard Protection (`all_except_custom_domains`) and a complete project domain inventory. Only aliases Vercel marks as automatically generated and absent from that inventory are permitted; configured or unknown aliases fail closed. The formal production alias is a production domain of the bound project and keeps the recorded baseline after staging. (`core.ts`: `stagingDomains`, `validateCandidate`, `assertBaseline`)
 - pnpm runs the Vercel CLI from the controller directory with `--cwd` pointing at the candidate checkout. A candidate whose root holds `vercel.{ts,mts,js,mjs,cjs}` or `.env*` (except `.env.example`) does not stage. (`stage.ts`: `stage`, `assertNoCliLoadedFiles`)
 - Release state uses contract v4; older state is rejected. (`core.ts`: `RELEASE_STATE_VERSION`, `loadState`)
-- Release state is used only in the run attempt that staged it. The one exception is a rerun that classifies again: classification accepts it with the smoke result of that same attempt, and finalization accepts it when classification ran in the current attempt. (`promote.ts` `classifySmoke`; `finalize.ts` `finalize`)
+- Release state is used only in the run attempt that staged it. The one exception is a rerun that classifies again: classification accepts it with the smoke result of that same attempt, and only while no classification of the run has succeeded, and finalization accepts it when classification ran in the current attempt. (`promote.ts` `classifySmoke`; `finalize.ts` `finalize`)
 
 ## Post-promotion acceptance
 
