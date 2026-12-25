@@ -6,13 +6,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { ReduxProvider } from "@/lib/redux/provider";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { APP_NAME } from "@/lib/page-title";
 import { devices, SPLASH_VERSION } from "@/app/apple-splash/devices";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_TC, Saira } from "next/font/google";
 
-const APP_NAME = "VolleyBro";
 const APP_DEFAULT_TITLE = "VolleyBro";
-const APP_TITLE_TEMPLATE = "%s | VolleyBro";
 const APP_DESCRIPTION = "Best volleyball stats app ever.";
 const AUTHOR = "Andrew Tseng";
 
@@ -31,7 +30,6 @@ const notoSansTC = Noto_Sans_TC({
 export const metadata: Metadata = {
   manifest: "/manifest.json",
   applicationName: APP_NAME,
-  title: { default: APP_DEFAULT_TITLE, template: APP_TITLE_TEMPLATE },
   description: APP_DESCRIPTION,
   keywords: ["volleyball", "stats", "app", "volleybro", "VolleyBro"],
   authors: [{ name: APP_NAME }, { name: AUTHOR }],
@@ -52,18 +50,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: APP_NAME,
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: APP_DEFAULT_TITLE,
     description: APP_DESCRIPTION,
   },
   twitter: {
     card: "summary",
-    title: {
-      default: APP_DEFAULT_TITLE,
-      template: APP_TITLE_TEMPLATE,
-    },
+    title: APP_DEFAULT_TITLE,
     description: APP_DESCRIPTION,
   },
 };
