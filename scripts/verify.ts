@@ -269,7 +269,7 @@ function runCommand(
   });
 }
 
-async function runAttempt(
+async function runLaneCommands(
   laneName: LaneName,
   children: Children,
   log: WriteStream,
@@ -296,11 +296,11 @@ async function runLane(
   mkdirSync(LOG_DIR, { recursive: true });
   const logPath = `${LOG_DIR}/${laneName}.log`;
   const log = createWriteStream(logPath);
-  const ok = await runAttempt(laneName, children, log);
+  const isPassed = await runLaneCommands(laneName, children, log);
   await new Promise<void>((resolve) => log.end(resolve));
   return {
     lane: laneName,
-    status: ok ? "pass" : "fail",
+    status: isPassed ? "pass" : "fail",
     log: logPath,
     seconds: (Date.now() - start) / 1000,
   };

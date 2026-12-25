@@ -24,7 +24,6 @@ export default defineConfig({
         test: {
           name: "jsdom",
           environment: "jsdom",
-          include: ["**/*.test.{ts,tsx}"],
           exclude: [...configDefaults.exclude, ...nodeTests],
         },
       },
