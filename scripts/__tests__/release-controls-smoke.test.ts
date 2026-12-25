@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import {
   fixture,
   JOB,
@@ -13,6 +13,7 @@ import {
   outputsOf,
   receiptBytes,
   type Fixture,
+  type FixtureOptions,
   type GitHubJob,
 } from "./support/release-controls-fixture.ts";
 
@@ -205,7 +206,40 @@ test("classify-smoke treats a before or after alias that is not the candidate as
   assert.equal(outputs.auto_accept, "false");
 });
 
-test("classify-smoke judges auth from changed files, better-auth version, env and query failures", async (t) => {
+const SIGN_IN = "export const signIn = (email: string) => email;\n";
+
+const authOf = async (t: TestContext, options: FixtureOptions) => {
+  const f = await fixture(t, options);
+  return (await classify(f, await prepareSmokeRun(f))).auth;
+};
+
+test("a type-only auth edit does not open the manual gate", async (t) => {
+  const auth = {
+    released: `type Unused = { id: string };\n${SIGN_IN}`,
+    next: SIGN_IN,
+  };
+  assert.equal(await authOf(t, { auth }), "unchanged");
+});
+
+test("an auth behaviour edit opens the manual gate", async (t) => {
+  const auth = { released: SIGN_IN, next: SIGN_IN.replace("> email", "> ''") };
+  assert.equal(await authOf(t, { auth }), "changed");
+});
+
+test("an auth file whose types cannot be stripped opens the manual gate", async (t) => {
+  const released =
+    "export class Guard { constructor(private id: string) {} }\n";
+  const auth = { released, next: `type Unused = string;\n${released}` };
+  assert.equal(await authOf(t, { auth }), "changed");
+});
+
+test("auth is compared with the last release tag, not the live version", async (t) => {
+  const next = SIGN_IN.replace("> email", "> ''");
+  const auth = { released: SIGN_IN, live: next, next };
+  assert.equal(await authOf(t, { auth }), "changed");
+});
+
+test("classify-smoke judges added auth files, better-auth version, env and query failures", async (t) => {
   const unchanged = await fixture(t);
   const env = await prepareSmokeRun(unchanged);
   let outputs = await classify(unchanged, env);
@@ -215,35 +249,23 @@ test("classify-smoke judges auth from changed files, better-auth version, env an
     ["dpl_cand", unchanged.merge],
   );
 
-  await updateApi(unchanged, {
-    envs: [{ key: "AUTH_GOOGLE_ID", target: ["production"], updatedAt: 2000 }],
-  });
+  const updatedAt = Date.now() + 60_000;
+  const envs = [{ key: "AUTH_GOOGLE_ID", target: ["production"], updatedAt }];
+  await updateApi(unchanged, { envs });
   outputs = await classify(unchanged, env);
   assert.deepEqual([outputs.auth, outputs.auto_accept], ["changed", "false"]);
-  await updateApi(unchanged, {
-    envs: [{ key: "AUTH_GOOGLE_ID", target: ["production"], updatedAt: 2000 }],
-    envStatus: 500,
-  });
+  await updateApi(unchanged, { envs, envStatus: 500 });
   assert.equal((await classify(unchanged, env)).auth, "unknown");
 
-  const file = await fixture(t, {
-    persistedContract: true,
-    persistedContractPath: "src/lib/auth.ts",
-  });
   assert.equal(
-    (await classify(file, await prepareSmokeRun(file))).auth,
+    await authOf(t, {
+      persistedContract: true,
+      persistedContractPath: "src/lib/auth.ts",
+    }),
     "changed",
   );
-
-  const nonAuth = await fixture(t, { persistedContract: true });
-  assert.equal(
-    (await classify(nonAuth, await prepareSmokeRun(nonAuth))).auth,
-    "unchanged",
-  );
-
-  const version = await fixture(t, { releaseAuthVersion: "1.8.0" });
-  outputs = await classify(version, await prepareSmokeRun(version));
-  assert.deepEqual([outputs.auth, outputs.auto_accept], ["changed", "false"]);
+  assert.equal(await authOf(t, { persistedContract: true }), "unchanged");
+  assert.equal(await authOf(t, { releaseAuthVersion: "1.8.0" }), "changed");
 });
 
 test("record-smoke-acceptance writes a smoke receipt only for a classified unchanged-auth pass on the candidate", async (t) => {

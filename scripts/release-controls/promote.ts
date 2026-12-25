@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import {
   AUTH_CONTRACT_PATTERNS,
   appendOutputs,
   assertBaseline,
-  changedSourcePaths,
+  command,
   currentAlias,
   deployment,
   fail,
@@ -115,12 +116,55 @@ async function authLockVersion(sha: string) {
   return version;
 }
 
-async function authEnvChanged(state: ReleaseState) {
-  const created = Number(
-    (await deployment(state.baseline.deploymentId)).createdAt,
-  );
-  if (!Number.isFinite(created))
-    fail("Baseline deployment has no creation time");
+async function lastReleaseTag(sha: string) {
+  const tag = (
+    await command("git", [
+      "tag",
+      "--list",
+      "v[0-9]*",
+      "--sort=-v:refname",
+      "--merged",
+      `${sha}^1`,
+    ])
+  ).split("\n")[0];
+  if (!tag) fail("No release tag precedes this release");
+  return tag;
+}
+
+async function runtimeCode(ref: string, file: string) {
+  return stripTypeScriptTypes(await shaAt(ref, file))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function authCodeChanged(tag: string, sha: string) {
+  const changes = (
+    await command("git", ["diff", "--name-status", "--no-renames", tag, sha])
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split("\t") as [status: string, file: string])
+    .filter(([, file]) =>
+      AUTH_CONTRACT_PATTERNS.some((pattern) => pattern.test(file)),
+    );
+  for (const [status, file] of changes) {
+    if (status !== "M") return true;
+    try {
+      if ((await runtimeCode(tag, file)) !== (await runtimeCode(sha, file)))
+        return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function authEnvChanged(tag: string) {
+  const released =
+    Number(
+      await command("git", ["log", "-1", "--format=%ct", `${tag}^{commit}`]),
+    ) * 1000;
+  if (!released) fail("Release tag has no commit time");
   const { envs, pagination } = await vercel<VercelEnvInventory>(
     `/v10/projects/${required("VERCEL_PROJECT_ID")}/env`,
   );
@@ -130,22 +174,18 @@ async function authEnvChanged(state: ReleaseState) {
     (env) =>
       AUTH_ENV_PATTERN.test(env.key) &&
       ([] as string[]).concat(env.target).includes("production") &&
-      !(Number(env.updatedAt) <= created),
+      !(Number(env.updatedAt) <= released),
   );
 }
 
 async function authChange(state: ReleaseState) {
   try {
-    if (
-      (await changedSourcePaths(state)).some((file) =>
-        AUTH_CONTRACT_PATTERNS.some((pattern) => pattern.test(file)),
-      )
-    )
-      return "changed";
-    const [baseline, release] = await Promise.all(
-      [state.baseline.sha, state.sha].map(authLockVersion),
+    const tag = await lastReleaseTag(state.sha);
+    if (await authCodeChanged(tag, state.sha)) return "changed";
+    const [released, next] = await Promise.all(
+      [tag, state.sha].map(authLockVersion),
     );
-    return baseline !== release || (await authEnvChanged(state))
+    return released !== next || (await authEnvChanged(tag))
       ? "changed"
       : "unchanged";
   } catch {

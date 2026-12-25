@@ -62,6 +62,7 @@ export type FixtureOptions = {
   hotfixDependency?: string;
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
+  auth?: { released: string; next: string; live?: string };
 };
 type SourceReleaseOptions = {
   env?: Record<string, string | undefined>;
@@ -127,6 +128,7 @@ export async function fixture(
     hotfixDependency = "2.0.0",
     changelogEntry = true,
     releaseAuthVersion,
+    auth,
   }: FixtureOptions = {},
 ) {
   const root = await mkdtemp(path.join(os.tmpdir(), "release-cli-"));
@@ -166,10 +168,26 @@ export async function fixture(
       "// fixture: existing integration coverage in the deployed baseline\\n",
     );
   }
+  const writeAuth = async (source: string) => {
+    await mkdir(path.join(repo, "src/lib"), { recursive: true });
+    await writeFile(path.join(repo, "src/lib/auth.ts"), source);
+  };
+  if (auth) await writeAuth(auth.released);
   git(["add", "."]);
   git(["commit", "-m", "deployed"]);
   const deployed = git(["rev-parse", "HEAD"]);
   git(["tag", "v1.0.0", deployed]);
+  let live = deployed;
+  if (auth?.live) {
+    await writeAuth(auth.live);
+    git(["add", "."]);
+    git(["commit", "-m", "released without approval"]);
+    live = git(["rev-parse", "HEAD"]);
+  }
+  if (auth) {
+    await writeAuth(auth.next);
+    git(["add", "."]);
+  }
   if (persistedContract) {
     const contractPath = path.join(repo, persistedContractPath);
     await mkdir(path.dirname(contractPath), { recursive: true });
@@ -266,7 +284,7 @@ export async function fixture(
     JSON.stringify({
       alias: "dpl_base",
       updatedAt: "1",
-      baselineSha: deployed,
+      baselineSha: live,
       calls: [],
       pr: {
         number: 1,
