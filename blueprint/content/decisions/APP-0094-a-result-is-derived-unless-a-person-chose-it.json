@@ -32,5 +32,6 @@
     "Ending a set or a match has to work without a connection.",
     "Another part of a match needs to be chosen by a person over a derived value."
   ],
-  "originChange": "end-by-hand"
+  "originChange": "end-by-hand",
+  "supersededBy": "APP-0096"
 }
