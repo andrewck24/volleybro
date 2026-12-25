@@ -137,7 +137,7 @@ export const Options = ({
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex min-h-0 w-full flex-1 flex-col gap-2"
           >
-            <div className="-mx-1 flex flex-1 flex-col items-center justify-start gap-2 self-stretch overflow-y-scroll px-1">
+            <div className="-mx-1 flex flex-1 scroll-py-1 flex-col items-center justify-start gap-2 overflow-y-scroll px-1">
               <ItemGroup className="w-full">{targetScoreRow}</ItemGroup>
               <ServingTeam form={form} />
               <LiberoReplaceTrigger />

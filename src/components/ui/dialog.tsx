@@ -75,7 +75,7 @@ const DialogBody = ({
   <div
     data-slot="DialogBody"
     className={cn(
-      "-mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-gutter pt-1 pb-4 max-sm:[&>[data-slot=Court]]:-mx-gutter max-sm:[&>[data-slot=Court]]:w-[calc(100%+2*var(--page-gutter))]",
+      "-mt-1 flex min-h-0 flex-1 scroll-py-1 flex-col gap-2 overflow-y-auto px-gutter pt-1 pb-4 max-sm:[&>[data-slot=Court]]:-mx-gutter max-sm:[&>[data-slot=Court]]:w-[calc(100%+2*var(--page-gutter))]",
       className,
     )}
     {...props}
