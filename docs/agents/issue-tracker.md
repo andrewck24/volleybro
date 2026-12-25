@@ -61,7 +61,14 @@ An issue has two stages, both written in its description.
 
 A flaky test is a bug: name the test and when it started failing.
 
-**Agreed work**, after G1: keep the report sections. Work that fits one session adds `Decisions`, `Acceptance criteria` and, when needed, `Out of scope`; work that needs several follows [Spec and slices](#spec-and-slices). Acceptance criteria are not part of a report and are always headed `Acceptance criteria`. When the work is already agreed as the issue is created, write both stages at once.
+**Agreed work**, after G1: keep the report sections. Work that fits one session adds these four, in this order; the developer reads the first two:
+
+1. `Testing decisions`: the seams to test at, or how the work is verified when it needs no test
+2. `Out of scope`: what was discussed and refused
+3. `Decisions`
+4. `Acceptance criteria`
+
+Work that needs several sessions follows [Spec and slices](#spec-and-slices). Acceptance criteria are not part of a report and are always headed `Acceptance criteria`. When the work is already agreed as the issue is created, write both stages at once.
 
 Issues are mainly in English and end with `摘要`; a report the developer files by hand may be in Chinese, without `摘要`. Titles carry no `[Bug]` or `[Feature]` prefix: the label gives the category.
 
