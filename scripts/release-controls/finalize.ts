@@ -7,12 +7,17 @@ import {
   loadState,
   packageVersion,
   remoteTagSha,
+  runAttempt,
   shaAt,
   validateConfiguredPlatform,
 } from "./core.ts";
 
 export async function finalize() {
-  const state = await loadState();
+  const state = await loadState(
+    (attempt) =>
+      attempt === runAttempt() ||
+      process.env.CLASSIFY_RUN_ATTEMPT === runAttempt(),
+  );
   validateConfiguredPlatform(state);
   const production = await currentAlias();
   if (

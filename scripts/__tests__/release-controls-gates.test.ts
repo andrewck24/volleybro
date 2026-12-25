@@ -340,6 +340,7 @@ test("the release is tagged only after an unchanged-auth pass or a successful ma
               const isAllowed =
                 candidate === "success" &&
                 promote === "success" &&
+                classify === "success" &&
                 outcome !== "regression" &&
                 (isAutoAccepted || approval === "success");
               const label = JSON.stringify(needs);
@@ -372,7 +373,8 @@ test("a smoke regression fails the run and never opens the manual gate", async (
   ]);
   assert.deepEqual(runs(needs("success", "pass")), ["production-acceptance"]);
   assert.deepEqual(runs(needs("success", "pass", "true")), []);
-  assert.deepEqual(runs(needs("failure", "")), ["production-acceptance"]);
+  for (const outcome of ["", "infrastructure", "pass"])
+    assert.deepEqual(runs(needs("failure", outcome)), []);
   for (const result of ["cancelled", "skipped"])
     assert.deepEqual(runs(needs(result, "")), []);
   const [step] = jobs["reject-regression"]!.steps;
@@ -381,6 +383,45 @@ test("a smoke regression fails the run and never opens the manual gate", async (
   assert.equal(
     typeof environment === "object" && environment.name,
     "production-release-review",
+  );
+});
+
+test("a push release stops every staging, promoting and tagging action that someone else reruns", async (t) => {
+  const f = await fixture(t);
+  const outsiders = [
+    { GITHUB_TRIGGERING_ACTOR: "outsider" },
+    { GITHUB_ACTOR: "outsider" },
+  ];
+  const assertDenied = async (action: string) => {
+    const before = await readFile(f.statePath, "utf8");
+    for (const outsider of outsiders) {
+      const denied = run(f, action, outsider);
+      assert.match(denied.stderr, /Only the release owner/, action);
+    }
+    assert.equal(await readFile(f.statePath, "utf8"), before, action);
+    assert.equal(f.git(["ls-remote", "origin", "refs/tags/v1.0.1"]), "");
+  };
+  await assertDenied("stage");
+  assert.equal(run(f, "stage").status, 0);
+  await assertDenied("promote");
+  assert.equal(run(f, "promote").status, 0);
+  await assertDenied("classify-smoke");
+  await assertDenied("finalize");
+});
+
+test("the workflow hands each job the run attempt that produced its inputs", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
+  const envOf = (job: string, action: string) =>
+    jobs[job]!.steps.find((step) => step.run?.includes(action))?.env;
+  for (const job of ["production-smoke", "classify-production-smoke"])
+    assert.equal(jobs[job]!.outputs?.run_attempt, "${{ github.run_attempt }}");
+  assert.equal(
+    envOf("classify-production-smoke", "classify-smoke")?.SMOKE_RUN_ATTEMPT,
+    "${{ needs.production-smoke.outputs.run_attempt }}",
+  );
+  assert.equal(
+    envOf("finalize-release", "finalize")?.CLASSIFY_RUN_ATTEMPT,
+    "${{ needs.classify-production-smoke.outputs.run_attempt }}",
   );
 });
 

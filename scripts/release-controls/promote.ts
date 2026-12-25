@@ -12,6 +12,7 @@ import {
   loadState,
   moveProduction,
   required,
+  runAttempt,
   shaAt,
   stagingDomains,
   validateCandidate,
@@ -35,6 +36,14 @@ type VercelEnvInventory = {
 };
 
 const AUTH_ENV_PATTERN = /^(?:BETTER_AUTH|AUTH_GOOGLE)_/;
+const REQUIRED_AUTH_ENVS = [
+  "AUTH_GOOGLE_ID",
+  "AUTH_GOOGLE_SECRET",
+  "BETTER_AUTH_SECRET",
+  "BETTER_AUTH_URL",
+];
+const AUTH_PACKAGE_PATTERN =
+  /^ {2}'?((?:better-auth|@better-auth\/[^@'\s]+)@[^\s:('"]+)/gm;
 const SMOKE_SESSION = "@smoke session is valid";
 const SMOKE_TEAM = "@smoke test team read-only page";
 const SMOKE_EXPECTED: [string, string][] = [
@@ -101,12 +110,14 @@ function smokeOutcome(results: SmokeResult[]) {
     : "regression";
 }
 
-async function authLockVersion(sha: string) {
-  const version = (await shaAt(sha, "pnpm-lock.yaml")).match(
-    /^ {2}better-auth@([^\s:(]+)/m,
-  )?.[1];
-  if (!version) fail("better-auth version not found in pnpm-lock.yaml");
-  return version;
+async function authLockVersions(sha: string) {
+  const lockfile = await shaAt(sha, "pnpm-lock.yaml");
+  const versions = new Set(
+    [...lockfile.matchAll(AUTH_PACKAGE_PATTERN)].map((match) => match[1]!),
+  );
+  if (![...versions].some((entry) => entry.startsWith("better-auth@")))
+    fail("better-auth version not found in pnpm-lock.yaml");
+  return [...versions].sort().join(" ");
 }
 
 async function lastReleaseTag(sha: string) {
@@ -171,11 +182,17 @@ async function authEnvChanged(tag: string) {
   );
   if (!Array.isArray(envs) || pagination?.next)
     fail("Vercel env inventory is incomplete");
-  return envs.some(
-    (env) =>
-      AUTH_ENV_PATTERN.test(env.key) &&
-      ([] as string[]).concat(env.target).includes("production") &&
-      !(Number(env.updatedAt) <= released),
+  const production = envs.filter((env) =>
+    ([] as string[]).concat(env.target).includes("production"),
+  );
+  return (
+    REQUIRED_AUTH_ENVS.some(
+      (name) => !production.some((env) => env.key === name),
+    ) ||
+    production.some(
+      (env) =>
+        AUTH_ENV_PATTERN.test(env.key) && !(Number(env.updatedAt) <= released),
+    )
   );
 }
 
@@ -184,7 +201,7 @@ async function authChange(state: ReleaseState) {
     const tag = await lastReleaseTag(state.sha);
     if (await authCodeChanged(tag, state.sha)) return "changed";
     const [released, next] = await Promise.all(
-      [tag, state.sha].map(authLockVersion),
+      [tag, state.sha].map(authLockVersions),
     );
     return released !== next || (await authEnvChanged(tag))
       ? "changed"
@@ -230,7 +247,8 @@ export async function summarizeSmoke() {
 }
 
 export async function classifySmoke() {
-  const state = await loadState();
+  const smokeAttempt = process.env.SMOKE_RUN_ATTEMPT || runAttempt();
+  const state = await loadState((attempt) => attempt === smokeAttempt);
   validateConfiguredPlatform(state);
   const { outcome, auth } = await smokeVerdict(state);
   await appendOutputs({

@@ -60,8 +60,14 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   let result = run(f, "finalize");
   assert.match(result.stderr, /before candidate is confirmed on production/);
   await updateApi(f, { alias: "dpl_cand" });
-  result = run(f, "finalize", { GITHUB_RUN_ATTEMPT: "2" });
-  assert.match(result.stderr, /different workflow run or attempt/);
+  for (const [action, override] of [
+    ["finalize", {}],
+    ["finalize", { CLASSIFY_RUN_ATTEMPT: "1" }],
+    ["promote", { CLASSIFY_RUN_ATTEMPT: "2" }],
+  ] as const) {
+    result = run(f, action, { GITHUB_RUN_ATTEMPT: "2", ...override });
+    assert.match(result.stderr, /different workflow run or attempt/);
+  }
   assert.equal(f.git(["tag", "--list", "v1.0.1"]), "");
   result = run(f, "finalize");
   assert.equal(result.status, 0, result.stderr);
@@ -81,6 +87,17 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   result = run(f, "finalize");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /different commit/);
+});
+
+test("finalize completes a rerun that classified the release again", async (t) => {
+  const f = await fixture(t);
+  await prepareFinalRelease(f);
+  const result = run(f, "finalize", {
+    GITHUB_RUN_ATTEMPT: "2",
+    CLASSIFY_RUN_ATTEMPT: "2",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(f.git(["rev-parse", "v1.0.1"]), f.merge);
 });
 
 test("finalize reports git's push error when the tag cannot be pushed", async (t) => {

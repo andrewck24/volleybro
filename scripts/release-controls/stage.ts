@@ -6,6 +6,7 @@ import {
   appendOutputs,
   assertAncestor,
   assertBaseline,
+  assertReleaseRun,
   command,
   currentAlias,
   deployment,
@@ -15,9 +16,9 @@ import {
   json,
   positiveInteger,
   required,
+  runAttempt,
   stagingDomains,
   validateCandidate,
-  validateReleaseAuthorization,
   writeState,
   type Authorization,
   type ReleaseState,
@@ -61,8 +62,7 @@ export async function stage() {
         "manual release authorization",
       )
     : undefined;
-  if (authorization || process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
-    validateReleaseAuthorization(authorization, sha);
+  assertReleaseRun(authorization, sha);
   const controllerSha = exactSha(
     required("CONTROLLER_SHA"),
     "Trusted controller SHA",
@@ -128,10 +128,7 @@ export async function stage() {
     projectId: required("VERCEL_PROJECT_ID"),
     productionAlias: hostname(required("PRODUCTION_ALIAS"), "Production alias"),
     releaseRunId: positiveInteger(required("GITHUB_RUN_ID"), "Release run ID"),
-    releaseRunAttempt: positiveInteger(
-      process.env.GITHUB_RUN_ATTEMPT || "1",
-      "Release run attempt",
-    ),
+    releaseRunAttempt: positiveInteger(runAttempt(), "Release run attempt"),
     releaseMode,
     baseline,
     ...(authorization && { authorization }),
