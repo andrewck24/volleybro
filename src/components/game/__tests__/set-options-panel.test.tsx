@@ -13,8 +13,8 @@ import { Provider } from "react-redux";
 
 import { server } from "@test/support/msw/server";
 
-const mockRouterPush = jest.fn();
-jest.mock("next/navigation", () => ({
+const mockRouterPush = vi.fn();
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 
@@ -49,7 +49,7 @@ const setUp = async (user = userEvent.setup(), setIndex = 0) => {
           gameId="rec-1"
           setIndex={setIndex}
           isNewSet
-          onSaved={jest.fn()}
+          onSaved={vi.fn()}
         />
         <Toaster />
       </SwrIsolation>
@@ -115,8 +115,8 @@ describe("SetOptionsPanel submitting state", () => {
   });
 
   it("submits each new set with the time its form loaded", async () => {
-    jest.useFakeTimers({ doNotFake: ["nextTick"] });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const bodies = new Map<string | null, unknown>();
     server.use(
       http.post("/api/games/rec-1/sets", async ({ request }) => {
@@ -129,9 +129,9 @@ describe("SetOptionsPanel submitting state", () => {
     );
 
     try {
-      jest.setSystemTime(new Date(2026, 0, 1, 12, 15));
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 15));
       const firstSet = await setUp(user);
-      jest.setSystemTime(new Date(2026, 0, 1, 12, 30));
+      vi.setSystemTime(new Date(2026, 0, 1, 12, 30));
       await user.click(screen.getByRole("radio", { name: "我方先發球" }));
       await user.click(firstSet.button);
       await waitFor(() =>
@@ -150,7 +150,7 @@ describe("SetOptionsPanel submitting state", () => {
         }),
       );
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

@@ -9,5 +9,5 @@ export function routeRequest(url: string, method: string, body?: unknown) {
 }
 
 export function silenceConsoleError() {
-  return jest.spyOn(console, "error").mockImplementation(() => {});
+  return vi.spyOn(console, "error").mockImplementation(() => {});
 }

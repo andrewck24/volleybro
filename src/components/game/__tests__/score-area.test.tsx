@@ -8,8 +8,8 @@ import {
 import { openRecordingPage } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
 const TIP = "點比分，查看這一局的數據總覽。";

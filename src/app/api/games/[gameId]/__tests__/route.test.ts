@@ -2,15 +2,15 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockFindGameController = jest.fn<(input: unknown) => Promise<unknown>>();
+const mockFindGameController = vi.fn<(input: unknown) => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/game/game.controller", () => ({
+vi.mock("@/interface/controllers/game/game.controller", () => ({
   findGameController: mockFindGameController,
 }));
 
-jest.mock("@/lib/auth", () => ({ auth: { api: { getSession: jest.fn() } } }));
+vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
 
 const GAME_ID = "665f1c2b9d3e4a0012345678";
 
@@ -27,8 +27,8 @@ const get = (gameId: string) =>
 
 describe("GET /api/games/[gameId]", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     ({ GET } = await import("../route"));
     ({ NotFoundError } = await import("@/entities/errors"));
   });

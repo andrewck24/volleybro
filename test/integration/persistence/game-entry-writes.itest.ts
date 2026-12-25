@@ -95,9 +95,10 @@ describe("identity-keyed entry writes", () => {
       findSet: (ref: unknown) => Promise<object>;
     };
     const set = await internals.findSet(ref);
-    jest
-      .spyOn(internals, "findSet")
-      .mockResolvedValueOnce({ ...set, entries: [] });
+    vi.spyOn(internals, "findSet").mockResolvedValueOnce({
+      ...set,
+      entries: [],
+    });
 
     const written = await instance.upsertEntries(
       ref,

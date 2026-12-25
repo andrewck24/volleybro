@@ -1,3 +1,4 @@
+import type { Mock, MockInstance } from "vitest";
 import {
   ConflictError,
   NotFoundError,
@@ -10,20 +11,20 @@ import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongod
 import { withAuth, withErrorHandler } from "@/lib/api/wrappers";
 import { z } from "zod";
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
-      getSession: jest.fn(),
+      getSession: vi.fn(),
     },
   },
 }));
 
-jest.mock("next/headers", () => ({
-  headers: jest.fn().mockResolvedValue(new Headers()),
+vi.mock("next/headers", () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
 import { auth } from "@/lib/auth";
-const mockGetSession = auth.api.getSession as unknown as jest.Mock;
+const mockGetSession = auth.api.getSession as unknown as Mock;
 
 const makeRequest = () =>
   ({ url: "http://localhost/api/test", method: "GET" }) as never;
@@ -111,7 +112,7 @@ describe("withErrorHandler", () => {
     });
 
     it.each([21, null])(
-      "tells the client the current value of a conflict (%p)",
+      "tells the client the current value of a conflict (%o)",
       async (current) => {
         const handler = withErrorHandler(async () => {
           throw new ConflictError("REASON", "detail", undefined, current);
@@ -216,10 +217,10 @@ describe("withErrorHandler", () => {
 });
 
 describe("withErrorHandler structured logging", () => {
-  let consoleSpy: jest.SpyInstance;
+  let consoleSpy: MockInstance;
 
   beforeEach(() => {
-    consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -237,7 +238,7 @@ describe("withErrorHandler structured logging", () => {
     await handler(makeRequest() as never);
 
     expect(consoleSpy).toHaveBeenCalledTimes(1);
-    const log = JSON.parse(consoleSpy.mock.calls[0][0] as string);
+    const log = JSON.parse(consoleSpy.mock.calls[0]![0] as string);
     expect(log.level).toBe("warn");
     expect(log.code).toBe("NOT_FOUND");
     expect(log.reason).toBe("PLAYER_NOT_FOUND");
@@ -274,7 +275,7 @@ describe("withErrorHandler structured logging", () => {
     const res = await handler(makeRequest() as never);
     const body = await res.json();
 
-    const log = JSON.parse(consoleSpy.mock.calls[0][0] as string);
+    const log = JSON.parse(consoleSpy.mock.calls[0]![0] as string);
     expect(log.message).toBe("Player 6721a not found in team abc");
     expect(JSON.stringify(body)).not.toContain("6721a");
   });
@@ -287,7 +288,7 @@ describe("withErrorHandler structured logging", () => {
     await handler(makeRequest() as never);
 
     expect(consoleSpy).toHaveBeenCalledTimes(1);
-    const log = JSON.parse(consoleSpy.mock.calls[0][0] as string);
+    const log = JSON.parse(consoleSpy.mock.calls[0]![0] as string);
     expect(log.level).toBe("error");
     expect(log.code).toBe("UNEXPECTED");
     expect(log).toHaveProperty("stack");
@@ -329,8 +330,8 @@ describe("withAuth", () => {
 });
 
 describe("database connection", () => {
-  const mockConnect = connectToMongoDB as unknown as jest.Mock;
-  const handler = jest.fn(async () => ({
+  const mockConnect = connectToMongoDB as unknown as Mock;
+  const handler = vi.fn(async () => ({
     status: 200,
     json: async () => ({ ok: true }),
   }));
@@ -365,7 +366,7 @@ describe("database connection", () => {
   });
 
   it("returns the standard 500 and skips the handler when connecting fails", async () => {
-    const consoleSpy = jest.spyOn(console, "error").mockImplementation();
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockConnect.mockRejectedValue(new Error("connect failed"));
 
     const { status, body } = await call(

@@ -22,8 +22,8 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { useSWRConfig, type ScopedMutator } from "swr";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 type Game = ReturnType<typeof createLineupGame>;

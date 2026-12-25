@@ -71,7 +71,7 @@ const updateRaw = (gameId: string, update: Record<string, unknown>) =>
 
 afterEach(() => {
   releaseGates();
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("game reads and writes", () => {
@@ -423,7 +423,7 @@ describe("game reads and writes", () => {
       const writeBarrier = barrier(2);
       const updateOne = GameModel.updateOne.bind(GameModel);
       const bulkWrite = GameModel.bulkWrite.bind(GameModel);
-      const updateOneSpy = jest
+      const updateOneSpy = vi
         .spyOn(GameModel, "updateOne")
         .mockImplementation(
           (...args) =>
@@ -433,7 +433,7 @@ describe("game reads and writes", () => {
               typeof GameModel.updateOne
             >,
         );
-      const bulkWriteSpy = jest
+      const bulkWriteSpy = vi
         .spyOn(GameModel, "bulkWrite")
         .mockImplementation(
           (...args) =>

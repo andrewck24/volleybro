@@ -13,9 +13,9 @@ import {
   storedPreferenceOf,
 } from "@test/support/storage/active-team-preference";
 
-const mockReplace = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
+const mockReplace = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
 }));
 
 describe("TeamSwitcher", () => {

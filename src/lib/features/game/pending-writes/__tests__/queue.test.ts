@@ -69,12 +69,12 @@ async function setup(confirmRecorder?: () => Promise<string | undefined>) {
 
 beforeEach(() => {
   localStorage.clear();
-  jest.useFakeTimers({ doNotFake: ["nextTick"] });
+  vi.useFakeTimers();
 });
 afterEach(async () => {
   for (const stop of stopSenders.splice(0)) stop();
   await Promise.resolve();
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 it("groups sets in first-seen order and returns the first error while applying each outcome", async () => {
@@ -118,7 +118,7 @@ it("shares a send across restart and sign-in while another game flushes independ
   const leave = await open(signedIn);
   try {
     const joined = queue.retry(signedIn);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     const other = { ...game, gameId: "other" };
     queue.enqueue(other, 0, rally("second"), false);
     await queue.flush(other);
@@ -153,13 +153,13 @@ it.each(["flush", "retry"] as const)(
       });
       queue.enqueue(game, 2, rally("later"), false);
       const early = command === "retry" ? queue.retry(game) : undefined;
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(sent.map((r) => r.ids)).toEqual([["first"]]);
       first.release();
       await active;
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       const waiting = early ?? queue.flush(game);
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(sent).toHaveLength(2);
       expect(sent[1]).toEqual({
         gameId: "g",
@@ -239,14 +239,14 @@ it("retries at the earliest deadline and cancels the next attempt on stop", asyn
       );
     }
     answers.push(Promise.resolve(failure("offline")));
-    await jest.advanceTimersByTimeAsync(2000 - 1);
+    await vi.advanceTimersByTimeAsync(2000 - 1);
     expect(sent).toHaveLength(0);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(sent.map((r) => r.ids)).toEqual([["later", "earlier"]]);
   } finally {
     stop();
   }
-  await jest.runAllTimersAsync();
+  await vi.runAllTimersAsync();
   expect(sent).toHaveLength(1);
 });
 
@@ -260,11 +260,11 @@ it("flushes on reconnect only while the game is started", async () => {
   await queue.flush(game);
   const stop = await open(game);
   window.dispatchEvent(new Event("online"));
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   stop();
   expect(sent).toHaveLength(2);
   window.dispatchEvent(new Event("online"));
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(sent).toHaveLength(2);
 });
 
@@ -288,12 +288,12 @@ it("runs a waiting flush for the replacement recorder and shares its actual resu
       entry: rally("new"),
     }),
   );
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   const waiting = queue.flush(old);
   stop();
   const leave = await open(current);
   try {
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     const joined = queue.retry(current);
     gate.release();
     await completion;
@@ -322,7 +322,7 @@ it("leaves a waiting retry untouched on sign-out even when storage still names t
   );
   const before = store.getState();
   const waiting = queue.retry(scope);
-  const remove = jest
+  const remove = vi
     .spyOn(Storage.prototype, "removeItem")
     .mockImplementation(() => {
       throw new Error("unavailable");
@@ -418,12 +418,12 @@ it.each(["scheduled", "manual"])(
     const active = queue.retrySetCompletion(scope, 1, rally("last"));
     queue.enqueue(scope, 0, rally("waiting"), false);
     const waiting = source === "manual" ? queue.flush(scope) : undefined;
-    if (source === "scheduled") await jest.advanceTimersByTimeAsync(0);
+    if (source === "scheduled") await vi.advanceTimersByTimeAsync(0);
     stop();
     gate.release();
     await active;
     if (waiting) expect(await waiting).toEqual({ ok: false, error: "offline" });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sent.map((r) => r.ids)).toEqual([["last"], ["waiting"]]);
     expect(store.getState().pendingWrites.pending).toMatchObject([
       { userId: "recorder", attempts: 1 },
@@ -482,23 +482,23 @@ it("stops at ten seconds and waits at most ten more without failing the writes i
   const signOut = queue.beginSignOut(cache)!;
   expect(await signOut.count()).toBe(2);
   const sending = signOut.send();
-  await jest.advanceTimersByTimeAsync(9999);
+  await vi.advanceTimersByTimeAsync(9999);
   expect(sent.map(({ ids }) => ids)).toEqual([["in-flight"]]);
-  await jest.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(1);
   expect(await sending).toBe(2);
 
   let settled = false;
   const settling = signOut.settle().then(() => {
     settled = true;
   });
-  await jest.advanceTimersByTimeAsync(9999);
+  await vi.advanceTimersByTimeAsync(9999);
   expect(settled).toBe(false);
-  await jest.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(1);
   await settling;
   queue.forgetRecorder();
   signOut.release();
   reply.release();
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(sent.map(({ ids }) => ids)).toEqual([["in-flight"]]);
   expect(
     store.getState().pendingWrites.pending.map(({ attempts, lastError }) => ({
@@ -519,9 +519,9 @@ it("recovers on the existing schedule and shares one session check across due ma
   });
   queue.enqueue(game, 0, rally("first"), false);
   queue.enqueue({ ...game, gameId: "other" }, 1, rally("second"), false);
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(sent).toEqual([]);
-  await jest.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(2000);
   expect(sent.map(({ gameId, ids }) => [gameId, ids])).toEqual([
     ["g", ["first"]],
     ["other", ["second"]],
@@ -549,12 +549,12 @@ it("shows unsent after failed session checks and exhausts the existing schedule"
     throw new Error("unreachable");
   });
   queue.enqueue(game, 0, rally("unsent"), false);
-  await jest.advanceTimersByTimeAsync(0);
-  await jest.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(2000);
   expect(deriveSyncStatus(store.getState().pendingWrites, game.gameId)).toBe(
     "unsent",
   );
-  await jest.advanceTimersByTimeAsync(3_600_000);
+  await vi.advanceTimersByTimeAsync(3_600_000);
   expect(checks).toBe(5);
   expect(sent).toEqual([]);
 });
@@ -565,7 +565,7 @@ it("reports an absent session like a 401 and sends only after sign-in", async ()
     isSignedIn ? "recorder" : undefined,
   );
   queue.enqueue({ ...game, userId: "recorder" }, 0, rally("waiting"), false);
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(deriveSyncStatus(store.getState().pendingWrites, game.gameId)).toBe(
     "failed",
   );
@@ -575,6 +575,6 @@ it("reports an absent session like a 401 and sends only after sign-in", async ()
   expect(sent).toEqual([]);
   isSignedIn = true;
   await open({ ...game, cache: { ...cache } });
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(sent.map(({ ids }) => ids)).toEqual([["waiting"]]);
 });

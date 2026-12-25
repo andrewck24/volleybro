@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { render, screen } from "@testing-library/react";
 
-jest.mock("react-icons/ri", () => ({
+vi.mock("react-icons/ri", () => ({
   RiLoader4Line: () => <span data-testid="spinner-icon">spinner</span>,
 }));
 

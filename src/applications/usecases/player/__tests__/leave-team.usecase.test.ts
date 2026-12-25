@@ -16,7 +16,7 @@ import {
   PlayerReason,
 } from "@/entities/errors";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("LeaveTeamUseCase", () => {
   let useCase: ILeaveTeamUseCase;

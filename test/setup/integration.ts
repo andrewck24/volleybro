@@ -1,14 +1,18 @@
+import "./integration.preload.js";
+
 import { randomUUID } from "node:crypto";
 
 import mongoose from "mongoose";
+import { inject } from "vitest";
 
-jest.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: jest.fn() } },
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
 }));
-jest.mock("next/headers", () => ({
-  headers: jest.fn(async () => new Headers()),
+vi.mock("next/headers", () => ({
+  headers: vi.fn(async () => new Headers()),
 }));
 
+process.env.INTEGRATION_MONGODB_URI = inject("mongoUri");
 process.env.MONGODB_URI ??= "mongodb://127.0.0.1:27017/integration-placeholder";
 
 mongoose.set("transactionAsyncLocalStorage", true);

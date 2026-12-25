@@ -1,40 +1,41 @@
-jest.mock("next/server", () => ({
+import type { Mock } from "vitest";
+vi.mock("next/server", () => ({
   NextResponse: {
-    next: jest.fn(() => ({ status: 200, json: async () => ({}) })),
-    redirect: jest.fn((url: URL) => ({
+    next: vi.fn(() => ({ status: 200, json: async () => ({}) })),
+    redirect: vi.fn((url: URL) => ({
       status: 302,
       headers: { location: url.toString() },
       json: async () => ({}),
     })),
-    json: jest.fn((body: unknown, init?: ResponseInit) => ({
+    json: vi.fn((body: unknown, init?: ResponseInit) => ({
       status: init?.status ?? 200,
       json: async () => body,
     })),
   },
 }));
 
-jest.mock("better-auth/cookies", () => ({
-  getSessionCookie: jest.fn(),
+vi.mock("better-auth/cookies", () => ({
+  getSessionCookie: vi.fn(),
 }));
 
 import { proxy } from "@/proxy";
 
-jest.mock("next/headers", () => ({
-  headers: jest.fn().mockResolvedValue(new Headers()),
+vi.mock("next/headers", () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
-      getSession: jest.fn(),
+      getSession: vi.fn(),
     },
   },
 }));
 
 import { getSessionCookie } from "better-auth/cookies";
 import { auth } from "@/lib/auth";
-const mockGetSessionCookie = getSessionCookie as jest.Mock;
-const mockGetSession = auth.api.getSession as unknown as jest.Mock;
+const mockGetSessionCookie = getSessionCookie as Mock;
+const mockGetSession = auth.api.getSession as unknown as Mock;
 
 const makeRequest = (pathname: string) => ({
   nextUrl: new URL(`http://localhost${pathname}`),
@@ -44,7 +45,7 @@ const makeRequest = (pathname: string) => ({
 
 describe("proxy — API authentication gate", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe("unauthenticated API request", () => {
@@ -103,7 +104,7 @@ describe("proxy — page session failures", () => {
   it("lets the requested page render when a session check fails", async () => {
     mockGetSessionCookie.mockReturnValue("mock-session-token");
     mockGetSession.mockRejectedValue(new Error("Database unavailable"));
-    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
       await expect(

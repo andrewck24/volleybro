@@ -41,7 +41,7 @@ describe("Entry", () => {
     "is a Tab-reachable button that opens with %s",
     async (key) => {
       const user = userEvent.setup();
-      const onClick = jest.fn();
+      const onClick = vi.fn();
       render(<Entry entry={entry} players={players} onClick={onClick} />);
 
       await user.tab();
@@ -111,7 +111,7 @@ describe("EntryRow", () => {
 
   it("reaches the actions from the keyboard without toggling the row", async () => {
     const user = userEvent.setup();
-    const onEdit = jest.fn();
+    const onEdit = vi.fn();
     render(
       <EntryRow
         entry={entry}
@@ -176,7 +176,7 @@ describe("EntryRow", () => {
       <EntryRow
         entry={entry}
         players={players}
-        onEdit={jest.fn()}
+        onEdit={vi.fn()}
         isLatest={true}
       />,
     );
@@ -195,7 +195,7 @@ describe("EntryRow", () => {
       <EntryRow
         entry={entry}
         players={players}
-        onEdit={jest.fn()}
+        onEdit={vi.fn()}
         isLatest={false}
       />,
     );
@@ -226,7 +226,7 @@ describe("EntryRow", () => {
     "marks a failed row and offers the %s control in the row actions, invoking its callback without collapsing the row",
     async (failedAction, label, callback) => {
       const user = userEvent.setup();
-      const onClick = jest.fn();
+      const onClick = vi.fn();
       render(
         <EntryRow
           entry={entry}
@@ -250,7 +250,7 @@ describe("EntryRow", () => {
 
   it("invokes the edit callback and does not also toggle expansion", async () => {
     const user = userEvent.setup();
-    const onEdit = jest.fn();
+    const onEdit = vi.fn();
     render(
       <EntryRow
         entry={entry}

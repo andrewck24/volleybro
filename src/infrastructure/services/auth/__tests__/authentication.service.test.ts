@@ -1,22 +1,23 @@
+import type { Mock } from "vitest";
 import { createMockUserRepository } from "@test/support/doubles/repositories";
 import { createUser } from "@test/support/fixtures/entities";
 import { AuthenticationError } from "@/entities/errors";
 import { AuthenticationService } from "@/infrastructure/services/auth/authentication.service";
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
-      getSession: jest.fn(),
+      getSession: vi.fn(),
     },
   },
 }));
 
-jest.mock("next/headers", () => ({
-  headers: jest.fn().mockResolvedValue(new Headers()),
+vi.mock("next/headers", () => ({
+  headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
 import { auth } from "@/lib/auth";
-const mockGetSession = auth.api.getSession as unknown as jest.Mock;
+const mockGetSession = auth.api.getSession as unknown as Mock;
 
 describe("AuthenticationService", () => {
   let service: AuthenticationService;
@@ -25,7 +26,7 @@ describe("AuthenticationService", () => {
   const mockUser = createUser();
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockUserRepository = createMockUserRepository();
     service = new AuthenticationService(mockUserRepository);
   });

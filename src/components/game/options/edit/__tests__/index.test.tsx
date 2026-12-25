@@ -138,11 +138,11 @@ describe("EntriesEdit rally submission", () => {
 });
 
 describe("EntriesEdit after a write that first fails with a server error", () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it("closes the editor when the background retry finally succeeds", async () => {
-    jest.useFakeTimers({ doNotFake: ["nextTick"] });
-    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    vi.useFakeTimers();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const puts = answerEntries((_, attempt) =>
       attempt <= 3
         ? HttpResponse.json({ code: "UNKNOWN" }, { status: 503 })
@@ -161,12 +161,12 @@ describe("EntriesEdit after a write that first fails with a server error", () =>
 
     await user.click(await screen.findByTestId("preview-trigger"));
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(2000);
     });
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(2000);
     });
 
     await waitFor(() =>
