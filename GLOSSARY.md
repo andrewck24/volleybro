@@ -6,6 +6,8 @@ VolleyBro 管理排球隊伍與比賽紀錄。本文件是專案的共用詞彙�
 
 ## Language
 
+**Mandarin (Taiwan)**：本專案對台灣繁體文字與在地用語的英文稱呼；介面名稱為「中文（台灣）」，語言代碼為 `zh-TW`。
+
 ### Delivery
 
 **Shard**：同一份 spec 中可獨立交付的一批，對應一個 branch 與一張 PR。

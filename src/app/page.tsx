@@ -1,9 +1,9 @@
 import { Landing } from "@/components/landing";
 import { StatusBarColor } from "@/components/layout/status-bar-color";
 import type { Metadata, Viewport } from "next";
-import { APP_NAME } from "@/lib/page-title";
+import { LANDING_TITLE } from "@/lib/page-title";
 
-export const metadata: Metadata = { title: APP_NAME };
+export const metadata: Metadata = { title: LANDING_TITLE };
 
 export const viewport: Viewport = {
   maximumScale: 5,
