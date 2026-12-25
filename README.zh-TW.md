@@ -207,7 +207,7 @@ pnpm test         # 測試套件
 pnpm test:watch   # 監看模式執行測試
 pnpm storybook    # 元件工作台，:6006
 pnpm verify       # 靜態檢查（格式、型別、lint、未使用的程式碼、設計文件、workflow）+ 單元測試
-pnpm verify:all   # verify + 這次修改需要的整合測試、應用建置、workflow 與 Blueprint 檢查
+pnpm verify:all   # 靜態檢查 + 這次修改需要的單元測試、整合測試、workflow 測試、應用建置與 Blueprint 檢查
 ```
 
 commit 前請先通過 `pnpm verify`；開 PR 前請先通過 `pnpm verify:all`。

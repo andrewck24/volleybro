@@ -207,7 +207,7 @@ pnpm test         # Test suite
 pnpm test:watch   # Tests in watch mode
 pnpm storybook    # Component workshop on :6006
 pnpm verify       # Static checks (format, types, lint, unused code, design document, workflows) + unit tests
-pnpm verify:all   # verify + the integration tests, app build, workflow and Blueprint checks the change needs
+pnpm verify:all   # Static checks + the unit, integration and workflow tests, app build and Blueprint checks the change needs
 ```
 
 `pnpm verify` is the gate to run before committing; `pnpm verify:all` before opening a pull request.
