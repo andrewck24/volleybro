@@ -25,9 +25,9 @@ import { useState, type ReactNode } from "react";
 import { byScore } from "@test/support/fixtures/results";
 
 const mockGameId = game.id;
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useParams: () => ({ gameId: mockGameId }),
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 const params = Promise.resolve({ gameId: game.id });
@@ -72,7 +72,7 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => jest.useRealTimers());
+afterEach(() => vi.useRealTimers());
 
 const draftRally = (dispatch: (action: unknown) => unknown) =>
   act(() => {
@@ -133,7 +133,7 @@ it("writes to the recording and edited sets once each across page switches", asy
 });
 
 it("sends a scheduled write on the overview after leaving the recording and sets pages", async () => {
-  jest.useFakeTimers({ doNotFake: ["nextTick"] });
+  vi.useFakeTimers();
   const recording = await entryPage("2");
   const sets = await GameSetsPage({ params });
   const overview = await GameOverviewPage({ params });
@@ -166,7 +166,7 @@ it("sends a scheduled write on the overview after leaving the recording and sets
   expect(await screen.findByText("賽事總覽")).toBeVisible();
   expect(puts).toHaveLength(0);
 
-  await act(() => jest.advanceTimersByTimeAsync(2000));
+  await act(() => vi.advanceTimersByTimeAsync(2000));
   await waitFor(() =>
     expect(store.getState().pendingWrites.pending).toEqual([]),
   );

@@ -46,7 +46,7 @@ describe("the lineup a set stores with its entries", () => {
   const onCourt = async () =>
     (await storedSet()).lineups.home.starting.map((p) => p.id);
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {
     useFakeAuth();
@@ -75,7 +75,7 @@ describe("the lineup a set stores with its entries", () => {
     };
     const stale = await internals.findSet(ref());
     await write([substitution("sub-1", 1, benchIds[0]!)]);
-    jest.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
+    vi.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
 
     await expect(
       instance.upsertEntries(
@@ -95,12 +95,12 @@ describe("the lineup a set stores with its entries", () => {
   it("aborts a multi-entry batch another write overtook, leaving none of it", async () => {
     const games = mongoose.model("Game");
     const bulkWrite = games.bulkWrite.bind(games);
-    jest
-      .spyOn(games, "bulkWrite")
-      .mockImplementationOnce(async (...args: Parameters<typeof bulkWrite>) => {
+    vi.spyOn(games, "bulkWrite").mockImplementationOnce(
+      async (...args: Parameters<typeof bulkWrite>) => {
         await write([substitution("other-sub", 1, benchIds[0]!)]);
         return bulkWrite(...args);
-      });
+      },
+    );
 
     await expect(
       write([
@@ -136,7 +136,7 @@ describe("the lineup a set stores with its entries", () => {
     };
     const stale = await internals.findSet(ref());
     await write([substitution("sub-1", 1, benchIds[0]!)]);
-    jest.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
+    vi.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
     const game = (await repo().findById(seeded.gameId))!;
     const lineup = game.sets[0]!.startingLineups.home;
 
@@ -157,7 +157,7 @@ describe("the lineup a set stores with its entries", () => {
     };
     const stale = await internals.findSet(ref());
     await instance.updateSet(ref(), { options: { ...options, serve: "away" } });
-    jest.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
+    vi.spyOn(internals, "findSet").mockResolvedValueOnce(stale);
 
     await instance.updateSet(ref(), { options });
 

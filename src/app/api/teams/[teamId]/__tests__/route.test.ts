@@ -2,33 +2,24 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import {
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from "@jest/globals";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetTeamController =
-  jest.fn<(input: unknown) => Promise<Record<string, unknown> | null>>();
+  vi.fn<(input: unknown) => Promise<Record<string, unknown> | null>>();
 const mockUpdateTeamController =
-  jest.fn<
-    (teamId: string, data: unknown) => Promise<Record<string, unknown>>
-  >();
-const mockGetSession = jest.fn<() => Promise<unknown>>();
-const mockContainerGet = jest.fn<() => unknown>();
+  vi.fn<(teamId: string, data: unknown) => Promise<Record<string, unknown>>>();
+const mockGetSession = vi.fn<() => Promise<unknown>>();
+const mockContainerGet = vi.fn<() => unknown>();
 
-jest.mock("@/interface/controllers/team/get-team.controller", () => ({
+vi.mock("@/interface/controllers/team/get-team.controller", () => ({
   getTeamController: mockGetTeamController,
 }));
 
-jest.mock("@/interface/controllers/team/update-team.controller", () => ({
+vi.mock("@/interface/controllers/team/update-team.controller", () => ({
   updateTeamController: mockUpdateTeamController,
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
       getSession: mockGetSession,
@@ -36,7 +27,7 @@ jest.mock("@/lib/auth", () => ({
   },
 }));
 
-jest.mock("@/infrastructure/di/inversify.config", () => ({
+vi.mock("@/infrastructure/di/inversify.config", () => ({
   container: { get: mockContainerGet },
 }));
 
@@ -62,7 +53,7 @@ describe("GET /api/teams/[teamId]", () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
   });
 
@@ -151,17 +142,17 @@ describe("PATCH /api/teams/[teamId]", () => {
   const SESSION = { user: { id: "user-1" } };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
     mockContainerGet.mockReturnValue({
-      verifyIsTeamAdmin: jest
+      verifyIsTeamAdmin: vi
         .fn<() => Promise<void>>()
         .mockResolvedValue(undefined),
     });
   });
 
   it("returns 401 when session is missing", async () => {
-    const consoleSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     mockGetSession.mockResolvedValue(null);
     const req = routeRequest(
       `http://localhost/api/teams/${VALID_OBJECT_ID}`,

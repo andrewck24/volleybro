@@ -10,10 +10,10 @@ import {
   storedActiveTeamPreference,
 } from "@test/support/storage/active-team-preference";
 
-const mockReplace = jest.fn();
-jest.mock("next/navigation", () => ({
+const mockReplace = vi.fn();
+vi.mock("next/navigation", () => ({
   usePathname: () => "/home",
-  useRouter: () => ({ push: jest.fn(), replace: mockReplace }),
+  useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
 }));
 
 describe("TabContainer team tab root", () => {

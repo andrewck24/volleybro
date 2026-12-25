@@ -10,19 +10,19 @@ describe("useFormDraft", () => {
 
   beforeEach(() => {
     storage = {};
-    jest
-      .spyOn(Storage.prototype, "getItem")
-      .mockImplementation((k) => storage[k] ?? null);
-    jest.spyOn(Storage.prototype, "setItem").mockImplementation((k, v) => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(
+      (k) => storage[k] ?? null,
+    );
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((k, v) => {
       storage[k] = v;
     });
-    jest.spyOn(Storage.prototype, "removeItem").mockImplementation((k) => {
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation((k) => {
       delete storage[k];
     });
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("initializes form with sessionStorage draft when key exists", () => {

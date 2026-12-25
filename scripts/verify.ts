@@ -61,7 +61,7 @@ const EVERY_LANE_EXACT = new Set([
 ]);
 const EVERY_LANE_PATTERNS = [
   /^tsconfig.*\.json$/,
-  /^jest\.config\./,
+  /^vitest\.config\./,
   /^\.oxlintrc\.json$/,
   /^\.prettierrc/,
   /^prettier\.config\./,

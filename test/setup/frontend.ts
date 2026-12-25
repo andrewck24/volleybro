@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { toHaveNoViolations } from "jest-axe";
 import type { ImageProps } from "next/image";
 import type { LinkProps as NextLinkProps } from "next/link";
@@ -19,6 +19,12 @@ import "./shared";
 
 expect.extend(toHaveNoViolations);
 
+Object.assign(globalThis, {
+  jest: {
+    advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
+  },
+});
+
 globalThis.setImmediate ??= nodeSetImmediate as typeof setImmediate;
 globalThis.clearImmediate ??= nodeClearImmediate;
 
@@ -38,23 +44,27 @@ afterAll(async () => {
   server.close();
 });
 
-global.IntersectionObserver = jest
+global.IntersectionObserver = vi
   .fn()
-  .mockImplementation((_callback, options) => ({
-    disconnect: jest.fn(),
-    observe: jest.fn(),
-    unobserve: jest.fn(),
-    root: options?.root || null,
-    rootMargin: options?.rootMargin || "0px",
-    thresholds: options?.threshold ? [options.threshold] : [0],
-    takeRecords: jest.fn().mockReturnValue([]),
-  }));
+  .mockImplementation(function (_callback, options) {
+    return {
+      disconnect: vi.fn(),
+      observe: vi.fn(),
+      unobserve: vi.fn(),
+      root: options?.root || null,
+      rootMargin: options?.rootMargin || "0px",
+      thresholds: options?.threshold ? [options.threshold] : [0],
+      takeRecords: vi.fn().mockReturnValue([]),
+    };
+  });
 
-global.ResizeObserver = jest.fn().mockImplementation((_callback) => ({
-  disconnect: jest.fn(),
-  observe: jest.fn(),
-  unobserve: jest.fn(),
-}));
+global.ResizeObserver = vi.fn().mockImplementation(function () {
+  return {
+    disconnect: vi.fn(),
+    observe: vi.fn(),
+    unobserve: vi.fn(),
+  };
+});
 
 class JsdomPointerEvent extends MouseEvent implements Partial<PointerEvent> {
   readonly pointerType: string;
@@ -68,27 +78,27 @@ class JsdomPointerEvent extends MouseEvent implements Partial<PointerEvent> {
 globalThis.PointerEvent ??= JsdomPointerEvent as typeof PointerEvent;
 
 if (!HTMLElement.prototype.setPointerCapture) {
-  HTMLElement.prototype.setPointerCapture = jest.fn();
-  HTMLElement.prototype.releasePointerCapture = jest.fn();
-  HTMLElement.prototype.hasPointerCapture = jest.fn(() => false);
+  HTMLElement.prototype.setPointerCapture = vi.fn();
+  HTMLElement.prototype.releasePointerCapture = vi.fn();
+  HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
 }
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
   configurable: true,
-  value: jest.fn().mockImplementation((query) => ({
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(),
-    removeListener: jest.fn(),
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
   })),
 });
 
-jest.mock("next/link", () => ({
+vi.mock("next/link", () => ({
   __esModule: true,
   default: ({
     children,
@@ -98,7 +108,7 @@ jest.mock("next/link", () => ({
     React.createElement("a", { href: href.toString(), ...props }, children),
 }));
 
-jest.mock("next/image", () => ({
+vi.mock("next/image", () => ({
   __esModule: true,
   default: ({ src, alt, width, height, ...rest }: ImageProps) => {
     const {

@@ -18,7 +18,7 @@ import {
   type Game,
   type EntryContent,
 } from "@/entities/game";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
 

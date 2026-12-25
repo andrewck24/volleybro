@@ -40,7 +40,7 @@ describe("creating a team with its owner", () => {
     const startTime = Date.now();
     let elapsed = 0;
     let rejectedAt: number | undefined;
-    const now = jest
+    const now = vi
       .spyOn(Date, "now")
       .mockImplementation(() => startTime + elapsed);
     const attempt = withFailPoint(

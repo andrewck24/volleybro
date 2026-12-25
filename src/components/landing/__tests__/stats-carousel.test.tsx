@@ -99,7 +99,7 @@ describe("StatsCarousel", () => {
   });
 
   it("replaces the slide body when the transition completes", async () => {
-    jest.useFakeTimers({ doNotFake: ["nextTick"] });
+    vi.useFakeTimers();
     try {
       render(
         <RallyProvider>
@@ -116,14 +116,14 @@ describe("StatsCarousel", () => {
       ).toBeInTheDocument();
 
       await act(async () => {
-        await jest.advanceTimersToNextTimerAsync();
+        await vi.advanceTimersToNextTimerAsync();
       });
       expect(heading()).toHaveTextContent("逐球記錄");
       expect(
         screen.queryByText("發球、攻擊、攔網、接發、防守，各自累計得失分。"),
       ).not.toBeInTheDocument();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

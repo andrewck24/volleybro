@@ -5,14 +5,7 @@ import {
   TransientError,
   ValidationError,
 } from "@/entities/errors";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
 
@@ -24,11 +17,11 @@ const transientError = () =>
 
 beforeEach(() => {
   mockGameRepository = createMockGameRepository();
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 describe("completeSetWithRetry", () => {
@@ -50,7 +43,7 @@ describe("completeSetWithRetry", () => {
     const promise = completeSetWithRetry(mockGameRepository, ref);
 
     for (const delay of [50, 200, 500]) {
-      await jest.advanceTimersByTimeAsync(delay);
+      await vi.advanceTimersByTimeAsync(delay);
     }
     const result = await promise;
 
@@ -64,7 +57,7 @@ describe("completeSetWithRetry", () => {
     const promise = completeSetWithRetry(mockGameRepository, ref);
 
     for (const delay of [50, 200, 500]) {
-      await jest.advanceTimersByTimeAsync(delay);
+      await vi.advanceTimersByTimeAsync(delay);
     }
     const result = await promise;
 

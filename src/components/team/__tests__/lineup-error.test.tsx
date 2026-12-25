@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 describe("LineupError", () => {
   it("is an alert whose single acknowledge button closes it", async () => {
     const user = userEvent.setup();
-    const setOpen = jest.fn();
+    const setOpen = vi.fn();
     render(<LineupError open setOpen={setOpen} />);
     const alert = screen.getByRole("alertdialog", {
       name: "無法儲存當前陣容配置",

@@ -181,7 +181,7 @@ describe("SetIndexQuerySchema", () => {
   it.each([
     [{ si: "99" }, 99],
     [{}, 0],
-  ])("parses %p as set index %p", (query, si) => {
+  ])("parses %o as set index %o", (query, si) => {
     expect(SetIndexQuerySchema.parse(query)).toEqual({ si });
   });
 });

@@ -1,10 +1,10 @@
 import SignInErrorPage from "@/app/auth/error/page";
 import { redirect } from "next/navigation";
 
-jest.mock("next/navigation", () => ({ redirect: jest.fn() }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 describe("/auth/error", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it.each([
     ["its code", { error: "state_mismatch" }, "state_mismatch"],

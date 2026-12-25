@@ -21,8 +21,8 @@ import {
 } from "@test/support/storage/active-team-preference";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 const ColdStart = () => {
@@ -60,7 +60,7 @@ const activeTeam = () => screen.getByLabelText("active team");
 const isLoading = () => screen.getByLabelText("active team loading");
 
 beforeEach(() => localStorage.clear());
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 describe("cold start with an active team preference", () => {
   it("resolves the nav team from the device preference on cold start", async () => {
@@ -218,10 +218,10 @@ describe("cold start with an active team preference", () => {
     );
 
     it("resolves in full when the storage throws", async () => {
-      jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
         throw new Error("storage denied");
       });
-      jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
         throw new Error("storage denied");
       });
       answerTeamRequests({

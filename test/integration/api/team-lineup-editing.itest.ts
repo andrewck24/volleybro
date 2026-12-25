@@ -8,12 +8,12 @@ import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { lineupFor, oid } from "../support/seed";
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: { getSession: async () => ({ user: { id: "0".repeat(24) } }) },
   },
 }));
-jest.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 const repo = () => container.get<ITeamRepository>(TYPES.TeamRepository);
 

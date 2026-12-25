@@ -13,7 +13,7 @@ import type { ICreatePlayerUseCase } from "@/applications/usecases/player/create
 import { CreatePlayerUseCase } from "@/applications/usecases/player/create-player.usecase";
 import { PlayerReason } from "@/entities/errors";
 import { PlayerRole, PlayerStatus, Position } from "@/entities/player";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("CreatePlayerUseCase", () => {
   let useCase: ICreatePlayerUseCase;

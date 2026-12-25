@@ -27,8 +27,8 @@ import { answerSignedInUser } from "@test/support/msw/user";
 import { pointerEvent } from "@test/support/dom/pointer-event";
 import { deferred } from "@test/support/gates";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 const moveStats = () => ({

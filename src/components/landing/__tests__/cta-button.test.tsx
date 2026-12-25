@@ -23,7 +23,7 @@ const firePrompt = (prompt: () => Promise<void>) => {
 };
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
   Object.defineProperty(window.navigator, "standalone", {
     configurable: true,
     value: undefined,
@@ -126,7 +126,7 @@ describe("CTAButton", () => {
 
     it("offers install once the browser prompts, then hides the button after the prompt is used", async () => {
       const user = userEvent.setup();
-      const prompt = jest.fn().mockResolvedValue(undefined);
+      const prompt = vi.fn().mockResolvedValue(undefined);
       render(<CTAButton />);
 
       firePrompt(prompt);
@@ -146,13 +146,13 @@ describe("CTAButton", () => {
 
     it("hides the install button and logs when the prompt fails", async () => {
       const user = userEvent.setup();
-      const consoleError = jest
+      const consoleError = vi
         .spyOn(console, "error")
         .mockImplementation(() => {});
       const failure = new Error("Installation failed");
       render(<CTAButton />);
 
-      firePrompt(jest.fn().mockRejectedValue(failure));
+      firePrompt(vi.fn().mockRejectedValue(failure));
       await user.click(
         await screen.findByRole("button", { name: "安裝應用程式" }),
       );

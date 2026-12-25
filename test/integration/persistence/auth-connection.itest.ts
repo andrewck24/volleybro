@@ -6,7 +6,7 @@ import { setTimeout } from "node:timers/promises";
 import mongoose from "mongoose";
 import { NextRequest } from "next/server";
 
-jest.unmock("@/lib/auth");
+vi.unmock("@/lib/auth");
 
 it("skips MongoDB for an anonymous page and recovers an existing session after the first failed connection", async () => {
   const database = mongoose.connection.db!;
@@ -54,12 +54,12 @@ it("skips MongoDB for an anonymous page and recovers an existing session after t
   if (!address || typeof address === "string") throw new Error("No TCP port");
 
   const baseURL = "http://localhost:3000";
-  const env = jest.replaceProperty(process, "env", {
-    ...process.env,
-    MONGODB_URI: `mongodb://127.0.0.1:${address.port}/${database.databaseName}?directConnection=true`,
-    BETTER_AUTH_SECRET: secret,
-    BETTER_AUTH_URL: baseURL,
-  });
+  vi.stubEnv(
+    "MONGODB_URI",
+    `mongodb://127.0.0.1:${address.port}/${database.databaseName}?directConnection=true`,
+  );
+  vi.stubEnv("BETTER_AUTH_SECRET", secret);
+  vi.stubEnv("BETTER_AUTH_URL", baseURL);
 
   try {
     const { proxy } = await import("@/proxy");
@@ -124,7 +124,7 @@ it("skips MongoDB for an anonymous page and recovers an existing session after t
   } finally {
     await mongoose.disconnect();
     gate.close();
-    env.restore();
+    vi.unstubAllEnvs();
     await mongoose.connect(process.env.INTEGRATION_MONGODB_URI!, {
       dbName: database.databaseName,
       appName: database.databaseName,

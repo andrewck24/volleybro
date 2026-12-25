@@ -110,7 +110,7 @@ describe("srOnly prop", () => {
 });
 
 describe("header", () => {
-  const renderHeader = (header: React.ReactNode, onOpenChange = jest.fn()) =>
+  const renderHeader = (header: React.ReactNode, onOpenChange = vi.fn()) =>
     render(
       <Dialog open onOpenChange={onOpenChange}>
         <DialogContent>
@@ -127,7 +127,7 @@ describe("header", () => {
 
   it("puts the close button before the title and closes the dialog", async () => {
     const user = userEvent.setup();
-    const onOpenChange = jest.fn();
+    const onOpenChange = vi.fn();
     renderHeader(
       <DialogHeader>
         <DialogTitle>Title</DialogTitle>

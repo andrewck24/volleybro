@@ -2,17 +2,17 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { EditDialogContainer } from "@/components/layout/edit-dialog-container";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
 
-const mockBack = jest.fn();
+const mockBack = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: mockBack }),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
-const clearDraft = jest.fn();
+const clearDraft = vi.fn();
 
 describe("EditDialogContainer", () => {
   it("renders title and children", () => {

@@ -42,9 +42,9 @@ import useSWR from "swr";
 import { Provider } from "react-redux";
 
 let mockPathname = "/team";
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
 const gameId = "game-1";

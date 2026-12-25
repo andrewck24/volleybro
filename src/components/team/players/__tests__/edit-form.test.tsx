@@ -13,10 +13,10 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
 
-const mockPush = jest.fn();
-const mockReplace = jest.fn();
+const mockPush = vi.fn();
+const mockReplace = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 
@@ -35,7 +35,7 @@ const player = {
 };
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   sessionStorage.clear();
   server.use(
     http.get(`/api/players/${PLAYER_ID}`, () => HttpResponse.json(player)),
@@ -84,7 +84,7 @@ describe("EditForm", () => {
   });
 
   it("calls onSuccess and does not push when onSuccess is provided", async () => {
-    const onSuccess = jest.fn();
+    const onSuccess = vi.fn();
     await setup(onSuccess);
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());

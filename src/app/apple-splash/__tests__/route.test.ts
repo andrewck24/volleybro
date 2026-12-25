@@ -3,8 +3,8 @@ import { collect } from "@test/support/dom/svg-tree";
 
 let lastElem: ReactElement | undefined;
 
-jest.mock("next/og", () => ({
-  ImageResponse: jest.fn((elem, opts) => {
+vi.mock("next/og", () => ({
+  ImageResponse: vi.fn(function (elem, opts) {
     lastElem = elem;
     const res = new Response(null, { status: 200 });
     Object.defineProperty(res, "headers", {

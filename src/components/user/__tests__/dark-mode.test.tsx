@@ -8,8 +8,8 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const mockSetTheme = jest.fn();
-jest.mock("next-themes", () => ({
+const mockSetTheme = vi.fn();
+vi.mock("next-themes", () => ({
   useTheme: () => ({ theme: "light", setTheme: mockSetTheme }),
 }));
 

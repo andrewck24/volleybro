@@ -66,7 +66,7 @@ Put reconciliation scripts under `scripts/migrations/` with a dry run by default
 
 ## TypeScript dual toolchain
 
-`typescript` 6.x supplies the JS Compiler API for `ts-node` loading `jest.config.ts`. TS 7 lacks `lib/typescript.js`. The Storybook and Testing Library lint plugins still pull in `@typescript-eslint/utils` and ESLint transitively. Their rules run under Oxlint with TypeScript 7 despite the peer warning. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
+`typescript` 6.x supplies the JS Compiler API, which `next build` needs. TS 7 lacks `lib/typescript.js`. The Storybook and Testing Library lint plugins still pull in `@typescript-eslint/utils` and ESLint transitively. Their rules run under Oxlint with TypeScript 7 despite the peer warning. `next build` uses the TypeScript CLI from the `typescript` package, so a deploy still checks types with TS 6.
 
 `tsgo`, the npm alias for Go-native `typescript@7`, is the type-check gate. `pnpm typecheck` runs it locally, in `pnpm verify` and in CI.
 

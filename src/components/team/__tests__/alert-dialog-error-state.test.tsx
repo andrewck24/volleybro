@@ -8,9 +8,9 @@ import { createPlayer } from "@test/support/fixtures/entities";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { server } from "@test/support/msw/server";
 
-const mockReplace = jest.fn();
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
+const mockReplace = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace, push: vi.fn() }),
 }));
 
 const joinedPlayer = createPlayer({ number: 7, role: PlayerRole.ADMIN });
@@ -31,7 +31,7 @@ function renderSection() {
 
 describe("AlertDialog error state — MembershipSection", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("keeps the remove dialog open with the error inline when remove fails", async () => {

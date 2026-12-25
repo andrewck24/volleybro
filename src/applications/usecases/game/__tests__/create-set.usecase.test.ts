@@ -8,7 +8,7 @@ import { CreateSetUseCase } from "@/applications/usecases/game/create-set.usecas
 import { NotFoundError } from "@/entities/errors";
 import { Set } from "@/entities/game";
 import { Lineup } from "@/entities/team";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
 let mockAuthService: ReturnType<typeof createMockAuthenticationService>;

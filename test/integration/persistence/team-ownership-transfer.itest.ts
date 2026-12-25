@@ -30,16 +30,17 @@ const pauseNextRoleWrite = () => {
   const reached = deferred();
   const resumed = deferred();
   const write = PlayerRepositoryImpl.prototype.updateRoleIf;
-  jest
-    .spyOn(PlayerRepositoryImpl.prototype, "updateRoleIf")
-    .mockImplementationOnce(async function (
-      this: PlayerRepositoryImpl,
-      ...args
-    ) {
-      reached.release();
-      await resumed.promise;
-      return write.apply(this, args);
-    });
+  vi.spyOn(
+    PlayerRepositoryImpl.prototype,
+    "updateRoleIf",
+  ).mockImplementationOnce(async function (
+    this: PlayerRepositoryImpl,
+    ...args
+  ) {
+    reached.release();
+    await resumed.promise;
+    return write.apply(this, args);
+  });
   return { reached: reached.promise, resume: resumed.release };
 };
 
@@ -69,12 +70,12 @@ const expectOwnerRefusal = async (demotion: Promise<unknown>) => {
 
 afterEach(() => {
   releaseGates();
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe("ownership transfer and demotion of the same player while updatedAt stays the same", () => {
   beforeEach(() => {
-    jest.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
+    vi.spyOn(mongoose, "now").mockReturnValue(new Date("2026-01-01"));
   });
 
   it("promotes the new owner again when the demotion commits before the transfer", async () => {

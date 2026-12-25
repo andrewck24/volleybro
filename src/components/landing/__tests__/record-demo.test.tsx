@@ -118,7 +118,7 @@ describe("walkthrough demo", () => {
 
   it("keeps inert controls out of the accessibility tree", () => {
     render(
-      <StepsSection intro={<h2>intro</h2>} onStep={jest.fn()}>
+      <StepsSection intro={<h2>intro</h2>} onStep={vi.fn()}>
         <button type="button">demo control</button>
       </StepsSection>,
     );

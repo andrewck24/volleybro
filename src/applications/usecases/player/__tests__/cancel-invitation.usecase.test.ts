@@ -8,7 +8,7 @@ import type { ICancelInvitationUseCase } from "@/applications/usecases/player/ca
 import { CancelInvitationUseCase } from "@/applications/usecases/player/cancel-invitation.usecase";
 import { NotFoundError, PlayerReason } from "@/entities/errors";
 import { PlayerStatus } from "@/entities/player";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("CancelInvitationUseCase", () => {
   let useCase: ICancelInvitationUseCase;

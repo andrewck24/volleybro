@@ -7,14 +7,7 @@ import type {
   PendingEntry,
   PendingWritesState,
 } from "@/lib/features/game/types";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const entry = (id: string) =>
   ({
@@ -27,11 +20,11 @@ const entry = (id: string) =>
   }) as PendingEntry["entry"];
 
 beforeEach(() => {
-  jest.useFakeTimers().setSystemTime(1_000_000);
+  vi.useFakeTimers().setSystemTime(1_000_000);
 });
 
 afterEach(() => {
-  jest.useRealTimers();
+  vi.useRealTimers();
 });
 
 const backgroundDelays = [2000, 5000, 15000];
@@ -231,7 +224,7 @@ describe("pendingWrites reducer", () => {
     const first = state.pending[0]!.firstFailedAt;
     expect(first).toBe(Date.now());
 
-    jest.setSystemTime(Date.now() + 60_000);
+    vi.setSystemTime(Date.now() + 60_000);
     state = pendingWritesReducer(
       state,
       pendingWritesActions.flushFailed({

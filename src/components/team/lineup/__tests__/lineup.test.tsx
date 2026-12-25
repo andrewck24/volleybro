@@ -99,7 +99,7 @@ it("saves a rotated lineup without removed players after a roster refresh", asyn
   let players = [starter, libero, bench].map(({ id }) =>
     createPlayer({ id, name: id }),
   );
-  const save = jest.fn();
+  const save = vi.fn();
   const teamPath = `/api/teams/${team.id}`;
   server.use(
     http.get(teamPath, () => HttpResponse.json(team)),
@@ -450,7 +450,7 @@ describe("when a read has failed but the data is cached", () => {
   };
 
   it("keeps unsaved edits and can still save them", async () => {
-    const save = jest.fn();
+    const save = vi.fn();
     server.use(
       http.get(teamPath, () => HttpResponse.json(team)),
       http.get(`${teamPath}/players`, () => HttpResponse.json(players)),

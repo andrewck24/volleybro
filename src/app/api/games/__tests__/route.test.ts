@@ -2,32 +2,24 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import {
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from "@jest/globals";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockCreateGameController =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+const mockCreateGameController = vi.fn<(input: unknown) => Promise<unknown>>();
 const mockFindGameSummariesController =
-  jest.fn<(input: unknown) => Promise<unknown>>();
+  vi.fn<(input: unknown) => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/game/game.controller", () => ({
+vi.mock("@/interface/controllers/game/game.controller", () => ({
   createGameController: mockCreateGameController,
 }));
 
-jest.mock("@/interface/controllers/game/game-summary.controller", () => ({
+vi.mock("@/interface/controllers/game/game-summary.controller", () => ({
   findGameSummariesController: mockFindGameSummariesController,
 }));
 
-jest.mock("@/lib/auth", () => ({
+vi.mock("@/lib/auth", () => ({
   auth: {
     api: {
-      getSession: jest.fn(),
+      getSession: vi.fn(),
     },
   },
 }));
@@ -45,7 +37,7 @@ describe("GET /api/games", () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("returns 400 when teamId query is missing", async () => {
@@ -114,7 +106,7 @@ describe("POST /api/games", () => {
   });
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it("returns 400 when teamId query is missing", async () => {
