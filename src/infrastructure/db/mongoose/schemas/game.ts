@@ -357,7 +357,6 @@ const matchResultSchema = new Schema(
 
 interface SetDocument extends Document {
   result?: SetResult | null;
-  win?: boolean;
   targetScore?: number;
   startingLineups: {
     home: LineupDocument;
@@ -380,7 +379,6 @@ interface SetDocument extends Document {
 
 const setSchema = new Schema<SetDocument>({
   result: { type: setResultSchema, default: undefined },
-  win: { type: Boolean },
   targetScore: { type: Number, required: true },
   startingLineups: {
     home: { type: lineupSchema },
@@ -409,7 +407,6 @@ entriesPath.discriminator(EntryType.CHALLENGE, challengeSchema);
 
 export interface GameDocument extends Document {
   result?: MatchResult | null;
-  win?: boolean;
   teamId: Types.ObjectId;
   info: MatchDocument;
   teams: {
@@ -422,7 +419,6 @@ export interface GameDocument extends Document {
 const gameSchema = new Schema<GameDocument>(
   {
     result: { type: matchResultSchema, default: undefined },
-    win: { type: Boolean },
     teamId: {
       type: Schema.Types.ObjectId,
       ref: "Team",

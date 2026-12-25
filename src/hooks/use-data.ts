@@ -2,10 +2,6 @@ import { PlayerStatus } from "@/entities/player";
 import type { User } from "@/entities/user";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { isRefused } from "@/lib/api/read-error";
-import {
-  readGame,
-  readGameSummary,
-} from "@/lib/features/game/helpers/read-stored-game";
 import { mergePendingEntries } from "@/lib/features/game/pending-writes";
 import type { GameSummaryView, GameView } from "@/lib/features/game/types";
 import type {
@@ -33,14 +29,6 @@ type GameSummaryPage = {
   gameSummaries: GameSummaryView[];
   hasMore: boolean;
   lastId: string;
-};
-
-const gameFetcher = async (url: string) =>
-  readGame(await fetcher<GameView>(url));
-
-const gameSummariesFetcher = async (url: string) => {
-  const page = await fetcher<GameSummaryPage>(url);
-  return { ...page, gameSummaries: page.gameSummaries.map(readGameSummary) };
 };
 
 const useHasCache = (key: string) => {
@@ -261,7 +249,7 @@ export const useGame = (gameId: string) => {
   const { data, error, isLoading, isValidating, mutate } = useSWR<
     GameView,
     ApiClientError
-  >(gameId ? key : null, gameFetcher, {
+  >(gameId ? key : null, fetcher, {
     ...SWR_CONFIG.DEFAULT,
     revalidateOnMount: !hasCache,
   });
@@ -287,11 +275,7 @@ export const useGameSummaries = (teamId: string | undefined) => {
   };
 
   const { data, error, isLoading, isValidating, mutate, size, setSize } =
-    useSWRInfinite<GameSummaryPage>(
-      getKey,
-      gameSummariesFetcher,
-      SWR_CONFIG.INFINITE,
-    );
+    useSWRInfinite<GameSummaryPage>(getKey, fetcher, SWR_CONFIG.INFINITE);
 
   const gameSummaries = data
     ? data.flatMap((page) => page.gameSummaries || [])
