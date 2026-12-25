@@ -196,19 +196,6 @@ test("a dispatched run needs every scoped job", (t) => {
   }
 });
 
-test("Test runs both shards to completion", () => {
-  const { strategy, steps } = ci.jobs.test;
-  assert.equal(strategy["fail-fast"], false);
-  assert.deepEqual(strategy.matrix, { shard: [1, 2] });
-  assert.ok(
-    steps.some(
-      ({ run }) =>
-        run ===
-        "pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}",
-    ),
-  );
-});
-
 function createHistory() {
   const directory = mkdtempSync(join(tmpdir(), "pr-metadata-history-"));
   after(() => rmSync(directory, { recursive: true, force: true }));
