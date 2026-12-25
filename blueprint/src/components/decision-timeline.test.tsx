@@ -6,9 +6,9 @@ import { DecisionTimeline } from "./decision-timeline";
 
 const decision = {
   schemaVersion: 2 as const,
-  id: "0001",
+  id: "APP-0001",
   title: "Keep workflow repository-owned",
-  capabilities: ["platform/delivery-workflow"],
+  capabilities: ["platform/design-system"],
   decision: "Use a repository-owned workflow contract.",
 } satisfies DecisionRecord;
 
@@ -17,7 +17,7 @@ describe("DecisionTimeline layout", () => {
     render(<DecisionTimeline decisions={[decision]} />);
 
     expect(screen.getByText(decision.title)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /0001/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /APP-0001/ })).toHaveAttribute(
       "aria-expanded",
       "true",
     );

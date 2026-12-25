@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { decisionLabel, parseDecisionRecord } from "./decision-record";
+import { parseDecisionRecord } from "./decision-record";
 
 const CONTENT = path.join(__dirname, "..", "..", "content");
 const DECISIONS = path.join(CONTENT, "decisions");
@@ -33,14 +33,14 @@ describe("the decision record tree", () => {
   });
 
   it("uses each decision id exactly once and prefixes its filename with it", () => {
-    const labels = decisionFiles().map((name) => {
+    const ids = decisionFiles().map((name) => {
       const { id } = parseDecisionRecord(
         JSON.parse(readFileSync(path.join(DECISIONS, name), "utf8")),
       );
       expect(name.startsWith(`${id}-`)).toBe(true);
-      return decisionLabel(id);
+      return id;
     });
-    expect(new Set(labels).size).toBe(labels.length);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("names only capabilities whose page renders the timeline", () => {
@@ -74,10 +74,10 @@ describe("the decision record tree", () => {
 describe("the decision record format", () => {
   const minimal = {
     schemaVersion: 2,
-    id: "0001",
-    title: "Decision records leave the delivery lifecycle",
-    capabilities: ["platform/blueprint"],
-    decision: "Every record lives in one flat directory.",
+    id: "APP-0001",
+    title: "Content is flat",
+    capabilities: ["platform/design-system"],
+    decision: "Only layers above content cast a shadow.",
   };
 
   it("accepts a record that is only a title, a capability and a decision", () => {

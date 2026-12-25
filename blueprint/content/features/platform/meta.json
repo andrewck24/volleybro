@@ -2,10 +2,7 @@
   "title": "Platform",
   "pages": [
     "index",
-    "delivery-workflow",
-    "blueprint",
     "clean-architecture",
-    "testing",
     "design-system",
     "forms",
     "error-handling",
