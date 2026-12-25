@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import {
   AUTH_CONTRACT_PATTERNS,
   appendOutputs,
   assertBaseline,
-  changedSourcePaths,
+  command,
   currentAlias,
   deployment,
   fail,
@@ -16,15 +17,9 @@ import {
   validateCandidate,
   validateConfiguredPlatform,
   vercel,
-  writeState,
   type DeploymentIdentity,
   type ReleaseState,
 } from "./core.ts";
-import {
-  issueHumanReceipt,
-  issueSmokeReceipt,
-} from "./production-qa-receipt.ts";
-import { verifyRecoveryEvidence } from "./recovery-receipt.ts";
 
 type SmokeResult = { project: string; title: string; status: string };
 type SmokeSuite = {
@@ -61,7 +56,6 @@ export async function promote() {
   const state = await loadState();
   validateConfiguredPlatform(state);
   if (state.sha !== required("RELEASE_SHA")) fail("Release state SHA mismatch");
-  await verifyRecoveryEvidence(state);
   assertBaseline(await currentAlias(), state.baseline);
   const candidate = await deployment(state.candidateId);
   validateCandidate(
@@ -115,12 +109,63 @@ async function authLockVersion(sha: string) {
   return version;
 }
 
-async function authEnvChanged(state: ReleaseState) {
-  const created = Number(
-    (await deployment(state.baseline.deploymentId)).createdAt,
-  );
-  if (!Number.isFinite(created))
-    fail("Baseline deployment has no creation time");
+async function lastReleaseTag(sha: string) {
+  const tag = (
+    await command("git", [
+      "tag",
+      "--list",
+      "v[0-9]*",
+      "--sort=-v:refname",
+      "--merged",
+      `${sha}^1`,
+    ])
+  ).split("\n")[0];
+  if (!tag) fail("No release tag precedes this release");
+  return tag;
+}
+
+async function runtimeCode(ref: string, file: string) {
+  return stripTypeScriptTypes(await shaAt(ref, file))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function authCodeChanged(tag: string, sha: string) {
+  const changes = (
+    await command("git", [
+      "-c",
+      "core.quotepath=false",
+      "diff",
+      "--name-status",
+      "--no-renames",
+      tag,
+      sha,
+    ])
+  )
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split("\t") as [status: string, file: string])
+    .filter(([, file]) =>
+      AUTH_CONTRACT_PATTERNS.some((pattern) => pattern.test(file)),
+    );
+  for (const [status, file] of changes) {
+    if (status !== "M") return true;
+    try {
+      if ((await runtimeCode(tag, file)) !== (await runtimeCode(sha, file)))
+        return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function authEnvChanged(tag: string) {
+  const released =
+    Number(
+      await command("git", ["log", "-1", "--format=%ct", `${tag}^{commit}`]),
+    ) * 1000;
+  if (!released) fail("Release tag has no commit time");
   const { envs, pagination } = await vercel<VercelEnvInventory>(
     `/v10/projects/${required("VERCEL_PROJECT_ID")}/env`,
   );
@@ -130,22 +175,18 @@ async function authEnvChanged(state: ReleaseState) {
     (env) =>
       AUTH_ENV_PATTERN.test(env.key) &&
       ([] as string[]).concat(env.target).includes("production") &&
-      !(Number(env.updatedAt) <= created),
+      !(Number(env.updatedAt) <= released),
   );
 }
 
 async function authChange(state: ReleaseState) {
   try {
-    if (
-      (await changedSourcePaths(state)).some((file) =>
-        AUTH_CONTRACT_PATTERNS.some((pattern) => pattern.test(file)),
-      )
-    )
-      return "changed";
-    const [baseline, release] = await Promise.all(
-      [state.baseline.sha, state.sha].map(authLockVersion),
+    const tag = await lastReleaseTag(state.sha);
+    if (await authCodeChanged(tag, state.sha)) return "changed";
+    const [released, next] = await Promise.all(
+      [tag, state.sha].map(authLockVersion),
     );
-    return baseline !== release || (await authEnvChanged(state))
+    return released !== next || (await authEnvChanged(tag))
       ? "changed"
       : "unchanged";
   } catch {
@@ -162,7 +203,7 @@ async function smokeVerdict(state: ReleaseState) {
     isCandidate(before) && isCandidate(after)
       ? smokeOutcome(json(required("SMOKE_RESULTS"), "smoke results"))
       : "regression";
-  return { before, after, outcome, auth: await authChange(state) };
+  return { outcome, auth: await authChange(state) };
 }
 
 export async function summarizeSmoke() {
@@ -191,49 +232,10 @@ export async function summarizeSmoke() {
 export async function classifySmoke() {
   const state = await loadState();
   validateConfiguredPlatform(state);
-  const { after, outcome, auth } = await smokeVerdict(state);
+  const { outcome, auth } = await smokeVerdict(state);
   await appendOutputs({
     outcome,
     auth,
-    after_deployment_id: after.deploymentId,
-    after_sha: after.sha,
     auto_accept: String(outcome === "pass" && auth === "unchanged"),
   });
-}
-
-export async function recordSmokeAcceptance() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  const before = aliasFromEnv("SMOKE_BEFORE");
-  const after = aliasFromEnv("SMOKE_AFTER");
-  if (
-    required("SMOKE_OUTCOME") !== "pass" ||
-    required("SMOKE_AUTH") !== "unchanged" ||
-    required("SMOKE_AUTO_ACCEPT") !== "true" ||
-    [before, after].some(
-      (alias) =>
-        alias.deploymentId !== state.candidateId || alias.sha !== state.sha,
-    )
-  )
-    fail(
-      "Smoke acceptance refused: classification is not an unchanged-auth pass on the candidate",
-    );
-  state.productionQA = await issueSmokeReceipt(state, before, after);
-  await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
-}
-
-export async function recordProductionQA() {
-  const state = await loadState();
-  validateConfiguredPlatform(state);
-  await verifyRecoveryEvidence(state, state.releaseRunId, {
-    ignoreExpiry: true,
-  });
-  const production = await currentAlias();
-  if (
-    production.deploymentId !== state.candidateId ||
-    production.sha !== state.sha
-  )
-    fail("Production QA does not target the promoted candidate");
-  state.productionQA = await issueHumanReceipt(state);
-  await writeState(required("RELEASE_FINAL_STATE_FILE"), state);
 }

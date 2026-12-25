@@ -2,19 +2,15 @@ import fs from "node:fs/promises";
 import {
   assertAncestor,
   appendOutputs,
-  assertExistingTagSha,
   command,
-  currentAlias,
   exactSha,
   fail,
   github,
   json,
   releaseOwnerContext,
   packageVersion,
-  remoteTagSha,
   required,
   shaAt,
-  verifyHotfixMetadata,
   type Inventory,
   type PackageVersion,
   type PullRequest,
@@ -36,13 +32,6 @@ type CommitStatus = {
   url: string;
   creator?: { id: number; login: string; type: string };
   state: string;
-};
-type CheckEvidence = {
-  sha: string;
-  pr: PullRequest;
-  repository: string;
-  checkRuns: CheckRun[];
-  statuses: CommitStatus[];
 };
 type ReviewEnvironment = {
   protection_rules?: { type: string; reviewers?: unknown[] }[];
@@ -93,29 +82,6 @@ function validateRequiredChecks(
   ) {
     fail("Latest Vercel commit status on the PR head is not successful");
   }
-}
-
-function validateHotfixPr({
-  pr,
-  sha,
-  repository,
-  checkRuns,
-  statuses,
-}: CheckEvidence) {
-  if (
-    pr.base.ref !== "main" ||
-    pr.base.repo?.full_name !== repository ||
-    !pr.head.ref?.startsWith("hotfix/") ||
-    pr.head.repo?.full_name !== repository
-  ) {
-    fail("Hotfix PR must use a same-repository hotfix/* branch targeting main");
-  }
-  if (pr.head.sha !== sha || pr.merged || pr.draft || pr.state !== "open") {
-    fail(
-      "Hotfix PR must remain open, unmerged, and point at the exact authorized SHA",
-    );
-  }
-  validateRequiredChecks(sha, checkRuns, statuses, repository);
 }
 
 function validateVersionPr(
@@ -323,58 +289,6 @@ export async function authorizeRetry() {
   });
   process.stdout.write(
     `${JSON.stringify({ sha, version: await packageVersion(sha), authorization })}\n`,
-  );
-}
-
-export async function authorizeHotfix() {
-  const { owner, runId } = releaseOwnerContext();
-  const pullRequest = required("HOTFIX_PR_NUMBER");
-  if (!/^\d+$/.test(pullRequest))
-    fail("HOTFIX_PR_NUMBER must be a pull request number");
-  const sha = exactSha(required("RELEASE_SHA"), "Hotfix SHA");
-  const pr = await github<PullRequest>(`pulls/${pullRequest}`);
-  const { checkRuns, statuses, environment } = await fetchCheckEvidence(sha);
-  validateHotfixPr({
-    pr,
-    sha,
-    repository: required("GITHUB_REPOSITORY"),
-    checkRuns,
-    statuses,
-  });
-  validateReviewEnvironment(environment);
-  const baseline = await currentAlias();
-  await assertAncestor(
-    baseline.sha,
-    sha,
-    "Hotfix SHA does not descend from the deployed production source",
-  );
-  const integration = exactSha(pr.base.sha, "Hotfix PR integration SHA");
-  const shared = await command("git", [
-    "merge-base",
-    "--all",
-    sha,
-    integration,
-  ]);
-  for (const commit of shared.split("\n")) {
-    await assertAncestor(
-      commit,
-      baseline.sha,
-      "Hotfix SHA includes unreleased integration history",
-    );
-  }
-  const metadata = await verifyHotfixMetadata(baseline.sha, sha);
-  const tag = `v${metadata.basePackage.version}`;
-  assertExistingTagSha(await remoteTagSha(tag), baseline.sha, tag);
-  const authorization = { owner, runId, pullRequest, sha, mode: "hotfix" };
-  await appendOutputs({
-    sha,
-    baseline_deployment: baseline.deploymentId,
-    baseline_updated_at: baseline.updatedAt,
-    baseline_sha: baseline.sha,
-    release_authorization: JSON.stringify(authorization),
-  });
-  process.stdout.write(
-    `${JSON.stringify({ sha, version: metadata.repairPackage.version, baseline, authorization })}\n`,
   );
 }
 

@@ -4,41 +4,10 @@ import {
 } from "node:child_process";
 import fs from "node:fs/promises";
 import { promisify } from "node:util";
-import type { ProductionQAReceipt } from "./production-qa-receipt.ts";
-import type {
-  CompatibilityReceipt,
-  RecoveryEvidence,
-} from "./recovery-receipt.ts";
-import type { SourceQAReceipt } from "./source-qa-receipt.ts";
 
-export const execFile = promisify(execFileCallback);
-export type CommandError = Error & { code?: number; stderr?: string };
+const execFile = promisify(execFileCallback);
+type CommandError = Error & { code?: number; stderr?: string };
 
-type WorkflowStep = {
-  name: string;
-  status: string;
-  conclusion: string | null;
-};
-export type WorkflowJob = WorkflowStep & {
-  id: number;
-  run_attempt?: number;
-  steps?: WorkflowStep[];
-};
-export type WorkflowRun = {
-  id: number;
-  path: string;
-  repository?: { id: number; full_name: string };
-  head_repository?: { id: number; full_name: string };
-  event: string;
-  head_sha: string;
-  head_branch: string;
-  run_attempt: number;
-  workflow_id: number;
-  status: string;
-  actor?: { login: string };
-  triggering_actor?: { login: string };
-};
-export type Workflow = { id: number; path: string };
 export type Inventory<T> = T & { total_count: number };
 export type PullRequest = {
   number: number;
@@ -52,11 +21,6 @@ export type PullRequest = {
   html_url: string;
   base: { ref: string; sha: string; repo: { full_name: string } };
   head: { ref: string; sha: string; repo?: { full_name: string } };
-};
-export type Review = {
-  state: string;
-  environments: string[];
-  user: { login: string; id: number };
 };
 
 type Deployment = {
@@ -72,11 +36,6 @@ type Deployment = {
 export type DeploymentIdentity = { deploymentId: string; sha: string };
 type Baseline = DeploymentIdentity & { updatedAt: string };
 export type PackageVersion = { version: string };
-type SourceRevision = { baseline: { sha: string }; sha: string };
-
-export type RecoveryPlan = Awaited<
-  ReturnType<typeof recoveryCompatibilityPlan>
->;
 export type Authorization = {
   owner: string;
   runId: string;
@@ -95,79 +54,17 @@ export type ReleaseState = {
   projectId: string;
   productionAlias: string;
   baseline: Baseline;
-  reviewedSource?: { reviewedSha: string; releaseSha: string; tree: string };
   authorization?: Authorization;
-  sourceQA?: SourceQAReceipt;
-  compatibilityTest?: CompatibilityReceipt | null;
-  recoveryEvidence?: RecoveryEvidence;
-  productionQA?: ProductionQAReceipt;
-  recovery?: {
-    verified: boolean;
-    owner: string;
-    runId: string;
-    runAttempt: string;
-    originalRunId: string;
-  };
 };
 
 const VERCEL_API = "https://api.vercel.com";
-export const SHA_PATTERN = /^[0-9a-f]{40}$/;
+const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const RELEASE_STATE_VERSION = 4;
-export const PRODUCTION_WORKFLOW = ".github/workflows/production-release.yml";
-export const RECOVERY_COMPATIBILITY_TEST =
-  "test/integration/persistence/release-compatibility.itest.ts";
 export const AUTH_CONTRACT_PATTERNS = [
   /^src\/infrastructure\/services\/auth\//,
   /^src\/app\/api\/auth\//,
   /^src\/lib\/auth\.ts$/,
 ];
-const PERSISTED_CONTRACT_PATTERNS = [
-  ...AUTH_CONTRACT_PATTERNS,
-  /^src\/infrastructure\/db\//,
-  /^src\/applications\/(?:usecases|repositories)\//,
-  /^src\/app\/api\//,
-  /^src\/entities\//,
-  /^src\/interface\//,
-  /^(?:pnpm-lock\.yaml|pnpm-workspace\.yaml|\.npmrc)$/,
-  /^patches\/[^/]+\.patch$/,
-];
-const APP_SOURCE_PATTERN = /^src\//;
-const KNOWN_UNRELATED_PATTERNS = [
-  /^\.changeset\//,
-  /^\.nvmrc$/,
-  /^\.github\//,
-  /^blueprint\//,
-  /^docs\//,
-  /^scripts\//,
-  /^test\//,
-  /^public\//,
-  /^src\/.*(?:__tests__|\.(?:test|spec)\.)/,
-  /^src\/(?:components|stories|styles)\//,
-  /^CHANGELOG\.md$/,
-  /^(?:README|CONTRIBUTING|CODING_STANDARDS|WORKFLOW|LICENSE)(?:\.|$)/,
-  /^(?:eslint|jest|next|playwright|postcss|prettier|tailwind|tsconfig)[^.]*\.config\./,
-  /^tsconfig\.json$/,
-  /^\.?(?:editorconfig|gitignore|prettierignore)$/,
-  /^\.(?:agents|claude|storybook|husky|impeccable)\//,
-  /^(?:AGENTS|CLAUDE|DESIGN|GLOSSARY|PRODUCT)\.md$/,
-  /^README\.zh-TW\.md$/,
-  /^skills-lock\.json$/,
-  /^commitlint(?:\.[a-z]+)?\.config\./,
-  /^\.oxlintrc\.json$/,
-  /^knip\.json$/,
-  /^\.knip-suppressions(?:\.production)?\.json$/,
-  /^\.(?:worktreeinclude|markdownlint[^/]*|diagram-design)$/,
-];
-const UNRELATED_MANIFEST_KEYS: Record<string, string[]> = {
-  "package.json": [
-    "version",
-    "devDependencies",
-    "scripts",
-    "packageManager",
-    "lint-staged",
-  ],
-  "vercel.json": ["git"],
-};
 
 export function fail(message: string): never {
   throw new Error(message);
@@ -265,11 +162,6 @@ export async function packageVersion(ref: string) {
     .version;
 }
 
-export async function appendSummary(message: string) {
-  if (process.env.GITHUB_STEP_SUMMARY)
-    await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, `${message}\n`);
-}
-
 export function json<T>(value: string, label: string): T {
   try {
     return JSON.parse(value);
@@ -288,10 +180,6 @@ export function positiveInteger(value: unknown, label: string) {
   const result = String(value || "");
   if (!/^[1-9]\d*$/.test(result)) fail(`${label} must be a positive integer`);
   return result;
-}
-
-function workflowFile(run: WorkflowRun) {
-  return String(run?.path || "").split("@")[0];
 }
 
 export function hostname(value: unknown, label: string) {
@@ -325,7 +213,7 @@ function validateStateSchema(state: ReleaseState) {
     fail("Release state is missing deployment identity");
   if (!state.projectId || !state.productionAlias)
     fail("Release state is missing its platform binding");
-  if (!["normal", "normal-retry", "hotfix"].includes(state.releaseMode))
+  if (!["normal", "normal-retry"].includes(state.releaseMode))
     fail("Release state has no trusted release mode");
 }
 
@@ -339,102 +227,7 @@ export function validateConfiguredPlatform(state: ReleaseState) {
     fail("Release state platform binding does not match current configuration");
 }
 
-export function validateWorkflowRun(
-  run: WorkflowRun,
-  {
-    id,
-    path: expectedPath,
-    repository,
-    event,
-    sha,
-    attempt,
-  }: {
-    id?: string | number;
-    path?: string;
-    repository?: string;
-    event?: string;
-    sha?: string;
-    attempt?: string | number;
-  } = {},
-) {
-  if (
-    (id && String(run?.id) !== String(id)) ||
-    workflowFile(run) !== expectedPath ||
-    run.repository?.full_name !== repository ||
-    run.head_repository?.full_name !== repository ||
-    (event && run.event !== event) ||
-    (sha && run.head_sha !== sha) ||
-    (attempt && String(run.run_attempt) !== String(attempt))
-  )
-    fail(`Untrusted ${expectedPath || "workflow"} run provenance`);
-  return run;
-}
-
-export async function workflowRun(id: string | number) {
-  return github<WorkflowRun>(
-    `actions/runs/${positiveInteger(id, "Workflow run ID")}`,
-  );
-}
-
-export function complete<T>(items: T[], total: number, label: string) {
-  if (!Array.isArray(items) || total > items.length)
-    fail(`${label} inventory is incomplete`);
-  return items;
-}
-
-export async function workflowJobs(id: string | number) {
-  const response = await github<Inventory<{ jobs: WorkflowJob[] }>>(
-    `actions/runs/${positiveInteger(id, "Workflow run ID")}/jobs?filter=latest&per_page=100`,
-  );
-  return complete(response.jobs, response.total_count, "Workflow job");
-}
-
-export async function productionRun(id: string, attempt?: string) {
-  const [run, jobs] = await Promise.all([workflowRun(id), workflowJobs(id)]);
-  validateWorkflowRun(run, {
-    id,
-    path: PRODUCTION_WORKFLOW,
-    repository: required("GITHUB_REPOSITORY"),
-    attempt,
-  });
-  return { run, jobs };
-}
-
-export function uniqueCompletedJob(
-  jobs: WorkflowJob[],
-  name: string,
-  attempt: string | number,
-) {
-  const matches = jobs.filter(
-    (job) =>
-      job.name === name &&
-      (!job.run_attempt || String(job.run_attempt) === String(attempt)),
-  );
-  return matches.length === 1 && matches[0]!.status === "completed"
-    ? matches[0]
-    : undefined;
-}
-
-export function successfulJob(
-  jobs: WorkflowJob[],
-  name: string,
-  attempt: string | number,
-) {
-  const job = uniqueCompletedJob(jobs, name, attempt);
-  if (job?.conclusion !== "success")
-    fail(`${name} is not a unique successful native workflow job`);
-  return job;
-}
-
-export function jobEvidence(job: WorkflowJob) {
-  return {
-    id: positiveInteger(job.id, `${job.name} job ID`),
-    name: job.name,
-    conclusion: job.conclusion,
-  };
-}
-
-export function deploymentSourceSha(value: Deployment, label: string) {
+function deploymentSourceSha(value: Deployment, label: string) {
   const candidates = [value.meta?.releaseSha, value.meta?.githubCommitSha]
     .filter(Boolean)
     .map((sha) => exactSha(sha, `${label} source SHA`));
@@ -514,124 +307,6 @@ export function assertBaseline(actual: Baseline, expected: Baseline) {
     fail("Production baseline changed while candidate was being reviewed");
 }
 
-export async function changedSourcePaths(state: SourceRevision) {
-  return (
-    await command("git", [
-      "diff",
-      "--name-only",
-      "--no-renames",
-      `${exactSha(state.baseline.sha, "Production baseline SHA")}..${exactSha(state.sha, "Release source SHA")}`,
-    ])
-  )
-    .split("\n")
-    .filter(Boolean)
-    .sort();
-}
-
-export async function persistedContractChanges(state: SourceRevision) {
-  const changedPaths = await changedSourcePaths(state);
-  const contractPaths = changedPaths.filter(
-    (file) =>
-      PERSISTED_CONTRACT_PATTERNS.some((pattern) => pattern.test(file)) ||
-      (APP_SOURCE_PATTERN.test(file) &&
-        !KNOWN_UNRELATED_PATTERNS.some((pattern) => pattern.test(file))),
-  );
-  const manifestClass: Record<
-    string,
-    "unclassified" | "contract" | "unrelated"
-  > = {};
-  for (const file of Object.keys(UNRELATED_MANIFEST_KEYS)) {
-    if (!changedPaths.includes(file)) continue;
-    try {
-      const [baseline, candidate] = await Promise.all(
-        [state.baseline.sha, state.sha].map(
-          async (sha) =>
-            JSON.parse(
-              await command("git", ["show", `${sha}:${file}`]),
-            ) as Record<string, unknown>,
-        ),
-      );
-      const keys = new Set([
-        ...Object.keys(baseline!),
-        ...Object.keys(candidate!),
-      ]);
-      let hasDependencyChange = false;
-      let hasUnknownChange = false;
-      for (const key of keys) {
-        if (
-          JSON.stringify(baseline![key]) === JSON.stringify(candidate![key]) ||
-          UNRELATED_MANIFEST_KEYS[file]!.includes(key)
-        )
-          continue;
-        if (
-          file === "package.json" &&
-          [
-            "dependencies",
-            "optionalDependencies",
-            "peerDependencies",
-            "pnpm",
-          ].includes(key)
-        )
-          hasDependencyChange = true;
-        else hasUnknownChange = true;
-      }
-      manifestClass[file] = hasUnknownChange
-        ? "unclassified"
-        : hasDependencyChange
-          ? "contract"
-          : "unrelated";
-    } catch {
-      manifestClass[file] = "unclassified";
-    }
-  }
-  if (manifestClass["package.json"] === "contract")
-    contractPaths.push("package.json");
-  const unclassifiedPaths = changedPaths.filter(
-    (file) =>
-      !(file in manifestClass && manifestClass[file] !== "unclassified") &&
-      !contractPaths.includes(file) &&
-      !KNOWN_UNRELATED_PATTERNS.some((pattern) => pattern.test(file)),
-  );
-  return { changedPaths, contractPaths, unclassifiedPaths };
-}
-
-export async function recoveryCompatibilityPlan(state: ReleaseState) {
-  const { changedPaths, contractPaths, unclassifiedPaths } =
-    await persistedContractChanges(state);
-  if (unclassifiedPaths.length > 0)
-    fail(
-      `Cannot classify changed paths for production-data compatibility: ${unclassifiedPaths.join(", ")}`,
-    );
-  const isForwardOnly =
-    contractPaths.length > 0 &&
-    !(await command("git", [
-      "ls-tree",
-      "--full-tree",
-      "--name-only",
-      state.sha,
-      "--",
-      RECOVERY_COMPATIBILITY_TEST,
-    ]));
-  const isCompatibilityRequired = contractPaths.length > 0 && !isForwardOnly;
-  if (isCompatibilityRequired) {
-    const sourceTree = await command("git", [
-      "rev-parse",
-      `${exactSha(state.sha, "Release source SHA")}^{tree}`,
-    ]);
-    if (sourceTree !== state.sourceQA?.scopes?.integration?.testedTree)
-      fail(
-        "Compatibility test source tree does not match trusted integration CI",
-      );
-  }
-  return {
-    changedPaths,
-    contractPaths,
-    unclassifiedPaths,
-    required: isCompatibilityRequired,
-    forwardOnly: isForwardOnly,
-  };
-}
-
 export function assertTagSha(actual: string, expected: string, tag: string) {
   if (actual && actual !== expected)
     fail(`${tag} already points at a different commit`);
@@ -665,7 +340,7 @@ export async function remoteTagSha(tag: string) {
   return refs.get(`refs/tags/${tag}^{}`) || refs.get(`refs/tags/${tag}`) || "";
 }
 
-export async function isAncestor(base: string, head: string) {
+async function isAncestor(base: string, head: string) {
   try {
     await execFile("git", ["merge-base", "--is-ancestor", base, head]);
     return true;
@@ -682,72 +357,6 @@ export async function assertAncestor(
   message: string,
 ) {
   if (!(await isAncestor(base, head))) fail(message);
-}
-
-function assertPatchVersion(base: string, repair: string) {
-  const [deployed, hotfix] = [
-    [base, "Deployed package version"],
-    [repair, "Hotfix package version"],
-  ].map(([value, label]) => {
-    const match = String(value || "").match(
-      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
-    );
-    if (!match) fail(`${label} is not a stable semantic version`);
-    return match.slice(1).map(Number);
-  }) as [number[], number[]];
-  deployed[2]! += 1;
-  if (hotfix.join(".") !== deployed.join("."))
-    fail("Hotfix package version must be one patch above the deployed version");
-}
-
-export async function pendingChangesetsAt(ref: string) {
-  const files = (
-    await command("git", [
-      "ls-tree",
-      "-r",
-      "--name-only",
-      ref,
-      "--",
-      ".changeset",
-    ])
-  )
-    .split("\n")
-    .filter(
-      (path) =>
-        /^\.changeset\/[^/]+\.md$/.test(path) &&
-        path !== ".changeset/README.md",
-    );
-  return new Map(
-    await Promise.all(
-      files.map(async (path) => [path, await shaAt(ref, path)] as const),
-    ),
-  );
-}
-
-export async function verifyHotfixMetadata(base: string, repair: string) {
-  const basePackageText = await shaAt(base, "package.json");
-  const repairPackageText = await shaAt(repair, "package.json");
-  const basePackage = json<PackageVersion>(basePackageText, "package.json");
-  const repairPackage = json<PackageVersion>(repairPackageText, "package.json");
-  assertPatchVersion(basePackage.version, repairPackage.version);
-  const baseChangelog = await shaAt(base, "CHANGELOG.md");
-  const repairChangelog = await shaAt(repair, "CHANGELOG.md");
-  if (
-    baseChangelog === repairChangelog ||
-    !repairChangelog.includes(`## [${repairPackage.version}]`)
-  ) {
-    fail("Hotfix changelog must describe the patch version");
-  }
-  if ((await pendingChangesetsAt(repair)).size)
-    fail("Hotfix release snapshot must not contain pending changesets");
-  return {
-    basePackage,
-    repairPackage,
-    basePackageText,
-    repairPackageText,
-    baseChangelog,
-    repairChangelog,
-  };
 }
 
 export function releaseOwnerContext() {
@@ -774,7 +383,7 @@ export function validateReleaseAuthorization(
     authorization?.owner !== owner ||
     authorization.runId !== runId ||
     authorization.sha !== sha ||
-    !["normal-retry", "hotfix"].includes(authorization.mode) ||
+    authorization.mode !== "normal-retry" ||
     !/^\d+$/.test(authorization.pullRequest)
   )
     fail(
@@ -824,31 +433,11 @@ export async function appendOutputs(
   await fs.appendFile(required("GITHUB_OUTPUT"), `${lines.join("\n")}\n`);
 }
 
-function validateRecoveryMarker(state: ReleaseState) {
-  const { owner, runId } = releaseOwnerContext();
-  if (
-    !state.recovery?.verified ||
-    state.recovery.owner !== owner ||
-    state.recovery.runId !== runId ||
-    state.recovery.runAttempt !== required("GITHUB_RUN_ATTEMPT") ||
-    state.recovery.originalRunId !== String(state.releaseRunId)
-  )
-    fail("Recovery state is not verified for this owner and workflow run");
-}
-
-export async function loadState({
-  allowRecovery = false,
-} = {}): Promise<ReleaseState> {
+export async function loadState(): Promise<ReleaseState> {
   const state = json<ReleaseState>(
     await fs.readFile(required("RELEASE_STATE_FILE"), "utf8"),
     "release state",
   );
-  if (state.recovery) {
-    if (!allowRecovery) fail("Recovery state is not valid for this action");
-    validateRecoveryMarker(state);
-    validateStateSchema(state);
-    return state;
-  }
   validateStateSchema(state);
   if (
     state.releaseRunId !== required("GITHUB_RUN_ID") ||

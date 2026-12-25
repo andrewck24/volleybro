@@ -8,21 +8,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Isolated hotfix, normal retry, or recover a promoted run
+        description: Retry the release of a merged version PR
         required: true
-        default: hotfix
+        default: normal-retry
         type: choice
-        options: [hotfix, normal-retry, recover]
+        options: [normal-retry]
       pull_request:
-        description: Reviewed hotfix PR or previously merged version PR number
+        description: Previously merged version PR number
         required: false
         type: string
       sha:
-        description: Exact hotfix head SHA or version PR merge SHA
-        required: false
-        type: string
-      original_run:
-        description: Original production release run ID (recover only)
+        description: Version PR merge SHA
         required: false
         type: string
 
@@ -36,7 +32,7 @@ jobs:
   authorize:
     if: >-
       vars.RELEASE_AUTOMATION_ENABLED == 'true' &&
-      github.ref == 'refs/heads/main' && inputs.mode != 'recover'
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -49,9 +45,6 @@ jobs:
       release: ${{ steps.authorize.outputs.release }}
       sha: ${{ steps.authorize.outputs.sha }}
       release_authorization: ${{ steps.authorize.outputs.release_authorization }}
-      baseline_deployment: ${{ steps.authorize.outputs.baseline_deployment }}
-      baseline_updated_at: ${{ steps.authorize.outputs.baseline_updated_at }}
-      baseline_sha: ${{ steps.authorize.outputs.baseline_sha }}
       controller_sha: ${{ steps.controller.outputs.controller_sha }}
       mode: ${{ steps.controller.outputs.mode }}
     steps:
@@ -68,7 +61,7 @@ jobs:
           if [ "$EVENT_NAME" = workflow_dispatch ]; then
             controller_sha=$(git rev-parse HEAD)
             case "$DISPATCH_MODE" in
-              hotfix|normal-retry) mode="$DISPATCH_MODE" ;;
+              normal-retry) mode="$DISPATCH_MODE" ;;
               *) echo 'Unsupported release mode' >&2; exit 1 ;;
             esac
           else
@@ -108,7 +101,6 @@ jobs:
           package-manager-cache: false
       - name: Verify release authorization
         id: authorize
-        if: steps.controller.outputs.mode != 'hotfix'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -120,7 +112,6 @@ jobs:
           GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_REF: ${{ github.ref }}
-          HOTFIX_PR_NUMBER: ${{ inputs.pull_request }}
           RELEASE_PR_NUMBER: ${{ inputs.pull_request }}
           CONTROLLER_SHA: ${{ steps.controller.outputs.controller_sha }}
           MODE: ${{ steps.controller.outputs.mode }}
@@ -131,77 +122,17 @@ jobs:
             node "$RUNNER_TEMP/trusted/release-controls.ts" authorize
           fi
 
-  # The only job that references VERCEL_TOKEN before staging: GitHub sends a
-  # referenced secret to the runner, so only a job-level condition keeps it
-  # off every other mode's runner.
-  authorize-hotfix:
-    needs: authorize
-    if: needs.authorize.outputs.mode == 'hotfix'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-      checks: read
-      statuses: read
-      pull-requests: read
-      actions: read
-    outputs:
-      release: ${{ steps.authorize.outputs.release }}
-      sha: ${{ steps.authorize.outputs.sha }}
-      release_authorization: ${{ steps.authorize.outputs.release_authorization }}
-      baseline_deployment: ${{ steps.authorize.outputs.baseline_deployment }}
-      baseline_updated_at: ${{ steps.authorize.outputs.baseline_updated_at }}
-      baseline_sha: ${{ steps.authorize.outputs.baseline_sha }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          fetch-depth: 0
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Verify hotfix authorization
-        id: authorize
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_EVENT_PATH: ${{ github.event_path }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SHA: ${{ github.sha }}
-          RELEASE_SHA: ${{ inputs.sha }}
-          RELEASE_BOT_LOGIN: ${{ vars.RELEASE_BOT_LOGIN }}
-          RELEASE_OWNER_LOGIN: ${{ vars.RELEASE_OWNER_LOGIN }}
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-          GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_REF: ${{ github.ref }}
-          HOTFIX_PR_NUMBER: ${{ inputs.pull_request }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" authorize-hotfix
-
   candidate:
-    needs: [authorize, authorize-hotfix]
-    if: >-
-      always() && !cancelled() && needs.authorize.result == 'success' &&
-      (needs.authorize-hotfix.result == 'success' ||
-      needs.authorize-hotfix.result == 'skipped') &&
-      (needs.authorize-hotfix.outputs.release || needs.authorize.outputs.release) != 'false'
+    needs: [authorize]
+    if: needs.authorize.outputs.release != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
     outputs:
       candidate_id: ${{ steps.stage.outputs.candidate_id }}
       baseline: ${{ steps.stage.outputs.baseline }}
       sha: ${{ steps.stage.outputs.sha }}
-      mode: ${{ needs.authorize.outputs.mode }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -209,7 +140,7 @@ jobs:
           path: ${{ runner.temp }}/trusted
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.authorize-hotfix.outputs.sha || needs.authorize.outputs.sha }}
+          ref: ${{ needs.authorize.outputs.sha }}
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
         with:
@@ -227,168 +158,15 @@ jobs:
           VERCEL_ORG_ID: ${{ vars.VERCEL_TEAM_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_SHA: ${{ needs.authorize-hotfix.outputs.sha || needs.authorize.outputs.sha }}
+          RELEASE_SHA: ${{ needs.authorize.outputs.sha }}
           RELEASE_MODE: ${{ needs.authorize.outputs.mode }}
-          RELEASE_AUTHORIZATION: ${{ needs.authorize-hotfix.outputs.release_authorization || needs.authorize.outputs.release_authorization }}
+          RELEASE_AUTHORIZATION: ${{ needs.authorize.outputs.release_authorization }}
           CONTROLLER_SHA: ${{ needs.authorize.outputs.controller_sha }}
-          EXPECTED_BASELINE_DEPLOYMENT: ${{ needs.authorize-hotfix.outputs.baseline_deployment || needs.authorize.outputs.baseline_deployment }}
-          EXPECTED_BASELINE_UPDATED_AT: ${{ needs.authorize-hotfix.outputs.baseline_updated_at || needs.authorize.outputs.baseline_updated_at }}
-          EXPECTED_BASELINE_SHA: ${{ needs.authorize-hotfix.outputs.baseline_sha || needs.authorize.outputs.baseline_sha }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
         run: node "$RUNNER_TEMP/trusted/release-controls.ts" stage
       - uses: actions/upload-artifact@v7
         with:
           name: production-release-state
-          path: ${{ runner.temp }}/release-state.json
-          if-no-files-found: error
-          retention-days: 1
-
-  source-qa:
-    name: Record source QA
-    needs: candidate
-    if: always() && !cancelled() && needs.candidate.result == 'success'
-    runs-on: ubuntu-latest
-    cache-mode: none
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      compatibility_required: ${{ steps.compatibility-plan.outputs.required }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-state
-          path: ${{ runner.temp }}/staged
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Bind passing source evidence to this release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-source-qa
-      # Git history for the plan only: the sparse checkout leaves no candidate code to run.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
-          sparse-checkout: .nvmrc
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - id: compatibility-plan
-        name: Decide whether the exact-baseline compatibility suite is required
-        env:
-          RELEASE_STATE_FILE: ${{ runner.temp }}/staged/release-state.json
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" plan-recovery-compatibility
-      - uses: actions/upload-artifact@v7
-        with:
-          name: production-release-source-state
-          path: ${{ runner.temp }}/staged/release-state.json
-          if-no-files-found: error
-          retention-days: 1
-
-  recovery-evidence:
-    name: Run release compatibility suite
-    needs: [candidate, source-qa]
-    if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.source-qa.result == 'success' &&
-      needs.source-qa.outputs.compatibility_required == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    cache-mode: none
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
-        with:
-          install: false
-          node-version-file: false
-      - name: Install dependencies for exact-baseline compatibility proof
-        run: pnpm install --frozen-lockfile
-      - id: compatibility
-        name: Run exact-baseline compatibility suite
-        env:
-          RELEASE_COMPATIBILITY_REPORT: ${{ runner.temp }}/release-compatibility-report.json
-        run: pnpm test:integration --runTestsByPath test/integration/persistence/release-compatibility.itest.ts --json --outputFile="$RELEASE_COMPATIBILITY_REPORT"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: release-compatibility-report
-          path: ${{ runner.temp }}/release-compatibility-report.json
-          if-no-files-found: error
-          retention-days: 1
-
-  recovery-receipt:
-    name: Record release recovery receipt
-    needs: [candidate, source-qa, recovery-evidence]
-    if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.source-qa.result == 'success' &&
-      (needs.recovery-evidence.result == 'success' ||
-      (needs.recovery-evidence.result == 'skipped' &&
-      needs.source-qa.outputs.compatibility_required != 'true'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    cache-mode: none
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-source-state
-          path: ${{ runner.temp }}/source
-      # Git history for the plan only: the sparse checkout leaves no candidate code to run.
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
-          sparse-checkout: .nvmrc
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - uses: actions/download-artifact@v8
-        if: needs.source-qa.outputs.compatibility_required == 'true'
-        with:
-          name: release-compatibility-report
-          path: ${{ runner.temp }}/compatibility-report
-      - name: Create run-bound machine-verified recovery receipt
-        env:
-          RELEASE_STATE_FILE: ${{ runner.temp }}/source/release-state.json
-          RELEASE_ACCEPTED_STATE_FILE: ${{ runner.temp }}/release-state.json
-          GH_TOKEN: ${{ github.token }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_COMPATIBILITY_REPORT: ${{ runner.temp }}/compatibility-report/release-compatibility-report.json
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-recovery-evidence
-      - uses: actions/upload-artifact@v7
-        with:
-          name: production-release-accepted-state
           path: ${{ runner.temp }}/release-state.json
           if-no-files-found: error
           retention-days: 31
@@ -398,15 +176,13 @@ jobs:
       group: production-release
       cancel-in-progress: false
       queue: max
-    needs: [candidate, recovery-receipt]
+    needs: [candidate]
     if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.recovery-receipt.result == 'success'
+      always() && !cancelled() && needs.candidate.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read
     outputs:
       production_deployment_id: ${{ steps.promote.outputs.production_deployment_id }}
       production_sha: ${{ steps.promote.outputs.production_sha }}
@@ -415,13 +191,9 @@ jobs:
         with:
           name: trusted-release-controller
           path: ${{ runner.temp }}/trusted
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
-          name: production-release-accepted-state
+          name: production-release-state
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
@@ -430,7 +202,6 @@ jobs:
       - id: promote
         name: Recheck baseline and promote candidate
         env:
-          GH_TOKEN: ${{ github.token }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
@@ -517,12 +288,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      actions: read
     outputs:
       outcome: ${{ steps.classify.outputs.outcome }}
       auth: ${{ steps.classify.outputs.auth }}
-      after_deployment_id: ${{ steps.classify.outputs.after_deployment_id }}
-      after_sha: ${{ steps.classify.outputs.after_sha }}
       auto_accept: ${{ steps.classify.outputs.auto_accept }}
     steps:
       - uses: actions/download-artifact@v8
@@ -535,7 +303,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
-          name: production-release-accepted-state
+          name: production-release-state
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
@@ -544,7 +312,6 @@ jobs:
       - id: classify
         name: Classify smoke result against the promoted deployment
         env:
-          GH_TOKEN: ${{ github.token }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
           # A smoke job that never reported yields an empty report, which waits at the manual gate.
           SMOKE_RESULTS: ${{ needs.production-smoke.outputs.smoke_results || '[]' }}
@@ -558,168 +325,63 @@ jobs:
       - name: Explain the manual gate
         if: steps.classify.outputs.outcome == 'infrastructure'
         run: |
-          echo '::warning::Production smoke could not judge the release: either the smoke session was invalid or the smoke job produced no report. The release is not rolled back; the manual review gate follows. Check the Production smoke job log first; re-login only if the session check failed (docs/release-runbook.md, Smoke session).'
+          echo '::warning::Production smoke could not judge the release: either the smoke session was invalid or the smoke job produced no report. No verdict was reached; the manual review gate follows. Check the Production smoke job log first; re-login only if the session check failed (docs/release-runbook.md, Smoke session).'
           echo 'Infrastructure failure: check the Production smoke job log. If the session check failed, re-login and refresh the session secret (docs/release-runbook.md, Smoke session); if no report was produced, fix the runner or install step.' >> "$GITHUB_STEP_SUMMARY"
 
-  accept-production-smoke:
-    name: Accept production smoke
-    needs: [candidate, promote, production-smoke, classify-production-smoke]
+  reject-regression:
+    name: Reject regression
+    needs: [classify-production-smoke]
     if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.classify-production-smoke.result == 'success' &&
-      needs.classify-production-smoke.outputs.outcome == 'pass' &&
-      needs.classify-production-smoke.outputs.auto_accept == 'true'
+      always() && !cancelled() &&
+      needs.classify-production-smoke.outputs.outcome == 'regression'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
+    permissions: {}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-accepted-state
-          path: ${{ runner.temp }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Record smoke acceptance receipt
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-          RELEASE_FINAL_STATE_FILE: ${{ runner.temp }}/release-final-state.json
-          SMOKE_BEFORE_DEPLOYMENT_ID: ${{ needs.promote.outputs.production_deployment_id }}
-          SMOKE_BEFORE_SHA: ${{ needs.promote.outputs.production_sha }}
-          SMOKE_AFTER_DEPLOYMENT_ID: ${{ needs.classify-production-smoke.outputs.after_deployment_id }}
-          SMOKE_AFTER_SHA: ${{ needs.classify-production-smoke.outputs.after_sha }}
-          SMOKE_OUTCOME: ${{ needs.classify-production-smoke.outputs.outcome }}
-          SMOKE_AUTH: ${{ needs.classify-production-smoke.outputs.auth }}
-          SMOKE_AUTO_ACCEPT: ${{ needs.classify-production-smoke.outputs.auto_accept }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-smoke-acceptance
-      - uses: actions/upload-artifact@v7
-        with:
-          name: production-release-final-state
-          path: ${{ runner.temp }}/release-final-state.json
-          if-no-files-found: error
-          retention-days: 31
+      - name: Fail the run
+        run: |
+          echo '::error::Production smoke judged this release a regression.'
+          exit 1
 
   production-acceptance:
     name: Accept production QA
     needs: [candidate, classify-production-smoke]
     if: >-
       always() && !cancelled() && needs.candidate.result == 'success' &&
+      needs.classify-production-smoke.outputs.outcome != 'regression' &&
       (needs.classify-production-smoke.result == 'failure' ||
       (needs.classify-production-smoke.result == 'success' &&
       (needs.classify-production-smoke.outputs.outcome == 'infrastructure' ||
       (needs.classify-production-smoke.outputs.outcome == 'pass' &&
       needs.classify-production-smoke.outputs.auto_accept != 'true'))))
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
+    permissions: {}
     environment:
       name: production-release-review
       url: https://${{ vars.PRODUCTION_ALIAS }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-accepted-state
-          path: ${{ runner.temp }}
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Record exact production QA approval
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-          RELEASE_FINAL_STATE_FILE: ${{ runner.temp }}/release-final-state.json
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" record-production-qa
-      - uses: actions/upload-artifact@v7
-        with:
-          name: production-release-final-state
-          path: ${{ runner.temp }}/release-final-state.json
-          if-no-files-found: error
-          retention-days: 31
-
-  recover-failed-release:
-    concurrency:
-      group: production-release
-      cancel-in-progress: false
-      queue: max
-    needs: [candidate, classify-production-smoke, production-acceptance]
-    if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      ((needs.classify-production-smoke.result == 'success' &&
-      needs.classify-production-smoke.outputs.outcome == 'regression') ||
-      needs.production-acceptance.result == 'failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.candidate.outputs.sha }}
-          fetch-depth: 0
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-accepted-state
-          path: ${{ runner.temp }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Roll back only with explicit compatibility evidence
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-          GITHUB_RUN_ID: ${{ github.run_id }}
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" rollback-if-compatible
+      - name: Record the approval
+        run: echo 'Manual production check approved.'
 
   finalize-release:
     concurrency:
       group: production-release
       cancel-in-progress: false
       queue: max
-    needs: [candidate, production-acceptance, accept-production-smoke]
+    needs:
+      [candidate, promote, classify-production-smoke, production-acceptance]
     if: >-
       always() && !cancelled() && needs.candidate.result == 'success' &&
-      ((needs.production-acceptance.result == 'success' &&
-      needs.accept-production-smoke.result == 'skipped') ||
-      (needs.accept-production-smoke.result == 'success' &&
-      needs.production-acceptance.result == 'skipped'))
+      needs.promote.result == 'success' &&
+      needs.classify-production-smoke.outputs.outcome != 'regression' &&
+      ((needs.classify-production-smoke.result == 'success' &&
+      needs.classify-production-smoke.outputs.outcome == 'pass' &&
+      needs.classify-production-smoke.outputs.auto_accept == 'true' &&
+      needs.production-acceptance.result == 'skipped') ||
+      needs.production-acceptance.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
-      actions: read
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -731,7 +393,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
-          name: production-release-final-state
+          name: production-release-state
           path: ${{ runner.temp }}
       - uses: actions/setup-node@v7
         with:
@@ -745,104 +407,19 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-final-state.json
-        run: node "$RUNNER_TEMP/trusted/release-controls.ts" finalize
-
-  recover:
-    concurrency:
-      group: production-release
-      cancel-in-progress: false
-      queue: max
-    if: >-
-      vars.RELEASE_AUTOMATION_ENABLED == 'true' &&
-      github.event_name == 'workflow_dispatch' &&
-      github.ref == 'refs/heads/main' && inputs.mode == 'recover'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.workflow_sha }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - name: Verify original accepted artifact then recover its baseline
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ORIGINAL_RELEASE_RUN_ID: ${{ inputs.original_run }}
-          RELEASE_RECOVERY_STATE_FILE: ${{ runner.temp }}/release-recovery-state.json
-          RELEASE_STATE_FILE: ${{ runner.temp }}/release-recovery-state.json
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
-        run: |
-          node scripts/release-controls.ts recover-verify
-          node scripts/release-controls.ts rollback-if-compatible
-          echo 'Owner recovery verified public health; no data rollback, tag or release publication.' >> "$GITHUB_STEP_SUMMARY"
-
-  merge-back:
-    needs: [candidate, finalize-release]
-    if: >-
-      always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.finalize-release.result == 'success' &&
-      needs.candidate.outputs.mode == 'hotfix'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: trusted-release-controller
-          path: ${{ runner.temp }}/trusted
-      - uses: actions/checkout@v7
-        with:
-          ref: main
-          fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN }}
-      - uses: actions/download-artifact@v8
-        with:
-          name: production-release-accepted-state
-          path: ${{ runner.temp }}
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: ${{ runner.temp }}/trusted/node-version
-          package-manager-cache: false
-      - name: Prepare ordinary hotfix merge-back pull request
-        env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
           RELEASE_STATE_FILE: ${{ runner.temp }}/release-state.json
-        run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          node "$RUNNER_TEMP/trusted/release-controls.ts" merge-back
+        run: node "$RUNNER_TEMP/trusted/release-controls.ts" finalize
 
   failure-summary:
     needs:
       - authorize
-      - authorize-hotfix
       - candidate
-      - recovery-evidence
-      - recovery-receipt
       - promote
       - production-smoke
       - classify-production-smoke
-      - accept-production-smoke
+      - reject-regression
       - production-acceptance
-      - recover-failed-release
       - finalize-release
-      - merge-back
-      - recover
-      - source-qa
     if: always() && contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     permissions:
@@ -851,11 +428,20 @@ jobs:
       - name: Record release failure
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PROMOTE_RESULT: ${{ needs.promote.result }}
+          BASELINE: ${{ needs.candidate.outputs.baseline }}
         run: |
           {
             echo '### Production release stopped'
             echo
-            echo "A guarded release or merge-back job failed. Inspect the actual production deployment, tag and immutable artifacts before retrying; publication may have succeeded before synchronization failed: $RUN_URL"
-            echo 'For synchronization failure, start an agent with this run and the accepted release-state artifact. Follow the hotfix synchronization in docs/release-contract.md; preserve both histories and pending changesets. Do not rerun publication or bypass checks to resolve merge-back.'
-            echo 'For a promoted run left pending/cancelled, the owner may dispatch recover with its original run ID while accepted evidence remains available. Expired evidence or changed alias stops; no timeout recovery is implied.'
+            echo "Inspect the live production deployment, tag and Release before retrying: $RUN_URL"
+            if [ "$PROMOTE_RESULT" = skipped ]; then
+              echo 'Nothing was promoted by this run. Production is unchanged: do not roll back.'
+            else
+              echo 'This run promoted, or tried to promote, a new deployment. It creates no tag or Release unless finalize-release failed partway, so check both.'
+              echo "To return to the previous version, check that the live alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or \`vercel rollback\`."
+              echo "The Hobby plan only rolls back to the previous production deployment, which before this run was \`$BASELINE\`. If that deployment was itself never accepted, for example an earlier attempt of this release, rollback cannot reach a good version: fix forward."
+              echo 'If only finalize-release failed, the release was accepted: do not roll back; dispatch normal-retry.'
+              echo 'Never roll back production data. When the release changed a data format, fix forward and release again.'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

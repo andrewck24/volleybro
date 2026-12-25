@@ -1,31 +1,14 @@
 import assert from "node:assert/strict";
-import {
-  execFileSync,
-  spawnSync,
-  type SpawnSyncReturns,
-} from "node:child_process";
-import {
-  mkdtemp,
-  mkdir,
-  readFile,
-  realpath,
-  rm,
-  writeFile,
-} from "node:fs/promises";
-import os from "node:os";
+import { spawnSync } from "node:child_process";
+import { readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
-import test, { type TestContext } from "node:test";
-import { persistedContractChanges } from "../release-controls/core.ts";
+import test from "node:test";
 import { parse as parseYaml } from "yaml";
-import { commitFiles, initRepository } from "./support/git-fixture.ts";
 import {
-  cli,
   fixture,
   run,
   updateApi,
-  prepareAcceptedRelease,
   type Workflow,
-  type WorkflowJob,
 } from "./support/release-controls-fixture.ts";
 
 test("stage runs the real CLI and records exact checkout SHA, baseline, and candidate", async (t) => {
@@ -134,9 +117,8 @@ test("stage permits protected generated aliases but rejects production or unknow
   }
   await updateApi(f, { candidate, project: undefined, domains: undefined });
   assert.equal(run(f, "stage").status, 0);
-  const { accepted } = await prepareAcceptedRelease(f, { staged: true });
   await updateApi(f, { project: { id: "test", ssoProtection: null } });
-  const denied = run(f, "promote", { RELEASE_STATE_FILE: accepted });
+  const denied = run(f, "promote");
   assert.notEqual(denied.status, 0);
   assert.match(denied.stderr, /Standard Protection/);
   const state = JSON.parse(await readFile(f.statePath, "utf8"));
@@ -168,18 +150,22 @@ test("normal retry preserves merged version SHA and binds owner authorization th
     RELEASE_MODE: "normal-retry",
     RELEASE_AUTHORIZATION: JSON.stringify(authorized.authorization),
   };
+  const missing = run(f, "stage", { ...bound, RELEASE_AUTHORIZATION: "" });
+  assert.match(missing.stderr, /authorization does not match/);
   assert.equal(run(f, "stage", bound).status, 0);
-  const staged = JSON.parse(await readFile(f.env.RELEASE_STATE_FILE, "utf8"));
-  assert.deepEqual(staged.reviewedSource, {
-    reviewedSha: f.head,
-    releaseSha: f.merge,
-    tree: f.git(["rev-parse", `${f.merge}^{tree}`]),
-  });
-  const denied = run(f, "promote", {
-    ...bound,
-    GITHUB_TRIGGERING_ACTOR: "outsider",
-  });
-  assert.notEqual(denied.status, 0);
+  const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
+  for (const action of ["promote", "finalize"]) {
+    const denied = run(f, action, {
+      ...bound,
+      GITHUB_TRIGGERING_ACTOR: "outsider",
+    });
+    assert.notEqual(denied.status, 0, action);
+    assert.match(denied.stderr, /release owner dispatch/);
+    assert.deepEqual(
+      JSON.parse(await readFile(f.statePath, "utf8")).calls,
+      calls,
+    );
+  }
   for (const override of [
     { GITHUB_ACTOR: "outsider" },
     { GITHUB_REF: "refs/heads/other" },
@@ -279,256 +265,17 @@ test("normal and retry staging reject a merge whose tree differs from its review
   }
 });
 
-test("normal staging rejects a candidate that omits the deployed hotfix ancestry", async (t) => {
+test("staging rejects a candidate that omits the deployed production source", async (t) => {
   const f = await fixture(t);
-  await updateApi(f, {
-    alias: "dpl_hotfix",
-    baselineSha: f.hotfix,
-    deploymentShas: { dpl_hotfix: f.hotfix },
-  });
+  const tree = f.git(["rev-parse", `${f.deployed}^{tree}`]);
+  const unmerged = f.git(["commit-tree", tree, "-p", f.deployed, "-m", "live"]);
+  await updateApi(f, { baselineSha: unmerged });
   const result = run(f, "stage");
   assert.notEqual(result.status, 0);
   assert.match(
     result.stderr,
     /does not contain the deployed production source/,
   );
-});
-
-async function classifyDiff(
-  t: TestContext,
-  before: Record<string, string>,
-  after: Record<string, string>,
-) {
-  const root = await mkdtemp(path.join(os.tmpdir(), "release-classify-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const git = (args: string[]) =>
-    execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-  git(["init", "-b", "main"]);
-  git(["config", "user.email", "test@example.invalid"]);
-  git(["config", "user.name", "Test"]);
-  const commit = async (files: Record<string, string>) => {
-    for (const [file, content] of Object.entries(files)) {
-      await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-      await writeFile(path.join(root, file), content);
-    }
-    git(["add", "."]);
-    git(["commit", "-m", "c", "--allow-empty"]);
-    return git(["rev-parse", "HEAD"]);
-  };
-  const baseline = await commit(before);
-  const sha = await commit(after);
-  const prev = process.cwd();
-  process.chdir(root);
-  try {
-    return await persistedContractChanges({ baseline: { sha: baseline }, sha });
-  } finally {
-    process.chdir(prev);
-  }
-}
-
-const json = (value: unknown) => `${JSON.stringify(value)}\n`;
-
-test("tooling-only paths are unrelated to production data", async (t) => {
-  const paths = [
-    ".agents/skills/x/SKILL.md",
-    ".claude/settings.json",
-    ".storybook/main.ts",
-    ".husky/pre-commit",
-    ".oxlintrc.json",
-    "AGENTS.md",
-    "CLAUDE.md",
-    "DESIGN.md",
-    "skills-lock.json",
-    "commitlint.config.js",
-    "commitlint.title.config.js",
-    "playwright.config.ts",
-    "tsconfig.json",
-    ".worktreeinclude",
-    ".markdownlint.jsonc",
-    ".nvmrc",
-  ];
-  const result = await classifyDiff(
-    t,
-    { "a.txt": "1", "eslint.config.js": "x" },
-    Object.fromEntries(paths.map((p) => [p, "x"])),
-  );
-  assert.deepEqual(result.unclassifiedPaths, []);
-  assert.deepEqual(result.contractPaths, []);
-});
-
-test("app source and dependency patches outside known-unrelated paths affect the contract", async (t) => {
-  const result = await classifyDiff(
-    t,
-    { "a.txt": "1" },
-    {
-      "src/app/sw.ts": "x",
-      "src/hooks/use-x.ts": "x",
-      "src/lib/x.ts": "x",
-      "src/components/x.tsx": "x",
-      "src/lib/__tests__/x.test.ts": "x",
-      "src/applications/usecases/game/update-set.usecase.ts": "x",
-      "patches/dependency@1.0.0.patch": "x",
-      "pnpm-lock.yaml": "x",
-      "pnpm-workspace.yaml": "x",
-    },
-  );
-  assert.deepEqual(result.unclassifiedPaths, []);
-  assert.deepEqual(result.contractPaths, [
-    "patches/dependency@1.0.0.patch",
-    "pnpm-lock.yaml",
-    "pnpm-workspace.yaml",
-    "src/app/sw.ts",
-    "src/applications/usecases/game/update-set.usecase.ts",
-    "src/hooks/use-x.ts",
-    "src/lib/x.ts",
-  ]);
-});
-
-test("a pull request that adds an unclassified path fails before any release", async (t) => {
-  const root = await mkdtemp(path.join(os.tmpdir(), "release-pr-paths-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const git = (args: string[]) =>
-    execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-  git(["init", "-b", "main"]);
-  git(["config", "user.email", "test@example.invalid"]);
-  git(["config", "user.name", "Test"]);
-  const commit = async (file: string) => {
-    await mkdir(path.dirname(path.join(root, file)), { recursive: true });
-    await writeFile(path.join(root, file), "x");
-    git(["add", "."]);
-    git(["commit", "-m", "c"]);
-    return git(["rev-parse", "HEAD"]);
-  };
-  const check = (baseSha: string, headSha: string) => {
-    git(["checkout", "--quiet", headSha]);
-    return spawnSync(process.execPath, [cli, "check-path-classification"], {
-      cwd: root,
-      env: { ...process.env, BASE_SHA: baseSha },
-      encoding: "utf8",
-    });
-  };
-  const base = await commit("README.md");
-  git(["checkout", "-b", "pr"]);
-  await commit("src/lib/x.ts");
-  await commit(".knip-suppressions.json");
-  const classified = await commit(".knip-suppressions.production.json");
-  const unknown = await commit("middleware.ts");
-  git(["checkout", "main"]);
-  const moved = await commit("unrelated-on-main.txt");
-  const passed = check(base, classified);
-  assert.equal(passed.status, 0, passed.stderr);
-  const failed = check(moved, unknown);
-  assert.notEqual(failed.status, 0);
-  assert.match(
-    failed.stderr,
-    /cannot classify these paths .*: middleware\.ts\. Add a pattern/,
-  );
-});
-
-test("CI runs exactly one release path check against the PR base", async (t) => {
-  const { steps } = (await loadWorkflow("ci.yml")).jobs.static!;
-  const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout"));
-  assert.equal(checkout?.with["fetch-depth"], 0);
-  const check = steps.find((s) => s.run?.includes("check-path-classification"));
-  assert.ok(check?.run);
-  assert.equal(check.if, "github.event_name == 'pull_request'");
-
-  const cwd = await mkdtemp(path.join(os.tmpdir(), "ci-release-path-check-"));
-  t.after(() => rm(cwd, { recursive: true, force: true }));
-  initRepository(cwd);
-  const base = await commitFiles(cwd, { "README.md": "base" }, "base");
-  await commitFiles(cwd, { "README.md": "head" }, "head");
-  const scriptDir = path.join(cwd, "scripts");
-  for (const present of [false, true]) {
-    await rm(scriptDir, { recursive: true, force: true });
-    await mkdir(scriptDir);
-    if (present)
-      await writeFile(
-        path.join(scriptDir, "release-controls.ts"),
-        'console.log("ts", process.env.BASE_SHA, process.argv[2]);',
-      );
-    const result: SpawnSyncReturns<string> = spawnSync(
-      "bash",
-      ["-ec", check.run],
-      {
-        cwd,
-        encoding: "utf8",
-      },
-    );
-    if (present) {
-      assert.equal(result.status, 0, result.stderr);
-      assert.equal(result.stdout, `ts ${base} check-path-classification\n`);
-    } else {
-      assert.notEqual(result.status, 0);
-      assert.equal(result.stdout, "");
-    }
-  }
-});
-
-test("vercel.json is unrelated only when just the git key changed", async (t) => {
-  const base = {
-    git: { deploymentEnabled: { main: false, b: false } },
-    crons: [],
-  };
-  const git = await classifyDiff(
-    t,
-    { "vercel.json": json(base) },
-    {
-      "vercel.json": json({
-        ...base,
-        git: { deploymentEnabled: { main: false } },
-      }),
-    },
-  );
-  assert.deepEqual(git.unclassifiedPaths, []);
-  const other = await classifyDiff(
-    t,
-    { "vercel.json": json(base) },
-    {
-      "vercel.json": json({
-        ...base,
-        crons: [{ path: "/x", schedule: "* * * * *" }],
-      }),
-    },
-  );
-  assert.deepEqual(other.unclassifiedPaths, ["vercel.json"]);
-});
-
-test("package.json tooling changes are unrelated, dependencies are a contract, unknown keys are not", async (t) => {
-  const base = {
-    version: "1.0.0",
-    scripts: { a: "a" },
-    packageManager: "pnpm@9.0.0",
-    devDependencies: { a: "1.0.0" },
-  };
-  const tooling = await classifyDiff(
-    t,
-    { "package.json": json(base) },
-    {
-      "package.json": json({
-        version: "1.0.1",
-        scripts: { a: "a", b: "b" },
-        "lint-staged": { "*.ts": "oxlint --fix" },
-        packageManager: "pnpm@10.0.0",
-        devDependencies: { a: "2.0.0" },
-      }),
-    },
-  );
-  assert.deepEqual(tooling.unclassifiedPaths, []);
-  assert.deepEqual(tooling.contractPaths, []);
-  const unknown = await classifyDiff(
-    t,
-    { "package.json": json(base) },
-    { "package.json": json({ ...base, engines: { node: "22" } }) },
-  );
-  assert.deepEqual(unknown.unclassifiedPaths, ["package.json"]);
-  const dependency = await classifyDiff(
-    t,
-    { "package.json": json(base) },
-    { "package.json": json({ ...base, dependencies: { b: "1.0.0" } }) },
-  );
-  assert.deepEqual(dependency.unclassifiedPaths, []);
-  assert.deepEqual(dependency.contractPaths, ["package.json"]);
 });
 
 const workflowDir = new URL("../../.github/workflows/", import.meta.url);
@@ -541,7 +288,11 @@ type Needs = Record<
   { result: string; outputs?: Record<string, string> }
 >;
 
-function evalIf(expression: string | undefined, needs: Needs) {
+function evalIf(
+  expression: string | undefined,
+  needs: Needs,
+  isCancelled = false,
+) {
   const needsContext = Object.fromEntries(
     Object.entries(needs).map(([id, { result, outputs = {} }]) => [
       id,
@@ -556,40 +307,85 @@ function evalIf(expression: string | undefined, needs: Needs) {
   const js = String(expression)
     .replace(/needs\.([\w-]+)\./g, (_, id) => `needs["${id}"].`)
     .replace(/always\(\)/g, "true")
-    .replace(/cancelled\(\)/g, "false");
+    .replace(/cancelled\(\)/g, String(isCancelled));
   return new Function("needs", `return (${js});`)(needsContext);
 }
 
-test("production release routes each smoke outcome to exactly one path", async () => {
+const RESULTS = ["success", "failure", "cancelled", "skipped"];
+
+test("the release is tagged only after an unchanged-auth pass or a successful manual approval", async () => {
   const { jobs } = await loadWorkflow("production-release.yml");
-  const classify = (outcome: string, auto_accept = "false") => ({
+  const { if: condition } = jobs["finalize-release"]!;
+  let reached = 0;
+  for (const candidate of RESULTS)
+    for (const promote of RESULTS)
+      for (const classify of RESULTS)
+        for (const outcome of ["pass", "infrastructure", "regression", ""])
+          for (const auto_accept of ["true", "false", ""])
+            for (const approval of RESULTS) {
+              const needs = {
+                candidate: { result: candidate },
+                promote: { result: promote },
+                "classify-production-smoke": {
+                  result: classify,
+                  outputs: { outcome, auto_accept },
+                },
+                "production-acceptance": { result: approval },
+              };
+              const isAutoAccepted =
+                classify === "success" &&
+                outcome === "pass" &&
+                auto_accept === "true" &&
+                approval === "skipped";
+              const isAllowed =
+                candidate === "success" &&
+                promote === "success" &&
+                outcome !== "regression" &&
+                (isAutoAccepted || approval === "success");
+              const label = JSON.stringify(needs);
+              assert.equal(evalIf(condition, needs), isAllowed, label);
+              assert.equal(evalIf(condition, needs, true), false, label);
+              reached += Number(isAllowed);
+            }
+  assert.ok(reached > 0);
+  const writers = Object.entries(jobs)
+    .filter(([, job]) => job.permissions?.contents === "write")
+    .map(([id]) => id);
+  assert.deepEqual(writers, ["finalize-release"]);
+});
+
+test("a smoke regression fails the run and never opens the manual gate", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
+  const needs = (result: string, outcome: string, auto_accept = "false") => ({
     candidate: { result: "success" },
     promote: { result: "success" },
-    "production-smoke": { result: "success" },
-    "classify-production-smoke": {
-      result: "success",
-      outputs: { outcome, auto_accept },
-    },
-    "production-acceptance": { result: "skipped" },
-    "accept-production-smoke": { result: "skipped" },
+    "classify-production-smoke": { result, outputs: { outcome, auto_accept } },
   });
-  const runs = (needs: Needs) =>
-    [
-      "recover-failed-release",
-      "production-acceptance",
-      "accept-production-smoke",
-    ].filter((id) => evalIf(jobs[id]!.if, needs));
-  assert.deepEqual(runs(classify("regression")), ["recover-failed-release"]);
-  assert.deepEqual(runs(classify("infrastructure")), ["production-acceptance"]);
-  assert.deepEqual(runs(classify("pass", "false")), ["production-acceptance"]);
-  assert.deepEqual(runs(classify("pass", "true")), ["accept-production-smoke"]);
-  assert.deepEqual(
-    runs({
-      ...classify("pass", "true"),
-      "classify-production-smoke": { result: "failure" },
-    }),
-    ["production-acceptance"],
+  const runs = (value: Needs) =>
+    ["reject-regression", "production-acceptance"].filter((id) =>
+      evalIf(jobs[id]!.if, value),
+    );
+  for (const result of ["success", "failure"])
+    assert.deepEqual(runs(needs(result, "regression")), ["reject-regression"]);
+  assert.deepEqual(runs(needs("success", "infrastructure")), [
+    "production-acceptance",
+  ]);
+  assert.deepEqual(runs(needs("success", "pass")), ["production-acceptance"]);
+  assert.deepEqual(runs(needs("success", "pass", "true")), []);
+  assert.deepEqual(runs(needs("failure", "")), ["production-acceptance"]);
+  for (const result of ["cancelled", "skipped"])
+    assert.deepEqual(runs(needs(result, "")), []);
+  const [step] = jobs["reject-regression"]!.steps;
+  assert.equal(spawnSync("bash", ["-ec", step!.run!]).status, 1);
+  const environment = jobs["production-acceptance"]!.environment;
+  assert.equal(
+    typeof environment === "object" && environment.name,
+    "production-release-review",
   );
+});
+
+test("smoke is classified after any promoted smoke run", async () => {
+  const { jobs } = await loadWorkflow("production-release.yml");
   const classifies = (promote: string, smoke: string) =>
     evalIf(jobs["classify-production-smoke"]!.if, {
       candidate: { result: "success" },
@@ -599,54 +395,6 @@ test("production release routes each smoke outcome to exactly one path", async (
   for (const smoke of ["success", "failure", "skipped"])
     assert.equal(classifies("success", smoke), true);
   assert.equal(classifies("failure", "skipped"), false);
-  const gate = (result: string) => ({
-    ...classify("pass", "false"),
-    "production-acceptance": { result },
-  });
-  const recover = jobs["recover-failed-release"]!.if;
-  assert.equal(evalIf(recover, gate("failure")), true);
-  assert.equal(evalIf(recover, gate("success")), false);
-});
-
-test("every job downstream of the hotfix-only job opts out of the implicit success() check", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const needsOf = (id: string) => [jobs[id]!.needs ?? []].flat();
-  const downstream = (id: string): boolean =>
-    needsOf(id).some((need) => need === "authorize-hotfix" || downstream(need));
-  const unguarded = Object.keys(jobs).filter(
-    (id) => downstream(id) && !String(jobs[id]!.if).includes("always()"),
-  );
-  assert.deepEqual(unguarded, []);
-  const sourceQa = (candidate: string) =>
-    evalIf(jobs["source-qa"]!.if, { candidate: { result: candidate } });
-  assert.equal(sourceQa("success"), true);
-  assert.equal(sourceQa("failure"), false);
-});
-
-test("finalize needs both acceptance jobs and runs only when exactly one succeeded", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const job = jobs["finalize-release"]!;
-  const finalize = (human: string, smoke: string) =>
-    evalIf(job.if, {
-      candidate: { result: "success" },
-      "production-acceptance": { result: human },
-      "accept-production-smoke": { result: smoke },
-    });
-  assert.equal(finalize("success", "skipped"), true);
-  assert.equal(finalize("skipped", "success"), true);
-  assert.equal(finalize("success", "success"), false);
-  assert.equal(finalize("skipped", "skipped"), false);
-  assert.equal(finalize("failure", "skipped"), false);
-  assert.equal(finalize("skipped", "failure"), false);
-  for (const id of ["production-acceptance", "accept-production-smoke"]) {
-    const upload = jobs[id]!.steps.find((step) =>
-      step.uses?.startsWith("actions/upload-artifact"),
-    );
-    assert.ok(
-      downloads(job).some((step) => step.with.name === upload!.with.name),
-      `finalize-release downloads what ${id} uploads`,
-    );
-  }
 });
 
 test("every job referenced by a condition or output is declared in needs", async () => {
@@ -729,151 +477,7 @@ test("jobs in the production-smoke environment hold no artifact, deploy token or
   assert.equal(classifyStep?.env?.VERCEL_TOKEN, "${{ secrets.VERCEL_TOKEN }}");
 });
 
-const stepsOf = (job: WorkflowJob) => job.steps ?? [];
-
-const checkouts = (job: WorkflowJob) =>
-  stepsOf(job).filter((s) => s.uses?.startsWith("actions/checkout"));
-
-const downloads = (job: WorkflowJob) =>
-  stepsOf(job).filter((s) => s.uses?.startsWith("actions/download-artifact"));
-
-const assertCandidateHistoryOnly = (job: WorkflowJob) => {
-  assert.equal(job["cache-mode"], "none");
-  assert.doesNotMatch(JSON.stringify(job), /pnpm/);
-  const history = checkouts(job);
-  assert.equal(history.length, 1);
-  assert.equal(history[0]!.with.ref, "${{ needs.candidate.outputs.sha }}");
-  assert.equal(history[0]!.with["fetch-depth"], 0);
-  assert.equal(history[0]!.with["persist-credentials"], false);
-  assert.equal(history[0]!.with["sparse-checkout"], ".nvmrc");
-};
-
-test("source-qa plans the compatibility suite from candidate history without running candidate code", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  assertCandidateHistoryOnly(jobs["source-qa"]!);
-});
-
-test("recovery-receipt runs no candidate code and reads only the trusted controller, source state and one report", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const job = jobs["recovery-receipt"]!;
-  assertCandidateHistoryOnly(job);
-  const reportDownload = downloads(job).find(
-    (s) => s.with.name === "release-compatibility-report",
-  );
-  const needed = (required: string) =>
-    evalIf(reportDownload!.if, {
-      "source-qa": {
-        result: "success",
-        outputs: { compatibility_required: required },
-      },
-    });
-  assert.equal(needed("true"), true);
-  assert.equal(needed("false"), false);
-  assert.deepEqual(
-    downloads(job)
-      .map((step) => step.with.name)
-      .sort(),
-    [
-      "production-release-source-state",
-      "release-compatibility-report",
-      "trusted-release-controller",
-    ],
-  );
-  for (const step of downloads(job)) {
-    assert.equal(step.with.pattern, undefined);
-    assert.equal(step.with["merge-multiple"], undefined);
-  }
-  const runs = stepsOf(job).filter((s) => s.run);
-  assert.equal(runs.length, 1);
-  assert.match(runs[0]!.run!, /\brecord-recovery-evidence\s*$/);
-  const upload = stepsOf(job).find((s) =>
-    s.uses?.startsWith("actions/upload-artifact"),
-  );
-  assert.ok(
-    downloads(jobs.promote!).some((s) => s.with.name === upload!.with.name),
-    "promote downloads the accepted state this job uploads",
-  );
-});
-
-test("recovery-evidence holds no GitHub token, runs no controller and uploads only its report", async () => {
-  const { jobs } = await loadWorkflow("production-release.yml");
-  const job = jobs["recovery-evidence"]!;
-  assert.doesNotMatch(
-    JSON.stringify(job),
-    /GH_TOKEN|github\.token|RELEASE_TOKEN|VERCEL_TOKEN|release-controls|record-recovery-evidence|production-release-accepted-state/,
-  );
-  assert.deepEqual(downloads(job), []);
-  assert.equal(job.permissions.actions, undefined);
-  for (const step of checkouts(job))
-    assert.equal(step.with["persist-credentials"], false);
-  const evidence = (required: string, result = "success") => ({
-    candidate: { result: "success" },
-    "source-qa": { result, outputs: { compatibility_required: required } },
-  });
-  assert.equal(evalIf(job.if, evidence("true")), true);
-  assert.equal(evalIf(job.if, evidence("false")), false);
-  assert.equal(evalIf(job.if, evidence("true", "failure")), false);
-  const receipt = (required: string, evidenceResult: string) => ({
-    candidate: { result: "success" },
-    "source-qa": {
-      result: "success",
-      outputs: { compatibility_required: required },
-    },
-    "recovery-evidence": { result: evidenceResult },
-  });
-  const gate = jobs["recovery-receipt"]!.if;
-  assert.equal(evalIf(gate, receipt("true", "success")), true);
-  assert.equal(evalIf(gate, receipt("true", "skipped")), false);
-  assert.equal(evalIf(gate, receipt("true", "failure")), false);
-  assert.equal(evalIf(gate, receipt("false", "skipped")), true);
-  const uploads = stepsOf(job).filter((s) =>
-    s.uses?.startsWith("actions/upload-artifact"),
-  );
-  assert.deepEqual(
-    uploads.map((s) => s.with.name),
-    ["release-compatibility-report"],
-  );
-  assert.doesNotMatch(JSON.stringify(jobs.promote!.if), /recovery-evidence/);
-});
-
-test("only the hotfix authorization job references VERCEL_TOKEN before staging, and only for a verified hotfix mode", async () => {
+test("the authorization job holds no deploy token", async () => {
   const { jobs } = await loadWorkflow("production-release.yml");
   assert.doesNotMatch(JSON.stringify(jobs.authorize!), /VERCEL_TOKEN/);
-  assert.match(
-    JSON.stringify(jobs["authorize-hotfix"]!),
-    /secrets\.VERCEL_TOKEN/,
-  );
-  const hotfix = (mode: string, result: string) => ({
-    authorize: { result, outputs: { mode } },
-  });
-  assert.equal(
-    evalIf(jobs["authorize-hotfix"]!.if, hotfix("hotfix", "success")),
-    true,
-  );
-  for (const mode of ["normal", "normal-retry"])
-    assert.equal(
-      evalIf(jobs["authorize-hotfix"]!.if, hotfix(mode, "success")),
-      false,
-    );
-
-  const candidate = (
-    mode: string,
-    hotfixResult: string,
-    release: string,
-    hotfixRelease = "",
-  ) => ({
-    authorize: { result: "success", outputs: { mode, release } },
-    "authorize-hotfix": {
-      result: hotfixResult,
-      outputs: { release: hotfixRelease },
-    },
-  });
-  const runs = (...args: Parameters<typeof candidate>) =>
-    evalIf(jobs.candidate!.if, candidate(...args));
-  assert.equal(runs("normal", "skipped", "true"), true);
-  assert.equal(runs("normal", "skipped", "false"), false);
-  assert.equal(runs("hotfix", "success", "false", "true"), true);
-  assert.equal(runs("hotfix", "success", "", "false"), false);
-  assert.equal(runs("normal-retry", "skipped", ""), true);
-  assert.equal(runs("hotfix", "failure", ""), false);
 });
