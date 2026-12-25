@@ -41,10 +41,10 @@ A small fix goes straight to a pull request without G1 when it follows establish
 3. In the last round, confirm the test seams and what is out of scope. The developer's agreement is G1.
 4. Choose the planning by size:
 
-| Size                   | Planning                                                                                                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fits one session       | None, except the pre-implementation review for work the Consent list names. The decisions on the issue, or in the pull request when there is no issue, are the spec |
-| Needs several sessions | A spec and slices on the issue, then the pre-implementation review                                                                                                  |
+| Size                   | Planning                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fits one session       | None, except the pre-implementation review for work the Consent list names. The spec is on the issue, as [Issue format](docs/agents/issue-tracker.md#issue-format) states, or in the pull request when there is no issue |
+| Needs several sessions | A spec and slices on the issue, then the pre-implementation review                                                                                                                                                       |
 
 Plan again when work outgrows its size.
 

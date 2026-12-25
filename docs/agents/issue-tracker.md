@@ -48,6 +48,30 @@ A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeat
 
 `ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request.
 
+## Issue format
+
+An issue has two stages, both written in its description.
+
+**Report**, at intake:
+
+| Type                   | Sections                                                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bug                    | `Problem`, `Steps to reproduce`, `Expected`, `Actual`, `Environment` (only when it matters), `Cause` (optional; say whether it is confirmed or suspected) |
+| Feature and other work | `Problem` (why it is needed), `Proposal` (what is wanted), `Alternatives` (optional)                                                                      |
+
+A flaky test is a bug: name the test and when it started failing.
+
+**Agreed work**, after G1: keep the report sections. Work that fits one session adds these four, in this order; the developer reads the first two:
+
+1. `Testing decisions`: the seams to test at, or how the work is verified when it needs no test
+2. `Out of scope`: what was discussed and refused
+3. `Decisions`
+4. `Acceptance criteria`
+
+Work that needs several sessions follows [Spec and slices](#spec-and-slices). Acceptance criteria are not part of a report and are always headed `Acceptance criteria`. When the work is already agreed as the issue is created, write both stages at once.
+
+Issues are mainly in English and end with `摘要`; a report the developer files by hand may be in Chinese, without `摘要`. Titles carry no `[Bug]` or `[Feature]` prefix: the label gives the category.
+
 ## Research and working notes
 
 Keep research findings on the requesting issue, with dates, source links, what each supports, evidence gaps and relevant dissent. Research is not an accepted specification. Working measurements and plans stay on the issue too; only adopted knowledge needed to understand the delivered capability enters repository authorities.
