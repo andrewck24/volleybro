@@ -1,3 +1,4 @@
+import type { Mocked } from "vitest";
 import {
   createMockPlayerRepository,
   createMockTeamRepository,
@@ -10,9 +11,9 @@ import { ITransactionRunner } from "@/applications/services/transaction/transact
 import { CreateTeamUseCase } from "@/applications/usecases/team/create-team.usecase";
 
 describe("CreateTeamUseCase", () => {
-  let mockTeamRepository: jest.Mocked<ITeamRepository>;
-  let mockPlayerRepository: jest.Mocked<IPlayerRepository>;
-  let mockTransactionRunner: jest.Mocked<ITransactionRunner>;
+  let mockTeamRepository: Mocked<ITeamRepository>;
+  let mockPlayerRepository: Mocked<IPlayerRepository>;
+  let mockTransactionRunner: Mocked<ITransactionRunner>;
   const mockTeam = createTeam();
   const input = {
     name: "Test Team",

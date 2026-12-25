@@ -43,7 +43,7 @@ export const LANE_NAMES = Object.keys(LANE_COMMANDS) as LaneName[];
 const SOLO_LANES: LaneName[] = ["blueprint", "app-test"];
 
 const LOG_DIR = ".verify-logs";
-const JEST_LANES = new Set<string>(["app-test", "integration", "blueprint"]);
+const JEST_LANES = new Set<string>(["blueprint"]);
 
 function isWorkerSegfault(laneName: string, output: string): boolean {
   return (
@@ -54,7 +54,7 @@ function isWorkerSegfault(laneName: string, output: string): boolean {
 
 const EVERY_LANE_PATTERNS = [
   /^tsconfig.*\.json$/,
-  /^jest\.config\./,
+  /^vitest\.config\./,
   /^\.oxlintrc\.json$/,
   /^\.prettierrc/,
   /^prettier\.config\./,

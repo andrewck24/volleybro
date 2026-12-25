@@ -2,16 +2,16 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockController = jest.fn<(input: unknown) => Promise<unknown>>();
+const mockController = vi.fn<(input: unknown) => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/game/set.controller", () => ({
+vi.mock("@/interface/controllers/game/set.controller", () => ({
   changeTargetScoreController: mockController,
 }));
 
-jest.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: jest.fn() } },
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
@@ -34,8 +34,8 @@ const put = (body: unknown, { gameId = VALID_OBJECT_ID, query = "" } = {}) =>
 
 describe("PUT /api/games/[gameId]/sets/target", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     ({ PUT } = await import("../route"));
   });
 
@@ -70,7 +70,7 @@ describe("PUT /api/games/[gameId]/sets/target", () => {
   });
 
   it.each([100, null])(
-    "accepts %p as the value an older set was opened with",
+    "accepts %o as the value an older set was opened with",
     async (expected) => {
       mockController.mockResolvedValue({ id: VALID_OBJECT_ID });
 

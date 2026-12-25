@@ -19,8 +19,8 @@ import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { byScore } from "@test/support/fixtures/results";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
 const withTarget = (

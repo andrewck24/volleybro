@@ -12,7 +12,7 @@ afterEach(() => {
 
 describe("requestPersistentStorage", () => {
   it("calls navigator.storage.persist() exactly once when available", async () => {
-    const persist = jest.fn().mockResolvedValue(true);
+    const persist = vi.fn().mockResolvedValue(true);
     Object.defineProperty(navigator, "storage", {
       configurable: true,
       value: { persist },
@@ -24,7 +24,7 @@ describe("requestPersistentStorage", () => {
   });
 
   it("resolves when the browser declines the request", async () => {
-    const persist = jest.fn().mockResolvedValue(false);
+    const persist = vi.fn().mockResolvedValue(false);
     Object.defineProperty(navigator, "storage", {
       configurable: true,
       value: { persist },
@@ -34,7 +34,7 @@ describe("requestPersistentStorage", () => {
   });
 
   it("swallows a rejected persist() call", async () => {
-    const persist = jest.fn().mockRejectedValue(new Error("denied"));
+    const persist = vi.fn().mockRejectedValue(new Error("denied"));
     Object.defineProperty(navigator, "storage", {
       configurable: true,
       value: { persist },

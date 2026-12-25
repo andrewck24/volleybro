@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "vitest";
 import { ValidationError, CommonReason } from "@/entities/errors";
 import { assertObjectId } from "@/lib/api/guards";
 

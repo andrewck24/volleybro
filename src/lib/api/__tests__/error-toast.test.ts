@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { AuthReason, CommonReason } from "@/entities/errors";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
@@ -28,12 +29,12 @@ const makeApiClientError = (
 };
 
 describe("handle401Redirect", () => {
-  let mockToast: jest.Mock;
-  let mockRouter: { push: jest.Mock };
+  let mockToast: Mock;
+  let mockRouter: { push: Mock };
 
   beforeEach(() => {
-    mockToast = jest.fn();
-    mockRouter = { push: jest.fn() };
+    mockToast = vi.fn();
+    mockRouter = { push: vi.fn() };
   });
 
   it("shows 登入逾期 error toast", () => {
@@ -152,9 +153,9 @@ describe("resolveErrorDisplay", () => {
       "RESOURCE_NOT_FOUND",
     );
 
-    const mockToast = jest.fn();
+    const mockToast = vi.fn();
     showErrorToast(error, mockToast);
-    const toastDescription = mockToast.mock.calls[0][0].description;
+    const toastDescription = mockToast.mock.calls[0]![0].description;
 
     const dialogDescription = resolveErrorDisplay(error).description;
 
@@ -163,10 +164,10 @@ describe("resolveErrorDisplay", () => {
 });
 
 describe("showErrorToast", () => {
-  let mockToast: jest.Mock;
+  let mockToast: Mock;
 
   beforeEach(() => {
-    mockToast = jest.fn();
+    mockToast = vi.fn();
   });
 
   it("does NOT echo raw error detail for status 500", () => {
@@ -178,7 +179,7 @@ describe("showErrorToast", () => {
 
     showErrorToast(error, mockToast);
 
-    const { description, variant } = mockToast.mock.calls[0][0];
+    const { description, variant } = mockToast.mock.calls[0]![0];
     expect(variant).toBe("error");
     expect(description).not.toBe("Internal Server Error");
   });
@@ -208,17 +209,17 @@ describe("showErrorToast", () => {
       mockToast,
     );
 
-    const { variant, description } = mockToast.mock.calls[0][0];
+    const { variant, description } = mockToast.mock.calls[0]![0];
     expect(variant).toBe("error");
     expect(description).not.toContain("Cannot read properties");
   });
 
   it("shows fallback toast for non-Error values (string, null, etc.)", () => {
     showErrorToast("some string error", mockToast);
-    expect(mockToast.mock.calls[0][0].variant).toBe("error");
+    expect(mockToast.mock.calls[0]![0].variant).toBe("error");
 
     mockToast.mockClear();
     showErrorToast(null, mockToast);
-    expect(mockToast.mock.calls[0][0].variant).toBe("error");
+    expect(mockToast.mock.calls[0]![0].variant).toBe("error");
   });
 });

@@ -23,9 +23,9 @@ import {
   storedActiveTeamPreference,
 } from "@test/support/storage/active-team-preference";
 
-const mockRouterPush = jest.fn();
+const mockRouterPush = vi.fn();
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 
@@ -52,7 +52,7 @@ const confirmSignOut = async () => {
   );
 };
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => vi.restoreAllMocks());
 
 describe("User sign-out", () => {
   beforeEach(() => {
@@ -94,7 +94,7 @@ describe("User sign-out", () => {
   ])(
     "keeps the active team and recorder when sign-out fails (online=%s)",
     async (online, message) => {
-      jest.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
       seedActiveTeamPreference("user-1", "team-1");
       rememberRecorder("user-1");
       answerTeamRequests({
@@ -272,7 +272,7 @@ describe("User sign-out", () => {
     ]);
     let cacheAtPreferenceClear: { data?: unknown } | undefined;
     const removeItem = Storage.prototype.removeItem;
-    jest.spyOn(Storage.prototype, "removeItem").mockImplementation(function (
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (
       this: Storage,
       key: string,
     ) {
@@ -335,7 +335,7 @@ describe("User sign-out", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("active team")).toHaveTextContent("team-1"),
     );
-    const setItem = jest.spyOn(Storage.prototype, "setItem");
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
 
     await confirmSignOut();
     await signingOut.promise;

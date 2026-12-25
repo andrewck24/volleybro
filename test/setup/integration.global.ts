@@ -1,6 +1,13 @@
 import { MongoMemoryReplSet } from "mongodb-memory-server";
+import type { TestProject } from "vitest/node";
 
-export default async function globalSetup() {
+declare module "vitest" {
+  interface ProvidedContext {
+    mongoUri: string;
+  }
+}
+
+export default async function globalSetup(project: TestProject) {
   const replSet = await MongoMemoryReplSet.create({
     replSet: { count: 1 },
     instanceOpts: [
@@ -10,6 +17,9 @@ export default async function globalSetup() {
       },
     ],
   });
-  (globalThis as { __replSet?: MongoMemoryReplSet }).__replSet = replSet;
-  process.env.INTEGRATION_MONGODB_URI = replSet.getUri();
+  project.provide("mongoUri", replSet.getUri());
+
+  return async () => {
+    await replSet.stop();
+  };
 }

@@ -5,7 +5,7 @@ import type { IUpdatePlayerInfoUseCase } from "@/applications/usecases/player/up
 import { UpdatePlayerInfoUseCase } from "@/applications/usecases/player/update-player-info.usecase";
 import { NotFoundError } from "@/entities/errors";
 import { Position } from "@/entities/player";
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it } from "vitest";
 
 describe("UpdatePlayerInfoUseCase", () => {
   let useCase: IUpdatePlayerInfoUseCase;

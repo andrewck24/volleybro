@@ -8,14 +8,14 @@ import { RefreshAll } from "@test/support/react/refresh-all";
 import EditTeamModalPage from "../page";
 
 const mockTeamId = "507f1f77bcf86cd799439011";
-const mockBack = jest.fn();
+const mockBack = vi.fn();
 
-jest.mock("react", () => ({
-  ...jest.requireActual<typeof import("react")>("react"),
+vi.mock("react", async () => ({
+  ...(await vi.importActual<typeof import("react")>("react")),
   use: () => ({ teamId: mockTeamId }),
 }));
 
-jest.mock("next/navigation", () => ({
+vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: mockBack }),
 }));
 

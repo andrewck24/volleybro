@@ -1,3 +1,4 @@
+import type { Mock } from "vitest";
 import { RALLY_BEAT_MS, SET_RALLIES } from "@/components/landing/demo-data";
 import { RallyProvider, useRally } from "@/components/landing/rally";
 import { mockIntersectionObserver } from "@test/support/dom/intersection-observer";
@@ -18,18 +19,18 @@ const read = () => screen.getByTestId("probe").textContent;
 
 let intersectBox: (isIntersecting: boolean) => void;
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { observers, intersect } = mockIntersectionObserver();
   intersectBox = (isIntersecting) =>
     intersect(observers[0]!, observers[0]!.targets[0]!, isIntersecting);
 });
 afterEach(() => {
-  jest.useRealTimers();
-  (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
+  vi.useRealTimers();
+  (window.matchMedia as Mock).mockImplementation((query: string) => ({
     matches: false,
     media: query,
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   }));
   Object.defineProperty(document, "hidden", {
     configurable: true,
@@ -46,7 +47,7 @@ const mount = (
     </RallyProvider>,
   );
 const beats = (n: number) =>
-  act(() => jest.advanceTimersByTime(n * RALLY_BEAT_MS));
+  act(() => vi.advanceTimersByTime(n * RALLY_BEAT_MS));
 
 describe("RallyProvider clock", () => {
   it("files one more rally per beat from the seeded set", () => {
@@ -91,11 +92,11 @@ describe("RallyProvider clock", () => {
   });
 
   it("shows one fixed snapshot under reduced motion", () => {
-    (window.matchMedia as jest.Mock).mockImplementation((query: string) => ({
+    (window.matchMedia as Mock).mockImplementation((query: string) => ({
       matches: true,
       media: query,
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
     }));
     mount({ initialRalliesPlayed: 5 });
     const snapshot = read();

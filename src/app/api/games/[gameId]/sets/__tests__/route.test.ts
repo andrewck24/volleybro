@@ -2,18 +2,18 @@ import {
   routeRequest,
   silenceConsoleError,
 } from "@test/support/http/route-request";
-import { beforeEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockCreateSetController = jest.fn<(input: unknown) => Promise<unknown>>();
-const mockUpdateSetController = jest.fn<(input: unknown) => Promise<unknown>>();
+const mockCreateSetController = vi.fn<(input: unknown) => Promise<unknown>>();
+const mockUpdateSetController = vi.fn<(input: unknown) => Promise<unknown>>();
 
-jest.mock("@/interface/controllers/game/set.controller", () => ({
+vi.mock("@/interface/controllers/game/set.controller", () => ({
   createSetController: mockCreateSetController,
   updateSetController: mockUpdateSetController,
 }));
 
-jest.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: jest.fn() } },
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
@@ -37,8 +37,8 @@ let PUT: (
 
 describe("POST /api/games/[gameId]/sets", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     ({ POST } = await import("../route"));
   });
 
@@ -86,7 +86,7 @@ describe("POST /api/games/[gameId]/sets", () => {
   });
 
   it.each([undefined, null, 0, 100, 21.5, "21"])(
-    "returns 400 for a target score of %p",
+    "returns 400 for a target score of %o",
     async (targetScore) => {
       const consoleSpy = silenceConsoleError();
       const req = routeRequest(
@@ -107,8 +107,8 @@ describe("POST /api/games/[gameId]/sets", () => {
 
 describe("PUT /api/games/[gameId]/sets", () => {
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     ({ PUT } = await import("../route"));
   });
 
@@ -152,8 +152,8 @@ describe.each([
     );
 
   beforeEach(async () => {
-    jest.resetModules();
-    jest.clearAllMocks();
+    vi.resetModules();
+    vi.clearAllMocks();
     const route = await import("../route");
     handler = method === "POST" ? route.POST : route.PUT;
   });
@@ -173,7 +173,7 @@ describe.each([
   it.each([
     ["?si=2", 2],
     ["", 0],
-  ])("passes set index from query %p as %p", async (query, setIndex) => {
+  ])("passes set index from query %o as %o", async (query, setIndex) => {
     mockController.mockResolvedValue({});
 
     await send(query);

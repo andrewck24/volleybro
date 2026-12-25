@@ -79,7 +79,7 @@ describe("player reads and writes", () => {
       role: PlayerRole.MEMBER,
     } as const;
     await players().create(seat);
-    const lookup = jest.spyOn(PlayerModel, "exists").mockRejectedValue(
+    const lookup = vi.spyOn(PlayerModel, "exists").mockRejectedValue(
       Object.assign(new Error("connection reset"), {
         name: "MongoNetworkError",
       }),

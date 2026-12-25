@@ -7,13 +7,15 @@ type FakeObserver = {
 
 export const mockIntersectionObserver = () => {
   const observers: FakeObserver[] = [];
-  global.IntersectionObserver = jest.fn().mockImplementation((callback) => {
+  global.IntersectionObserver = vi.fn().mockImplementation(function (
+    callback: IntersectionObserverCallback,
+  ) {
     const observer: FakeObserver = { callback, targets: [] };
     observers.push(observer);
     return {
       observe: (target: Element) => observer.targets.push(target),
-      unobserve: jest.fn(),
-      disconnect: jest.fn(),
+      unobserve: vi.fn(),
+      disconnect: vi.fn(),
     };
   }) as never;
 

@@ -23,7 +23,9 @@ const RallyDrawer = () => {
 
 describe("SummaryDrawerCard with the Android back gesture", () => {
   it("collapses the expanded rally list even on a gesture the page cannot refuse, then leaves the page", async () => {
-    const leavePage = jest.spyOn(window.history, "back").mockImplementation();
+    const leavePage = vi
+      .spyOn(window.history, "back")
+      .mockImplementation(() => {});
     const user = userEvent.setup();
     render(<RallyDrawer />);
 

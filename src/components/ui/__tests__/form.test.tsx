@@ -69,7 +69,7 @@ const ServeForm = ({
 describe("FormRadioGroup", () => {
   it("submits the chosen value", async () => {
     const user = userEvent.setup();
-    const handleSubmit = jest.fn();
+    const handleSubmit = vi.fn();
     render(<ServeForm onSubmit={handleSubmit} />);
 
     await user.click(screen.getByText("對方先發球"));
@@ -84,7 +84,7 @@ describe("FormRadioGroup", () => {
 
   it("moves the focus to the choices when the field has an error", async () => {
     const user = userEvent.setup();
-    render(<ServeForm onSubmit={jest.fn()} />);
+    render(<ServeForm onSubmit={vi.fn()} />);
 
     await user.click(screen.getByRole("button", { name: "開始" }));
 

@@ -4,8 +4,8 @@ import { renderGame } from "@test/support/react/render-game";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 it("shows both full team names when a user opens match information", async () => {
