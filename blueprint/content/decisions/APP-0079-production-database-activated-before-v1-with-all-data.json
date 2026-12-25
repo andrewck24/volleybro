@@ -27,6 +27,5 @@
     "The production data retention policy changes.",
     "Evidence proves that no legacy-format production records remain, allowing the legacy-read obligation to retire."
   ],
-  "originChange": "production-database-activated",
-  "supersededBy": "APP-0096"
+  "originChange": "production-database-activated"
 }
