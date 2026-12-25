@@ -311,13 +311,15 @@ test("checkDecisionRecordLength accepts a decision at the limit", async () => {
   const { root, git } = await initGitRepository("decision-length-ok");
   await git(["checkout", "-q", "-b", "feat/decision-length"]);
   await writeFiles(root, {
-    "blueprint/content/decisions/0124-decision-length.json": `${JSON.stringify({
-      schemaVersion: 2,
-      id: "0124",
-      title: "Decision length",
-      capabilities: ["platform/blueprint"],
-      decision: "d".repeat(1000),
-    })}\n`,
+    "blueprint/content/decisions/APP-0002-decision-length.json": `${JSON.stringify(
+      {
+        schemaVersion: 2,
+        id: "APP-0002",
+        title: "Decision length",
+        capabilities: ["platform/design-system"],
+        decision: "d".repeat(1000),
+      },
+    )}\n`,
   });
   await git(["add", "-A"]);
   await git(["commit", "-q", "-m", "add decision"]);
@@ -327,22 +329,22 @@ test("checkDecisionRecordLength accepts a decision at the limit", async () => {
 test("checkDecisionRecordLength does not re-warn for an edited decision", async () => {
   const originalDecision = {
     schemaVersion: 2,
-    id: "0123",
+    id: "APP-0001",
     title: "Existing decision",
-    capabilities: ["platform/blueprint"],
+    capabilities: ["platform/design-system"],
     decision: "short",
   };
   const { root, git } = await initGitRepository(
     "decision-length-existing",
     async (directory) => {
       await writeFiles(directory, {
-        "blueprint/content/decisions/0123-existing.json": `${JSON.stringify(originalDecision)}\n`,
+        "blueprint/content/decisions/APP-0001-existing.json": `${JSON.stringify(originalDecision)}\n`,
       });
     },
   );
   await git(["checkout", "-q", "-b", "feat/decision-length-existing"]);
   await writeFiles(root, {
-    "blueprint/content/decisions/0123-existing.json": `${JSON.stringify({ ...originalDecision, decision: "d".repeat(1001) })}\n`,
+    "blueprint/content/decisions/APP-0001-existing.json": `${JSON.stringify({ ...originalDecision, decision: "d".repeat(1001) })}\n`,
   });
   await git(["add", "-A"]);
   await git(["commit", "-q", "-m", "edit existing decision"]);
@@ -356,7 +358,7 @@ test("the CLI keeps oversized-decision warnings non-blocking", async () => {
       schemaVersion: 2,
       id: "APP-0001",
       title: "Oversized decision",
-      capabilities: ["platform/blueprint"],
+      capabilities: ["platform/design-system"],
       decision: "d".repeat(1001),
     })}\n`,
   });
@@ -368,12 +370,12 @@ test("the CLI keeps oversized-decision warnings non-blocking", async () => {
   assert.match(result.stderr, /Warning:.*1001 characters/is);
 });
 
-const ADOPTED_PATH = "blueprint/content/decisions/0123-existing.json";
+const ADOPTED_PATH = "blueprint/content/decisions/APP-0001-existing.json";
 const ADOPTED = {
   schemaVersion: 2,
-  id: "0123",
+  id: "APP-0001",
   title: "Existing decision",
-  capabilities: ["platform/blueprint"],
+  capabilities: ["platform/design-system"],
   decision: "short",
 };
 
@@ -392,6 +394,7 @@ async function amendAdoptedDecision(
   const { root, git } = await initGitRepository(prefix, async (directory) => {
     await writeFiles(directory, {
       [ADOPTED_PATH]: `${JSON.stringify(ADOPTED)}\n`,
+      "blueprint/content/decisions/APP-0002-successor.json": `${JSON.stringify({ ...ADOPTED, id: "APP-0002" })}\n`,
     });
   });
   await git(["checkout", "-q", "-b", `feat/${prefix}`]);
@@ -404,7 +407,7 @@ async function amendAdoptedDecision(
 test("checkDecisionImmutability allows setting supersededBy", async () => {
   const root = await amendAdoptedDecision(
     "immutable-superseded",
-    rewriteAdopted({ supersededBy: "0124" }),
+    rewriteAdopted({ supersededBy: "APP-0002" }),
   );
   assert.deepEqual(await checkDecisionImmutability(root), []);
 });
@@ -412,11 +415,14 @@ test("checkDecisionImmutability allows setting supersededBy", async () => {
 test("checkDecisionImmutability rejects changing another field", async () => {
   const root = await amendAdoptedDecision(
     "immutable-rewrite",
-    rewriteAdopted({ decision: "rewritten", supersededBy: "0124" }),
+    rewriteAdopted({ decision: "rewritten", supersededBy: "APP-0002" }),
   );
   const diagnostics = await checkDecisionImmutability(root);
   assert.equal(diagnostics.length, 1);
-  assert.match(diagnostics[0]!, /0123-existing\.json \[decision-immutable\]/);
+  assert.match(
+    diagnostics[0]!,
+    /APP-0001-existing\.json \[decision-immutable\]/,
+  );
 });
 
 test("checkDecisionImmutability rejects deleting a decision", async () => {
@@ -428,39 +434,121 @@ test("checkDecisionImmutability rejects deleting a decision", async () => {
   assert.match(diagnostics[0]!, /\[decision-immutable\].*deleted/);
 });
 
-test("checkDecisionImmutability allows the first App decision", async () => {
-  const root = await amendAdoptedDecision("immutable-new", (directory) =>
-    writeFiles(directory, {
-      "blueprint/content/decisions/APP-0001-new.json": `${JSON.stringify({ ...ADOPTED, id: "APP-0001" })}\n`,
+const appDecision = (number: number, fields: object = {}) => {
+  const id = `APP-${String(number).padStart(4, "0")}`;
+  return {
+    [`blueprint/content/decisions/${id}-record.json`]: JSON.stringify({
+      ...ADOPTED,
+      id,
+      ...fields,
     }),
+  };
+};
+
+async function addDecisions(
+  prefix: string,
+  seed: FixtureFiles,
+  added: FixtureFiles,
+  edit?: FixtureSeed,
+) {
+  const { root, git } = await initGitRepository(prefix, (directory) =>
+    writeFiles(directory, seed),
   );
-  assert.deepEqual(await checkDecisionImmutability(root), []);
+  await git(["checkout", "-q", "-b", `feat/${prefix}`]);
+  await writeFiles(root, added);
+  await edit?.(root);
+  await git(["add", "-A"]);
+  await git(["commit", "-q", "-m", "add"]);
+  return (await checkDecisionImmutability(root)).join("\n");
+}
+
+test("checkDecisionImmutability allows the first App decision", async () => {
+  assert.equal(await addDecisions("number-first", {}, appDecision(1)), "");
 });
 
-test("checkDecisionImmutability rejects a new archived id, skipped App id and missing replacement", async () => {
-  const root = await amendAdoptedDecision(
-    "immutable-app-numbering",
-    (directory) =>
-      writeFiles(directory, {
-        "blueprint/content/decisions/0124-new.json": JSON.stringify({
-          ...ADOPTED,
-          id: "0124",
-        }),
-        "blueprint/content/decisions/APP-0001-new.json": JSON.stringify({
-          ...ADOPTED,
-          id: "APP-0001",
-          supersededBy: "APP-0005",
-        }),
-        "blueprint/content/decisions/APP-0003-new.json": JSON.stringify({
-          ...ADOPTED,
-          id: "APP-0003",
-        }),
-      }),
+test("checkDecisionImmutability accepts gaps between App numbers", async () => {
+  const diagnostics = await addDecisions(
+    "number-gaps",
+    { ...appDecision(1), ...appDecision(4) },
+    { ...appDecision(5), ...appDecision(6) },
   );
-  const diagnostics = (await checkDecisionImmutability(root)).join("\n");
-  assert.match(diagnostics, /0124-new\.json.*new records must use APP-/);
-  assert.match(diagnostics, /APP-0001-new\.json.*existing App record/);
-  assert.match(diagnostics, /APP-0003-new\.json.*must use APP-0002/);
+  assert.equal(diagnostics, "");
+});
+
+test("checkDecisionImmutability rejects a new number that fills a gap or skips one", async () => {
+  for (const [name, number] of [
+    ["number-fills-gap", 2],
+    ["number-skips", 6],
+  ] as const) {
+    const diagnostics = await addDecisions(
+      name,
+      { ...appDecision(1), ...appDecision(4) },
+      appDecision(number),
+    );
+    assert.match(diagnostics, /\[decision-number\].*must use APP-0005/);
+  }
+});
+
+test("checkDecisionImmutability does not free a deleted record's number", async () => {
+  const diagnostics = await addDecisions(
+    "number-reuse",
+    { ...appDecision(1), ...appDecision(2) },
+    appDecision(2, { title: "Another decision" }),
+    async (directory) => {
+      await rm(
+        path.join(
+          directory,
+          "blueprint/content/decisions/APP-0002-record.json",
+        ),
+      );
+      await writeFiles(directory, {
+        "blueprint/content/decisions/APP-0002-another.json": JSON.stringify({
+          ...ADOPTED,
+          id: "APP-0002",
+        }),
+      });
+    },
+  );
+  assert.match(diagnostics, /APP-0002-record\.json \[decision-immutable\]/);
+});
+
+test("checkDecisionImmutability rejects a four-digit record", async () => {
+  const diagnostics = await addDecisions("number-four-digit", appDecision(1), {
+    "blueprint/content/decisions/0124-new.json": JSON.stringify({
+      ...ADOPTED,
+      id: "0124",
+    }),
+  });
+  assert.match(diagnostics, /0124-new\.json \[decision-number\]/);
+});
+
+test("checkDecisionImmutability rejects a missing replacement", async () => {
+  const diagnostics = await addDecisions(
+    "number-replacement",
+    {},
+    appDecision(1, { supersededBy: "APP-0005" }),
+  );
+  assert.match(diagnostics, /APP-0001-record\.json.*existing App record/);
+});
+
+test("checkDecisionImmutability rejects a capability outside the App", async () => {
+  for (const capability of [
+    "platform/delivery-workflow",
+    "platform/testing/tiers",
+    "platform/blueprint",
+  ]) {
+    const diagnostics = await addDecisions(
+      "capability-outside-app",
+      {},
+      appDecision(1, {
+        capabilities: ["platform/design-system", capability],
+      }),
+    );
+    assert.match(
+      diagnostics,
+      new RegExp(`APP-0001-record\\.json \\[decision-scope\\].*${capability}`),
+    );
+  }
 });
 
 test("checkDecisionImmutability rejects duplicate and mismatched App ids", async () => {
@@ -489,14 +577,14 @@ test("checkDecisionImmutability honours a Decision-Amend trailer for that record
   const approved = await amendAdoptedDecision(
     "immutable-trailer",
     rewrite,
-    "amend\n\nDecision-Amend: 0123",
+    "amend\n\nDecision-Amend: APP-0001",
   );
   assert.deepEqual(await checkDecisionImmutability(approved), []);
 
   const other = await amendAdoptedDecision(
     "immutable-trailer-other",
     rewrite,
-    "amend\n\nDecision-Amend: 0999",
+    "amend\n\nDecision-Amend: APP-0999",
   );
   assert.equal((await checkDecisionImmutability(other)).length, 1);
 });
@@ -550,7 +638,7 @@ test("the CLI fails on a rewritten decision", async () => {
 
 const REMOVED_SOURCE = "src/lib/errors.ts";
 const NAMING_DECISION_PATH =
-  "blueprint/content/decisions/0033-error-catalogue.json";
+  "blueprint/content/decisions/APP-0033-error-catalogue.json";
 const namingDecision = (
   fields: Partial<typeof ADOPTED> & {
     supersededBy?: string;
@@ -559,7 +647,7 @@ const namingDecision = (
     alternatives?: { option: string; reason: string }[];
   } = {},
 ) =>
-  `${JSON.stringify({ ...ADOPTED, id: "0033", decision: "Report NETWORK_TIMEOUT when the request stalls.", ...fields })}\n`;
+  `${JSON.stringify({ ...ADOPTED, id: "APP-0033", decision: "Report NETWORK_TIMEOUT when the request stalls.", ...fields })}\n`;
 
 async function removeIdentifier(
   prefix: string,
@@ -607,7 +695,9 @@ test("checkRemovedIdentifiers reports a decision record and a Feature page that 
 
 test("checkRemovedIdentifiers ignores a superseded decision record", async () => {
   const root = await removeIdentifier("removed-superseded", {
-    seed: { [NAMING_DECISION_PATH]: namingDecision({ supersededBy: "0034" }) },
+    seed: {
+      [NAMING_DECISION_PATH]: namingDecision({ supersededBy: "APP-0034" }),
+    },
   });
   assert.deepEqual(await checkRemovedIdentifiers(root), []);
 });
