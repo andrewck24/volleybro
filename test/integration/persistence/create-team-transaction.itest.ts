@@ -21,11 +21,6 @@ const createTeam = (
     .execute({ ...input, userId });
 
 describe("creating a team with its owner", () => {
-  beforeAll(async () => {
-    await TeamModel.init();
-    await PlayerModel.init();
-  });
-
   it("fails the failpoint lock with its own deadline before Jest timeout", async () => {
     const locks = mongoose.connection
       .getClient()
