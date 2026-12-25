@@ -63,14 +63,35 @@ jobs:
       - run: pnpm lint
       - run: pnpm knip --production --check-suppressions
 
+  workflow-scope:
+    name: Workflow test scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.scope.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            node scripts/verify.ts --pr-workflow-tests >> "$GITHUB_OUTPUT"
+          else
+            echo needed=true >> "$GITHUB_OUTPUT"
+          fi
+
   workflow-tests:
-    name: Workflow tests (${{ matrix.shard }}/2)
+    name: Workflow tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
+    needs: workflow-scope
+    if: needs.workflow-scope.outputs.needed == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
@@ -82,26 +103,7 @@ jobs:
           node-version-file: .nvmrc
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-
-      # Split by file name, not a list, so a new test file always runs in one shard.
-      # The name range balances the slow release-controls files (about 30s / 25s locally).
-      - run: |
-          shopt -s nullglob
-          release_tests=()
-          other_tests=()
-          for file in scripts/__tests__/*.test.[jt]s; do
-            case "$file" in
-              scripts/__tests__/release-controls-[p-z]*) release_tests+=("$file") ;;
-              *) other_tests+=("$file") ;;
-            esac
-          done
-          if [ "${{ matrix.shard }}" = 1 ]; then
-            test "${#release_tests[@]}" -gt 0
-            node --test "${release_tests[@]}"
-          else
-            test "${#other_tests[@]}" -gt 0
-            node --test "${other_tests[@]}"
-          fi
+      - run: pnpm test:workflow
 
   integration:
     name: Integration
@@ -190,7 +192,16 @@ jobs:
   # parallel jobs report through.
   verify:
     name: Verify
-    needs: [test, static, workflow-tests, integration, blueprint, commitlint]
+    needs:
+      [
+        test,
+        static,
+        workflow-scope,
+        workflow-tests,
+        integration,
+        blueprint,
+        commitlint,
+      ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -200,6 +211,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
           TEST_RESULT: ${{ needs.test.result }}
           STATIC_RESULT: ${{ needs.static.result }}
+          WORKFLOW_SCOPE_RESULT: ${{ needs['workflow-scope'].result }}
+          WORKFLOW_TESTS_NEEDED: ${{ needs['workflow-scope'].outputs.needed }}
           WORKFLOW_TESTS_RESULT: ${{ needs['workflow-tests'].result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
           BLUEPRINT_RESULT: ${{ needs.blueprint.result }}
@@ -208,7 +221,9 @@ jobs:
         run: |
           echo "test=$TEST_RESULT"
           echo "static=$STATIC_RESULT"
+          echo "workflow-scope=$WORKFLOW_SCOPE_RESULT needed=$WORKFLOW_TESTS_NEEDED"
           echo "workflow-tests=$WORKFLOW_TESTS_RESULT"
+          WORKFLOW_TESTS="$WORKFLOW_TESTS_NEEDED $WORKFLOW_TESTS_RESULT"
           echo "integration=$INTEGRATION_RESULT"
           echo "blueprint=$BLUEPRINT_RESULT"
           echo "commitlint=$COMMITLINT_RESULT"
@@ -216,7 +231,8 @@ jobs:
                 " $RESULTS " == *" cancelled "* ||
                 "$TEST_RESULT" != success ||
                 "$INTEGRATION_RESULT" != success ||
-                "$WORKFLOW_TESTS_RESULT" != success ||
+                "$WORKFLOW_SCOPE_RESULT" != success ||
+                ( "$WORKFLOW_TESTS" != "true success" && "$WORKFLOW_TESTS" != "false skipped" ) ||
                 ( "$EVENT_NAME" == pull_request && "$COMMITLINT_RESULT" != success ) ]]; then
             exit 1
           fi

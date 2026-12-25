@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
@@ -30,50 +24,6 @@ const loadWorkflow = (name) =>
 const ci = loadWorkflow("ci");
 const metadata = loadWorkflow("pr-metadata");
 
-test("workflow test shards cover release controls", (t) => {
-  const { steps } = ci.jobs["workflow-tests"];
-  const shardRun = steps.find(({ run }) => run?.includes("matrix.shard")).run;
-  const env = { ...process.env };
-  delete env.NODE_TEST_CONTEXT;
-  const cwd = mkdtempSync(join(tmpdir(), "workflow-test-shard-"));
-  t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const tests = join(cwd, "scripts", "__tests__");
-  mkdirSync(tests, { recursive: true });
-  const byShard = [
-    [
-      "release-controls-promotion.test.ts",
-      "release-controls-trust-path.test.ts",
-    ],
-    [
-      "release-controls-gates.test.ts",
-      "unrelated.test.js",
-      "unrelated.test.ts",
-    ],
-  ];
-  for (const file of byShard.flat())
-    writeFileSync(
-      join(tests, file),
-      `require("node:fs").appendFileSync("ran", ${JSON.stringify(`${file}\n`)});\n`,
-    );
-  for (const [index, names] of byShard.entries()) {
-    writeFileSync(join(cwd, "ran"), "");
-    const run = spawnSync(
-      "bash",
-      [
-        "-ec",
-        interpolateActionsTemplate(shardRun, {
-          matrix: { shard: index + 1 },
-        }),
-      ],
-      { cwd, encoding: "utf8", env },
-    );
-    assert.equal(run.status, 0, run.stdout + run.stderr);
-    assert.deepEqual(
-      readFileSync(join(cwd, "ran"), "utf8").trim().split("\n").sort(),
-      names.sort(),
-    );
-  }
-});
 test("PR edits trigger only the separate metadata workflow", () => {
   assert.equal(ci.on.pull_request.types.includes("edited"), false);
   assert.equal(metadata.on.pull_request.types.includes("edited"), true);
@@ -122,13 +72,24 @@ test("Verify reports dependency results in a running workflow", () => {
   );
 
   const { env: expressions, run } = verify.steps[0];
-  for (const [label, overrides, status, event = "pull_request"] of [
+  const skipped = { "workflow-tests": "skipped" };
+  for (const [label, overrides, status, event, needed] of [
     ["all jobs succeed", {}, 0],
     ["static fails", { static: "failure" }, 1],
     ["blueprint is cancelled", { blueprint: "cancelled" }, 1],
     ["test is skipped", { test: "skipped" }, 1],
     ["integration is skipped", { integration: "skipped" }, 1],
-    ["workflow tests are skipped", { "workflow-tests": "skipped" }, 1],
+    ["workflow tests are not needed", skipped, 0, undefined, "false"],
+    ["needed workflow tests are skipped", skipped, 1],
+    ["the scope job reports nothing", skipped, 1, undefined, ""],
+    ["workflow tests fail", { "workflow-tests": "failure" }, 1],
+    [
+      "the scope job is skipped",
+      { ...skipped, "workflow-scope": "skipped" },
+      1,
+      undefined,
+      "false",
+    ],
     ["commitlint is skipped on a PR", { commitlint: "skipped" }, 1],
     [
       "commitlint is skipped on a dispatch",
@@ -140,11 +101,12 @@ test("Verify reports dependency results in a running workflow", () => {
     const needs = Object.fromEntries(
       verify.needs.map((job) => [job, { result: overrides[job] ?? "success" }]),
     );
+    needs["workflow-scope"].outputs = { needed: needed ?? "true" };
     const context = {
       needs,
       results: Object.values(needs).map(({ result }) => result),
       join: (items, separator) => items.join(separator),
-      github: { event_name: event },
+      github: { event_name: event ?? "pull_request" },
     };
     const env = Object.fromEntries(
       Object.entries(expressions).map(([key, value]) => [
