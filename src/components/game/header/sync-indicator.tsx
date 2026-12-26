@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   RiCheckLine,
   RiCloudOffLine,
-  RiErrorWarningFill,
+  RiErrorWarningLine,
   RiRefreshLine,
 } from "react-icons/ri";
 
@@ -35,7 +35,7 @@ const STATUS_STYLE: Record<
   }
 > = {
   unwritable: {
-    icon: (className) => <RiErrorWarningFill className={className} />,
+    icon: (className) => <RiErrorWarningLine className={className} />,
     isError: true,
     showsCount: false,
   },
@@ -47,7 +47,7 @@ const STATUS_STYLE: Record<
     showsCount: false,
   },
   failed: {
-    icon: (className) => <RiErrorWarningFill className={className} />,
+    icon: (className) => <RiErrorWarningLine className={className} />,
     isError: true,
     showsCount: true,
   },
