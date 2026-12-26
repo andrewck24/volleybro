@@ -13,6 +13,7 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 - Auth requests (`/api/auth/*`) are never cached.
 - Cached API answers belong to one account session: they are cleared on sign-out, before a sign-in and when the sign-in callback is answered, and an answer to a request that started before the last sign-in or sign-out is not kept.
 - Regaining connectivity does not reload the page; each view fetches its data again.
+- A page the browser restores from its back/forward cache fetches its data again, keeping what is shown until the answer arrives.
 - A tab switch renders the target tab immediately.
 - The installed app is standalone and opens at `/home`.
 - iOS launch screens show the V mark and the wordmark on the brand ground, generated per supported device size. An installed app keeps the launch screen it saw at install time until it is removed and added again.
