@@ -10,21 +10,57 @@ export type SizeName = keyof typeof SIZES;
 
 export const SIZE_NAMES = Object.keys(SIZES) as SizeName[];
 
+type Size = { width: number; height: number };
+
+export type StandardScreen = {
+  route: string;
+  size?: undefined;
+  images: Record<SizeName, string>;
+};
+
+export type SizedScreen = { route: string; size: Size; image: string };
+
 export type CaptureRun = {
   commit: string;
-  screens: { route: string; images: Record<SizeName, string> }[];
+  screens: (StandardScreen | SizedScreen)[];
 };
 
 export type PullState = { state: string; headSha: string };
 
-export type ScreenPair = {
-  route: string;
-  before: Record<SizeName, Buffer>;
-  after: Record<SizeName, Buffer>;
-};
+export type ScreenPair = { route: string } & (
+  | {
+      size?: undefined;
+      before: Record<SizeName, Buffer>;
+      after: Record<SizeName, Buffer>;
+    }
+  | { size: Size; before: Buffer; after: Buffer }
+);
 
 const routesOf = (run: CaptureRun) =>
   JSON.stringify(run.screens.map(({ route }) => route));
+
+const dimensions = ({ width, height }: Size) => `${width}×${height}`;
+
+const isPixelCount = (value: number) => Number.isInteger(value) && value > 0;
+
+const isUsableSize = (size?: Size) =>
+  !size || (isPixelCount(size.width) && isPixelCount(size.height));
+
+const describeSize = (size?: Size) =>
+  size ? dimensions(size) : "the standard sizes";
+
+function sizeRefusal(before: CaptureRun, after: CaptureRun) {
+  for (const [index, { route, size }] of after.screens.entries()) {
+    const previous = before.screens[index]!.size;
+    if (!isUsableSize(previous) || !isUsableSize(size)) {
+      return `screen ${route}: size.width and size.height must be positive integers`;
+    }
+    if (describeSize(previous) !== describeSize(size)) {
+      return `screen ${route}: before is at ${describeSize(previous)}, after at ${describeSize(size)}: give both the same size`;
+    }
+  }
+  return null;
+}
 
 export function publishRefusal({
   before,
@@ -42,6 +78,8 @@ export function publishRefusal({
   if (routesOf(before) !== routesOf(after)) {
     return "the before and after screen lists differ: capture both with the same --screen list";
   }
+  const mismatch = sizeRefusal(before, after);
+  if (mismatch) return mismatch;
   if (after.commit !== localHead) {
     return `the after run captured ${after.commit}, not the local HEAD ${localHead}: capture after again`;
   }
@@ -60,6 +98,21 @@ export function publishRefusal({
   return null;
 }
 
+export function imageRefusal(pairs: ScreenPair[]): string | null {
+  for (const pair of pairs) {
+    if (!pair.size) continue;
+    const { route, size, before, after } = pair;
+    for (const [side, png] of Object.entries({ before, after })) {
+      const width = png.readUInt32BE(16);
+      const height = png.readUInt32BE(20);
+      if (width * size.height !== height * size.width) {
+        return `screen ${route}: the ${side} image is ${width}×${height} pixels, not the shape of ${dimensions(size)}`;
+      }
+    }
+  }
+  return null;
+}
+
 const HTML_ESCAPES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -73,34 +126,74 @@ const escapeHtml = (text: string) =>
 const dataUri = (png: Buffer) =>
   `data:image/png;base64,${png.toString("base64")}`;
 
-function renderSize(
-  route: string,
-  size: SizeName,
-  { before, after }: ScreenPair,
-  revs: { before: string; after: string },
-) {
-  const { width, height } = SIZES[size];
+function renderFrame({
+  route,
+  name,
+  frameAttributes,
+  size,
+  before,
+  after,
+  revs,
+}: {
+  route: string;
+  name: string;
+  frameAttributes: string;
+  size: Size;
+  before: Buffer;
+  after: Buffer;
+  revs: { before: string; after: string };
+}) {
+  const { width, height } = size;
   const figure = (label: "Before" | "After", rev: string, png: Buffer) =>
     `<figure class="${label.toLowerCase()}">
-<figcaption aria-hidden="true"><span class="side">${label} · ${rev}</span><span class="dimensions">${dimensions(SIZES[size])}</span></figcaption>
-<img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${size}: ${route}" draggable="false">
+<figcaption aria-hidden="true"><span class="side">${label} · ${rev}</span><span class="dimensions">${dimensions(size)}</span></figcaption>
+<img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${name}: ${route}" draggable="false">
 </figure>`;
-  return `<div class="${size} frame">
+  return `<div ${frameAttributes}>
 <div class="compare">
-${figure("Before", revs.before, before[size])}
-${figure("After", revs.after, after[size])}
+${figure("Before", revs.before, before)}
+${figure("After", revs.after, after)}
 <span class="handle" aria-hidden="true"></span>
 </div>
 <div class="slider-bar">
 <span aria-hidden="true">Before <strong>50%</strong></span>
-<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after, ${size}: ${route}">
+<input type="range" min="0" max="100" value="50" aria-label="Divider between before and after, ${name}: ${route}">
 <span aria-hidden="true">After <strong>50%</strong></span>
 </div>
 </div>`;
 }
 
-const dimensions = ({ width, height }: { width: number; height: number }) =>
-  `${width}×${height}`;
+function renderScreen(
+  pair: ScreenPair,
+  revs: { before: string; after: string },
+) {
+  const route = escapeHtml(pair.route);
+  const frames = pair.size
+    ? renderFrame({
+        route,
+        name: dimensions(pair.size),
+        frameAttributes: `class="own frame" style="--width: ${pair.size.width}px"`,
+        size: pair.size,
+        before: pair.before,
+        after: pair.after,
+        revs,
+      })
+    : SIZE_NAMES.map((name) =>
+        renderFrame({
+          route,
+          name,
+          frameAttributes: `class="${name} frame"`,
+          size: SIZES[name],
+          before: pair.before[name],
+          after: pair.after[name],
+          revs,
+        }),
+      ).join("\n");
+  return `<section>
+<h2>${route}</h2>
+${frames}
+</section>`;
+}
 
 const asset = (name: string) =>
   readFileSync(new URL(`./visual-diff/${name}`, import.meta.url), "utf8");
@@ -177,15 +270,7 @@ export function comparisonPage(
 <label><input type="radio" name="size" id="mobile" checked>Mobile · ${dimensions(SIZES.mobile)}</label>
 </fieldset>
 </div>
-${pairs
-  .map((pair) => {
-    const route = escapeHtml(pair.route);
-    return `<section>
-<h2>${route}</h2>
-${SIZE_NAMES.map((size) => renderSize(route, size, pair, revs)).join("\n")}
-</section>`;
-  })
-  .join("\n")}
+${pairs.map((pair) => renderScreen(pair, revs)).join("\n")}
 </article>
 <script>${SCRIPT}</script>
 </body>
