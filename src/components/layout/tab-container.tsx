@@ -133,7 +133,7 @@ export const TabContainer = ({
               }
             }}
             className={cn(
-              "h-dvh overflow-y-auto overscroll-y-contain bg-background",
+              "h-dvh [scrollbar-gutter:stable] overflow-y-auto overscroll-y-contain bg-background",
               activeTab === tab ? "block" : "hidden",
             )}
           >
