@@ -3,7 +3,7 @@ import { DEMO_GAME_ID } from "@/components/landing/demo-data";
 import { demoGame } from "@/components/landing/demo-game";
 import { RecordDemo } from "@/components/landing/record-demo";
 import { StepsSection } from "@/components/landing/steps-section";
-import { scoringMoves } from "@/lib/scoring-moves";
+import { scoringMoves } from "@/entities/scoring-moves";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
 import { mockIntersectionObserver } from "@test/support/dom/intersection-observer";
