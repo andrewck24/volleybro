@@ -6,7 +6,6 @@ import {
   usePendingWriteCache,
   usePendingWriteQueue,
 } from "@/hooks/use-pending-writes";
-import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { useUser } from "@/hooks/use-data";
 import type { PendingSignOut } from "@/lib/features/game/pending-writes/queue";
 import { useEffect, useRef, useState } from "react";
@@ -79,7 +78,6 @@ const User = () => {
       return;
     }
     await clearApiCache();
-    await localStorageActiveTeamPreference.clearAccountHint();
     await mutate(() => true, undefined, { revalidate: false });
     queue.forgetRecorder();
     close();

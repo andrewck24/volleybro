@@ -1,4 +1,6 @@
 import { PendingWriteSender } from "@/components/layout/pending-write-sender";
+import { SWRProvider } from "@/components/layout/swr-provider";
+import { Toaster } from "@/components/ui/toaster";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { lastRally } from "@test/support/fixtures/finished-set";
 import { Provider } from "react-redux";
@@ -7,8 +9,9 @@ import {
   rememberRecorder,
 } from "@/lib/features/game/pending-writes-storage";
 import { makeStore } from "@/lib/redux/store";
+import SignInForm from "@/components/auth/sign-in/form";
 import User from "@/components/user";
-import { useActiveTeamId } from "@/hooks/use-data";
+import { useActiveTeamId, useTeam } from "@/hooks/use-data";
 import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -18,6 +21,7 @@ import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { answerTeamRequests } from "@test/support/msw/team-handlers";
 import { server } from "@test/support/msw/server";
+import { anyToast } from "@test/support/react/toasts";
 import {
   stubBrokenCacheStorage,
   stubCacheStorage,
@@ -32,6 +36,7 @@ const mockRouterPush = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockRouterPush }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const UserMenu = () => (
@@ -43,6 +48,28 @@ const UserMenu = () => (
 const ActiveTeam = () => {
   const { teamId } = useActiveTeamId();
   return <output aria-label="active team">{teamId}</output>;
+};
+
+const TeamPage = () => {
+  const { team } = useTeam("team-1");
+  return <output aria-label="team page">{team?.name}</output>;
+};
+
+const startSignIn = async () => {
+  const requested = deferred();
+  server.use(
+    http.post("/api/auth/sign-in/social", () => {
+      requested.release();
+      return HttpResponse.json({ url: "", redirect: false });
+    }),
+  );
+  const { unmount } = render(<SignInForm />);
+  await userEvent.click(screen.getByRole("button", { name: /google/i }));
+  await requested.promise;
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /google/i })).toBeEnabled(),
+  );
+  unmount();
 };
 
 const openSignOutConfirmation = async () => {
@@ -171,6 +198,51 @@ describe("User sign-out", () => {
     await waitFor(() =>
       expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
     );
+  });
+
+  it("reads nothing with the ended session while the team views are still mounted", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    answerTeamRequests({
+      teams: [createTeam({ id: "team-1", name: "甲隊" })],
+    });
+    const readsAfterSignOut: string[] = [];
+    let isSignedOut = false;
+    server.use(
+      http.post("/api/auth/sign-out", () => {
+        isSignedOut = true;
+        return HttpResponse.json({ success: true });
+      }),
+      http.get("/api/*", ({ request }) => {
+        if (!isSignedOut) return;
+        readsAfterSignOut.push(new URL(request.url).pathname);
+        return HttpResponse.json(
+          { code: "AUTHENTICATION", reason: "SESSION_REQUIRED" },
+          { status: 401 },
+        );
+      }),
+    );
+    render(
+      <SwrIsolation>
+        <SWRProvider>
+          <UserMenu />
+          <ActiveTeam />
+          <TeamPage />
+          <Toaster />
+        </SWRProvider>
+      </SwrIsolation>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("team page")).toHaveTextContent("甲隊"),
+    );
+
+    await confirmSignOut();
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(readsAfterSignOut).toEqual([]);
+    expect(anyToast()).toHaveLength(0);
   });
 
   it("sends the matches on this device before asking the server to sign out", async () => {
@@ -355,6 +427,7 @@ describe("User sign-out", () => {
       expect(storedActiveTeamPreference("user-1")?.teamId).toBe("team-1");
       expect(storedActiveTeamPreference("user-2")?.teamId).toBe("team-3");
       unmount();
+      await startSignIn();
 
       const session = deferred();
       const { arrived } = answerTeamRequests({
