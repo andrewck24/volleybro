@@ -2,7 +2,6 @@ import GameShell from "@/app/game/layout";
 import GameLayout from "@/app/game/[gameId]/layout";
 import GameOverviewPage from "@/app/game/[gameId]/page";
 import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
-import GameSetsPage from "@/app/game/[gameId]/sets/page";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
@@ -92,7 +91,7 @@ it("writes to the recording and edited sets once each across page switches", asy
   const user = userEvent.setup();
   const recording = await entryPage("2");
   const betweenSets = await entryPage("0");
-  const sets = await GameSetsPage({ params });
+  const overview = await GameOverviewPage({ params });
   const inFlight = deferred();
   const puts = answerEntries(async ({ body, si }) => {
     if (si === "2") await inFlight.promise;
@@ -104,11 +103,10 @@ it("writes to the recording and edited sets once each across page switches", asy
   await user.click(await screen.findByTestId("preview-trigger"));
   await waitFor(() => expect(puts.map(({ si }) => si)).toEqual(["2"]));
 
-  navigate(sets);
+  navigate(overview);
   await user.click(await screen.findByText("第 2 局"));
-  await user.click(await screen.findByRole("button", { name: "查看紀錄" }));
   const entries = await screen.findByRole("dialog", {
-    name: "第 2 局逐球記錄",
+    name: /^第 2 局 ·/,
   });
   fireEvent.click(within(entries).getAllByText("發球")[0]!);
   const editor = await screen.findByRole("dialog", { name: /編輯逐球紀錄/ });
@@ -133,10 +131,9 @@ it("writes to the recording and edited sets once each across page switches", asy
   expect(puts[2]!.si).toBe("2");
 });
 
-it("sends a scheduled write on the overview after leaving the recording and sets pages", async () => {
+it("sends a scheduled write on the overview after leaving the recording page", async () => {
   vi.useFakeTimers();
   const recording = await entryPage("2");
-  const sets = await GameSetsPage({ params });
   const overview = await GameOverviewPage({ params });
   const puts = answerEntries(({ body }) =>
     HttpResponse.json({ entries: body }),
@@ -159,12 +156,8 @@ it("sends a scheduled write on the overview after leaving the recording and sets
       }),
     );
   });
-  navigate(sets);
-  expect(await screen.findByText("各局紀錄")).toBeVisible();
-  navigate(recording);
-  expect(await screen.findByTestId("summary-drawer")).toBeVisible();
   navigate(overview);
-  expect(await screen.findByText("賽事總覽")).toBeVisible();
+  expect(await screen.findByText("比賽總覽")).toBeVisible();
   expect(puts).toHaveLength(0);
 
   await act(() => vi.advanceTimersByTimeAsync(2000));

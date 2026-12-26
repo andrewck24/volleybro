@@ -12,7 +12,7 @@ import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
-  openSetsList,
+  openOverviewPage,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -20,6 +20,7 @@ import { http, HttpResponse } from "msw";
 import { byScore } from "@test/support/fixtures/results";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/game/game-1",
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
@@ -60,14 +61,14 @@ type User = ReturnType<typeof userEvent.setup>;
 
 const dialog = () => within(screen.getByRole("dialog"));
 const settings = () =>
-  screen.getByRole("dialog", { name: "賽事資訊與設定", hidden: true });
+  screen.getByRole("dialog", { name: "比賽設定", hidden: true });
 const targetRow = () => screen.findByRole("button", { name: /^目標分數/ });
 const editor = (setIndex = 0) =>
   screen.queryByRole("dialog", { name: `第 ${setIndex + 1} 局目標分數` });
 const done = () => screen.getByRole("button", { name: "完成" });
 
 const openEditor = async (user: User) => {
-  await user.click(screen.getByRole("button", { name: "賽事資訊與設定" }));
+  await user.click(screen.getByRole("button", { name: "比賽設定" }));
   await user.click(await targetRow());
 };
 
@@ -195,9 +196,7 @@ describe("editing a set's target score", () => {
       await screen.findByRole("button", { name: "新的一局" }),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "賽事資訊與設定" }),
-      ).toHaveFocus(),
+      expect(screen.getByRole("button", { name: "比賽設定" })).toHaveFocus(),
     );
   });
 
@@ -246,7 +245,7 @@ describe("editing a set's target score", () => {
     expect(await screen.findByTestId("recording-controls")).toBeInTheDocument();
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "賽事資訊與設定" }),
+        screen.queryByRole("dialog", { name: "比賽設定" }),
       ).not.toBeInTheDocument(),
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -522,10 +521,14 @@ describe("the target score of other sets", () => {
     const puts = answerTarget(() =>
       HttpResponse.json({ ...withTarget(decided, 0, 25, null), result: null }),
     );
-    const { user } = await openSetsList(decided);
+    const { user } = await openOverviewPage(decided);
 
-    await user.click(screen.getByRole("button", { name: /第 1 局/ }));
-    await user.click(await screen.findByRole("button", { name: "檢視設定" }));
+    await user.click(
+      screen.getByRole("button", {
+        name: /^第 1 局 (獲勝|落敗|已結束|進行中)/,
+      }),
+    );
+    await user.click(await screen.findByRole("tab", { name: "本局設定" }));
     expect(await targetRow()).toHaveAccessibleName("目標分數 21 分");
     await user.click(await targetRow());
     await user.click(screen.getByRole("button", { name: "25 分" }));
@@ -544,12 +547,12 @@ describe("the target score of other sets", () => {
     await waitFor(() => expect(editor()).not.toBeInTheDocument());
     expect(puts).toEqual([{ si: "0", body: { expected: 21, requested: 25 } }]);
     expect(
-      within(screen.getByRole("dialog", { name: "第 1 局設定" })).getByText(
+      within(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).getByText(
         "已儲存",
       ),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByText("對方先發球"));
+    await user.click(screen.getByRole("button", { name: /^先發陣容與發球權/ }));
     expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
   });
 
@@ -564,7 +567,7 @@ describe("the target score of other sets", () => {
       }),
     );
     const targetPuts = answerTarget(() => HttpResponse.json(base));
-    const { user } = await openSetsList(
+    const { user } = await openOverviewPage(
       createScoredGame(createScoredSet(25, 10, { win: true })),
     );
 
@@ -632,7 +635,7 @@ const points = (label: string) =>
   within(screen.getByRole("group", { name: label }));
 
 const openFormat = async (user: User) => {
-  await user.click(screen.getByRole("button", { name: "賽事資訊與設定" }));
+  await user.click(screen.getByRole("button", { name: "比賽設定" }));
   await user.click(await formatRow());
 };
 
@@ -843,7 +846,7 @@ describe("the buttons that add a set", () => {
       /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
     ],
   ])("ask first %s", async (_label, game, question) => {
-    const { user } = await openSetsList(game);
+    const { user } = await openOverviewPage(game);
 
     await user.click(format("新增一局"));
 

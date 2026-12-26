@@ -1,5 +1,5 @@
 import Game from "@/components/game";
-import { SetsList } from "@/components/game/sets/list";
+import GameOverview from "@/components/game/overview";
 import { Toaster } from "@/components/ui/toaster";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -40,11 +40,11 @@ export const openRecordingPage = (
   openWhenReady(
     <Game gameId="game-1" setIndex={setIndex} />,
     game,
-    () => screen.findByText("賽事資訊與設定"),
+    () => screen.findByText("比賽設定"),
     options,
   );
 
-export const openSetsList = (game: ScoredGame) =>
-  openWhenReady(<SetsList gameId="game-1" />, game, () =>
+export const openOverviewPage = (game: ScoredGame) =>
+  openWhenReady(<GameOverview gameId="game-1" />, game, () =>
     screen.findByRole("button", { name: /^新增一局/ }),
   );

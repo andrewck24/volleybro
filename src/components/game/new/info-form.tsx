@@ -82,7 +82,7 @@ export const MatchDetailsRows = ({
   return (
     <>
       <DraftRow
-        label="賽事資訊"
+        label="比賽名稱與日期"
         value={{ name, date }}
         summary={summarize(name, date && matchDate(date))}
         onChange={({ name, date }) =>

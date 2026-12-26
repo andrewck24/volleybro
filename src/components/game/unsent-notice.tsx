@@ -8,9 +8,13 @@ import {
   isRejectedWrite,
 } from "@/lib/features/game/pending-writes";
 import { refusedWriteAdvice } from "@/lib/features/game/refused-write-advice";
+import type { PendingEntry } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RiErrorWarningLine } from "react-icons/ri";
+
+export const writesHaveStopped = (items: readonly PendingEntry[]) =>
+  items.length > 0 && items.every((item) => item.nextAttemptAt === null);
 
 export const UnsentNotice = ({
   gameId,
@@ -42,8 +46,7 @@ export const UnsentNotice = ({
   const items = pendingWrites.pending.filter(
     (p) => p.gameId === gameId && p.setIndex === setIndex,
   );
-  const isStopped =
-    items.length > 0 && items.every((p) => p.nextAttemptAt === null);
+  const isStopped = writesHaveStopped(items);
   const rejected = items.filter(isRejectedWrite);
   const refused = rejected.find((p) => p.isEdit !== true) ?? rejected[0];
   const action = refused
@@ -116,8 +119,8 @@ export const UnsentNotice = ({
                   修正
                 </Button>
               ) : (
-                <Link variant="outline" href={`/game/${gameId}/sets`}>
-                  到各局紀錄修正
+                <Link variant="outline" href={`/game/${gameId}`}>
+                  到比賽總覽修正
                 </Link>
               ))}
           </div>

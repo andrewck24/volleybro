@@ -72,7 +72,7 @@ const openDialog = async () => {
       <RevalidateTeam />
     </SwrIsolation>,
   );
-  await user.click(screen.getByRole("button", { name: "新增賽事" }));
+  await user.click(screen.getByRole("button", { name: "新增比賽" }));
   const dialog = await screen.findByRole("dialog");
   return { user, dialog };
 };
@@ -175,7 +175,7 @@ describe("ActionButton / NewGameForm home team name", () => {
 
   it("opens the calendar from the field labelled as the match date", async () => {
     const { user, dialog } = await openDialog();
-    const editor = await openEditor(user, dialog, "賽事資訊");
+    const editor = await openEditor(user, dialog, "比賽名稱與日期");
 
     await user.click(await within(editor).findByLabelText("比賽日期"));
 
@@ -251,7 +251,7 @@ describe("ActionButton / NewGameForm home team name", () => {
           <Parent />
         </SwrIsolation>,
       );
-      await user.click(screen.getByRole("button", { name: "新增賽事" }));
+      await user.click(screen.getByRole("button", { name: "新增比賽" }));
       const dialog = await screen.findByRole("dialog");
 
       const initialDate = format(new Date(2026, 0, 1), "PPP", { locale: zhTW });
@@ -334,7 +334,7 @@ describe("ActionButton / NewGameForm creation failure", () => {
       </SwrIsolation>,
     );
 
-    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    await user.click(screen.getByRole("button", { name: "新增比賽" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -425,7 +425,7 @@ describe("editing the roster for this match", () => {
         <ActionButton teamId="team-1" />
       </SwrIsolation>,
     );
-    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    await user.click(screen.getByRole("button", { name: "新增比賽" }));
     const drawer = await screen.findByRole("dialog", { name: "新增比賽" });
     await openEditor(user, drawer, "出賽名單");
     return user;
@@ -534,7 +534,7 @@ describe("discarding a match draft", () => {
 
   it.each([
     ["隊伍資訊", "對手名稱"],
-    ["賽事資訊", "比賽名稱"],
+    ["比賽名稱與日期", "比賽名稱"],
     ["場次與組別", "比賽場次"],
     ["時間地點", "城市"],
   ])(
@@ -647,7 +647,7 @@ describe("discarding a match draft", () => {
     expect(
       screen.queryByRole("dialog", { name: "新增比賽" }),
     ).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "新增賽事" }));
+    await user.click(screen.getByRole("button", { name: "新增比賽" }));
     expect(
       await screen.findByRole("button", {
         name: "隊伍資訊（選填） 測試隊伍 對 對手",

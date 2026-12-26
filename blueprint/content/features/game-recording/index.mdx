@@ -37,7 +37,11 @@ Set and match completion normally follow the recorded entries and configurable s
 
 Entries record what happened rally by rally. Statistics, rotation and serve rights are computed from them; see [Statistics](/features/game-recording/statistics). How those writes reach the database is described in [Persistence](/features/game-recording/persistence), and the recording flow itself in [Rally recording](/features/game-recording/rally-recording).
 
-The match overview’s 賽事資訊 (Match information) action shows the complete names of both teams.
+## Match overview
+
+比賽總覽 shows all sets and 新增一局 inside the score card. When no set exists, the score card shows an empty state and the statistics card is hidden. Each set row opens the recording page while the set is in progress, or a window with 逐球紀錄 and 本局設定 when it has finished. The finished-set window opens on 逐球紀錄 and keeps the overview address. The previous standalone set list address shows the not-found page with ways back to the overview and home.
+
+The header opens 比賽設定, which lists the full team names, 賽制 and the match result action. 完成 in an editor saves that row immediately. An unlimited match with at least one set can also be ended from the score card. Ending and resuming are available in 比賽設定.
 
 ## Create a match
 
