@@ -1,5 +1,5 @@
 import { useFormDraft } from "@/hooks/use-form-draft";
-import { act, renderHook } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
@@ -48,6 +48,22 @@ describe("useFormDraft", () => {
       name: "saved-name",
       value: "default-value",
     });
+  });
+
+  it("restores a stored draft into a form that hydrates from server markup", async () => {
+    const DraftName = () => {
+      const { form } = useFormDraft<TestForm>("draft:team:t1", {
+        defaultValues: { name: "default-name", value: "default-value" },
+      });
+      return createElement("input", form.register("name"));
+    };
+    const container = document.body.appendChild(document.createElement("div"));
+    container.innerHTML = renderToString(createElement(DraftName));
+    storage["draft:team:t1"] = JSON.stringify({ name: "saved-name" });
+
+    render(createElement(DraftName), { container, hydrate: true });
+
+    expect(screen.getByRole("textbox")).toHaveValue("saved-name");
   });
 
   it("keeps a stored draft out of server-rendered form values", () => {

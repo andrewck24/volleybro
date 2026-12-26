@@ -1,14 +1,16 @@
 "use client";
 
 import { ReadErrorPage } from "@/components/custom/error/read-error-page";
+import { EditPlayerWindow } from "@/components/team/windows/edit-player-window";
 import { Badge } from "@/components/ui/badge";
-import { Link } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PlayerStatus } from "@/entities/player";
 import { usePlayer, useTeam } from "@/hooks/use-data";
 import { useHeldReadError } from "@/hooks/use-inline-read-errors";
+import { usePageWindow } from "@/hooks/use-page-window";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import {
   OWNER_LABEL,
@@ -18,6 +20,31 @@ import {
 import { FiEdit2, FiUser } from "react-icons/fi";
 
 export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
+  const editWindow = usePageWindow();
+
+  return (
+    <>
+      <PlayerDetails
+        teamId={teamId}
+        playerId={playerId}
+        onEdit={editWindow.open}
+      />
+      {editWindow.isOpen && (
+        <EditPlayerWindow
+          teamId={teamId}
+          playerId={playerId}
+          onClose={editWindow.close}
+        />
+      )}
+    </>
+  );
+}
+
+function PlayerDetails({
+  teamId,
+  playerId,
+  onEdit,
+}: PlayerInfoProps & { onEdit: () => void }) {
   const { player, error, mutate } = usePlayer(playerId);
   const {
     team,
@@ -90,15 +117,10 @@ export function PlayerInfo({ teamId, playerId }: PlayerInfoProps) {
         </Item>
       </ItemGroup>
 
-      <Link
-        variant="outline"
-        size="lg"
-        className="w-full"
-        href={`/team/${teamId}/players/${player.id}/edit`}
-      >
+      <Button variant="outline" size="lg" className="w-full" onClick={onEdit}>
         <FiEdit2 />
         編輯球員
-      </Link>
+      </Button>
     </Card>
   );
 }

@@ -1,12 +1,8 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { EditDialogContainer } from "@/components/layout/edit-dialog-container";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
 
-const mockBack = vi.fn();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ back: mockBack }),
-}));
+const mockClose = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -22,6 +18,7 @@ describe("EditDialogContainer", () => {
         fullPageHref="/team/123/edit"
         isDirty={false}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form content</div>
       </EditDialogContainer>,
@@ -30,19 +27,20 @@ describe("EditDialogContainer", () => {
     expect(screen.getByText("form content")).toBeInTheDocument();
   });
 
-  it("calls router.back() immediately when not dirty", () => {
+  it("closes immediately when not dirty", () => {
     render(
       <EditDialogContainer
         title="編輯球隊"
         fullPageHref="/team/123/edit"
         isDirty={false}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form</div>
       </EditDialogContainer>,
     );
     fireEvent.click(screen.getByRole("button", { name: "關閉" }));
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("放棄變更？")).not.toBeInTheDocument();
   });
 
@@ -53,22 +51,24 @@ describe("EditDialogContainer", () => {
         fullPageHref="/team/123/edit"
         isDirty={true}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form</div>
       </EditDialogContainer>,
     );
     fireEvent.click(screen.getByRole("button", { name: "關閉" }));
     expect(screen.getByText("放棄變更？")).toBeInTheDocument();
-    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
   });
 
-  it("clears draft and navigates back on discard confirm", () => {
+  it("clears draft and closes on discard confirm", () => {
     render(
       <EditDialogContainer
         title="編輯球隊"
         fullPageHref="/team/123/edit"
         isDirty={true}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form</div>
       </EditDialogContainer>,
@@ -76,22 +76,23 @@ describe("EditDialogContainer", () => {
     fireEvent.click(screen.getByRole("button", { name: "關閉" }));
     fireEvent.click(screen.getByRole("button", { name: "放棄變更" }));
     expect(clearDraft).toHaveBeenCalledTimes(1);
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockClose).toHaveBeenCalledTimes(1);
   });
 
-  it("maximize does not call router.back", () => {
+  it("maximize does not close the window", () => {
     render(
       <EditDialogContainer
         title="編輯球隊"
         fullPageHref="#full-page"
         isDirty={false}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form</div>
       </EditDialogContainer>,
     );
     fireEvent.click(screen.getByRole("button", { name: "全頁模式" }));
-    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
   });
 
   it("maximize lets the full-page navigation through the leave warning", () => {
@@ -105,6 +106,7 @@ describe("EditDialogContainer", () => {
         fullPageHref="#full-page"
         isDirty={true}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <DirtyForm />
       </EditDialogContainer>,
@@ -122,6 +124,25 @@ describe("EditDialogContainer", () => {
     expect(duringExpand.defaultPrevented).toBe(false);
   });
 
+  it("adds a history entry for the full page, keeping the opener's", async () => {
+    render(
+      <EditDialogContainer
+        title="編輯球隊"
+        fullPageHref="#new-entry"
+        isDirty={false}
+        clearDraft={clearDraft}
+        onClose={mockClose}
+      >
+        <div>form</div>
+      </EditDialogContainer>,
+    );
+    const entries = window.history.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "全頁模式" }));
+
+    await waitFor(() => expect(window.history.length).toBe(entries + 1));
+  });
+
   it("links dialog to an srOnly description", () => {
     render(
       <EditDialogContainer
@@ -129,6 +150,7 @@ describe("EditDialogContainer", () => {
         fullPageHref="/team/123/edit"
         isDirty={false}
         clearDraft={clearDraft}
+        onClose={mockClose}
       >
         <div>form</div>
       </EditDialogContainer>,

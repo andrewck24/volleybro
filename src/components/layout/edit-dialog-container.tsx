@@ -19,7 +19,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { suppressLeaveWarning } from "@/hooks/use-leave-page-warning";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RiExpandDiagonalLine } from "react-icons/ri";
 
@@ -31,6 +30,7 @@ interface EditDialogContainerProps {
   fullPageHref: string;
   isDirty: boolean;
   clearDraft: () => void;
+  onClose: () => void;
   children: React.ReactNode;
 }
 
@@ -39,23 +39,23 @@ export function EditDialogContainer({
   fullPageHref,
   isDirty,
   clearDraft,
+  onClose,
   children,
 }: EditDialogContainerProps) {
-  const router = useRouter();
   const [showDiscard, setShowDiscard] = useState(false);
 
   const handleClose = () => {
     if (isDirty) {
       setShowDiscard(true);
     } else {
-      router.back();
+      onClose();
     }
   };
 
   const handleDiscard = () => {
     clearDraft();
     setShowDiscard(false);
-    router.back();
+    onClose();
   };
 
   return (
@@ -78,7 +78,7 @@ export function EditDialogContainer({
                 aria-label="全頁模式"
                 onClick={() => {
                   suppressLeaveWarning();
-                  window.location.replace(fullPageHref);
+                  window.location.assign(fullPageHref);
                 }}
               >
                 <RiExpandDiagonalLine />

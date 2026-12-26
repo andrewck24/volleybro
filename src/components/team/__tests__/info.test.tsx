@@ -39,13 +39,13 @@ describe("TeamInfo", () => {
 
       render(
         <SwrIsolation>
-          <TeamInfo teamId="team-1" />
+          <TeamInfo teamId="team-1" onEdit={vi.fn()} />
         </SwrIsolation>,
       );
 
       await screen.findByText("Team");
       expect(
-        screen.queryAllByRole("link", { name: /編輯隊伍資訊/ }),
+        screen.queryAllByRole("button", { name: /編輯隊伍資訊/ }),
       ).toHaveLength(canEdit ? 1 : 0);
     },
   );
@@ -64,7 +64,7 @@ describe("TeamInfo", () => {
 
     render(
       <SwrIsolation>
-        <TeamInfo teamId="team-1" />
+        <TeamInfo teamId="team-1" onEdit={vi.fn()} />
       </SwrIsolation>,
     );
 

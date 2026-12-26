@@ -15,5 +15,6 @@
     "Browser back, direct links and sharing work, and one route definition serves both the modal and the workspace.",
     "Parallel and intercepting routes carry cache and hard-refresh edge cases; the workspace route is the hard-refresh fallback."
   ],
-  "originChange": "contextual-edit-pages"
+  "originChange": "contextual-edit-pages",
+  "supersededBy": "APP-0097"
 }

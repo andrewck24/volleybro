@@ -1,6 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from "react";
 import type {
   DefaultValues,
   FieldValues,
@@ -16,36 +21,46 @@ interface UseFormDraftReturn<T extends FieldValues> {
 
 const noop = () => () => {};
 
+function readDraft(key: string) {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function parseDraft<T extends FieldValues>(draftJson: string | null) {
+  if (!draftJson) return null;
+  try {
+    return JSON.parse(draftJson) as Partial<DefaultValues<T>>;
+  } catch {
+    return null;
+  }
+}
+
 export function useFormDraft<T extends FieldValues>(
   key: string,
   options?: UseFormProps<T>,
 ): UseFormDraftReturn<T> {
   const draftJson = useSyncExternalStore(
     noop,
-    () => {
-      try {
-        return sessionStorage.getItem(key);
-      } catch {
-        return null;
-      }
-    },
+    () => readDraft(key),
     () => null,
   );
-
-  let draft: Partial<DefaultValues<T>> | null = null;
-  if (draftJson) {
-    try {
-      draft = JSON.parse(draftJson) as Partial<DefaultValues<T>>;
-    } catch {}
-  }
-
-  const form = useForm<T>({
-    ...options,
-    defaultValues: {
+  const draft = parseDraft<T>(draftJson);
+  const withDraft = (stored: Partial<DefaultValues<T>> | null) =>
+    ({
       ...(options?.defaultValues ?? {}),
-      ...(draft ?? {}),
-    } as DefaultValues<T>,
+      ...(stored ?? {}),
+    }) as DefaultValues<T>;
+
+  const form = useForm<T>({ ...options, defaultValues: withDraft(draft) });
+
+  const restoreDraftHiddenByHydration = useEffectEvent(() => {
+    const stored = parseDraft<T>(readDraft(key));
+    if (stored) form.reset(withDraft(stored));
   });
+  useEffect(() => restoreDraftHiddenByHydration(), []);
 
   const watchedValues = useWatch({ control: form.control });
   const { isDirty } = form.formState;

@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  CoveredByWindow,
-  InlineReadErrorVisibility,
-} from "@/components/custom/error/read-error-context";
+import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { Button, Link } from "@/components/ui/button";
 import {
   Empty,
@@ -63,16 +60,12 @@ export function ErrorPage({
   isParentMissing = false,
 }: ErrorPageProps) {
   const isVisible = useContext(InlineReadErrorVisibility);
-  const isCovered = useContext(CoveredByWindow);
   const isHydrated = useHydrated();
   const pathname = usePathname();
   useShownReadErrorKind(readKindOf(state));
   const isShownOnArrival = state === "pageNotFound";
   const { title, description } = ERROR_PAGE_MESSAGES[state];
-  const titleRef = useTitleOverride(
-    documentTitleOf(title),
-    isVisible && !isCovered,
-  );
+  const titleRef = useTitleOverride(documentTitleOf(title), isVisible);
 
   const Icon = ICONS[state];
   const parent =
