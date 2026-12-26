@@ -118,19 +118,25 @@ describe("windows opened from the team page", () => {
     expect(screen.getByPlaceholderText("輸入姓名")).toHaveValue("Bob");
   });
 
-  it("asks before a changed player form is discarded", async () => {
-    render(tree(<Team teamId={TEAM_ID} tab="players" />));
-    await userEvent.click(
-      await screen.findByRole("button", { name: /新增成員/ }),
-    );
-    await userEvent.type(screen.getByPlaceholderText("輸入姓名"), "Bob");
+  it.each([
+    ["編輯球隊", "about", /編輯隊伍資訊/, "隊伍簡稱"],
+    ["新增球員", "players", /新增成員/, "姓名"],
+  ])(
+    "asks before a changed %s form is discarded",
+    async (_title, tab, opener, label) => {
+      render(tree(<Team teamId={TEAM_ID} tab={tab} />));
+      await userEvent.click(
+        await screen.findByRole("button", { name: opener }),
+      );
+      await userEvent.type(await screen.findByLabelText(label), "Bob");
 
-    await userEvent.click(screen.getByRole("button", { name: "關閉" }));
+      await userEvent.click(screen.getByRole("button", { name: "關閉" }));
 
-    expect(
-      screen.getByRole("alertdialog", { name: "放棄變更？" }),
-    ).toBeVisible();
-  });
+      expect(
+        screen.getByRole("alertdialog", { name: "放棄變更？" }),
+      ).toBeVisible();
+    },
+  );
 
   it("goes to the new player's page with the window closed after saving", async () => {
     server.use(
@@ -166,6 +172,18 @@ describe("編輯球員 opened from the player page", () => {
     );
     return screen.findByRole("dialog", { name: "編輯球員" });
   };
+
+  it("asks before a changed form is discarded, then closes in place", async () => {
+    const dialog = await openWindow();
+    await userEvent.type(await screen.findByDisplayValue("Alice"), " draft");
+
+    await userEvent.click(screen.getByRole("button", { name: "關閉" }));
+    await userEvent.click(screen.getByRole("button", { name: "放棄變更" }));
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 
   it("closes over the same page after saving", async () => {
     server.use(

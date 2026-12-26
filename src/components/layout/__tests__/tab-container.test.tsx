@@ -54,6 +54,33 @@ describe("TabContainer team tab root", () => {
   });
 });
 
+describe("TabContainer remembered pages", () => {
+  it("returns a tab to the page last shown in it", async () => {
+    mockReplace.mockClear();
+    mockPathname = "/team/team-1/players/player-1";
+    answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
+    const tree = () => (
+      <SwrIsolation>
+        <TabContainer
+          home="home"
+          team="team"
+          notifications="notifications"
+          user="user"
+        />
+      </SwrIsolation>
+    );
+    const { rerender } = render(tree());
+    mockPathname = "/home";
+    rerender(tree());
+
+    await userEvent.click(screen.getByRole("button", { name: "球隊" }));
+
+    expect(mockReplace).toHaveBeenCalledWith("/team/team-1/players/player-1", {
+      scroll: false,
+    });
+  });
+});
+
 describe("TabContainer document title", () => {
   it("titles /team with a shown tab's error", () => {
     mockPathname = "/team";

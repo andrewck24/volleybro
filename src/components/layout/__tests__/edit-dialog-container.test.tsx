@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { EditDialogContainer } from "@/components/layout/edit-dialog-container";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
 
@@ -122,6 +122,25 @@ describe("EditDialogContainer", () => {
     const duringExpand = unload();
     window.dispatchEvent(duringExpand);
     expect(duringExpand.defaultPrevented).toBe(false);
+  });
+
+  it("adds a history entry for the full page, keeping the opener's", async () => {
+    render(
+      <EditDialogContainer
+        title="編輯球隊"
+        fullPageHref="#new-entry"
+        isDirty={false}
+        clearDraft={clearDraft}
+        onClose={mockClose}
+      >
+        <div>form</div>
+      </EditDialogContainer>,
+    );
+    const entries = window.history.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "全頁模式" }));
+
+    await waitFor(() => expect(window.history.length).toBe(entries + 1));
   });
 
   it("links dialog to an srOnly description", () => {
