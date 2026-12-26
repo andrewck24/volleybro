@@ -41,5 +41,6 @@
     "A third kind of open-state holder appears that is neither component state nor a route.",
     "An @modal intercepting route appears outside /team; the catch-all has to widen with it."
   ],
-  "originChange": "dialog-close-ownership"
+  "originChange": "dialog-close-ownership",
+  "supersededBy": "APP-0096"
 }

@@ -37,7 +37,7 @@ The 關於 (About) tab shows the full team name under 隊伍資訊 (Team informa
 
 ## Dialogs
 
-Editing from a team page opens a dialog over the page, at its own URL; opening or reloading that URL shows a full page instead, and the dialog's expand button goes there. Closing a team or player form with unsaved changes asks first, and the browser's back never returns to a saved team or player form. A new `@modal` intercepting route outside `/team` needs the slot's catch-all widened, or the dialog stays on screen after navigating away.
+Creating a team and editing a team, its lineup or a player open a window over the page it is chosen from; the address and the browser history stay the page's, and back acts on the page. The window's expand button goes to the form's full page, which also serves direct links; going back from there returns to the page with the window closed. Saving closes the window, and a new team or player then opens its page. Closing a changed team or player form asks first, and the browser's back never returns to a saved team or player form.
 
 ## Status
 

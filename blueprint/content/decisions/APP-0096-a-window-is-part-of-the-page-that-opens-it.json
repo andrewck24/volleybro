@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0096",
+  "title": "A window is part of the page that opens it, and the holder of a dialog owns its open state",
+  "capabilities": ["platform/design-system"],
+  "decision": "Every dialog that carries an action is controlled: open state lives in the layer that renders the Dialog, and a component inside the overlay never closes itself; it reports success and the holder decides. A window that holds a form (建立球隊, 編輯球隊, 陣容設定, 新增球員 and 編輯球員) is part of the page it is opened from and has no address of its own. Opening or closing it changes neither the address, the browser history nor the browser title. The page holds its open state through usePageWindow, which closes it when that page stops being the page shown, because a hidden tab stays mounted, and when the browser restores the page from its back/forward cache. Only the expand button (全頁模式) goes to the form's own address, as a full load that adds a history entry, and the full page stays for direct links and sharing. After saving, a window closes over its page, or closes and pushes the new result's page; a full page replaces its own entry. Browser back with a window open acts on the page.",
+  "context": "Team, player and lineup windows were intercepted routes in an @modal slot, so opening one changed the address while the page on screen stayed. The tab container read the address as the page being shown and remembered a window as a tab's page, which reopened a closed window. Following the last real page instead left the browser's forward button showing a window over an empty page. A form that navigated from inside an intercepted route also failed to finish: the window stayed over the new player's page, and the team tab did not reach a new team.",
+  "alternatives": [
+    {
+      "option": "Keep intercepting routes and remember the last real page in the tab container",
+      "reason": "The address and the page stay two values that every consumer has to tell apart, and forward navigation can still restore a window without its page."
+    },
+    {
+      "option": "Add a history entry for an open window so that back closes it",
+      "reason": "The window would be a page again, with the same forward and tab-memory cases. Back and the back gesture act on the page."
+    },
+    {
+      "option": "Pass setOpen into the child",
+      "reason": "The child is then welded to a dialog, and the same form also renders as a full page. A reporting interface serves both."
+    },
+    {
+      "option": "Keep the window state in the component that draws the button",
+      "reason": "A page section returns early on a refused read, so the window would vanish with what was typed. The holder sits above every such return."
+    }
+  ],
+  "consequences": [
+    "Controlled open state buys a veto, not the ability to close: Esc, the overlay and DialogClose are each only a request through onOpenChange(false) that the holder may ignore, and a changed form asks before it is discarded.",
+    "Children report only on success. A holder then closes, and navigates forward when the result has its own page.",
+    "After a reload the page is shown without the window; the team and player forms restore their draft when opened again.",
+    "A window cannot be linked to or shared; its full page can.",
+    "Lineup changes that are not saved are lost on reload, back, close or expand."
+  ],
+  "revisitTriggers": [
+    "Base UI provides an official way for DialogClose to wait for an async handler.",
+    "A window needs to be opened by a link or restored after a reload.",
+    "Users expect back to close an open window."
+  ],
+  "originChange": "windows-keep-the-address"
+}
