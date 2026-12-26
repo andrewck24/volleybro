@@ -43,7 +43,7 @@ const startWorker = () => {
     );
     const [, done] = (route!.handler as Strategy).handleAll({
       ...options,
-      event: new WorkerEvent() as ExtendableEvent,
+      event: new WorkerEvent() as unknown as ExtendableEvent,
     });
     return done.catch(() => {});
   };
