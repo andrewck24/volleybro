@@ -102,8 +102,8 @@ const Number = ({ children }: { children?: React.ReactNode }) => {
     <p
       className={cn(
         "flex items-center justify-center",
-        "text-[min(3rem,60cqh,60cqw)] leading-none font-bold [&>svg]:size-[1em]",
-        "group-data-[height=free]/court:text-[2.1rem]",
+        "text-[min(3rem,60cqh,70cqw)] leading-none font-bold [&>svg]:size-[1em]",
+        "group-data-[height=free]/court:text-[2.45rem]",
       )}
     >
       {children}

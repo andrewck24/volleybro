@@ -18,7 +18,7 @@ describe("Court", () => {
     );
 
     expect(screen.getByText("14")).toHaveClass(
-      "group-data-[height=free]/court:text-[2.1rem]",
+      "group-data-[height=free]/court:text-[2.45rem]",
     );
     expect(screen.getByText("MB")).toHaveClass(
       "group-data-[height=free]/court:text-[1.25rem]",
