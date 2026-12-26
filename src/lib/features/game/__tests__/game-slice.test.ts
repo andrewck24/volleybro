@@ -199,19 +199,14 @@ describe("game-slice initialize discards the unsent draft of another game or set
   });
 
   it.each([
-    { change: "set", target: game, setIndex: 1, scores: [9, 7] as const },
-    {
-      change: "game",
-      target: otherGame,
-      setIndex: 0,
-      scores: [5, 11] as const,
-    },
+    { change: "set", target: game, setIndex: 1, home: 9, away: 7 },
+    { change: "game", target: otherGame, setIndex: 0, home: 5, away: 11 },
   ])(
     "starts a blank draft at the scores of another $change",
-    ({ target, setIndex, scores }) => {
+    ({ target, setIndex, home, away }) => {
       const state = open(withDraft(open(undefined, game, 0)), target, setIndex);
 
-      expect(state.general.entryDraft).toEqual(blankDraftAt(...scores));
+      expect(state.general.entryDraft).toEqual(blankDraftAt(home, away));
     },
   );
 
