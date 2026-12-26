@@ -2,6 +2,7 @@ import { EntryType, MoveType } from "@/entities/game";
 import gameReducer, { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
 import { scoringMoves } from "@/lib/scoring-moves";
+import { createRecordedRally } from "@test/support/fixtures/entries";
 
 describe("game-slice initialize", () => {
   it("derives set stats even when the game's stored counters were never written", () => {
@@ -138,22 +139,19 @@ describe("game-slice initialize keeps the step the recorder is on", () => {
 });
 
 describe("game-slice initialize discards the unsent draft of another game or set", () => {
-  const setAt = (home: number, away: number) => ({
-    options: { serve: "home" },
-    entries: [
-      {
-        type: EntryType.RALLY,
-        win: true,
-        home: {
-          score: home,
-          type: MoveType.ATTACK,
-          num: 1,
-          player: { id: "player-1", zone: 1 },
+  const setAt = (home: number, away: number) => {
+    const rally = createRecordedRally();
+    return {
+      options: { serve: "home" },
+      entries: [
+        {
+          ...rally,
+          home: { ...rally.home, score: home },
+          away: { ...rally.away, score: away },
         },
-        away: { score: away, type: MoveType.DEFENSE, num: 1 },
-      },
-    ],
-  });
+      ],
+    };
+  };
   const gameOf = (id: string, ...sets: ReturnType<typeof setAt>[]) =>
     ({
       id,
