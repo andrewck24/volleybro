@@ -70,19 +70,21 @@ const initialize: CaseReducer<
     options: set?.options ?? { serve: "home" },
   });
   const isSameSet = state.id === game.id && state.setIndex === setIndex;
-  const generalPanel = isSameSet ? state.general.status.panel : "home";
   state.id = game.id;
   state.setIndex = setIndex;
-  if (!isSameSet) state.editing = initialState.editing;
   state.general.status = {
     scores: getPreviousScores(set?.entries, entryIndex),
     entryIndex,
     isServing,
     isSetInProgress: isSetInProgress && !isEndedByHand(game.result),
     isSetPoint,
-    panel: generalPanel,
+    panel: state.general.status.panel,
     stats,
   };
+  if (!isSameSet) {
+    state.editing = initialState.editing;
+    resetEntryDraft(state, action);
+  }
 };
 
 const closeEntryEdit: CaseReducer<ReduxGameState> = (state) => {

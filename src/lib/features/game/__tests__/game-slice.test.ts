@@ -1,6 +1,7 @@
 import { EntryType, MoveType } from "@/entities/game";
 import gameReducer, { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
+import { scoringMoves } from "@/lib/scoring-moves";
 
 describe("game-slice initialize", () => {
   it("derives set stats even when the game's stored counters were never written", () => {
@@ -133,5 +134,113 @@ describe("game-slice initialize keeps the step the recorder is on", () => {
     );
 
     expect(other.general.status.panel).toBe("home");
+  });
+});
+
+describe("game-slice initialize discards the unsent draft of another game or set", () => {
+  const setAt = (home: number, away: number) => ({
+    options: { serve: "home" },
+    entries: [
+      {
+        type: EntryType.RALLY,
+        win: true,
+        home: {
+          score: home,
+          type: MoveType.ATTACK,
+          num: 1,
+          player: { id: "player-1", zone: 1 },
+        },
+        away: { score: away, type: MoveType.DEFENSE, num: 1 },
+      },
+    ],
+  });
+  const gameOf = (id: string, ...sets: ReturnType<typeof setAt>[]) =>
+    ({
+      id,
+      info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+      sets,
+      teams: {
+        home: { players: [], stats: [] },
+        away: { players: [], stats: [] },
+      },
+    }) as unknown as GameView;
+  const game = gameOf("game-1", setAt(3, 2), setAt(9, 7));
+  const otherGame = gameOf("game-2", setAt(5, 11));
+
+  const open = (
+    state: ReturnType<typeof gameReducer> | undefined,
+    target: GameView,
+    setIndex: number,
+  ) => gameReducer(state, gameActions.initialize({ game: target, setIndex }));
+
+  const withDraft = (state: ReturnType<typeof gameReducer>) =>
+    [
+      gameActions.setEntryDraftPlayer({
+        mode: "general",
+        id: "player-1",
+        zone: 1,
+      }),
+      gameActions.setEntryDraftHomeMove({
+        mode: "general",
+        move: scoringMoves[0]!,
+      }),
+      gameActions.setEntryDraftSubstitution({
+        mode: "general",
+        playerId: "player-2",
+      }),
+    ].reduce(gameReducer, state);
+
+  const blankDraftAt = (home: number, away: number) => ({
+    id: "",
+    seq: 0,
+    win: null,
+    home: { score: home, type: null, num: null, player: { id: "", zone: 0 } },
+    away: { score: away, type: null, num: null, player: { id: "", zone: 0 } },
+  });
+
+  it.each([
+    { change: "set", target: game, setIndex: 1, scores: [9, 7] as const },
+    {
+      change: "game",
+      target: otherGame,
+      setIndex: 0,
+      scores: [5, 11] as const,
+    },
+  ])(
+    "starts a blank draft at the scores of another $change",
+    ({ target, setIndex, scores }) => {
+      const state = open(withDraft(open(undefined, game, 0)), target, setIndex);
+
+      expect(state.general.entryDraft).toEqual(blankDraftAt(...scores));
+    },
+  );
+
+  it("does not bring the draft back on a return to the set it came from", () => {
+    const away = open(withDraft(open(undefined, game, 0)), otherGame, 0);
+
+    const back = open(away, game, 0);
+
+    expect(back.general.entryDraft).toEqual(blankDraftAt(3, 2));
+  });
+
+  it("keeps the draft when the same set is read again", () => {
+    const drafted = withDraft(open(undefined, game, 0));
+
+    const state = open(drafted, structuredClone(game), 0);
+
+    expect(state.general.entryDraft).toEqual(drafted.general.entryDraft);
+  });
+
+  it("keeps the draft through the entry editor on the same set", () => {
+    const drafted = withDraft(open(undefined, game, 0));
+    const editing = gameReducer(
+      drafted,
+      gameActions.setEditingEntryStatus({ game, entryIndex: 0 }),
+    );
+    const closed = gameReducer(editing, gameActions.closeEntryEdit());
+
+    const state = open(closed, game, 0);
+
+    expect(state.general.entryDraft).toEqual(drafted.general.entryDraft);
   });
 });
