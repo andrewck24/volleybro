@@ -90,7 +90,7 @@ const SetPager = ({
         {!isWholeMatch && (
           <Button
             variant="ghost"
-            className="text-sm text-muted-foreground"
+            className="text-sm text-muted-foreground max-sm:gap-1 max-sm:px-1"
             onClick={() =>
               setSetIndex(setIndex === 0 ? WHOLE_MATCH : setIndex - 1)
             }
@@ -100,14 +100,17 @@ const SetPager = ({
           </Button>
         )}
       </div>
-      <CardTitle aria-live="polite" className="justify-center">
+      <CardTitle
+        aria-live="polite"
+        className="justify-center whitespace-nowrap max-sm:text-lg"
+      >
         {isWholeMatch ? "全場數據" : `第 ${setIndex + 1} 局數據`}
       </CardTitle>
       <div className="justify-self-end">
         {hasNext && (
           <Button
             variant="ghost"
-            className="text-sm text-muted-foreground"
+            className="text-sm text-muted-foreground max-sm:gap-1 max-sm:px-1"
             onClick={() => setSetIndex(setIndex + 1)}
           >
             {`第 ${setIndex + 2} 局`}
