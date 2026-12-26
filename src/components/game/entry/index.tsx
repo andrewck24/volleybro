@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { format } from "date-fns";
 import { useState } from "react";
-import { RiErrorWarningFill } from "react-icons/ri";
+import { RiErrorWarningLine } from "react-icons/ri";
 
 const FOCUS_RING_CLASS =
   "outline-none focus-visible:inset-ring-2 focus-visible:inset-ring-ring";
@@ -253,7 +253,7 @@ export const EntryRow = ({
           )}
           trailingIcon={
             failedAction && (
-              <RiErrorWarningFill
+              <RiErrorWarningLine
                 role="img"
                 aria-label="送出失敗"
                 className="text-error-text"

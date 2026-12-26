@@ -30,37 +30,37 @@ const STATUS_STYLE: Record<
   SyncStatus,
   {
     icon: (className: string) => React.ReactNode;
-    warning: boolean;
+    isError: boolean;
     showsCount: boolean;
   }
 > = {
   unwritable: {
     icon: (className) => <RiErrorWarningLine className={className} />,
-    warning: true,
+    isError: true,
     showsCount: false,
   },
   synced: {
     icon: (className) => (
       <RiCheckLine className={cn(className, "text-success")} />
     ),
-    warning: false,
+    isError: false,
     showsCount: false,
   },
   failed: {
     icon: (className) => <RiErrorWarningLine className={className} />,
-    warning: true,
+    isError: true,
     showsCount: true,
   },
   unsent: {
     icon: (className) => <RiCloudOffLine className={className} />,
-    warning: false,
+    isError: false,
     showsCount: true,
   },
   syncing: {
     icon: (className) => (
       <Spinner className={className} data-testid="sync-spinner" />
     ),
-    warning: false,
+    isError: false,
     showsCount: false,
   },
 };
@@ -116,7 +116,7 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
   );
   const pendingCount = pending.length;
 
-  const { icon, warning, showsCount } = STATUS_STYLE[status];
+  const { icon, isError, showsCount } = STATUS_STYLE[status];
   const othersPending = ownPending.some((p) => p.gameId !== gameId);
   const { title, detail } = copyFor(
     status,
@@ -165,7 +165,8 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "touch-target flex size-6 items-center justify-center rounded-md text-muted-foreground",
-          warning && "text-warning ring-1 ring-warning/30",
+          isError &&
+            "text-error-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         )}
       >
         {icon("size-4")}
@@ -173,8 +174,8 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
           <span
             className={cn(
               "absolute top-0 right-0 flex size-3 items-center justify-center rounded-full text-[7px] font-bold",
-              warning
-                ? "bg-warning text-warning-foreground"
+              isError
+                ? "bg-error text-error-foreground"
                 : "bg-muted text-muted-foreground",
             )}
           >
@@ -191,11 +192,11 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
           <div className="flex items-center gap-2">
             <span
               data-testid="sync-popover-icon"
-              className={cn("contents", warning && "text-warning")}
+              className={cn("contents", isError && "text-error-text")}
             >
               {icon("size-4 shrink-0")}
             </span>
-            <span className={warning ? "text-warning" : undefined}>
+            <span className={isError ? "text-error-text" : undefined}>
               {title}
             </span>
           </div>

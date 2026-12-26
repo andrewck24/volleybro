@@ -1,14 +1,17 @@
 "use client";
 import { EditDialogContainer } from "@/components/layout/edit-dialog-container";
 import { EditForm } from "@/components/team/players/edit-form";
-import { useRouter } from "next/navigation";
-import { use, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 
-const PlayerEditModalPage = (props: {
-  params: Promise<{ teamId: string; playerId: string }>;
-}) => {
-  const { teamId, playerId } = use(props.params);
-  const router = useRouter();
+export function EditPlayerWindow({
+  teamId,
+  playerId,
+  onClose,
+}: {
+  teamId: string;
+  playerId: string;
+  onClose: () => void;
+}) {
   const [isDirty, setIsDirty] = useState(false);
 
   const clearDraft = useCallback(() => {
@@ -23,16 +26,15 @@ const PlayerEditModalPage = (props: {
       fullPageHref={`/team/${teamId}/players/${playerId}/edit`}
       isDirty={isDirty}
       clearDraft={clearDraft}
+      onClose={onClose}
     >
       <EditForm
         teamId={teamId}
         playerId={playerId}
         isDialog
         onStateChange={setIsDirty}
-        onSuccess={() => router.back()}
+        onSuccess={onClose}
       />
     </EditDialogContainer>
   );
-};
-
-export default PlayerEditModalPage;
+}

@@ -11,14 +11,17 @@ import { useTeam } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import type { TeamView } from "@/lib/features/team/types";
-import { useRouter } from "next/navigation";
-import { use, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 
-const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
-  const { teamId } = use(props.params);
-  const router = useRouter();
+export function EditTeamWindow({
+  teamId,
+  onClose,
+}: {
+  teamId: string;
+  onClose: () => void;
+}) {
   const { team, error, mutate } = useTeam(teamId);
   const [isDirty, setIsDirty] = useState(false);
 
@@ -35,7 +38,7 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
       body: JSON.stringify(formData),
     });
     void mutate({ ...team, ...teamData }, { revalidate: true });
-    router.back();
+    onClose();
   };
 
   const readError = errorInsteadOf(team, error);
@@ -46,6 +49,7 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
       fullPageHref={`/team/${teamId}/edit`}
       isDirty={isDirty}
       clearDraft={clearDraft}
+      onClose={onClose}
     >
       {readError ? (
         <DialogBody>
@@ -70,6 +74,4 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
       )}
     </EditDialogContainer>
   );
-};
-
-export default EditTeamModalPage;
+}

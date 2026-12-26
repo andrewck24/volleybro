@@ -10,7 +10,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button, Link } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
@@ -28,7 +28,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RiEditBoxLine, RiGroupLine, RiInformationLine } from "react-icons/ri";
 
-const TeamInfo = ({ teamId }: { teamId: string }) => {
+const TeamInfo = ({
+  teamId,
+  onEdit,
+}: {
+  teamId: string;
+  onEdit: () => void;
+}) => {
   const {
     team,
     isLoading: isTeamLoading,
@@ -120,9 +126,9 @@ const TeamInfo = ({ teamId }: { teamId: string }) => {
         ))}
       </ItemGroup>
       {isAdmin && (
-        <Link href={`/team/${teamId}/edit`} size="lg">
+        <Button size="lg" onClick={onEdit}>
           <RiEditBoxLine /> 編輯隊伍資訊
-        </Link>
+        </Button>
       )}
       {isJoined && !isOwner && (
         <>

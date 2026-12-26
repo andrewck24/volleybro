@@ -275,7 +275,7 @@ Three distinct tonal layers express depth; no two share a value within a theme. 
 | 0.5   | popover    | Non-overlay floats: Popover, Select, Dropdown and Tooltip                |
 | 1     | card       | Card, Item and every modal-class surface: Dialog, AlertDialog and Drawer |
 
-All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal shares that fill and takes no other background layer: spacing and headings group its content. A route-held page's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
+All modal surfaces use `card`; the `bg-black/80` dimming scrim separates them from the page, keeping a Drawer's in-flow peek continuous with card surfaces. A Card inside a modal shares that fill and takes no other background layer: spacing and headings group its content. An edit window's form Card drops its surface and padding inside `EditDialogContainer`, so the form sits on the dialog at the page gutter.
 
 The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so its top edge sits just below the status bar. The recording page's summary drawer expands to 85% of that height, so the score stays in view above it. Centred dialogs keep 16px of footer padding. Full-height dialogs and bottom drawers reserve any additional space the bottom safe area requires beyond the existing spacing of the body or footer.
 

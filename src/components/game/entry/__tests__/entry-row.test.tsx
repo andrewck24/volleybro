@@ -3,6 +3,8 @@ import { EntryType, MoveType } from "@/entities/game";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RiErrorWarningLine } from "react-icons/ri";
 
 const players: GamePlayerView[] = [{ id: "p1", name: "選手一", number: 4 }];
 
@@ -216,6 +218,24 @@ describe("EntryRow", () => {
     ).not.toBeInTheDocument();
     for (const name of ["重試", "捨棄", "修正"])
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  });
+
+  it("marks a failed entry with the line warning icon", () => {
+    render(
+      <EntryRow
+        entry={entry}
+        players={players}
+        isLatest={true}
+        failedAction="retry"
+      />,
+    );
+
+    const lineErrorPath = renderToStaticMarkup(<RiErrorWarningLine />).match(
+      /<path .+?<\/path>/,
+    )![0];
+    expect(screen.getByRole("img", { name: "送出失敗" })).toContainHTML(
+      lineErrorPath,
+    );
   });
 
   it.each([

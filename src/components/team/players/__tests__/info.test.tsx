@@ -5,6 +5,11 @@ import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { server } from "@test/support/msw/server";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/team/team-1/players/player-1",
+  useRouter: () => ({ replace: vi.fn() }),
+}));
+
 const TEAM_ID = "507f1f77bcf86cd799439011";
 const PLAYER_ID = "507f1f77bcf86cd799439012";
 

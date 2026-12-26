@@ -4,9 +4,13 @@ import { PullRefreshIndicator } from "@/components/layout/pull-refresh-indicator
 import TeamHero from "@/components/team/hero";
 import TeamInfo from "@/components/team/info";
 import TeamPlayers from "@/components/team/players";
+import { EditTeamWindow } from "@/components/team/windows/edit-team-window";
+import { LineupWindow } from "@/components/team/windows/lineup-window";
+import { NewPlayerWindow } from "@/components/team/windows/new-player-window";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/use-toast";
 import { useTeam, useTeamPlayers } from "@/hooks/use-data";
+import { usePageWindow } from "@/hooks/use-page-window";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { showErrorToast } from "@/lib/api/error-toast";
 import { errorInsteadOf } from "@/lib/api/read-error";
@@ -25,6 +29,10 @@ const Team = ({ teamId, tab }: { teamId: string; tab: string }) => {
   const refreshState = usePullToRefresh(containerRef, mutate, {
     onError: (err) => showErrorToast(err, toast),
   });
+
+  const editWindow = usePageWindow();
+  const lineupWindow = usePageWindow();
+  const newPlayerWindow = usePageWindow();
 
   const readError = errorInsteadOf(team, error);
 
@@ -45,13 +53,26 @@ const Team = ({ teamId, tab }: { teamId: string; tab: string }) => {
               <TabsTrigger value="about">關於</TabsTrigger>
             </TabsList>
             <TabsContent value="players">
-              <TeamPlayers teamId={teamId} />
+              <TeamPlayers
+                teamId={teamId}
+                onEditLineup={lineupWindow.open}
+                onAddPlayer={newPlayerWindow.open}
+              />
             </TabsContent>
             <TabsContent value="about">
-              <TeamInfo teamId={teamId} />
+              <TeamInfo teamId={teamId} onEdit={editWindow.open} />
             </TabsContent>
           </Tabs>
         </>
+      )}
+      {editWindow.isOpen && (
+        <EditTeamWindow teamId={teamId} onClose={editWindow.close} />
+      )}
+      {lineupWindow.isOpen && (
+        <LineupWindow teamId={teamId} onClose={lineupWindow.close} />
+      )}
+      {newPlayerWindow.isOpen && (
+        <NewPlayerWindow teamId={teamId} onClose={newPlayerWindow.close} />
       )}
     </div>
   );

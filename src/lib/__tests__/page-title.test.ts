@@ -1,5 +1,5 @@
 import { DocumentTitle } from "@/components/layout/document-title";
-import { isWindowAddress, titleOfAddress } from "@/lib/page-title";
+import { titleOfAddress } from "@/lib/page-title";
 import { PAGE_TITLES } from "@/lib/page-title-table";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
@@ -96,8 +96,6 @@ const patternsOf = (files: { file: string }[]) => [
   ...new Set(files.map(({ file }) => addressPatternOf(file))),
 ];
 
-const sampleOf = (pattern: string) => pattern.replace(/\[[^\]]+\]/g, ID);
-
 describe("title sources", () => {
   it("gives no file under a DocumentTitle layout any metadata export", () => {
     expect(
@@ -151,20 +149,6 @@ describe("title sources", () => {
 });
 
 describe("page titles", () => {
-  it("treats exactly the intercepted addresses as windows", () => {
-    const windows = patternsOf(
-      signedInPages.filter(({ file }) => file.includes("/@modal/")),
-    );
-
-    expect(windows).not.toHaveLength(0);
-    for (const pattern of Object.keys(PAGE_TITLES)) {
-      expect([pattern, isWindowAddress(sampleOf(pattern))]).toEqual([
-        pattern,
-        windows.includes(pattern),
-      ]);
-    }
-  });
-
   it.each([
     ["/team/new", "建立球隊 | VolleyBro"],
     [`/team/${ID}/players/new`, "新增球員 | VolleyBro"],
