@@ -252,6 +252,37 @@ describe("SetOptions dialog", () => {
     expect(court()).toEqual(OTHER_SET_COURT);
   });
 
+  it("keeps the lineup editor open and retains the serve choice when its save fails", async () => {
+    const request = deferred();
+    server.use(
+      http.put("/api/games/game-1/sets", async () => {
+        await request.promise;
+        return HttpResponse.error();
+      }),
+    );
+    const { user } = await openOverviewPage(
+      createScoredGame(createScoredSet(25, 20, { win: true })),
+    );
+    await openFirstSet(user);
+    const courtEditor = within(
+      screen.getByRole("dialog", { name: "第 1 局設定" }),
+    );
+    const awayServe = courtEditor.getByRole("radio", { name: "對方先發球" });
+    await user.click(awayServe);
+    const save = courtEditor.getByRole("button", { name: "儲存設定" });
+    const close = courtEditor.getByRole("button", { name: "關閉" });
+    await user.click(save);
+    try {
+      expect(close).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(awayServe).toBeVisible();
+    } finally {
+      request.release();
+    }
+    await waitFor(() => expect(close).toBeEnabled());
+    expect(awayServe).toBeChecked();
+  });
+
   it("still asks for a new set when another recorder has added it meanwhile", async () => {
     const requests = recordNewSetRequests();
     const { user, updateGame } = await setUp(

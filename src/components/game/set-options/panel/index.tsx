@@ -27,11 +27,13 @@ export const SetOptionsPanel = ({
   setIndex,
   isNewSet,
   onSaved,
+  onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
   onSaved: () => void;
+  onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const { game, savedGame } = useGame(gameId);
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
@@ -74,6 +76,7 @@ export const SetOptionsPanel = ({
           newSetTargetScore={isNewSet ? targetScore : null}
           confirmed={confirmed}
           onConfirmedChange={setConfirmed}
+          onSavingChange={onSavingChange}
           targetScoreRow={
             isNewSet ? (
               <TargetScoreDraftRow

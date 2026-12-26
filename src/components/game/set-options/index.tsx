@@ -4,6 +4,7 @@ import { SavedStatus } from "@/components/game/settings/setting-row";
 import { LineupCourt } from "@/components/team/lineup/court";
 import {
   DialogBody,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -36,17 +37,24 @@ export const SetOptionsSheet = ({
   gameId,
   setIndex,
   isNewSet,
+  isSaving = false,
+  onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  isSaving?: boolean;
+  onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
 
   return (
     <>
-      <DialogHeader trailing={<SavedStatus isSaved={isSaved} />}>
+      <DialogHeader
+        leading={<DialogCloseButton disabled={isSaving} />}
+        trailing={<SavedStatus isSaved={isSaved} />}
+      >
         <DialogTitle>第 {setIndex + 1} 局設定</DialogTitle>
         <DialogDescription srOnly>
           設定第 {setIndex + 1} 局的陣容
@@ -59,6 +67,7 @@ export const SetOptionsSheet = ({
           setIndex={setIndex}
           isNewSet={isNewSet}
           onSaved={() => setIsSaved(true)}
+          onSavingChange={onSavingChange}
         />
       </DialogBody>
     </>

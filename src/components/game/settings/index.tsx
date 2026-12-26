@@ -62,11 +62,13 @@ export const SetSettings = ({
           value={set.options?.serve === "away" ? "對方先發球" : "我方先發球"}
           onOpen={() => loadSetLineup(setIndex)}
         >
-          {() => (
+          {({ isSaving, setIsSaving }) => (
             <SetOptionsSheet
               gameId={gameId}
               setIndex={setIndex}
               isNewSet={false}
+              isSaving={isSaving}
+              onSavingChange={setIsSaving}
             />
           )}
         </SettingRow>
