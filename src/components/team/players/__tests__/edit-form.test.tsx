@@ -151,7 +151,7 @@ describe("EditForm", () => {
         ),
       );
       const cache = new Map<string, { data: unknown }>([
-        ["/api/users", { data: user }],
+        ["/api/users", { data: { user, signInMarker: null } }],
         [`/api/teams/${TEAM_ID}`, { data: team }],
         [`/api/teams/${TEAM_ID}/players`, { data: players }],
       ]);

@@ -13,7 +13,6 @@ import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import type { TeamView } from "@/lib/features/team/types";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useState } from "react";
-import { useSWRConfig } from "swr";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 
@@ -21,7 +20,6 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
   const { teamId } = use(props.params);
   const router = useRouter();
   const { team, error, mutate } = useTeam(teamId);
-  const { mutate: globalMutate } = useSWRConfig();
   const [isDirty, setIsDirty] = useState(false);
 
   const clearDraft = useCallback(() => {
@@ -36,8 +34,7 @@ const EditTeamModalPage = (props: { params: Promise<{ teamId: string }> }) => {
       headers: JSON_HEADERS,
       body: JSON.stringify(formData),
     });
-    mutate({ ...team, ...teamData }, false);
-    globalMutate(`/api/teams/${teamId}`);
+    void mutate({ ...team, ...teamData }, { revalidate: true });
     router.back();
   };
 

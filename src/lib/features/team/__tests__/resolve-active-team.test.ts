@@ -5,7 +5,7 @@ import {
   type PreferenceActionInput,
 } from "@/lib/features/team/active-team-preference";
 
-const preference = { version: 1 as const, userId: "user-1", teamId: "team-p" };
+const preference = { userId: "user-1", teamId: "team-p" };
 const full = { joinedTeamIds: ["team-a", "team-b"] };
 
 describe("resolveActiveTeam", () => {
@@ -64,17 +64,18 @@ describe("decidePreferenceAction", () => {
     });
   const keep = { type: "keep" };
 
-  it.each([
-    ["was written for another user", "user-2", "confirmed"],
-    ["was refused", "user-1", "refused"],
-  ] as const)(
-    "discards a preference whose team %s",
-    (_, userId, preferredTeamStatus) => {
-      expect(decide({ preference, userId, preferredTeamStatus })).toEqual({
-        type: "discard",
-      });
-    },
-  );
+  it("discards a refused preference only for its owner", () => {
+    expect(decide({ preference, preferredTeamStatus: "refused" })).toEqual({
+      type: "discard",
+      preference,
+    });
+    expect(
+      decide({ preference, userId: "user-2", preferredTeamStatus: "refused" }),
+    ).toEqual(keep);
+    expect(
+      decide({ preference, userId: undefined, preferredTeamStatus: "refused" }),
+    ).toEqual(keep);
+  });
 
   it.each(["pending", "confirmed", "failed"] as const)(
     "keeps a preference whose request is %s, even when another team has loaded",
@@ -96,8 +97,7 @@ describe("decidePreferenceAction", () => {
   it("without a preference stores the resolved team once it has loaded for a known user", () => {
     expect(decide()).toEqual({
       type: "store",
-      userId: "user-1",
-      teamId: "team-b",
+      preference: { userId: "user-1", teamId: "team-b" },
     });
   });
 

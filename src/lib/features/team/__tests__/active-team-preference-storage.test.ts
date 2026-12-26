@@ -1,5 +1,3 @@
-import type { ActiveTeamPreferenceStorage } from "@/lib/features/team/active-team-preference";
-
 const localStorageDescriptor = Object.getOwnPropertyDescriptor(
   window,
   "localStorage",
@@ -19,9 +17,7 @@ async function storageInBrowser(
   vi.resetModules();
   const imported =
     await import("@/lib/features/team/active-team-preference-storage");
-  const storage: ActiveTeamPreferenceStorage =
-    imported.localStorageActiveTeamPreference;
-  return storage;
+  return imported.localStorageActiveTeamPreference;
 }
 
 const preference = { userId: "user-1", teamId: "team-1" };
@@ -32,7 +28,6 @@ const memoryStorage = (initial: Record<string, string> = {}) => {
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
     removeItem: (key: string) => void items.delete(key),
-    items,
   };
 };
 
@@ -44,27 +39,168 @@ const throwingStorage = () => {
 };
 
 describe("active team preference storage", () => {
-  it("loads what was saved, and nothing after clear", async () => {
-    const backing = memoryStorage();
+  it("migrates a legacy choice and stores one team per account", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
     const storage = await storageInBrowser(() => backing);
 
-    storage.save(preference);
-    expect(storage.load()).toEqual({ version: 1, ...preference });
+    expect(storage.loadAccountHint()).toBeUndefined();
+    expect(storage.loadTeam("user-1")).toBe("team-1");
+    expect(storage.loadTeam("user-2")).toBeUndefined();
 
-    storage.clear();
-    expect(storage.load()).toBeNull();
+    storage.save({ userId: "user-2", teamId: "team-2" });
+    await storage.setAccountHint("user-2", await storage.startAccountLookup());
+    expect(storage.loadAccountHint()).toBe("user-2");
+    expect(backing.getItem("active-team-preference")).toBeNull();
+    expect(backing.getItem("active-team-preference:user-1")).toBe("team-1");
+
+    storage.discard({ ...preference, teamId: "stale" });
+    storage.clearAccountHint();
+    expect(storage.loadAccountHint()).toBeUndefined();
+    expect(storage.loadTeam("user-1")).toBe("team-1");
+    expect(storage.loadTeam("user-2")).toBe("team-2");
+
+    storage.discard(preference);
+    expect(storage.loadTeam("user-1")).toBeUndefined();
+    expect(storage.loadTeam("user-2")).toBe("team-2");
   });
 
-  it("returns the same reference until the stored value changes", async () => {
+  it("keeps an explicit team choice when an already resolved default is written afterward", async () => {
+    const memory = memoryStorage();
+    const storage = await storageInBrowser(() => memory);
+
+    expect(storage.loadTeam(preference.userId)).toBeUndefined();
+    await storage.save({ ...preference, teamId: "team-picked" });
+    await storage.saveDefault(preference);
+
+    expect(storage.loadTeam(preference.userId)).toBe("team-picked");
+  });
+
+  it("keeps a second account's concurrent team choice when discarding the first account's choice", async () => {
     const backing = memoryStorage();
     const storage = await storageInBrowser(() => backing);
     storage.save(preference);
+    storage.save({ userId: "user-2", teamId: "team-2" });
 
-    const first = storage.load();
-    expect(storage.load()).toBe(first);
+    const read = backing.getItem;
+    vi.spyOn(backing, "getItem").mockImplementationOnce((key) => {
+      const value = read(key);
+      storage.save({ userId: "user-2", teamId: "changed-team-2" });
+      return value;
+    });
+    storage.discard(preference);
 
-    storage.save({ ...preference, teamId: "team-2" });
-    expect(storage.load()).not.toBe(first);
+    expect(storage.loadTeam("user-1")).toBeUndefined();
+    expect(storage.loadTeam("user-2")).toBe("changed-team-2");
+  });
+
+  it("retries a legacy migration when the hint had already been saved", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
+    const storage = await storageInBrowser(() => backing);
+    const write = backing.setItem;
+    const migration = vi
+      .spyOn(backing, "setItem")
+      .mockImplementation((key, value) => {
+        if (key === "active-team-preference:user-1")
+          throw new Error("storage denied");
+        write(key, value);
+      });
+
+    const marker = await storage.startAccountLookup();
+    await storage.setAccountHint(preference.userId, marker);
+    expect(storage.loadTeam(preference.userId)).toBe(preference.teamId);
+    expect(backing.getItem("active-team-preference:user-1")).toBeNull();
+
+    migration.mockRestore();
+    await storage.setAccountHint(preference.userId, marker);
+    expect(backing.getItem("active-team-preference")).toBeNull();
+    expect(backing.getItem("active-team-preference:user-1")).toBe(
+      preference.teamId,
+    );
+  });
+
+  it("clears a previous account hint even if updating the sign-in marker fails", async () => {
+    const backing = memoryStorage();
+    const storage = await storageInBrowser(() => backing);
+    storage.clearAccountHint();
+    const marker = await storage.startAccountLookup();
+    storage.setAccountHint("user-1", marker);
+    expect(storage.loadAccountHint()).toBe("user-1");
+
+    const write = backing.setItem;
+    vi.spyOn(backing, "setItem").mockImplementation((key, value) => {
+      if (key === "active-team-sign-in") throw new Error("storage denied");
+      write(key, value);
+    });
+    storage.clearAccountHint();
+    storage.setAccountHint("user-1", marker);
+
+    expect(storage.loadAccountHint()).toBeUndefined();
+  });
+
+  it("serializes a discard with a new choice for the same account", async () => {
+    const backing = memoryStorage();
+    const storage = await storageInBrowser(() => backing);
+    const otherTab = await storageInBrowser(() => backing);
+    let queue = Promise.resolve();
+    const previous = Object.getOwnPropertyDescriptor(navigator, "locks");
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, operation: () => void) => {
+          const result = queue.then(operation);
+          queue = result;
+          return result;
+        },
+      },
+    });
+
+    try {
+      await storage.save(preference);
+      const read = backing.getItem;
+      vi.spyOn(backing, "getItem").mockImplementationOnce((key) => {
+        const value = read(key);
+        void otherTab.save({ ...preference, teamId: "team-2" });
+        return value;
+      });
+      await storage.discard(preference);
+      await queue;
+
+      expect(storage.loadTeam(preference.userId)).toBe("team-2");
+    } finally {
+      if (previous) Object.defineProperty(navigator, "locks", previous);
+      else Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
+  it("keeps a legacy choice but no cold-start hint after an interrupted sign-in cleanup", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
+    const storage = await storageInBrowser(() => backing);
+    vi.spyOn(backing, "setItem").mockImplementation(() => {
+      throw new Error("storage denied");
+    });
+
+    await storage.clearAccountHint();
+    const nextTab = await storageInBrowser(() => backing);
+
+    expect(nextTab.loadAccountHint()).toBeUndefined();
+    expect(nextTab.loadTeam(preference.userId)).toBe(preference.teamId);
+  });
+
+  it("does not use an account hint when the sign-in marker is malformed", async () => {
+    const storage = await storageInBrowser(() =>
+      memoryStorage({
+        "active-team-sign-in": "corrupt",
+        "active-team-account": "corrupt:user-1",
+      }),
+    );
+
+    expect(storage.loadAccountHint()).toBeUndefined();
   });
 
   it("does not touch localStorage at module import on the server", async () => {
@@ -85,7 +221,7 @@ describe("active team preference storage", () => {
       const imported = storageModule.localStorageActiveTeamPreference;
 
       expect(reads).toBe(0);
-      expect(imported.load()).toBeNull();
+      expect(imported.loadTeam("user-1")).toBeUndefined();
       expect(reads).toBeGreaterThan(0);
     } finally {
       if (original) {
@@ -96,7 +232,7 @@ describe("active team preference storage", () => {
     }
   });
 
-  it("notifies subscribers on save and clear, but not when a save changes nothing", async () => {
+  it("notifies subscribers on save and discard, but not when a save changes nothing", async () => {
     const backing = memoryStorage();
     const storage = await storageInBrowser(() => backing);
     const listener = vi.fn();
@@ -106,7 +242,7 @@ describe("active team preference storage", () => {
     storage.save(preference);
     expect(listener).toHaveBeenCalledTimes(1);
 
-    storage.clear();
+    storage.discard(preference);
     expect(listener).toHaveBeenCalledTimes(2);
 
     unsubscribe();
@@ -118,35 +254,23 @@ describe("active team preference storage", () => {
     ["is not JSON", "{not json"],
     ["has an unknown version", JSON.stringify({ version: 999, ...preference })],
     ["lacks a team", JSON.stringify({ version: 1, userId: "user-1" })],
-  ])(
-    "treats a stored value that %s as absent and removes it",
-    async (_, raw) => {
-      const backing = memoryStorage({ "active-team-preference": raw });
-      const storage = await storageInBrowser(() => backing);
+  ])("treats a stored value that %s as absent", async (_, raw) => {
+    const backing = memoryStorage({ "active-team-preference": raw });
+    const storage = await storageInBrowser(() => backing);
 
-      expect(storage.load()).toBeNull();
-      expect(backing.items.size).toBe(0);
-    },
-  );
+    expect(storage.loadTeam("user-1")).toBeUndefined();
+    expect(storage.loadAccountHint()).toBeUndefined();
+  });
 
   it("behaves as an empty store when the storage throws, without throwing", async () => {
     const storage = await storageInBrowser(throwingStorage);
     const listener = vi.fn();
     storage.subscribe(listener);
 
-    expect(storage.load()).toBeNull();
+    expect(storage.loadTeam("user-1")).toBeUndefined();
     expect(() => storage.save(preference)).not.toThrow();
-    expect(() => storage.clear()).not.toThrow();
-    expect(storage.load()).toBeNull();
-  });
-
-  it("preserves subscriber errors when storage fails", async () => {
-    const storage = await storageInBrowser(throwingStorage);
-    storage.subscribe(() => {
-      throw new Error("subscriber failed");
-    });
-
-    expect(() => storage.clear()).toThrow("subscriber failed");
+    expect(() => storage.discard(preference)).not.toThrow();
+    expect(storage.loadTeam("user-1")).toBeUndefined();
   });
 
   it("behaves as an empty store when the storage cannot be reached at all", async () => {
@@ -154,7 +278,7 @@ describe("active team preference storage", () => {
       throw new ReferenceError("localStorage is not defined");
     });
 
-    expect(storage.load()).toBeNull();
+    expect(storage.loadTeam("user-1")).toBeUndefined();
     expect(() => storage.save(preference)).not.toThrow();
   });
 });

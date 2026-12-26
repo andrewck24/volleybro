@@ -84,9 +84,9 @@ function TeamList({
     (p) => p.status === PlayerStatus.JOINED && p.teamId,
   );
 
-  const handleSwitch = (newTeamId: string) => {
+  const handleSwitch = async (newTeamId: string) => {
     if (user && newTeamId !== activeTeamId) {
-      save({
+      await save({
         userId: user.id,
         teamId: newTeamId,
       });
