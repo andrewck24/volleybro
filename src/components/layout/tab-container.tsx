@@ -137,7 +137,7 @@ export const TabContainer = ({
               activeTab === tab ? "block" : "hidden",
             )}
           >
-            <div className="mx-auto w-full max-w-page pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)] md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))]">
+            <div className="mx-auto w-full max-w-page pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)] md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))] pointer-coarse:min-h-[calc(100%+1px)]">
               <InlineReadErrorVisibility.Provider value={activeTab === tab}>
                 {slots[tab]}
               </InlineReadErrorVisibility.Provider>

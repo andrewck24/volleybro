@@ -550,6 +550,20 @@ describe("usePullToRefresh", () => {
       expect(result.current.isPulling).toBe(false);
       expect(result.current.pullDistance).toBe(0);
     });
+
+    it("still pulls on a short tab resting on its one pixel of overflow", () => {
+      area.scrollTop = 1;
+      const { result } = renderHook(() => usePullToRefresh(ref, vi.fn()));
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchstart", 0));
+      });
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchmove", 200));
+      });
+
+      expect(result.current.isPulling).toBe(true);
+    });
   });
 
   describe("lazy listener attach", () => {
