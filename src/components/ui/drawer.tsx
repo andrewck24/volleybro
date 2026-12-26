@@ -31,7 +31,7 @@ const DrawerOverlay = ({
 );
 
 const DRAWER_SURFACE_CLASS_NAME =
-  "absolute inset-x-0 bottom-0 flex touch-pinch-zoom flex-col rounded-t-[10px] bg-card outline-none transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit data-swiping:duration-0";
+  "absolute inset-x-0 bottom-0 flex touch-pinch-zoom flex-col rounded-t-xl bg-card outline-none transition-[translate] duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] after:absolute after:inset-x-0 after:top-full after:h-dvh after:bg-inherit data-swiping:duration-0";
 
 const DrawerContent = ({
   className,

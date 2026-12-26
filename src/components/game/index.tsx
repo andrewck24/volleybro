@@ -201,7 +201,7 @@ function GameSkeleton() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20 w-full max-w-160 rounded-t-[10px] bg-card">
+      <div className="fixed inset-x-0 bottom-0 z-40 mx-auto h-20 w-full max-w-160 rounded-t-xl bg-card">
         <div className="pt-2 pb-1.5">
           <Skeleton className="mx-auto h-1.5 w-10 rounded-full" />
         </div>
