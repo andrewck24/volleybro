@@ -12,6 +12,11 @@ import {
 } from "@test/support/storage/active-team-preference";
 import { deferred } from "@test/support/gates";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/user/invitations",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 const LONG_TEAM_NAME = "臺北市大安區週末排球聯盟跨校混合排球交流代表隊";
 
 const invited = [

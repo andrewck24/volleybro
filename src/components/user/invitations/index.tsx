@@ -1,7 +1,8 @@
 "use client";
 import { TeamName } from "@/components/custom/team-name";
+import { NewTeamWindow } from "@/components/team/windows/new-team-window";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button, Link } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -31,6 +32,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { PlayerStatus } from "@/entities/player";
 import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
 import { useUser, useUserPlayers } from "@/hooks/use-data";
+import { usePageWindow } from "@/hooks/use-page-window";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import type { UserPlayerView } from "@/lib/features/team/types";
@@ -45,6 +47,7 @@ import {
 
 export const Invitations = ({ className }: { className?: string }) => {
   const { user } = useUser();
+  const newTeamWindow = usePageWindow();
 
   return (
     <Card className={className}>
@@ -54,13 +57,14 @@ export const Invitations = ({ className }: { className?: string }) => {
       <Message />
       <InvitationList userId={user?.id} />
       <Separator content="沒有找到你的隊伍嗎？你可以..." />
-      <Link size="lg" href="/team/new">
+      <Button size="lg" onClick={newTeamWindow.open}>
         <FiPlus />
         建立隊伍
-      </Link>
+      </Button>
       <CardDescription className="text-center">
         或聯絡你的隊伍管理者
       </CardDescription>
+      {newTeamWindow.isOpen && <NewTeamWindow onClose={newTeamWindow.close} />}
     </Card>
   );
 };

@@ -207,7 +207,10 @@ export function EditTeamSkeleton() {
 
 export function NewTeamWorkspace({
   onStateChange,
-}: Pick<TeamFormProps, "onStateChange">) {
+  onCreated,
+}: Pick<TeamFormProps, "onStateChange"> & {
+  onCreated?: (teamId: string) => void;
+}) {
   const router = useRouter();
   const { mutate } = useSWRConfig();
   const { user } = useUser();
@@ -224,7 +227,11 @@ export function NewTeamWorkspace({
       await save({ userId: user.id, teamId: team.id });
       mutate(userPlayersKey(user.id));
     }
-    router.replace(`/team/${team.id}?tab=about`);
+    if (onCreated) {
+      onCreated(team.id);
+    } else {
+      router.replace(`/team/${team.id}?tab=about`);
+    }
   };
 
   return (

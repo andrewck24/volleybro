@@ -42,9 +42,14 @@ import { useSWRConfig } from "swr";
 interface CreateFormProps {
   teamId: string;
   onStateChange?: (isDirty: boolean) => void;
+  onCreated?: (playerId: string) => void;
 }
 
-export function CreateForm({ teamId, onStateChange }: CreateFormProps) {
+export function CreateForm({
+  teamId,
+  onStateChange,
+  onCreated,
+}: CreateFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const { mutate } = useSWRConfig();
@@ -85,7 +90,11 @@ export function CreateForm({ teamId, onStateChange }: CreateFormProps) {
       toast({ title: "成功", description: "球員已新增" });
       mutate(`/api/teams/${teamId}/players`);
       clearDraft();
-      router.replace(`/team/${teamId}/players/${player.id}`);
+      if (onCreated) {
+        onCreated(player.id);
+      } else {
+        router.replace(`/team/${teamId}/players/${player.id}`);
+      }
     } catch (error) {
       setSubmitError(resolveErrorDisplay(error));
     }

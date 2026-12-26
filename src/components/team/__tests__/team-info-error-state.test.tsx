@@ -32,7 +32,7 @@ async function attemptLeave() {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <TeamInfo teamId="team-1" />
+      <TeamInfo teamId="team-1" onEdit={vi.fn()} />
       <Toaster />
     </SwrIsolation>,
   );
