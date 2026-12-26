@@ -1,4 +1,5 @@
 import Home from "@/components/home";
+import { teamReadKey } from "@/hooks/use-data";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { Toaster } from "@/components/ui/toaster";
 import {
@@ -11,7 +12,7 @@ import {
 } from "@testing-library/react";
 
 import { http, HttpResponse } from "msw";
-import type { Cache } from "swr";
+import { unstable_serialize, type Cache } from "swr";
 
 import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
@@ -183,7 +184,11 @@ describe("Home team discovery", () => {
     const team = createTeam({ id: "team-1" });
     answerTeamRequests({ user: createUser({ id: "user-1" }), teams: [team] });
     server.use(http.get("/api/teams/team-1", serverError));
-    renderHome(new Map([["/api/teams/team-1", { data: team }]]));
+    renderHome(
+      new Map([
+        [unstable_serialize(teamReadKey("team-1", "user-1")), { data: team }],
+      ]),
+    );
     await settleToasts();
     expect(serverErrorTitles()).toHaveLength(0);
 

@@ -67,8 +67,6 @@ const User = () => {
   }
 
   async function finish(task: PendingSignOut) {
-    const signedOutUserId =
-      user?.id ?? localStorageActiveTeamPreference.load()?.userId;
     setPhase({ kind: "signing-out" });
     await task.settle();
     if (pending.current !== task) return;
@@ -79,9 +77,7 @@ const User = () => {
       reportError();
       return;
     }
-    if (signedOutUserId) {
-      localStorageActiveTeamPreference.forgetAccount(signedOutUserId);
-    }
+    localStorageActiveTeamPreference.clearAccountHint();
     await mutate(() => true, undefined, { revalidate: false });
     queue.forgetRecorder();
     close();

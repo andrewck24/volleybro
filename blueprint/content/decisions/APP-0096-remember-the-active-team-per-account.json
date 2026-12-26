@@ -4,7 +4,7 @@
   "title": "Remember the active team separately for each account on a device",
   "capabilities": ["team-management/membership", "platform/pwa"],
   "context": "Signing out used to erase the active team. When someone with several teams signed back in, the app could open a different one. People who share a device need to keep their own choices.",
-  "decision": "Store the active team ID for each user ID on the device. Retain these choices on sign-out and remove the account hint used for cold starts. On the next sign-in, wait for the signed-in user before requesting that account's team. If the account hint is present at a signed-in cold start, request its team at once. Use the remembered team only after confirming the account and obtaining the server's team response. A refusal discards the choice only when the signed-in account owns it.",
+  "decision": "Store the active team ID for each user ID on the device. Retain these choices on sign-out and remove the account hint used for cold starts. On the next sign-in, wait for the signed-in user before requesting that account's team. If the account hint is present at a signed-in cold start, request its team at once. Use the remembered team only after confirming the account and obtaining the server's team response. A refusal discards the choice only when the signed-in account owns it. Starting sign-in or completing sign-out invalidates the hint, so an older user response cannot restore it.",
   "alternatives": [
     {
       "option": "Remember only the most recent account's choice",
@@ -18,7 +18,7 @@
   "consequences": [
     "An older preference is retained for the user ID it was written for.",
     "A team the server refuses falls back to a joined team. Choices for other accounts stay on the device.",
-    "The device stores only user IDs and team IDs. The team request still checks membership before returning team data."
+    "A remembered choice contains only a user ID and a team ID. The team request still checks membership before returning team data."
   ],
   "revisitTriggers": ["The active team needs to follow a user across devices."],
   "originChange": "remember-team-per-account"

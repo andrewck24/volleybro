@@ -1,84 +1,151 @@
 import {
-  parseActiveTeamPreferences,
-  selectActiveTeamPreference,
+  parseLegacyActiveTeamPreference,
   type ActiveTeamPreference,
-  type ActiveTeamPreferences,
 } from "@/lib/features/team/active-team-preference";
 
-const ACTIVE_TEAM_PREFERENCE_KEY = "active-team-preference";
+const LEGACY_KEY = "active-team-preference";
+const ACCOUNT_HINT_KEY = "active-team-account";
+const SIGN_IN_MARKER_KEY = "active-team-sign-in";
+const LEGACY_MARKER_PREFIX = "legacy-";
 
+const teamKey = (userId: string) => `${LEGACY_KEY}:${userId}`;
 const listeners = new Set<() => void>();
+let canLoadAccountHint = true;
 
-let cachedRaw: string | null = null;
-let cachedPreferences: ActiveTeamPreferences | null = null;
+const notify = () => listeners.forEach((listener) => listener());
 
-const load = (): ActiveTeamPreferences | null => {
+const handleStorage = ({ key }: StorageEvent) => {
+  if (
+    key === null ||
+    key === SIGN_IN_MARKER_KEY ||
+    key === ACCOUNT_HINT_KEY ||
+    key === LEGACY_KEY ||
+    key.startsWith(`${LEGACY_KEY}:`)
+  ) {
+    notify();
+  }
+};
+
+const read = (key: string) => {
   try {
-    const raw = localStorage.getItem(ACTIVE_TEAM_PREFERENCE_KEY);
-    if (raw === cachedRaw) return cachedPreferences;
-    cachedRaw = raw;
-    cachedPreferences = null;
-    if (raw === null) return null;
+    return localStorage.getItem(key) ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
 
-    try {
-      cachedPreferences = parseActiveTeamPreferences(JSON.parse(raw));
-    } catch {}
+const write = (key: string, value: string) => {
+  if (read(key) === value) return true;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
-    if (!cachedPreferences) localStorage.removeItem(ACTIVE_TEAM_PREFERENCE_KEY);
-    return cachedPreferences;
+const remove = (key: string) => {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const readLegacy = () => {
+  const raw = read(LEGACY_KEY);
+  if (raw === undefined) return null;
+  try {
+    return parseLegacyActiveTeamPreference(JSON.parse(raw));
   } catch {
     return null;
   }
 };
 
-const update = (
-  change: (current: ActiveTeamPreferences) => ActiveTeamPreferences,
-) => {
-  const current = load() ?? { teams: {} };
-  const next = change(current);
-  if (current === next) return;
-  try {
-    localStorage.setItem(ACTIVE_TEAM_PREFERENCE_KEY, JSON.stringify(next));
-  } catch {
-    return;
+const migrateLegacy = () => {
+  const legacy = readLegacy();
+  if (legacy) {
+    const key = teamKey(legacy.userId);
+    if (read(key) === undefined && !write(key, legacy.teamId)) return false;
   }
-  listeners.forEach((listener) => listener());
+  return remove(LEGACY_KEY);
+};
+
+const readSignInMarker = () => {
+  try {
+    return localStorage.getItem(SIGN_IN_MARKER_KEY);
+  } catch {
+    return undefined;
+  }
+};
+
+const hintPrefix = (marker: string) => `${marker}:`;
+
+const loadAccountHint = () => {
+  const marker = readSignInMarker();
+  if (!canLoadAccountHint || marker === undefined) return undefined;
+
+  const hint = read(ACCOUNT_HINT_KEY);
+  if (marker !== null && hint?.startsWith(hintPrefix(marker))) {
+    return hint.slice(hintPrefix(marker).length);
+  }
+  return marker === null || marker.startsWith(LEGACY_MARKER_PREFIX)
+    ? readLegacy()?.userId
+    : undefined;
+};
+
+const loadTeam = (userId: string) => {
+  const saved = read(teamKey(userId));
+  if (saved !== undefined) return saved;
+  const legacy = readLegacy();
+  return legacy?.userId === userId ? legacy.teamId : undefined;
 };
 
 export const localStorageActiveTeamPreference = {
-  load,
+  loadAccountHint,
+  loadTeam,
   save({ userId, teamId }: ActiveTeamPreference) {
-    update((current) =>
-      selectActiveTeamPreference(current, userId)?.teamId === teamId
-        ? current
-        : { ...current, teams: { ...current.teams, [userId]: teamId } },
-    );
+    const key = teamKey(userId);
+    if (read(key) !== teamId && write(key, teamId)) notify();
   },
   discard({ userId, teamId }: ActiveTeamPreference) {
-    update((current) => {
-      if (selectActiveTeamPreference(current, userId)?.teamId !== teamId)
-        return current;
-      const teams = { ...current.teams };
-      delete teams[userId];
-      return { ...current, teams };
-    });
+    if (loadTeam(userId) !== teamId) return;
+    if (readLegacy()?.userId === userId && !remove(LEGACY_KEY)) return;
+    if (remove(teamKey(userId))) notify();
   },
-  rememberAccount(userId: string) {
-    update((current) =>
-      userId === current.userId ? current : { ...current, userId },
-    );
+  readSignInMarker,
+  startAccountLookup() {
+    const marker = readSignInMarker();
+    if (marker !== null) return marker;
+    const initialMarker = `${LEGACY_MARKER_PREFIX}${crypto.randomUUID()}`;
+    return write(SIGN_IN_MARKER_KEY, initialMarker) ? initialMarker : null;
   },
-  forgetAccount(userId: string | undefined) {
-    update((current) =>
-      current.userId && (userId === undefined || userId === current.userId)
-        ? { teams: current.teams }
-        : current,
-    );
+  setAccountHint(userId: string, startedWith: string | null | undefined) {
+    if (typeof startedWith !== "string" || readSignInMarker() !== startedWith)
+      return;
+    const hint = `${hintPrefix(startedWith)}${userId}`;
+    if (canLoadAccountHint && read(ACCOUNT_HINT_KEY) === hint) return;
+
+    canLoadAccountHint = write(ACCOUNT_HINT_KEY, hint);
+    if (canLoadAccountHint) migrateLegacy();
+    else remove(ACCOUNT_HINT_KEY);
+    notify();
+  },
+  clearAccountHint() {
+    canLoadAccountHint = write(SIGN_IN_MARKER_KEY, crypto.randomUUID());
+    if (!canLoadAccountHint) remove(SIGN_IN_MARKER_KEY);
+    remove(ACCOUNT_HINT_KEY);
+    migrateLegacy();
+    notify();
   },
   subscribe(listener: () => void) {
+    if (listeners.size === 0) window.addEventListener("storage", handleStorage);
     listeners.add(listener);
     return () => {
       listeners.delete(listener);
+      if (listeners.size === 0)
+        window.removeEventListener("storage", handleStorage);
     };
   },
 };

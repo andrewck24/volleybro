@@ -1,4 +1,6 @@
 import { EditForm } from "@/components/team/players/edit-form";
+import { teamReadKey } from "@/hooks/use-data";
+import { unstable_serialize } from "swr";
 import { Toaster } from "@/components/ui/toaster";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
@@ -151,8 +153,8 @@ describe("EditForm", () => {
         ),
       );
       const cache = new Map<string, { data: unknown }>([
-        ["/api/users", { data: user }],
-        [`/api/teams/${TEAM_ID}`, { data: team }],
+        ["/api/users", { data: { user, signInMarker: null } }],
+        [unstable_serialize(teamReadKey(TEAM_ID, user.id)), { data: team }],
         [`/api/teams/${TEAM_ID}/players`, { data: players }],
       ]);
 

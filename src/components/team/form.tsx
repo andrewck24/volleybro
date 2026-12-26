@@ -20,7 +20,12 @@ import { Input } from "@/components/ui/input";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
 import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
-import { userPlayersKey, useTeam, useUser } from "@/hooks/use-data";
+import {
+  teamReadKey,
+  userPlayersKey,
+  useTeam,
+  useUser,
+} from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
 import type { TeamView } from "@/lib/features/team/types";
 import { useRouter } from "next/navigation";
@@ -214,7 +219,7 @@ export function NewTeamWorkspace({
       headers: JSON_HEADERS,
       body: JSON.stringify(formData),
     });
-    mutate(`/api/teams/${team.id}`, team, false);
+    mutate(teamReadKey(team.id, user?.id), team, false);
     if (user) {
       save({ userId: user.id, teamId: team.id });
       mutate(userPlayersKey(user.id));

@@ -662,11 +662,13 @@ describe("page read failures", () => {
 
     renderPage(page());
 
-    expect(
-      await screen.findByRole("button", { name: "再試一次" }),
-    ).toBeVisible();
-    expect(screen.getAllByText("哎呀，發球掛網！")).toHaveLength(1);
-    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "再試一次" })).toBeVisible();
+      expect(screen.getAllByText("哎呀，發球掛網！")).toHaveLength(1);
+      expect(
+        screen.queryByRole("heading", { level: 1 }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it.each(["/api/teams/team-1", "/api/teams/team-1/players"])(

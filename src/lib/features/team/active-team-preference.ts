@@ -11,33 +11,13 @@ const LegacyPreferenceSchema = z.object({
   teamId: z.string(),
 });
 
-const PreferencesSchema = z.object({
-  userId: z.string().optional(),
-  teams: z.record(z.string(), z.string()),
-});
-
-export type ActiveTeamPreferences = z.infer<typeof PreferencesSchema>;
-
-export const parseActiveTeamPreferences = (
+export const parseLegacyActiveTeamPreference = (
   raw: unknown,
-): ActiveTeamPreferences | null => {
-  const result = PreferencesSchema.safeParse(raw);
-  if (result.success) return result.data;
-
-  const legacy = LegacyPreferenceSchema.safeParse(raw);
-  if (!legacy.success) return null;
-
-  const { userId, teamId } = legacy.data;
-  return { userId, teams: { [userId]: teamId } };
-};
-
-export const selectActiveTeamPreference = (
-  preferences: ActiveTeamPreferences | null,
-  userId = preferences?.userId,
 ): ActiveTeamPreference | null => {
-  if (!preferences || !userId || !Object.hasOwn(preferences.teams, userId))
-    return null;
-  return { userId, teamId: preferences.teams[userId]! };
+  const result = LegacyPreferenceSchema.safeParse(raw);
+  if (!result.success) return null;
+  const { userId, teamId } = result.data;
+  return { userId, teamId };
 };
 
 type PreferredTeamStatus = "pending" | "confirmed" | "refused" | "failed";

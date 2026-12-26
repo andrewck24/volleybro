@@ -43,7 +43,7 @@ const SignInForm = () => {
     setIsSubmitting(true);
     setHasFailed(false);
     try {
-      localStorageActiveTeamPreference.forgetAccount(undefined);
+      localStorageActiveTeamPreference.clearAccountHint();
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
