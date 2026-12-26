@@ -16,6 +16,7 @@ import type { BrowserContextOptions, Page } from "@playwright/test";
 
 import {
   publishRefusal,
+  imageRefusal,
   comparisonPage,
   SIZES,
   type CaptureRun,
@@ -44,6 +45,16 @@ const captureCli = fileURLToPath(
 const shotBytes = (label: string, size: string, route: string) =>
   `${label} ${size} ${route}`;
 
+const pngOfSize = (width: number, height: number, content = "") => {
+  const header = Buffer.alloc(24);
+  header.writeUInt32BE(width, 16);
+  header.writeUInt32BE(height, 20);
+  return Buffer.concat([header, Buffer.from(content)]);
+};
+
+const sizedShot = (label: string, route: string) =>
+  pngOfSize(780, 1200, shotBytes(label, "sized", route));
+
 function publishRuns(
   cwd: string,
   commits: { before: string; after: string },
@@ -66,7 +77,7 @@ function publishRuns(
       return { route, images };
     });
     const image = `sized-${label}.png`;
-    writeFileSync(join(out, image), shotBytes(label, "sized", sizedRoute));
+    writeFileSync(join(out, image), sizedShot(label, sizedRoute));
     writeFileSync(
       join(out, `${label}.json`),
       JSON.stringify({
@@ -178,7 +189,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     }
   }
   for (const label of ["before", "after"]) {
-    const bytes = Buffer.from(shotBytes(label, "sized", "/home (short phone)"));
+    const bytes = sizedShot(label, "/home (short phone)");
     assert.ok(payload.body.includes(bytes.toString("base64")));
   }
   assert.ok(payload.body.includes('alt="After, 390×600: /home (short phone)"'));
@@ -235,6 +246,20 @@ test("publishing is refused when a screen's size is not in whole pixels", () => 
         after: sized("head", width, 600),
       }) ?? "",
       /screen \/home: size\.width and size\.height must be positive integers/,
+    );
+  }
+});
+
+test("publishing is refused when an image is not the shape of its screen's size, naming the screen", () => {
+  const size = { width: 390, height: 600 };
+  const fits = pngOfSize(780, 1200);
+  const tall = pngOfSize(780, 1688);
+  const pair = { route: "/home", size, before: fits, after: fits };
+  assert.equal(imageRefusal([pair]), null);
+  for (const side of ["before", "after"]) {
+    assert.match(
+      imageRefusal([{ ...pair, [side]: tall }]) ?? "",
+      new RegExp(`screen /home: the ${side} image is 780×1688 pixels`),
     );
   }
 });

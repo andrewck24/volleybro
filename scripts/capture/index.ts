@@ -18,6 +18,7 @@ import { chromium } from "@playwright/test";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import {
   publishRefusal,
+  imageRefusal,
   comparisonPage,
   SIZE_NAMES,
   SIZES,
@@ -198,24 +199,27 @@ function publish(number: string, out: string) {
     mobile: png(images.mobile),
     desktop: png(images.desktop),
   });
-  const body = comparisonPage(
-    after.screens.map((screen, index): ScreenPair => {
-      const { route } = screen;
-      const previous = before.screens[index]!;
-      if (screen.size) {
-        return {
-          route,
-          size: screen.size,
-          before: png((previous as SizedScreen).image),
-          after: png(screen.image),
-        };
-      }
+  const pairs = after.screens.map((screen, index): ScreenPair => {
+    const { route } = screen;
+    const previous = before.screens[index]!;
+    if (screen.size) {
       return {
         route,
-        before: read(previous as StandardScreen),
-        after: read(screen),
+        size: screen.size,
+        before: png((previous as SizedScreen).image),
+        after: png(screen.image),
       };
-    }),
+    }
+    return {
+      route,
+      before: read(previous as StandardScreen),
+      after: read(screen),
+    };
+  });
+  const misshapen = imageRefusal(pairs);
+  if (misshapen) throw new Error(`not published: ${misshapen}`);
+  const body = comparisonPage(
+    pairs,
     { before: before.commit, after: after.commit },
     pull.title,
   );

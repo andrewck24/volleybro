@@ -98,6 +98,21 @@ export function publishRefusal({
   return null;
 }
 
+export function imageRefusal(pairs: ScreenPair[]): string | null {
+  for (const pair of pairs) {
+    if (!pair.size) continue;
+    const { route, size, before, after } = pair;
+    for (const [side, png] of Object.entries({ before, after })) {
+      const width = png.readUInt32BE(16);
+      const height = png.readUInt32BE(20);
+      if (width * size.height !== height * size.width) {
+        return `screen ${route}: the ${side} image is ${width}×${height} pixels, not the shape of ${dimensions(size)}`;
+      }
+    }
+  }
+  return null;
+}
+
 const HTML_ESCAPES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
