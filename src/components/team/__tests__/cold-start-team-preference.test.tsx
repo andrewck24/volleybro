@@ -129,7 +129,7 @@ describe("cold start with an active team preference", () => {
 
     await user.click(screen.getByRole("button", { name: "新增比賽" }));
 
-    expect(screen.getByText("新增比賽")).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "新增比賽" })).toBeVisible();
   });
 
   it("S3: a refused preferred team is discarded and the full resolution's team is stored", async () => {
