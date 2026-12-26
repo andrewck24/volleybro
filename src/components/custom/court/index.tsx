@@ -44,7 +44,7 @@ export const Outside = ({
   return (
     <div
       className={cn(
-        "grid w-[calc((100%-2.5rem-8px)/4)] shrink-0 grid-cols-1 gap-y-2 border-y-4 border-transparent",
+        "grid w-[calc((100%-2.5rem-8px)*0.8/3.8)] shrink-0 grid-cols-1 gap-y-2 border-y-4 border-transparent",
         "grid-rows-[calc((100%-1rem)/3-0.5rem-4px)_4px_repeat(2,minmax(0,1fr))]",
         "before:col-start-1 before:row-start-2 before:border-b-4 before:border-dashed before:border-primary-foreground before:content-['']",
         className,
