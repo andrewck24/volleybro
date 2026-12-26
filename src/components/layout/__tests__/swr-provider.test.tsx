@@ -210,7 +210,7 @@ describe("SWRProvider", () => {
     expect(team.reads).toBe(1);
   });
 
-  it("reads once when the focus read of a restored page already started", async () => {
+  it("reads once when a restored page also gets a focus event", async () => {
     const team = answerNames();
     renderReader(<NameReader />);
     await screen.findByText("Old");

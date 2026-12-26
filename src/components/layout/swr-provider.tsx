@@ -26,26 +26,12 @@ const useReadAgainAfterRestore = () => {
   const { cache, mutate } = useSWRConfig();
 
   useEffect(() => {
-    const keysBeingRead = () =>
-      new Set(
-        Array.from(cache.keys()).filter((key) => cache.get(key)?.isValidating),
-      );
-    let leftBeingRead = new Set<string>();
-    const handlePageHide = () => {
-      leftBeingRead = keysBeingRead();
-    };
     const handlePageShow = ({ persisted }: PageTransitionEvent) => {
       if (!persisted) return;
-      const beingRead = keysBeingRead();
-      for (const key of Array.from(cache.keys()))
-        if (!beingRead.has(key) || leftBeingRead.has(key)) void mutate(key);
+      for (const key of Array.from(cache.keys())) void mutate(key);
     };
-    window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("pageshow", handlePageShow);
-    return () => {
-      window.removeEventListener("pagehide", handlePageHide);
-      window.removeEventListener("pageshow", handlePageShow);
-    };
+    return () => window.removeEventListener("pageshow", handlePageShow);
   }, [cache, mutate]);
 };
 
