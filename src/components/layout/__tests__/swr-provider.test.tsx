@@ -6,8 +6,11 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import useSWR from "swr";
+import useSWRInfinite from "swr/infinite";
 
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { anyToast, dismissToast } from "@test/support/react/toasts";
 
 const mockPush = vi.fn();
@@ -54,6 +57,48 @@ const respondWith = (status: number, body: object) =>
 const fireUnauthorized = () =>
   act(() => {
     window.dispatchEvent(new CustomEvent(API_UNAUTHORIZED_EVENT));
+  });
+
+type Named = { name: string };
+
+const NameReader = () => {
+  const { data } = useSWR(
+    "/api/probe",
+    (url: string) => apiClient<Named>(url),
+    { focusThrottleInterval: 0 },
+  );
+  return <p>{data?.name}</p>;
+};
+
+const ListReader = () => {
+  const { data } = useSWRInfinite(
+    () => "/api/probe-list",
+    (url: string) => apiClient<Named>(url),
+  );
+  return <p>{data?.[0]?.name}</p>;
+};
+
+const answerNames = (path = "/api/probe") => {
+  const answers = { name: "Old", reads: 0 };
+  server.use(
+    http.get(path, () => {
+      answers.reads += 1;
+      return HttpResponse.json({ name: answers.name });
+    }),
+  );
+  return answers;
+};
+
+const renderReader = (reader: React.ReactNode) =>
+  render(
+    <SwrIsolation>
+      <SWRProvider>{reader}</SWRProvider>
+    </SwrIsolation>,
+  );
+
+const firePageTransition = (type: "pagehide" | "pageshow", persisted = true) =>
+  act(() => {
+    window.dispatchEvent(new PageTransitionEvent(type, { persisted }));
   });
 
 describe("SWRProvider", () => {
@@ -132,5 +177,72 @@ describe("SWRProvider", () => {
 
       expect(mockPush).not.toHaveBeenCalled();
     });
+  });
+
+  it("reads again when the browser restores a frozen page", async () => {
+    const team = answerNames();
+    const list = answerNames("/api/probe-list");
+    renderReader(
+      <>
+        <NameReader />
+        <ListReader />
+      </>,
+    );
+    await waitFor(() => expect(screen.getAllByText("Old")).toHaveLength(2));
+    team.name = "New team";
+    list.name = "New list";
+
+    firePageTransition("pageshow");
+
+    expect(await screen.findByText("New team")).toBeInTheDocument();
+    expect(await screen.findByText("New list")).toBeInTheDocument();
+  });
+
+  it("does not read again when a page is shown for the first time", async () => {
+    const team = answerNames();
+    renderReader(<NameReader />);
+    await screen.findByText("Old");
+
+    firePageTransition("pageshow", false);
+    server.use(http.get("/api/later", () => HttpResponse.json({})));
+    await apiClient("/api/later");
+
+    expect(team.reads).toBe(1);
+  });
+
+  it("reads once when a restored page also gets a focus event", async () => {
+    const team = answerNames();
+    renderReader(<NameReader />);
+    await screen.findByText("Old");
+    team.name = "New team";
+
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    firePageTransition("pageshow");
+
+    await screen.findByText("New team");
+    expect(team.reads).toBe(2);
+  });
+
+  it("reads again what was still being read when the page was left", async () => {
+    const stale = deferred();
+    let reads = 0;
+    server.use(
+      http.get("/api/probe", async () => {
+        reads += 1;
+        if (reads > 1) return HttpResponse.json({ name: "New team" });
+        await stale.promise;
+        return HttpResponse.json({ name: "Old" });
+      }),
+    );
+    renderReader(<NameReader />);
+    await waitFor(() => expect(reads).toBe(1));
+
+    firePageTransition("pagehide");
+    firePageTransition("pageshow");
+
+    expect(await screen.findByText("New team")).toBeInTheDocument();
+    stale.release();
   });
 });
