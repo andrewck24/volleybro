@@ -41,6 +41,7 @@ import { useScoreTip } from "@/hooks/use-score-tip";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 const SubmittingSummaryDrawer = (
@@ -95,6 +96,9 @@ const RecordingPage = ({
   const isSetInProgress = useAppSelector(
     (state) => state.game.general.status.isSetInProgress,
   );
+  const isChoosingSubstitute = useAppSelector(
+    (state) => state.game.general.status.panel === "substitutes",
+  );
   const isEnteringRally = useAppSelector(({ game: { general } }) => {
     const { player, type } = general.entryDraft.home;
     return !!player?.id || type !== null;
@@ -131,7 +135,12 @@ const RecordingPage = ({
             />
 
             <div className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto pt-1 pb-21">
-              <div className="w-full shrink-0 overflow-hidden rounded-lg">
+              <div
+                className={cn(
+                  "w-full overflow-hidden rounded-lg",
+                  isChoosingSubstitute ? "flex min-h-0 flex-col" : "shrink-0",
+                )}
+              >
                 <GameCourt gameId={gameId} mode="general" />
               </div>
               <div className="flex min-h-48 w-full flex-1 flex-col">
