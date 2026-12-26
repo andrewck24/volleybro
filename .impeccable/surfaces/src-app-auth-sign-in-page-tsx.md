@@ -23,7 +23,7 @@ Constraints: zh-TW only; Google is the only provider and nothing may imply other
 
 THESIS: Sign-in is the moment after the launch splash: the teal brand ground stays, and a single sheet rises from the bottom carrying the one action. It refuses the centred login card on a grey page and the split marketing hero.
 
-OWN-WORLD: Teal `primary` ground with the ivory-and-coral wordmark (brand variant); one `card` sheet, corners 16px, no grabber because it cannot be dragged or dismissed; inside it only standard controls: an h2, the Google button at `lg` size, an inline error Alert, the consent meta line.
+OWN-WORLD: Teal `primary` ground with the ivory-and-coral wordmark (brand variant); one `card` sheet, corners 12px, no grabber because it cannot be dragged or dismissed; inside it only standard controls: an h2, the Google button at `lg` size, an inline error Alert, the consent meta line.
 
 STORY: The visitor recognises VolleyBro, reads the one-line promise, sees that the single button both signs in and registers, and taps it with the thumb.
 
