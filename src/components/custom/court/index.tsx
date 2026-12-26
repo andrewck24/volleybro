@@ -43,7 +43,7 @@ export const Outside = ({
   return (
     <div
       className={cn(
-        "relative grid flex-1 grid-rows-3 gap-2 border-4 border-l-0 border-transparent pr-1 before:absolute before:top-0 before:min-h-[calc((100%-1rem)/3)] before:w-full before:border-b-4 before:border-dashed before:border-primary-foreground before:content-['']",
+        "relative grid min-w-[calc(var(--spacing)*15+12px)] flex-1 grid-rows-3 gap-2 border-4 border-l-0 border-transparent pr-1 before:absolute before:top-0 before:min-h-[calc((100%-1rem)/3)] before:w-full before:border-b-4 before:border-dashed before:border-primary-foreground before:content-['']",
         className,
       )}
     >
@@ -196,7 +196,7 @@ const LoadingCard = ({ className }: { className?: string }) => {
 
 export const PlaceholderCard = ({ className }: { className?: string }) => {
   return (
-    <Card className={cn("border-none bg-transparent", className)}>
+    <Card className={cn("border-transparent bg-transparent", className)}>
       <Number />
       <Position />
     </Card>

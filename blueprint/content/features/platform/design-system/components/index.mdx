@@ -18,6 +18,7 @@ Components live in three layers under `src/components/`, told apart by how much 
 - A row takes one of two interaction forms: `Item render`, where the `Link` or button passed to `render` is the interactive root, for a fully navigable row; or a plain `Item` with `ItemActions` or `ItemFooter` for a static row with inline actions, as invitations are.
 - Progress of an asynchronous action is held locally, with no global loading context. Where a list offers the same actions on several rows, the row in progress shows it and the other rows' actions are disabled, as invitations do.
 - A component with a loading state should define a `*Skeleton` in its own file that mirrors its structure, so content does not shift when it arrives. A skeleton must not react to hover.
+- The shared court reserves enough space on the left for a libero card, keeping the six on-court cards the same width regardless of the number of liberos.
 - Not-found and empty-list fallbacks should render `Empty` from `src/components/ui/empty.tsx`. Its title is a level 2 heading unless the caller renders another level, and its icon is hidden from screen readers. A whole page that cannot be shown uses `ErrorPage`; see [Error handling](/features/platform/error-handling).
 
 ## Constraints
