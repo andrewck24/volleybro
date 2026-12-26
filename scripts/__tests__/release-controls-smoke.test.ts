@@ -31,12 +31,26 @@ const SESSION = "@smoke session is valid";
 
 const TEAM = "@smoke test team read-only page";
 
+const REQUIRED_ENVS = [
+  "AUTH_GOOGLE_ID",
+  "AUTH_GOOGLE_SECRET",
+  "BETTER_AUTH_SECRET",
+  "BETTER_AUTH_URL",
+];
+
+const productionEnvs = (updatedAt: Record<string, number> = {}) =>
+  REQUIRED_ENVS.map((key) => ({
+    key,
+    target: ["production"],
+    updatedAt: updatedAt[key] ?? 500,
+  }));
+
 async function prepareSmokeRun(f: Fixture) {
   assert.equal(run(f, "stage").status, 0);
   await updateApi(f, {
     alias: "dpl_cand",
     envs: [
-      { key: "BETTER_AUTH_SECRET", target: ["production"], updatedAt: 500 },
+      ...productionEnvs(),
       { key: "MONGODB_URI", target: ["production"], updatedAt: 9e12 },
     ],
   });
@@ -212,7 +226,7 @@ test("classify-smoke judges added auth files, better-auth version, env and query
   assert.deepEqual([outputs.auth, outputs.auto_accept], ["unchanged", "true"]);
 
   const updatedAt = Date.now() + 60_000;
-  const envs = [{ key: "AUTH_GOOGLE_ID", target: ["production"], updatedAt }];
+  const envs = productionEnvs({ AUTH_GOOGLE_ID: updatedAt });
   await updateApi(unchanged, { envs });
   outputs = await classify(unchanged, env);
   assert.deepEqual([outputs.auth, outputs.auto_accept], ["changed", "false"]);
@@ -222,9 +236,40 @@ test("classify-smoke judges added auth files, better-auth version, env and query
   for (const [changedFile, auth] of [
     ["src/lib/auth.ts", "changed"],
     ["src/infrastructure/services/auth/é.ts", "changed"],
+    ["src/proxy.ts", "changed"],
+    ["src/lib/auth-hook.ts", "changed"],
+    ["src/lib/features/auth/routes.ts", "changed"],
     ["src/infrastructure/db/schema.ts", "unchanged"],
   ]) {
     assert.equal(await authOf(t, { changedFile }), auth, changedFile);
   }
   assert.equal(await authOf(t, { releaseAuthVersion: "1.8.0" }), "changed");
+  assert.equal(await authOf(t, { releaseAdapterVersion: "1.8.0" }), "changed");
+});
+
+test("a required authentication variable missing from production opens the manual gate", async (t) => {
+  const f = await fixture(t);
+  const env = await prepareSmokeRun(f);
+  for (const key of REQUIRED_ENVS) {
+    const others = productionEnvs().filter((entry) => entry.key !== key);
+    for (const envs of [
+      others,
+      [...others, { key, target: ["preview"], updatedAt: 500 }],
+    ]) {
+      await updateApi(f, { envs });
+      assert.equal((await classify(f, env)).auth, "changed", key);
+    }
+  }
+  await updateApi(f, { envs: productionEnvs() });
+  assert.equal((await classify(f, env)).auth, "unchanged");
+});
+
+test("classify-smoke refuses a rerun of that job alone", async (t) => {
+  const f = await fixture(t);
+  const env = await prepareSmokeRun(f);
+  const result = run(f, "classify-smoke", {
+    ...env,
+    GITHUB_RUN_ATTEMPT: "2",
+  });
+  assert.match(result.stderr, /different workflow run or attempt/);
 });

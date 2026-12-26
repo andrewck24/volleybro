@@ -347,12 +347,10 @@ jobs:
     needs: [candidate, classify-production-smoke]
     if: >-
       always() && !cancelled() && needs.candidate.result == 'success' &&
-      needs.classify-production-smoke.outputs.outcome != 'regression' &&
-      (needs.classify-production-smoke.result == 'failure' ||
-      (needs.classify-production-smoke.result == 'success' &&
+      needs.classify-production-smoke.result == 'success' &&
       (needs.classify-production-smoke.outputs.outcome == 'infrastructure' ||
       (needs.classify-production-smoke.outputs.outcome == 'pass' &&
-      needs.classify-production-smoke.outputs.auto_accept != 'true'))))
+      needs.classify-production-smoke.outputs.auto_accept != 'true'))
     runs-on: ubuntu-latest
     permissions: {}
     environment:
@@ -372,9 +370,9 @@ jobs:
     if: >-
       always() && !cancelled() && needs.candidate.result == 'success' &&
       needs.promote.result == 'success' &&
+      needs.classify-production-smoke.result == 'success' &&
       needs.classify-production-smoke.outputs.outcome != 'regression' &&
-      ((needs.classify-production-smoke.result == 'success' &&
-      needs.classify-production-smoke.outputs.outcome == 'pass' &&
+      ((needs.classify-production-smoke.outputs.outcome == 'pass' &&
       needs.classify-production-smoke.outputs.auto_accept == 'true' &&
       needs.production-acceptance.result == 'skipped') ||
       needs.production-acceptance.result == 'success')
@@ -429,6 +427,7 @@ jobs:
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PROMOTE_RESULT: ${{ needs.promote.result }}
+          CLASSIFY_RESULT: ${{ needs.classify-production-smoke.result }}
           BASELINE: ${{ needs.candidate.outputs.baseline }}
         run: |
           {
@@ -436,7 +435,10 @@ jobs:
             echo
             echo "Inspect the live production deployment, tag and Release before retrying: $RUN_URL"
             if [ "$PROMOTE_RESULT" = skipped ]; then
-              echo 'Nothing was promoted by this run. Production is unchanged: do not roll back.'
+              echo 'This attempt promoted nothing. Unless an earlier attempt of this run promoted, which the live alias shows, production is unchanged: do not roll back.'
+            elif [ "$CLASSIFY_RESULT" = failure ]; then
+              echo 'Classification failed: the promoted deployment is live, not accepted, and no approval opens.'
+              echo 'If the tag and Release of this version exist, it was accepted: do not roll back. Otherwise read the Production smoke job log. If a check other than the session check failed there, roll back (docs/release-runbook.md, After a failed release); if not, leave production as it is and dispatch normal-retry.'
             else
               echo 'This run promoted, or tried to promote, a new deployment. It creates no tag or Release unless finalize-release failed partway, so check both.'
               echo "To return to the previous version, check that the live alias still serves this run's candidate, then use Instant Rollback in the Vercel dashboard or \`vercel rollback\`."

@@ -83,6 +83,30 @@ test("finalize tags only the promoted exact SHA and repeats without duplicate Re
   assert.match(result.stderr, /different commit/);
 });
 
+test("normal retry releases a SHA that the live deployment already serves", async (t) => {
+  const f = await fixture(t);
+  await updateApi(f, { alias: "dpl_failed_run", baselineSha: f.merge });
+  const env = {
+    GITHUB_EVENT_NAME: "workflow_dispatch",
+    RELEASE_MODE: "normal-retry",
+    RELEASE_PR_NUMBER: "1",
+    CONTROLLER_SHA: f.merge,
+  };
+  const authorized = run(f, "authorize-retry", env);
+  assert.equal(authorized.status, 0, authorized.stderr);
+  const bound = {
+    ...env,
+    RELEASE_AUTHORIZATION: JSON.stringify(
+      JSON.parse(authorized.stdout).authorization,
+    ),
+  };
+  for (const action of ["stage", "promote", "finalize"]) {
+    const result = run(f, action, bound);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  assert.equal(f.git(["rev-parse", "v1.0.1"]), f.merge);
+});
+
 test("finalize reports git's push error when the tag cannot be pushed", async (t) => {
   const f = await fixture(t);
   await prepareFinalRelease(f);

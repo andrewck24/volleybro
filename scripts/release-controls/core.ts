@@ -64,6 +64,9 @@ export const AUTH_CONTRACT_PATTERNS = [
   /^src\/infrastructure\/services\/auth\//,
   /^src\/app\/api\/auth\//,
   /^src\/lib\/auth\.ts$/,
+  /^src\/lib\/auth-hook\.ts$/,
+  /^src\/lib\/features\/auth\/routes\.ts$/,
+  /^src\/proxy\.ts$/,
 ];
 
 export function fail(message: string): never {
@@ -359,11 +362,18 @@ export async function assertAncestor(
   if (!(await isAncestor(base, head))) fail(message);
 }
 
+export function isReleaseOwnerRun() {
+  const owner = required("RELEASE_OWNER_LOGIN");
+  return (
+    required("GITHUB_ACTOR") === owner &&
+    required("GITHUB_TRIGGERING_ACTOR") === owner
+  );
+}
+
 export function releaseOwnerContext() {
   const owner = required("RELEASE_OWNER_LOGIN");
   if (
-    required("GITHUB_ACTOR") !== owner ||
-    required("GITHUB_TRIGGERING_ACTOR") !== owner ||
+    !isReleaseOwnerRun() ||
     required("GITHUB_EVENT_NAME") !== "workflow_dispatch" ||
     required("GITHUB_REF") !== "refs/heads/main"
   ) {
@@ -374,7 +384,7 @@ export function releaseOwnerContext() {
   return { owner, runId: required("GITHUB_RUN_ID") };
 }
 
-export function validateReleaseAuthorization(
+function validateReleaseAuthorization(
   authorization: Authorization | undefined,
   sha: string,
 ) {
@@ -389,6 +399,16 @@ export function validateReleaseAuthorization(
     fail(
       "Manual release authorization does not match this owner, run and release SHA",
     );
+}
+
+export function assertReleaseRun(
+  authorization: Authorization | undefined,
+  sha: string,
+) {
+  if (authorization || process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
+    validateReleaseAuthorization(authorization, sha);
+  else if (!isReleaseOwnerRun())
+    fail("Only the release owner may run or rerun this release");
 }
 
 export async function deployment(id: string) {
@@ -444,10 +464,6 @@ export async function loadState(): Promise<ReleaseState> {
     state.releaseRunAttempt !== (process.env.GITHUB_RUN_ATTEMPT || "1")
   )
     fail("Release state belongs to a different workflow run or attempt");
-  if (
-    state.authorization ||
-    process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
-  )
-    validateReleaseAuthorization(state.authorization, state.sha);
+  assertReleaseRun(state.authorization, state.sha);
   return state;
 }

@@ -6,6 +6,7 @@ import {
   exactSha,
   fail,
   github,
+  isReleaseOwnerRun,
   json,
   releaseOwnerContext,
   packageVersion,
@@ -246,11 +247,7 @@ export async function authorize() {
     );
     return;
   }
-  const owner = required("RELEASE_OWNER_LOGIN");
-  if (
-    required("GITHUB_ACTOR") !== owner ||
-    required("GITHUB_TRIGGERING_ACTOR") !== owner
-  )
+  if (!isReleaseOwnerRun())
     fail(
       "Only the release owner's merge starts a release; the release owner dispatches normal-retry for this version PR",
     );

@@ -6,6 +6,7 @@ import {
   appendOutputs,
   assertAncestor,
   assertBaseline,
+  assertReleaseRun,
   command,
   currentAlias,
   deployment,
@@ -17,7 +18,6 @@ import {
   required,
   stagingDomains,
   validateCandidate,
-  validateReleaseAuthorization,
   writeState,
   type Authorization,
   type ReleaseState,
@@ -61,8 +61,7 @@ export async function stage() {
         "manual release authorization",
       )
     : undefined;
-  if (authorization || process.env.GITHUB_EVENT_NAME === "workflow_dispatch")
-    validateReleaseAuthorization(authorization, sha);
+  assertReleaseRun(authorization, sha);
   const controllerSha = exactSha(
     required("CONTROLLER_SHA"),
     "Trusted controller SHA",
