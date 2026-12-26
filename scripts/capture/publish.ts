@@ -114,7 +114,7 @@ const dataUri = (png: Buffer) =>
 function renderFrame({
   route,
   name,
-  frame,
+  frameAttributes,
   size,
   before,
   after,
@@ -122,7 +122,7 @@ function renderFrame({
 }: {
   route: string;
   name: string;
-  frame: string;
+  frameAttributes: string;
   size: Size;
   before: Buffer;
   after: Buffer;
@@ -134,7 +134,7 @@ function renderFrame({
 <figcaption aria-hidden="true"><span class="side">${label} · ${rev}</span><span class="dimensions">${dimensions(size)}</span></figcaption>
 <img src="${dataUri(png)}" width="${width}" height="${height}" alt="${label}, ${name}: ${route}" draggable="false">
 </figure>`;
-  return `<div ${frame}>
+  return `<div ${frameAttributes}>
 <div class="compare">
 ${figure("Before", revs.before, before)}
 ${figure("After", revs.after, after)}
@@ -157,7 +157,7 @@ function renderScreen(
     ? renderFrame({
         route,
         name: dimensions(pair.size),
-        frame: `class="own frame" style="--width: ${pair.size.width}px"`,
+        frameAttributes: `class="own frame" style="--width: ${pair.size.width}px"`,
         size: pair.size,
         before: pair.before,
         after: pair.after,
@@ -167,7 +167,7 @@ function renderScreen(
         renderFrame({
           route,
           name,
-          frame: `class="${name} frame"`,
+          frameAttributes: `class="${name} frame"`,
           size: SIZES[name],
           before: pair.before[name],
           after: pair.after[name],

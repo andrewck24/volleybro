@@ -19,6 +19,7 @@ import {
   comparisonPage,
   SIZES,
   type CaptureRun,
+  type ScreenPair,
 } from "../capture/publish.ts";
 
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
@@ -274,23 +275,26 @@ const skipBrowser =
 
 const routes = ["/home", "/team/1"];
 
+type Shoot = (size: { width: number; height: number }) => Promise<Buffer>;
+
+async function standardPairs(shoot: Shoot): Promise<ScreenPair[]> {
+  const shot = images(await shoot(SIZES.mobile), await shoot(SIZES.desktop));
+  return routes.map((route) => ({ route, before: shot, after: shot }));
+}
+
 async function withPages(
   options: BrowserContextOptions,
   check: (page: Page, engine: string) => Promise<void>,
+  buildPairs = standardPairs,
 ) {
   const playwright = await import("@playwright/test");
   for (const engine of ["chromium", "webkit"] as const) {
     const browser = await playwright[engine].launch();
     try {
-      const shots = new Map<string, Buffer>();
       const painter = await browser.newPage();
-      for (const [name, size] of Object.entries(SIZES)) {
+      const pairs = await buildPairs(async (size) => {
         await painter.setViewportSize(size);
-        shots.set(name, await painter.screenshot());
-      }
-      const pairs = routes.map((route) => {
-        const shot = images(shots.get("mobile")!, shots.get("desktop")!);
-        return { route, before: shot, after: shot };
+        return painter.screenshot();
       });
       const context = await browser.newContext({
         viewport: SIZES.mobile,
@@ -471,24 +475,15 @@ test(
     }),
 );
 
+const shortPhone = { width: 390, height: 600 };
+
 test(
   "a screen with its own size keeps its proportions in both views under either Size switch",
   { skip: skipBrowser },
-  async () => {
-    const playwright = await import("@playwright/test");
-    const size = { width: 390, height: 600 };
-    for (const engine of ["chromium", "webkit"] as const) {
-      const browser = await playwright[engine].launch();
-      try {
-        const page = await browser.newPage({ viewport: size });
-        const shot = await page.screenshot();
-        await page.setContent(
-          comparisonPage(
-            [{ route: "/home", size, before: shot, after: shot }],
-            { before: "base", after: "head" },
-            "title",
-          ),
-        );
+  () =>
+    withPages(
+      {},
+      async (page) => {
         for (const width of [390, 1280]) {
           await page.setViewportSize({ width, height: 844 });
           for (const view of ["Curtain", "Split"]) {
@@ -499,10 +494,9 @@ test(
               const before = await box(page, "Before, 390×600: /home");
               const after = await box(page, "After, 390×600: /home");
               for (const shown of [before, after]) {
-                assert.ok(
-                  Math.abs(shown.height / shown.width - 600 / 390) < 0.01,
-                );
-                assert.ok(shown.width <= size.width + 30);
+                const ratio = shown.height / shown.width;
+                assert.ok(Math.abs(ratio - 600 / 390) < 0.01);
+                assert.ok(shown.width <= shortPhone.width + 30);
               }
               if (view === "Curtain") assert.deepEqual(after, before);
               else if (width === 1280) assert.equal(after.y, before.y);
@@ -510,11 +504,14 @@ test(
             }
           }
         }
-      } finally {
-        await browser.close();
-      }
-    }
-  },
+      },
+      async (shoot) => {
+        const shot = await shoot(shortPhone);
+        return [
+          { route: "/home", size: shortPhone, before: shot, after: shot },
+        ];
+      },
+    ),
 );
 
 test("the page embeds every image once and escapes routes and commits", () => {
