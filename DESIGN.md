@@ -329,7 +329,7 @@ SwiftUI correspondence: layered backgrounds, floating controls and modal present
 
 ## Shapes
 
-Use concentric corners: `inner-radius = outer-radius - padding`. Equal radii on tightly nested elements produce mismatched curves. For example, `rounded-xl` (12px) with `p-2` (8px) needs a 4px inner radius (`rounded-sm`). The base is `--radius: 0.5rem`; sm/md/lg/xl subtract 4px, subtract 2px, retain the base, or add 4px respectively. At a 16px root, sm is 4px. The modal surfaces (Drawer, Dialog, AlertDialog) and the sign-in sheet share the 12px (`rounded-xl`) corner.
+Use concentric corners: `inner-radius = outer-radius - padding`. Equal radii on tightly nested elements produce mismatched curves. For example, `rounded-xl` (12px) with `p-2` (8px) needs a 4px inner radius (`rounded-sm`). The base is `--radius: 0.5rem`; sm/md/lg/xl subtract 4px, subtract 2px, retain the base, or add 4px respectively. At a 16px root, sm is 4px. The modal surfaces (Drawer, Dialog, AlertDialog) and the sign-in sheet share the 12px (`rounded-xl`) corner, and surfaces stacked with one of them follow it.
 
 Incumbent Landing examples: header shell 16/6/10, theme switcher 10/4/6, entry card 12/6/6, demo tray 20/8/12, stats slide 16/8/8 or 24/16/8 (outer/padding/inner in px). These are incumbent examples, not a universal shape rule.
 

@@ -6,4 +6,4 @@
 
 #### UI
 
-- Use the same corner radius on bottom drawers and dialogs as on the sign-in sheet
+- Use the same corner radius on bottom drawers, dialogs and the recording page as on the sign-in sheet

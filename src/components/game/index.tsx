@@ -137,7 +137,7 @@ const RecordingPage = ({
             <div className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto pt-1 pb-21">
               <div
                 className={cn(
-                  "w-full overflow-hidden rounded-lg",
+                  "w-full overflow-hidden rounded-xl",
                   isChoosingSubstitute ? "flex min-h-0 flex-col" : "shrink-0",
                 )}
               >
@@ -186,11 +186,11 @@ function GameSkeleton() {
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
       <GameHeader />
       <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
-        <div className="w-full shrink-0 overflow-hidden rounded-lg">
+        <div className="w-full shrink-0 overflow-hidden rounded-xl">
           <LoadingCourt />
         </div>
 
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-hidden rounded-lg bg-card px-gutter py-2">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-hidden rounded-xl bg-card px-gutter py-2">
           <Skeleton className="h-1.5 w-full rounded-full" />
           <Skeleton className="h-4 w-40" />
           <div className="grid w-full flex-1 grid-cols-2 gap-2 pt-1">

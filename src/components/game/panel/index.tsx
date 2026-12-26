@@ -53,7 +53,7 @@ export const GamePanel = ({
   return (
     <Panel
       className={cn(
-        "min-h-0 touch-manipulation scroll-py-1 gap-0 overflow-hidden rounded-lg pb-2",
+        "min-h-0 touch-manipulation scroll-py-1 gap-0 overflow-hidden rounded-xl pb-2",
         status.panel === "substitutes" && "min-h-45",
       )}
     >
