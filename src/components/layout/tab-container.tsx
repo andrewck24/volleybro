@@ -2,10 +2,16 @@
 import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
 import { useActiveTeamId } from "@/hooks/use-data";
+import { parentPageOf } from "@/lib/parent-page";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import {
+  startTransition,
+  useLayoutEffect,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 
 export type Tab = "home" | "team" | "notifications" | "user";
 
@@ -20,6 +26,26 @@ function resolveTabFromPath(path: string): Tab {
 
 function getTabRoot(tab: Tab, teamId?: string): string {
   return tab === "team" && teamId ? `/team/${teamId}` : `/${tab}`;
+}
+
+const scrollPositions = new Map<string, number>();
+
+type ShownPages = {
+  routes: Partial<Record<Tab, string>>;
+  arrival: { tab: Tab; path: string; isNew: boolean };
+};
+
+function showPage(routes: ShownPages["routes"], path: string): ShownPages {
+  const tab = resolveTabFromPath(path);
+  const from = routes[tab];
+  return {
+    routes: { ...routes, [tab]: path },
+    arrival: {
+      tab,
+      path,
+      isNew: from !== undefined && parentPageOf(from)?.href !== path,
+    },
+  };
 }
 
 export type TabContainerProps = {
@@ -42,113 +68,45 @@ export const TabContainer = ({
 }: TabContainerProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const [pendingTab, setPendingTab] = useState<Tab | null>(null);
-  const activeTab = pendingTab ?? resolveTabFromPath(pathname);
+  const pathTab = resolveTabFromPath(pathname);
+  const [activeTab, setActiveTab] = useOptimistic(pathTab);
   const { teamId } = useActiveTeamId();
-  const tabCurrentRoute = useRef<Record<Tab, string>>({
-    home: "/home",
-    team: "/team",
-    notifications: "/notifications",
-    user: "/user",
-  });
-  const scrollPositions = useRef<Record<string, number>>({});
-  const prevPathRef = useRef<string>(pathname);
-  const transitionTargetTabRef = useRef<Tab | null>(null);
-  const currentPathTabRef = useRef<Tab | null>(null);
-  const pendingScrollRestoreRef = useRef<{ path: string; y: number } | null>(
-    null,
-  );
+  const scrollAreas = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
 
-  const clearPendingTab = (targetTab: Tab) => {
-    transitionTargetTabRef.current = null;
-    requestAnimationFrame(() => {
-      setPendingTab((prev) => (prev === targetTab ? null : prev));
+  const [shown, setShown] = useState(() => showPage({}, pathname));
+  if (shown.routes[pathTab] !== pathname) {
+    setShown(showPage(shown.routes, pathname));
+  }
+
+  useLayoutEffect(() => {
+    const { tab, path, isNew } = shown.arrival;
+    const area = scrollAreas.current[tab];
+    if (area) area.scrollTop = isNew ? 0 : (scrollPositions.get(path) ?? 0);
+  }, [shown.arrival]);
+
+  const switchTab: TabSwitchProps["onTabSwitch"] = (newTab) => {
+    const root = getTabRoot(newTab, teamId);
+
+    if (newTab === activeTab) {
+      for (const path of scrollPositions.keys()) {
+        if (resolveTabFromPath(path) === newTab) scrollPositions.delete(path);
+      }
+      if (pathname === root) {
+        scrollAreas.current[newTab]?.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        router.replace(root, { scroll: false });
+      }
+      return;
+    }
+
+    const route = shown.routes[newTab];
+    startTransition(() => {
+      setActiveTab(newTab);
+      router.replace(route && route !== "/team" ? route : root, {
+        scroll: false,
+      });
     });
   };
-
-  useEffect(() => {
-    if (teamId && tabCurrentRoute.current["team"] === "/team") {
-      tabCurrentRoute.current["team"] = getTabRoot("team", teamId);
-    }
-  }, [teamId]);
-
-  useEffect(() => {
-    const prev = prevPathRef.current;
-    const tab = resolveTabFromPath(pathname);
-    tabCurrentRoute.current[tab] = pathname;
-    currentPathTabRef.current = tab;
-
-    if (pendingScrollRestoreRef.current?.path === pathname) {
-      window.scrollTo({
-        top: pendingScrollRestoreRef.current.y,
-        behavior: "instant",
-      });
-      pendingScrollRestoreRef.current = null;
-    }
-
-    if (transitionTargetTabRef.current === tab) clearPendingTab(tab);
-
-    if (prev === pathname) return;
-    prevPathRef.current = pathname;
-    if (resolveTabFromPath(prev) !== tab) return;
-    scrollPositions.current[prev] = window.scrollY;
-    window.scrollTo({
-      top: scrollPositions.current[pathname] ?? 0,
-      behavior: "instant",
-    });
-  }, [pathname]);
-
-  const switchTab: TabSwitchProps["onTabSwitch"] = useCallback(
-    (newTab) => {
-      if (newTab === activeTab) {
-        const root = getTabRoot(newTab, teamId);
-        for (const key of Object.keys(scrollPositions.current)) {
-          if (resolveTabFromPath(key) === newTab)
-            delete scrollPositions.current[key];
-        }
-        tabCurrentRoute.current[newTab] = root;
-
-        if (pathname === root) {
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        } else {
-          router.replace(root, { scroll: false });
-          window.scrollTo({ top: 0, behavior: "instant" });
-        }
-        return;
-      }
-
-      scrollPositions.current[pathname] = window.scrollY;
-
-      const direction =
-        TAB_ORDER.indexOf(newTab) > TAB_ORDER.indexOf(activeTab)
-          ? "forward"
-          : "backward";
-      document.documentElement.dataset.direction = direction;
-
-      const route = tabCurrentRoute.current[newTab];
-      const targetY = scrollPositions.current[route] ?? 0;
-
-      if (typeof document.startViewTransition === "function") {
-        pendingScrollRestoreRef.current = null;
-        transitionTargetTabRef.current = newTab;
-        const transition = document.startViewTransition(() => {
-          flushSync(() => setPendingTab(newTab));
-          window.scrollTo({ top: targetY, behavior: "instant" });
-          return router.replace(route, { scroll: false });
-        });
-        transition.finished.then(() => {
-          const targetTab = transitionTargetTabRef.current;
-          if (targetTab && currentPathTabRef.current === targetTab) {
-            clearPendingTab(targetTab);
-          }
-        });
-      } else {
-        pendingScrollRestoreRef.current = { path: route, y: targetY };
-        router.replace(route, { scroll: false });
-      }
-    },
-    [activeTab, pathname, router, teamId],
-  );
 
   const slots: Record<Tab, React.ReactNode> = {
     home,
@@ -159,22 +117,31 @@ export const TabContainer = ({
 
   return (
     <>
-      <div className="mx-auto w-full max-w-page md:[--page-inset-start:var(--nav-rail-width)]">
+      <div className="md:[--page-inset-start:var(--nav-rail-width)]">
         {TAB_ORDER.map((tab) => (
           <div
             key={tab}
+            ref={(area) => {
+              scrollAreas.current[tab] = area;
+            }}
+            data-tab-scroll={tab}
+            data-testid={`tab-scroll-${tab}`}
+            onScroll={(event) => {
+              const path = shown.routes[tab];
+              if (path) {
+                scrollPositions.set(path, event.currentTarget.scrollTop);
+              }
+            }}
             className={cn(
-              "min-h-dvh bg-background pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)]",
-              "md:min-h-auto md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))]",
+              "h-dvh overflow-y-auto overscroll-y-contain bg-background",
               activeTab === tab ? "block" : "hidden",
             )}
-            style={{
-              viewTransitionName: activeTab === tab ? "tab-content" : undefined,
-            }}
           >
-            <InlineReadErrorVisibility.Provider value={activeTab === tab}>
-              {slots[tab]}
-            </InlineReadErrorVisibility.Provider>
+            <div className="mx-auto w-full max-w-page pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)] md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))]">
+              <InlineReadErrorVisibility.Provider value={activeTab === tab}>
+                {slots[tab]}
+              </InlineReadErrorVisibility.Provider>
+            </div>
           </div>
         ))}
       </div>

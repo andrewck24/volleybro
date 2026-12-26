@@ -82,7 +82,7 @@ export function usePullToRefresh(
 
     const onTouchStart = (e: TouchEvent) => {
       if (isRefreshingRef.current) return;
-      if ((document.scrollingElement?.scrollTop ?? window.scrollY) > 0) return;
+      if ((el.closest("[data-tab-scroll]")?.scrollTop ?? 0) > 0) return;
       const startTouch = e.touches[0];
       if (!startTouch) return;
       startYRef.current = startTouch.clientY;
