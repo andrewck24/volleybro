@@ -97,6 +97,26 @@ describe("cold start with an active team preference", () => {
     expect(await screen.findByText("真實隊")).toBeVisible();
   });
 
+  it("uses a legacy choice only once the account is confirmed", async () => {
+    localStorage.setItem(
+      ACTIVE_TEAM_PREFERENCE_KEY,
+      JSON.stringify({ version: 1, userId: "user-1", teamId: "team-2" }),
+    );
+    const session = deferred();
+    const { arrived } = answerTeamRequests({
+      teams: [createTeam({ id: "team-1" }), createTeam({ id: "team-2" })],
+      gates: { user: session.promise },
+    });
+
+    renderColdStart();
+    await waitFor(() => expect(arrived).toContain("/api/users"));
+    expect(arrived).toEqual(["/api/users"]);
+
+    session.release();
+    await waitFor(() => expect(activeTeam()).toHaveTextContent("team-2"));
+    expect(arrived).toContain("/api/teams/team-2");
+  });
+
   it("S2: the new Game dialog opens on the form, not a skeleton, once the preferred team and its players were preloaded", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     const { answered } = answerTeamRequests();

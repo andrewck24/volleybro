@@ -16,9 +16,9 @@
     }
   ],
   "consequences": [
-    "An older preference is retained for the user ID it was written for.",
+    "An older preference is retained for the user ID it was written for and is used after the first confirmed user lookup.",
     "A team the server refuses falls back to a joined team. Choices for other accounts stay on the device.",
-    "A remembered choice contains only a user ID and a team ID. The team request still checks membership before returning team data."
+    "A remembered choice contains only a user ID and a team ID. As a narrow exception to APP-0049’s NetworkFirst API policy, the service worker uses NetworkOnly for account, membership, team and roster reads. A cached response from an earlier session cannot verify an account or team."
   ],
   "revisitTriggers": ["The active team needs to follow a user across devices."],
   "originChange": "remember-team-per-account"

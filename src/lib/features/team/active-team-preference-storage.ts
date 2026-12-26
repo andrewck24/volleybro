@@ -6,10 +6,8 @@ import {
 const LEGACY_KEY = "active-team-preference";
 const ACCOUNT_HINT_KEY = "active-team-account";
 const SIGN_IN_MARKER_KEY = "active-team-sign-in";
-const LEGACY_MARKER_PREFIX = "legacy-";
 const PREFERENCE_LOCK = "active-team-preferences";
-const SIGN_IN_MARKER_PATTERN =
-  /^(?:legacy-)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const SIGN_IN_MARKER_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 const teamKey = (userId: string) => `${LEGACY_KEY}:${userId}`;
 const listeners = new Set<() => void>();
@@ -93,15 +91,13 @@ const hintPrefix = (marker: string) => `${marker}:`;
 
 const loadAccountHint = () => {
   const marker = readSignInMarker();
-  if (!canLoadAccountHint || marker === undefined) return undefined;
+  if (!canLoadAccountHint || !marker) return undefined;
 
   const hint = read(ACCOUNT_HINT_KEY);
-  if (marker !== null && hint?.startsWith(hintPrefix(marker))) {
+  if (hint?.startsWith(hintPrefix(marker))) {
     return hint.slice(hintPrefix(marker).length);
   }
-  return marker === null || marker.startsWith(LEGACY_MARKER_PREFIX)
-    ? readLegacy()?.userId
-    : undefined;
+  return undefined;
 };
 
 const loadTeam = (userId: string) => {
@@ -139,7 +135,7 @@ export const localStorageActiveTeamPreference = {
     return withPreferenceLock(() => {
       const marker = readSignInMarker();
       if (marker !== null) return marker;
-      const initialMarker = `${LEGACY_MARKER_PREFIX}${crypto.randomUUID()}`;
+      const initialMarker = crypto.randomUUID();
       return write(SIGN_IN_MARKER_KEY, initialMarker) ? initialMarker : null;
     });
   },

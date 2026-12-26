@@ -45,7 +45,7 @@ describe("active team preference storage", () => {
     });
     const storage = await storageInBrowser(() => backing);
 
-    expect(storage.loadAccountHint()).toBe("user-1");
+    expect(storage.loadAccountHint()).toBeUndefined();
     expect(storage.loadTeam("user-1")).toBe("team-1");
     expect(storage.loadTeam("user-2")).toBeUndefined();
 
@@ -174,6 +174,22 @@ describe("active team preference storage", () => {
       if (previous) Object.defineProperty(navigator, "locks", previous);
       else Reflect.deleteProperty(navigator, "locks");
     }
+  });
+
+  it("keeps a legacy choice but no cold-start hint after an interrupted sign-out cleanup", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
+    const storage = await storageInBrowser(() => backing);
+    vi.spyOn(backing, "setItem").mockImplementation(() => {
+      throw new Error("storage denied");
+    });
+
+    await storage.clearAccountHint();
+    const nextTab = await storageInBrowser(() => backing);
+
+    expect(nextTab.loadAccountHint()).toBeUndefined();
+    expect(nextTab.loadTeam(preference.userId)).toBe(preference.teamId);
   });
 
   it("does not use an account hint when the sign-in marker is malformed", async () => {

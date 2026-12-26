@@ -2,11 +2,12 @@ import { localStorageActiveTeamPreference } from "@/lib/features/team/active-tea
 
 export const ACTIVE_TEAM_PREFERENCE_KEY = "active-team-preference";
 
-export const seedActiveTeamPreference = (userId: string, teamId: string) =>
-  localStorage.setItem(
-    ACTIVE_TEAM_PREFERENCE_KEY,
-    JSON.stringify({ version: 1, userId, teamId }),
-  );
+export const seedActiveTeamPreference = (userId: string, teamId: string) => {
+  const marker = crypto.randomUUID();
+  localStorage.setItem("active-team-sign-in", marker);
+  localStorage.setItem("active-team-account", `${marker}:${userId}`);
+  localStorage.setItem(`${ACTIVE_TEAM_PREFERENCE_KEY}:${userId}`, teamId);
+};
 
 export const storedActiveTeamPreference = (userId = "user-1") => {
   const teamId = localStorageActiveTeamPreference.loadTeam(userId);
