@@ -22,7 +22,7 @@ it("shows the empty score card, with no statistics or end action", async () => {
   expect(scoreCard.getByText("還沒有任何紀錄")).toBeVisible();
   expect(scoreCard.getByText("新增一局以開始記錄")).toBeVisible();
   expect(scoreCard.getByRole("button", { name: "新增一局" })).toBeVisible();
-  expect(screen.queryByText("數據總覽")).not.toBeInTheDocument();
+  expect(screen.queryByText("全場數據")).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "結束比賽" }),
   ).not.toBeInTheDocument();
@@ -37,7 +37,7 @@ it("opens a live set and places the end action on the score card only for an unl
   const scoreCard = within(screen.getByRole("region", { name: "比賽比分" }));
   expect(scoreCard.getByRole("button", { name: "結束比賽" })).toBeVisible();
   expect(scoreCard.getByRole("button", { name: "新增一局" })).toBeVisible();
-  expect(screen.getByText("數據總覽")).toBeVisible();
+  expect(screen.getByText("全場數據")).toBeVisible();
   row.focus();
   await user.keyboard("{Enter}");
   expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");

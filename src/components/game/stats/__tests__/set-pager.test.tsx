@@ -38,19 +38,19 @@ beforeEach(() => {
 });
 
 describe("Stats set pager header", () => {
-  it("shows the overview with a button to the first set and no previous button", () => {
+  it("shows the whole match with a button to the first set and no previous button", () => {
     renderStats(2);
 
     expect(
-      screen.getByRole("heading", { name: "數據總覽" }),
+      screen.getByRole("heading", { name: "全場數據" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "總覽" }),
+      screen.queryByRole("button", { name: "全場" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "第 1 局" })).toBeInTheDocument();
   });
 
-  it("moves from the overview to a set, offering overview and the next set", async () => {
+  it("moves from the whole match to a set and back", async () => {
     const user = userEvent.setup();
     renderStats(2);
 
@@ -59,8 +59,13 @@ describe("Stats set pager header", () => {
     expect(
       screen.getByRole("heading", { name: "第 1 局數據" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "總覽" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "第 2 局" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "全場" }));
+
+    expect(
+      screen.getByRole("heading", { name: "全場數據" }),
+    ).toBeInTheDocument();
   });
 
   it("has no next button on the last set", async () => {

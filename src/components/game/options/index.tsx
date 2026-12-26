@@ -1,12 +1,11 @@
 "use client";
-import { GameOptionsOverview } from "@/components/game/options/overview";
 import {
   MatchSettings,
   SetSettings,
   SettingsSection,
 } from "@/components/game/settings";
-import { useGame } from "@/hooks/use-data";
 import { SavedStatus } from "@/components/game/settings/setting-row";
+import { Stats } from "@/components/game/stats";
 import {
   Dialog,
   DialogBody,
@@ -15,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useGame } from "@/hooks/use-data";
 import { useState, type RefObject } from "react";
 
 export type GameSheet = "stats" | "settings";
@@ -41,11 +41,11 @@ export const GameSheets = ({
     <Dialog open={sheet === "stats"} onOpenChange={onClose}>
       <DialogContent size="lg" finalFocus={openers.stats}>
         <DialogHeader>
-          <DialogTitle>數據總覽</DialogTitle>
-          <DialogDescription srOnly>這一局的得分與失誤</DialogDescription>
+          <DialogTitle>數據</DialogTitle>
+          <DialogDescription srOnly>各局與全場的得分與失誤</DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <GameOptionsOverview gameId={gameId} />
+          <Stats gameId={gameId} initialSetIndex={setIndex} />
         </DialogBody>
       </DialogContent>
     </Dialog>
