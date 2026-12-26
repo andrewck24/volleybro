@@ -50,7 +50,7 @@ describe("SetsList entry editing", () => {
     );
 
     expect(
-      await screen.findByRole("dialog", { name: "第 1 局" }),
+      await screen.findByRole("dialog", { name: /^第 1 局 ·/ }),
     ).toBeVisible();
     expect(store.getState().game.editing.editWriteKey).toBeNull();
   });
@@ -106,7 +106,7 @@ describe("SetsList entry editing", () => {
     const [entry] = await screen.findAllByText("發球");
     fireEvent.click(entry!);
 
-    expect(screen.getByRole("dialog", { name: "第 1 局" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).toBeVisible();
     expect(screen.queryByText("編輯逐球紀錄")).not.toBeInTheDocument();
   });
 
@@ -132,7 +132,7 @@ describe("SetsList entry editing", () => {
     await waitFor(() =>
       expect(screen.queryByText("編輯逐球紀錄")).not.toBeInTheDocument(),
     );
-    expect(screen.getByRole("dialog", { name: "第 1 局" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).toBeVisible();
     expect(store.getState().game.editing.entryDraft.id).toBe("");
   });
 });
@@ -167,7 +167,7 @@ it("starts each finished set window on its records and shares the three settings
   await waitFor(() => expect(first).toHaveFocus());
 
   await user.click(screen.getByRole("button", { name: /^第 2 局 獲勝/ }));
-  expect(screen.getByRole("dialog", { name: "第 2 局" })).toBeVisible();
+  expect(screen.getByRole("dialog", { name: /^第 2 局 ·/ })).toBeVisible();
   expect(
     screen.getByRole("tab", { name: "逐球紀錄", selected: true }),
   ).toBeVisible();

@@ -402,11 +402,11 @@ describe("SetOptions dialog", () => {
       await waitFor(() =>
         expect(store.getState().pendingWrites.pending).toHaveLength(0),
       );
-      expect(firstSetRow()).toHaveTextContent("14：9");
+      expect(firstSetRow()).toHaveAccessibleName(/14：9/);
       answered.release();
 
       await waitFor(() => expect(submitButton).toBeEnabled());
-      expect(firstSetRow()).toHaveTextContent("14：9");
+      expect(firstSetRow()).toHaveAccessibleName(/14：9/);
     },
   );
 });

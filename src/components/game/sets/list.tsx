@@ -10,6 +10,7 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import {
@@ -35,12 +36,15 @@ import {
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   RiAddLine,
   RiArrowRightSLine,
   RiErrorWarningLine,
+  RiFileListLine,
+  RiTimerFlashLine,
 } from "react-icons/ri";
 
 export const SetsList = ({ game }: { game: GameView }) => {
@@ -61,7 +65,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
   return (
     <div className="flex w-full flex-col gap-2">
       {game.sets.length ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="-mx-4 divide-y divide-border border-y">
           {game.sets.map((set, index) => {
             const result = results[index];
             const finished = !!result || isEndedByHand(match.result);
@@ -75,6 +79,11 @@ export const SetsList = ({ game }: { game: GameView }) => {
             const writes = pending.filter(
               (item) => item.gameId === gameId && item.setIndex === index,
             );
+            const hasUnsent = writesHaveStopped(writes);
+            const end = isEarly ? " · 提前結束" : "";
+            const unsent = hasUnsent
+              ? ` 有 ${writes.length} 筆紀錄送不出去`
+              : "";
             return (
               <li key={index}>
                 <Item
@@ -82,6 +91,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
                     <button
                       type="button"
                       aria-haspopup={finished ? "dialog" : undefined}
+                      aria-label={`第 ${index + 1} 局 ${status}${end} ${home}：${away}${unsent}`}
                       onClick={(event) => {
                         if (!finished) {
                           router.push(`/game/${gameId}/sets/${index}/entry`);
@@ -97,29 +107,58 @@ export const SetsList = ({ game }: { game: GameView }) => {
                       }}
                     />
                   }
-                  className="flex-nowrap gap-3 px-3"
+                  className="grid min-h-16 grid-cols-[clamp(2.75rem,18vw,4.75rem)_minmax(0,1fr)_clamp(2.5rem,13vw,3.25rem)_1.5rem] gap-1 rounded-none px-3 text-center focus-visible:inset-ring-2 in-card-surface:inset-ring-0"
                 >
-                  <ItemContent className="gap-0">
-                    <ItemTitle>第 {index + 1} 局</ItemTitle>
-                    <ItemDescription>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "text-center text-3xl/none font-semibold tabular-nums",
+                      result?.winner === "home"
+                        ? "text-primary-text"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {home}
+                  </span>
+                  <ItemContent className="items-center gap-0">
+                    <ItemTitle className="text-base">
+                      第 {index + 1} 局
+                    </ItemTitle>
+                    <ItemDescription
+                      className={cn(
+                        "line-clamp-none flex flex-wrap items-center justify-center gap-x-1",
+                        !finished && "font-semibold text-primary-text",
+                      )}
+                    >
                       {status}
-                      {isEarly && " · 提前結束"}
+                      {isEarly && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <RiTimerFlashLine aria-hidden />
+                            提前結束
+                          </span>
+                        </>
+                      )}
                     </ItemDescription>
                   </ItemContent>
-                  <span className="shrink-0 text-base font-semibold whitespace-nowrap tabular-nums">
-                    {home}：{away}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "text-center text-3xl/none font-semibold tabular-nums",
+                      result?.winner === "away"
+                        ? "text-away-text"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {away}
                   </span>
                   <ItemActions>
-                    {writesHaveStopped(writes) ? (
-                      <>
-                        <RiErrorWarningLine
-                          aria-hidden
-                          className="size-5 text-error-text"
-                        />
-                        <span className="sr-only">
-                          有 {writes.length} 筆紀錄送不出去
-                        </span>
-                      </>
+                    {hasUnsent ? (
+                      <RiErrorWarningLine
+                        aria-hidden
+                        className="size-5 text-error-text"
+                      />
                     ) : (
                       <RiArrowRightSLine
                         aria-hidden
@@ -133,8 +172,11 @@ export const SetsList = ({ game }: { game: GameView }) => {
           })}
         </ul>
       ) : (
-        <Empty className="p-4">
-          <EmptyHeader>
+        <Empty className="my-2 border border-dashed p-6 md:p-6">
+          <EmptyHeader className="gap-1">
+            <EmptyMedia variant="icon">
+              <RiFileListLine />
+            </EmptyMedia>
             <EmptyTitle>還沒有任何紀錄</EmptyTitle>
             <EmptyDescription>新增一局以開始記錄</EmptyDescription>
           </EmptyHeader>
@@ -142,6 +184,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
       )}
       <NewSetButton
         game={game}
+        variant={game.sets.length ? "outline" : "default"}
         icon={<RiAddLine />}
         onStart={() => {
           setNewSetIndex(game.sets.length);

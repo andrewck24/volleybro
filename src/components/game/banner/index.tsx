@@ -9,7 +9,7 @@ import type { GameView, MatchView } from "@/lib/features/game/types";
 export const Banner = ({ game }: { game: GameView }) => (
   <Card role="region" aria-label="比賽比分" className="w-full gap-2 px-4 py-3">
     <Info info={game.info} />
-    <Teams gameId={game.id} />
+    <Teams game={game} />
     <SetsList game={game} />
   </Card>
 );

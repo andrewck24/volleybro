@@ -41,7 +41,7 @@ function GameOverviewSkeleton() {
         </div>
         <TeamsSkeleton />
         {Array.from({ length: 3 }, (_, index) => (
-          <Skeleton key={index} className="h-12 w-full" />
+          <Skeleton key={index} className="h-16 w-full" />
         ))}
         <Skeleton className="h-control-lg w-full" />
       </Card>

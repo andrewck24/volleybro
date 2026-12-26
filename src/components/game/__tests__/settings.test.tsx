@@ -547,7 +547,7 @@ describe("the target score of other sets", () => {
     await waitFor(() => expect(editor()).not.toBeInTheDocument());
     expect(puts).toEqual([{ si: "0", body: { expected: 21, requested: 25 } }]);
     expect(
-      within(screen.getByRole("dialog", { name: "第 1 局" })).getByText(
+      within(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).getByText(
         "已儲存",
       ),
     ).toBeInTheDocument();
