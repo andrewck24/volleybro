@@ -7,6 +7,7 @@ import {
 } from "serwist";
 
 const ACCOUNT_CHANGE_PATH = /^\/api\/auth\/(sign-in\/|sign-out$|callback\/)/;
+const AUTH_READ_TIMEOUT_SECONDS = 10;
 const ACCOUNT_CHANGE_METHODS = ["GET", "POST"] as const;
 
 export const guardAccountChanges = (
@@ -41,7 +42,12 @@ export const guardAccountChanges = (
       matcher: ({ sameOrigin, url }: { sameOrigin: boolean; url: URL }) =>
         sameOrigin && ACCOUNT_CHANGE_PATH.test(url.pathname),
       method,
-      handler: new NetworkOnly({ plugins: [accountChangeCounter] }),
+      handler: new NetworkOnly({
+        plugins: [accountChangeCounter],
+        ...(method === "GET" && {
+          networkTimeoutSeconds: AUTH_READ_TIMEOUT_SECONDS,
+        }),
+      }),
     })),
     ...runtimeCaching,
   ];

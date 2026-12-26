@@ -20,8 +20,6 @@ describe("API_CACHE_NAME", () => {
     );
 
     expect(route?.handler).toBeInstanceOf(NetworkFirst);
-    expect((route?.handler as NetworkFirst).cacheName).toContain(
-      API_CACHE_NAME,
-    );
+    expect((route?.handler as NetworkFirst).cacheName).toBe(API_CACHE_NAME);
   });
 });

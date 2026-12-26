@@ -268,12 +268,14 @@ export const useTeamReadKey = (teamId: string) =>
 
 export const useTeam = (teamId: string, userId?: string) => {
   const hint = useActiveTeamAccountHint();
+  const owner = userId ?? hint;
   const { data, error, isLoading, isValidating, mutate } = useTeamRequest(
     teamId,
-    userId ?? hint,
+    owner,
   );
+  const readErrorKey = unstable_serialize(teamReadKey(teamId, owner));
 
-  return { team: data, error, isLoading, isValidating, mutate };
+  return { team: data, error, isLoading, isValidating, mutate, readErrorKey };
 };
 
 export const useTeamPlayers = (teamId: string) => {
