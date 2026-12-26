@@ -16,9 +16,11 @@ import type { BrowserContextOptions, Page } from "@playwright/test";
 
 import {
   publishRefusal,
+  imageRefusal,
   comparisonPage,
   SIZES,
   type CaptureRun,
+  type ScreenPair,
 } from "../capture/publish.ts";
 
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
@@ -43,10 +45,21 @@ const captureCli = fileURLToPath(
 const shotBytes = (label: string, size: string, route: string) =>
   `${label} ${size} ${route}`;
 
+const pngOfSize = (width: number, height: number, content = "") => {
+  const header = Buffer.alloc(24);
+  header.writeUInt32BE(width, 16);
+  header.writeUInt32BE(height, 20);
+  return Buffer.concat([header, Buffer.from(content)]);
+};
+
+const sizedShot = (label: string, route: string) =>
+  pngOfSize(780, 1200, shotBytes(label, "sized", route));
+
 function publishRuns(
   cwd: string,
   commits: { before: string; after: string },
   routes: string[],
+  sizedRoute: string,
 ) {
   const out = join(cwd, "out");
   const bin = join(cwd, "bin");
@@ -63,9 +76,17 @@ function publishRuns(
       }
       return { route, images };
     });
+    const image = `sized-${label}.png`;
+    writeFileSync(join(out, image), sizedShot(label, sizedRoute));
     writeFileSync(
       join(out, `${label}.json`),
-      JSON.stringify({ commit, screens }),
+      JSON.stringify({
+        commit,
+        screens: [
+          ...screens,
+          { route: sizedRoute, size: { width: 390, height: 600 }, image },
+        ],
+      }),
     );
   }
   const request = join(cwd, "request");
@@ -150,6 +171,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     repo.path,
     { before: main, after: head },
     routes,
+    "/home (short phone)",
   );
   assert.ok(
     args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
@@ -166,6 +188,11 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
       }
     }
   }
+  for (const label of ["before", "after"]) {
+    const bytes = sizedShot(label, "/home (short phone)");
+    assert.ok(payload.body.includes(bytes.toString("base64")));
+  }
+  assert.ok(payload.body.includes('alt="After, 390×600: /home (short phone)"'));
 });
 
 test("publishing is refused when a run was not recorded", () => {
@@ -188,6 +215,51 @@ test("publishing is refused when the screen lists differ", () => {
     assert.match(
       publishRefusal({ ...publishable, after }) ?? "",
       /screen lists differ/,
+    );
+  }
+});
+
+const sized = (commit: string, width: number, height: number): CaptureRun => ({
+  commit,
+  screens: [{ route: "/home", size: { width, height }, image: "home.png" }],
+});
+
+test("publishing is refused when a screen's before and after sizes differ, naming the screen", () => {
+  for (const [before, after] of [
+    [sized("base", 390, 600), sized("head", 390, 700)],
+    [run("base", "/home"), sized("head", 390, 600)],
+    [sized("base", 390, 600), run("head", "/home")],
+  ] as const) {
+    assert.match(
+      publishRefusal({ ...publishable, before, after }) ?? "",
+      /screen \/home: before is at .*, after at .*: give both the same size/,
+    );
+  }
+});
+
+test("publishing is refused when a screen's size is not in whole pixels", () => {
+  for (const width of [0, 390.5, "390" as unknown as number]) {
+    assert.match(
+      publishRefusal({
+        ...publishable,
+        before: sized("base", width, 600),
+        after: sized("head", width, 600),
+      }) ?? "",
+      /screen \/home: size\.width and size\.height must be positive integers/,
+    );
+  }
+});
+
+test("publishing is refused when an image is not the shape of its screen's size, naming the screen", () => {
+  const size = { width: 390, height: 600 };
+  const fits = pngOfSize(780, 1200);
+  const tall = pngOfSize(780, 1688);
+  const pair = { route: "/home", size, before: fits, after: fits };
+  assert.equal(imageRefusal([pair]), null);
+  for (const side of ["before", "after"]) {
+    assert.match(
+      imageRefusal([{ ...pair, [side]: tall }]) ?? "",
+      new RegExp(`screen /home: the ${side} image is 780×1688 pixels`),
     );
   }
 });
@@ -228,23 +300,26 @@ const skipBrowser =
 
 const routes = ["/home", "/team/1"];
 
+type Shoot = (size: { width: number; height: number }) => Promise<Buffer>;
+
+async function standardPairs(shoot: Shoot): Promise<ScreenPair[]> {
+  const shot = images(await shoot(SIZES.mobile), await shoot(SIZES.desktop));
+  return routes.map((route) => ({ route, before: shot, after: shot }));
+}
+
 async function withPages(
   options: BrowserContextOptions,
   check: (page: Page, engine: string) => Promise<void>,
+  buildPairs = standardPairs,
 ) {
   const playwright = await import("@playwright/test");
   for (const engine of ["chromium", "webkit"] as const) {
     const browser = await playwright[engine].launch();
     try {
-      const shots = new Map<string, Buffer>();
       const painter = await browser.newPage();
-      for (const [name, size] of Object.entries(SIZES)) {
+      const pairs = await buildPairs(async (size) => {
         await painter.setViewportSize(size);
-        shots.set(name, await painter.screenshot());
-      }
-      const pairs = routes.map((route) => {
-        const shot = images(shots.get("mobile")!, shots.get("desktop")!);
-        return { route, before: shot, after: shot };
+        return painter.screenshot();
       });
       const context = await browser.newContext({
         viewport: SIZES.mobile,
@@ -423,6 +498,45 @@ test(
         "25",
       );
     }),
+);
+
+const shortPhone = { width: 390, height: 600 };
+
+test(
+  "a screen with its own size keeps its proportions in both views under either Size switch",
+  { skip: skipBrowser },
+  () =>
+    withPages(
+      {},
+      async (page) => {
+        for (const width of [390, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const view of ["Curtain", "Split"]) {
+            await radio(page, "View", view).check();
+            for (const chosen of ["Mobile", "Desktop"]) {
+              await radio(page, "Size", chosen).check();
+              await noSidewaysScroll(page);
+              const before = await box(page, "Before, 390×600: /home");
+              const after = await box(page, "After, 390×600: /home");
+              for (const shown of [before, after]) {
+                const ratio = shown.height / shown.width;
+                assert.ok(Math.abs(ratio - 600 / 390) < 0.01);
+                assert.ok(shown.width <= shortPhone.width + 30);
+              }
+              if (view === "Curtain") assert.deepEqual(after, before);
+              else if (width === 1280) assert.equal(after.y, before.y);
+              else assert.ok(before.y + before.height <= after.y);
+            }
+          }
+        }
+      },
+      async (shoot) => {
+        const shot = await shoot(shortPhone);
+        return [
+          { route: "/home", size: shortPhone, before: shot, after: shot },
+        ];
+      },
+    ),
 );
 
 test("the page embeds every image once and escapes routes and commits", () => {

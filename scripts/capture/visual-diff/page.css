@@ -209,12 +209,17 @@ section:first-of-type {
 }
 
 .mobile,
-.desktop {
+.desktop,
+.own {
   margin-inline: auto;
 }
 
 .mobile {
   max-width: 420px;
+}
+
+.own {
+  max-width: calc(var(--width) + 30px);
 }
 
 .desktop,
@@ -368,6 +373,10 @@ input[type="range"] {
 
 body:has(#split:checked) .mobile {
   max-width: 780px;
+}
+
+body:has(#split:checked) .own {
+  max-width: calc(var(--width) * 2);
 }
 
 body:has(#split:checked) .frame {
