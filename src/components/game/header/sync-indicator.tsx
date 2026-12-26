@@ -165,7 +165,8 @@ export const SyncIndicator = ({ gameId }: { gameId: string }) => {
         onClick={(e) => e.stopPropagation()}
         className={cn(
           "touch-target flex size-6 items-center justify-center rounded-md text-muted-foreground",
-          isError && "text-error-text",
+          isError &&
+            "text-error-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
         )}
       >
         {icon("size-4")}
