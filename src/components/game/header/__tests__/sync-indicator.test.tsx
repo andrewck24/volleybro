@@ -13,6 +13,8 @@ import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RiErrorWarningFill } from "react-icons/ri";
 import { Provider } from "react-redux";
 
 import { server } from "@test/support/msw/server";
@@ -109,6 +111,9 @@ afterEach(() => {
 });
 
 const UNSENT_LABEL = "連線有問題，1 筆已保存，會持續嘗試送出";
+const FILLED_ERROR_PATH = renderToStaticMarkup(<RiErrorWarningFill />).match(
+  /<path .+?<\/path>/,
+)![0];
 
 describe("SyncIndicator", () => {
   it("renders no control at all when the queue is empty, but keeps the slot", () => {
@@ -174,12 +179,15 @@ describe("SyncIndicator", () => {
     const user = userEvent.setup();
     renderIndicator();
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "1 筆送不出去，請在紀錄列表中查看這幾筆",
-      }),
-    );
+    const trigger = screen.getByRole("button", {
+      name: "1 筆送不出去，請在紀錄列表中查看這幾筆",
+    });
+    expect(trigger).toContainHTML(FILLED_ERROR_PATH);
+    await user.click(trigger);
 
+    expect(await screen.findByTestId("sync-popover-icon")).toContainHTML(
+      FILLED_ERROR_PATH,
+    );
     expect(
       await screen.findByText("請在紀錄列表中查看這幾筆"),
     ).toBeInTheDocument();
@@ -193,10 +201,14 @@ describe("SyncIndicator", () => {
     const user = userEvent.setup();
     renderIndicator();
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "本機空間已滿，未送出的紀錄無法保存，請清除瀏覽器的網站資料或改用其他裝置",
-      }),
+    const trigger = screen.getByRole("button", {
+      name: "本機空間已滿，未送出的紀錄無法保存，請清除瀏覽器的網站資料或改用其他裝置",
+    });
+    expect(trigger).toContainHTML(FILLED_ERROR_PATH);
+    await user.click(trigger);
+
+    expect(await screen.findByTestId("sync-popover-icon")).toContainHTML(
+      FILLED_ERROR_PATH,
     );
     expect(
       await screen.findByText(
