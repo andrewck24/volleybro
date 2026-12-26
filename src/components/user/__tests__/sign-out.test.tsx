@@ -9,6 +9,7 @@ import {
 import { makeStore } from "@/lib/redux/store";
 import User from "@/components/user";
 import { useActiveTeamId } from "@/hooks/use-data";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -264,88 +265,88 @@ describe("User sign-out", () => {
     ).toMatchObject([{ entry: { id: "unsent" }, userId: "user-1" }]);
   });
 
-  it("clears SWR cache before clearing active-team preference", async () => {
-    seedActiveTeamPreference("user-1", "team-1");
-    rememberRecorder("user-1");
-    const cache = new Map([
-      ["/api/users", { data: createUser({ id: "user-1" }) }],
-    ]);
-    let cacheAtPreferenceClear: { data?: unknown } | undefined;
-    const removeItem = Storage.prototype.removeItem;
-    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(function (
-      this: Storage,
-      key: string,
-    ) {
-      if (key === "active-team-preference") {
-        cacheAtPreferenceClear = cache.get("/api/users");
-      }
-      return removeItem.call(this, key);
-    });
-    let atSignOut: unknown = "unset";
-    let atNavigation: unknown = "unset";
-    server.use(
-      http.post("/api/auth/sign-out", () => {
-        atSignOut = storedActiveTeamPreference();
-        return HttpResponse.json({ success: true });
-      }),
-    );
-    mockRouterPush.mockImplementation(() => {
-      atNavigation = storedActiveTeamPreference();
-    });
+  it.each([
+    ["user-1", "team-1"],
+    ["user-2", "team-3"],
+  ])(
+    "keeps both choices during sign-out and restores only the signed-in account's team (%s)",
+    async (nextUserId, nextTeamId) => {
+      seedActiveTeamPreference("user-1", "team-1");
+      localStorageActiveTeamPreference.save({
+        userId: "user-2",
+        teamId: "team-3",
+      });
+      rememberRecorder("user-1");
+      answerTeamRequests({
+        joinedTeamIds: ["team-2", "team-1"],
+        teams: [createTeam({ id: "team-1" }), createTeam({ id: "team-2" })],
+      });
+      const signOut = deferred();
+      const signingOut = deferred();
+      server.use(
+        http.post("/api/auth/sign-out", async () => {
+          signingOut.release();
+          await signOut.promise;
+          return HttpResponse.json({ success: true });
+        }),
+      );
+      const { unmount } = render(
+        <SwrIsolation>
+          <UserMenu />
+          <ActiveTeam />
+        </SwrIsolation>,
+      );
+      await waitFor(() =>
+        expect(screen.getByLabelText("active team")).toHaveTextContent(
+          "team-1",
+        ),
+      );
 
-    render(
-      <SwrIsolation cache={cache as never}>
-        <UserMenu />
-      </SwrIsolation>,
-    );
-    await confirmSignOut();
+      await confirmSignOut();
+      await signingOut.promise;
+      expect(screen.getByLabelText("active team")).toHaveTextContent("team-1");
+      signOut.release();
 
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
-    expect(cacheAtPreferenceClear?.data).toBeUndefined();
-    expect(atSignOut).toEqual({
-      version: 1,
-      userId: "user-1",
-      teamId: "team-1",
-    });
-    expect(atNavigation).toBeNull();
-    expect(recalledRecorder()).toBeUndefined();
-  });
+      await waitFor(() =>
+        expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+      );
+      expect(screen.getByLabelText("active team")).toBeEmptyDOMElement();
+      expect(recalledRecorder()).toBeUndefined();
+      expect(storedActiveTeamPreference("user-1")?.teamId).toBe("team-1");
+      expect(storedActiveTeamPreference("user-2")?.teamId).toBe("team-3");
+      unmount();
 
-  it("does not restore the active team while clearing the signed-out account", async () => {
-    seedActiveTeamPreference("user-1", "team-1");
-    answerTeamRequests({
-      joinedTeamIds: ["team-2", "team-1"],
-      teams: [createTeam({ id: "team-1" }), createTeam({ id: "team-2" })],
-    });
-    const signOut = deferred();
-    const signingOut = deferred();
-    server.use(
-      http.post("/api/auth/sign-out", async () => {
-        signingOut.release();
-        await signOut.promise;
-        return HttpResponse.json({ success: true });
-      }),
-    );
-    render(
-      <SwrIsolation>
-        <UserMenu />
-        <ActiveTeam />
-      </SwrIsolation>,
-    );
-    await waitFor(() =>
-      expect(screen.getByLabelText("active team")).toHaveTextContent("team-1"),
-    );
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
+      const session = deferred();
+      const { arrived } = answerTeamRequests({
+        user: createUser({ id: nextUserId }),
+        teams: [createTeam({ id: nextTeamId }), createTeam({ id: "team-2" })],
+        joinedTeamIds: ["team-2", nextTeamId],
+        gates: { user: session.promise },
+      });
+      render(
+        <SwrIsolation>
+          <ActiveTeam />
+        </SwrIsolation>,
+      );
+      await waitFor(() => expect(arrived).toContain("/api/users"));
+      expect(arrived).toEqual(["/api/users"]);
+      expect(screen.getByLabelText("active team")).toBeEmptyDOMElement();
 
-    await confirmSignOut();
-    await signingOut.promise;
-    expect(screen.getByLabelText("active team")).toHaveTextContent("team-1");
-    signOut.release();
-
-    await waitFor(() => expect(mockRouterPush).toHaveBeenCalled());
-    expect(setItem.mock.calls.map(([key]) => key)).not.toContain(
-      "active-team-preference",
-    );
-    expect(storedActiveTeamPreference()).toBeNull();
-  });
+      session.release();
+      await waitFor(() =>
+        expect(screen.getByLabelText("active team")).toHaveTextContent(
+          nextTeamId,
+        ),
+      );
+      expect(
+        arrived
+          .filter((path) => path.startsWith("/api/teams/"))
+          .every(
+            (path) =>
+              path === `/api/teams/${nextTeamId}` ||
+              path === `/api/teams/${nextTeamId}/players`,
+          ),
+      ).toBe(true);
+    },
+  );
 });

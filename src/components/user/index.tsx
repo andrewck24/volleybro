@@ -5,7 +5,7 @@ import {
   usePendingWriteCache,
   usePendingWriteQueue,
 } from "@/hooks/use-pending-writes";
-import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { useUser } from "@/hooks/use-data";
 import type { PendingSignOut } from "@/lib/features/game/pending-writes/queue";
 import { useEffect, useRef, useState } from "react";
@@ -36,7 +36,6 @@ const User = () => {
   const queue = usePendingWriteQueue();
   const cache = usePendingWriteCache();
   const { user } = useUser();
-  const { clear } = useActiveTeamPreference();
   const { mutate } = useSWRConfig();
   const [errorMessage, setErrorMessage] = useState("");
   const [open, setOpen] = useState(false);
@@ -68,6 +67,8 @@ const User = () => {
   }
 
   async function finish(task: PendingSignOut) {
+    const signedOutUserId =
+      user?.id ?? localStorageActiveTeamPreference.load()?.userId;
     setPhase({ kind: "signing-out" });
     await task.settle();
     if (pending.current !== task) return;
@@ -78,8 +79,10 @@ const User = () => {
       reportError();
       return;
     }
+    if (signedOutUserId) {
+      localStorageActiveTeamPreference.forgetAccount(signedOutUserId);
+    }
     await mutate(() => true, undefined, { revalidate: false });
-    clear();
     queue.forgetRecorder();
     close();
     router.push("/auth/sign-in");

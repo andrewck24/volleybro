@@ -1,31 +1,43 @@
 import { z } from "zod";
 
-export const ACTIVE_TEAM_PREFERENCE_VERSION = 1;
-
 export type ActiveTeamPreference = {
-  version: typeof ACTIVE_TEAM_PREFERENCE_VERSION;
   userId: string;
   teamId: string;
 };
 
-export type ActiveTeamPreferenceStorage = {
-  load(): ActiveTeamPreference | null;
-  save(preference: Omit<ActiveTeamPreference, "version">): void;
-  clear(): void;
-  subscribe(listener: () => void): () => void;
-};
-
-const ActiveTeamPreferenceSchema = z.object({
-  version: z.literal(ACTIVE_TEAM_PREFERENCE_VERSION),
+const LegacyPreferenceSchema = z.object({
+  version: z.literal(1),
   userId: z.string(),
   teamId: z.string(),
 });
 
-export const parseActiveTeamPreference = (
+const PreferencesSchema = z.object({
+  userId: z.string().optional(),
+  teams: z.record(z.string(), z.string()),
+});
+
+export type ActiveTeamPreferences = z.infer<typeof PreferencesSchema>;
+
+export const parseActiveTeamPreferences = (
   raw: unknown,
+): ActiveTeamPreferences | null => {
+  const result = PreferencesSchema.safeParse(raw);
+  if (result.success) return result.data;
+
+  const legacy = LegacyPreferenceSchema.safeParse(raw);
+  if (!legacy.success) return null;
+
+  const { userId, teamId } = legacy.data;
+  return { userId, teams: { [userId]: teamId } };
+};
+
+export const selectActiveTeamPreference = (
+  preferences: ActiveTeamPreferences | null,
+  userId = preferences?.userId,
 ): ActiveTeamPreference | null => {
-  const result = ActiveTeamPreferenceSchema.safeParse(raw);
-  return result.success ? result.data : null;
+  if (!preferences || !userId || !Object.hasOwn(preferences.teams, userId))
+    return null;
+  return { userId, teamId: preferences.teams[userId]! };
 };
 
 type PreferredTeamStatus = "pending" | "confirmed" | "refused" | "failed";
@@ -45,22 +57,14 @@ export type ActiveTeamResolution =
   | { verification: "verified"; teamId: string }
   | { verification: "unused"; teamId: string | undefined };
 
-const isPreferenceRejected = ({
-  preference,
-  userId,
-  preferredTeamStatus,
-}: PreferenceState) =>
-  !!preference &&
-  ((userId !== undefined && preference.userId !== userId) ||
-    preferredTeamStatus === "refused");
-
 export const resolveActiveTeam = (
   input: ActiveTeamResolutionInput,
 ): ActiveTeamResolution => {
   const { preference, userId, preferredTeamStatus } = input;
   if (
     !preference ||
-    isPreferenceRejected(input) ||
+    (userId !== undefined && preference.userId !== userId) ||
+    preferredTeamStatus === "refused" ||
     preferredTeamStatus === "failed"
   ) {
     return { teamId: input.joinedTeamIds[0], verification: "unused" };
@@ -73,8 +77,7 @@ export const resolveActiveTeam = (
 
 export type PreferenceAction =
   | { type: "keep" }
-  | { type: "discard" }
-  | { type: "store"; userId: string; teamId: string };
+  | { type: "discard" | "store"; preference: ActiveTeamPreference };
 
 export type PreferenceActionInput = PreferenceState & {
   teamId: string | undefined;
@@ -84,9 +87,14 @@ export type PreferenceActionInput = PreferenceState & {
 export const decidePreferenceAction = (
   input: PreferenceActionInput,
 ): PreferenceAction => {
-  const { preference, userId, teamId, loadedTeamId } = input;
-  if (isPreferenceRejected(input)) return { type: "discard" };
-  if (preference || userId === undefined) return { type: "keep" };
+  const { preference, userId, preferredTeamStatus, teamId, loadedTeamId } =
+    input;
+  if (userId === undefined) return { type: "keep" };
+  if (preference) {
+    return preference.userId === userId && preferredTeamStatus === "refused"
+      ? { type: "discard", preference }
+      : { type: "keep" };
+  }
   if (!teamId || teamId !== loadedTeamId) return { type: "keep" };
-  return { type: "store", userId, teamId };
+  return { type: "store", preference: { userId, teamId } };
 };

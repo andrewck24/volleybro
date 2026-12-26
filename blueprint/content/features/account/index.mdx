@@ -37,7 +37,7 @@ Account and settings cover everything scoped to a single user. Dashed edges mark
 
 Selecting 登出 opens a confirmation dialog before sign-out begins. The app then rereads the device’s [shared queue](/features/game-recording/persistence) and pauses sends in other tabs. It sends the current account’s sendable records from every match. The dialog announces progress and lets the user cancel. When records remain after the attempt or ten seconds, it shows the count and offers a retry or sign-out with the records kept on the device for that account. Refused records and the records held behind them stay in the match without appearing in the count.
 
-After sending stops, a request already in flight has up to ten seconds to finish. The app clears page data, the active team and the remembered recorder after the server confirms sign-out. If sign-out fails, the user stays signed in with their data and hears or sees the error. Cancelling or a failed sign-out allows sending again.
+After sending stops, a request already in flight has up to ten seconds to finish. The app clears page data and the remembered recorder after the server confirms sign-out. It keeps each account’s active team on the device. On the next sign-in, it waits to learn which account signed in before using that account’s choice. If sign-out fails, the user stays signed in with their data and hears or sees the error. Cancelling or a failed sign-out allows sending again.
 
 ## Status
 

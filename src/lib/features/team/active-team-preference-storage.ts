@@ -1,77 +1,84 @@
 import {
-  ACTIVE_TEAM_PREFERENCE_VERSION,
-  parseActiveTeamPreference,
+  parseActiveTeamPreferences,
+  selectActiveTeamPreference,
   type ActiveTeamPreference,
-  type ActiveTeamPreferenceStorage,
+  type ActiveTeamPreferences,
 } from "@/lib/features/team/active-team-preference";
 
 const ACTIVE_TEAM_PREFERENCE_KEY = "active-team-preference";
 
-type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+const listeners = new Set<() => void>();
 
-const createActiveTeamPreferenceStorage = (
-  getStorage: () => StorageLike,
-): ActiveTeamPreferenceStorage => {
-  const listeners = new Set<() => void>();
-  const notify = () => listeners.forEach((listener) => listener());
+let cachedRaw: string | null = null;
+let cachedPreferences: ActiveTeamPreferences | null = null;
 
-  const readRaw = (): string | null => {
+const load = (): ActiveTeamPreferences | null => {
+  try {
+    const raw = localStorage.getItem(ACTIVE_TEAM_PREFERENCE_KEY);
+    if (raw === cachedRaw) return cachedPreferences;
+    cachedRaw = raw;
+    cachedPreferences = null;
+    if (raw === null) return null;
+
     try {
-      return getStorage().getItem(ACTIVE_TEAM_PREFERENCE_KEY);
-    } catch {
-      return null;
-    }
-  };
-
-  const removeRaw = () => {
-    try {
-      getStorage().removeItem(ACTIVE_TEAM_PREFERENCE_KEY);
+      cachedPreferences = parseActiveTeamPreferences(JSON.parse(raw));
     } catch {}
-  };
 
-  const parseRaw = (raw: string): ActiveTeamPreference | null => {
-    try {
-      return parseActiveTeamPreference(JSON.parse(raw));
-    } catch {
-      return null;
-    }
-  };
-
-  let cachedRaw: string | null = null;
-  let cachedPreference: ActiveTeamPreference | null = null;
-
-  return {
-    load() {
-      const raw = readRaw();
-      if (raw === cachedRaw) return cachedPreference;
-      cachedRaw = raw;
-      cachedPreference = raw === null ? null : parseRaw(raw);
-      if (raw !== null && cachedPreference === null) removeRaw();
-      return cachedPreference;
-    },
-    save(preference) {
-      const raw = JSON.stringify({
-        version: ACTIVE_TEAM_PREFERENCE_VERSION,
-        ...preference,
-      });
-      if (raw === readRaw()) return;
-      try {
-        getStorage().setItem(ACTIVE_TEAM_PREFERENCE_KEY, raw);
-      } catch {
-        return;
-      }
-      notify();
-    },
-    clear() {
-      removeRaw();
-      notify();
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
+    if (!cachedPreferences) localStorage.removeItem(ACTIVE_TEAM_PREFERENCE_KEY);
+    return cachedPreferences;
+  } catch {
+    return null;
+  }
 };
 
-export const localStorageActiveTeamPreference =
-  createActiveTeamPreferenceStorage(() => localStorage);
+const update = (
+  change: (current: ActiveTeamPreferences) => ActiveTeamPreferences,
+) => {
+  const current = load() ?? { teams: {} };
+  const next = change(current);
+  if (current === next) return;
+  try {
+    localStorage.setItem(ACTIVE_TEAM_PREFERENCE_KEY, JSON.stringify(next));
+  } catch {
+    return;
+  }
+  listeners.forEach((listener) => listener());
+};
+
+export const localStorageActiveTeamPreference = {
+  load,
+  save({ userId, teamId }: ActiveTeamPreference) {
+    update((current) =>
+      selectActiveTeamPreference(current, userId)?.teamId === teamId
+        ? current
+        : { ...current, teams: { ...current.teams, [userId]: teamId } },
+    );
+  },
+  discard({ userId, teamId }: ActiveTeamPreference) {
+    update((current) => {
+      if (selectActiveTeamPreference(current, userId)?.teamId !== teamId)
+        return current;
+      const teams = { ...current.teams };
+      delete teams[userId];
+      return { ...current, teams };
+    });
+  },
+  rememberAccount(userId: string) {
+    update((current) =>
+      userId === current.userId ? current : { ...current, userId },
+    );
+  },
+  forgetAccount(userId: string | undefined) {
+    update((current) =>
+      current.userId && (userId === undefined || userId === current.userId)
+        ? { teams: current.teams }
+        : current,
+    );
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  },
+};

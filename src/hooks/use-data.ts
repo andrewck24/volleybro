@@ -17,6 +17,7 @@ import {
   type PreferenceAction,
   type PreferenceState,
 } from "@/lib/features/team/active-team-preference";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { useEffect, useMemo } from "react";
 import useSWR, { useSWRConfig, type SWRConfiguration } from "swr";
 import useSWRInfinite from "swr/infinite";
@@ -107,17 +108,18 @@ const usePreferredTeam = (teamId: string | undefined) => {
 };
 
 const usePersistActiveTeam = (preferenceAction: PreferenceAction) => {
-  const { save, clear } = useActiveTeamPreference();
+  const { save, discard } = localStorageActiveTeamPreference;
+  const { type } = preferenceAction;
+  const userId =
+    type === "keep" ? undefined : preferenceAction.preference.userId;
+  const teamId =
+    type === "keep" ? undefined : preferenceAction.preference.teamId;
 
   useEffect(() => {
-    if (preferenceAction.type === "discard") clear();
-    if (preferenceAction.type === "store") {
-      save({
-        userId: preferenceAction.userId,
-        teamId: preferenceAction.teamId,
-      });
-    }
-  }, [preferenceAction, save, clear]);
+    if (userId === undefined || teamId === undefined) return;
+    if (type === "discard") discard({ userId, teamId });
+    if (type === "store") save({ userId, teamId });
+  }, [type, userId, teamId, save, discard]);
 };
 
 const usePreloadTeamPlayers = (teamId: string | undefined) => {
@@ -144,17 +146,22 @@ export const useActiveTeamId = () => {
     error: playersError,
     mutate: mutatePlayers,
   } = useUserPlayers(user?.id);
-  const { preference } = useActiveTeamPreference();
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) localStorageActiveTeamPreference.rememberAccount(userId);
+  }, [userId]);
+
+  const { preference: rememberedPreference } = useActiveTeamPreference(userId);
+  const preference = userError && !user ? null : rememberedPreference;
   const {
     team: preferredTeam,
     error: preferredTeamError,
     mutate: mutatePreferredTeam,
   } = usePreferredTeam(preference?.teamId);
 
-  const isUserUnavailable = !!userError && !user;
   const preferredTeamStatus = isRefused(preferredTeamError)
     ? "refused"
-    : isUserUnavailable || (!preferredTeam && preferredTeamError)
+    : !preferredTeam && preferredTeamError
       ? "failed"
       : preferredTeam
         ? "confirmed"
@@ -186,7 +193,9 @@ export const useActiveTeamId = () => {
     (verification === "unused" && (userLoading || playersLoading));
 
   const hasPreferredTeamFailure =
-    preferredTeamStatus === "failed" && preference?.userId === user?.id;
+    preferredTeamStatus === "failed" &&
+    !!user &&
+    preference?.userId === user.id;
 
   return {
     teamId,

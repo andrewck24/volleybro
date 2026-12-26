@@ -3,6 +3,7 @@ import { AuthSheet } from "@/components/auth/sheet";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
@@ -42,6 +43,7 @@ const SignInForm = () => {
     setIsSubmitting(true);
     setHasFailed(false);
     try {
+      localStorageActiveTeamPreference.forgetAccount(undefined);
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",

@@ -1,5 +1,3 @@
-import type { ActiveTeamPreferenceStorage } from "@/lib/features/team/active-team-preference";
-
 const localStorageDescriptor = Object.getOwnPropertyDescriptor(
   window,
   "localStorage",
@@ -19,9 +17,7 @@ async function storageInBrowser(
   vi.resetModules();
   const imported =
     await import("@/lib/features/team/active-team-preference-storage");
-  const storage: ActiveTeamPreferenceStorage =
-    imported.localStorageActiveTeamPreference;
-  return storage;
+  return imported.localStorageActiveTeamPreference;
 }
 
 const preference = { userId: "user-1", teamId: "team-1" };
@@ -44,15 +40,30 @@ const throwingStorage = () => {
 };
 
 describe("active team preference storage", () => {
-  it("loads what was saved, and nothing after clear", async () => {
-    const backing = memoryStorage();
+  it("migrates a legacy choice and stores one team per account", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
     const storage = await storageInBrowser(() => backing);
 
-    storage.save(preference);
-    expect(storage.load()).toEqual({ version: 1, ...preference });
+    expect(storage.load()).toEqual({
+      userId: "user-1",
+      teams: { "user-1": "team-1" },
+    });
 
-    storage.clear();
-    expect(storage.load()).toBeNull();
+    storage.save({ userId: "user-2", teamId: "team-2" });
+    storage.rememberAccount("user-2");
+    storage.forgetAccount("user-1");
+    expect(storage.load()?.userId).toBe("user-2");
+
+    storage.discard({ ...preference, teamId: "stale" });
+    storage.forgetAccount("user-2");
+    expect(storage.load()).toEqual({
+      teams: { "user-1": "team-1", "user-2": "team-2" },
+    });
+
+    storage.discard(preference);
+    expect(storage.load()).toEqual({ teams: { "user-2": "team-2" } });
   });
 
   it("returns the same reference until the stored value changes", async () => {
@@ -96,7 +107,7 @@ describe("active team preference storage", () => {
     }
   });
 
-  it("notifies subscribers on save and clear, but not when a save changes nothing", async () => {
+  it("notifies subscribers on save and discard, but not when a save changes nothing", async () => {
     const backing = memoryStorage();
     const storage = await storageInBrowser(() => backing);
     const listener = vi.fn();
@@ -106,7 +117,7 @@ describe("active team preference storage", () => {
     storage.save(preference);
     expect(listener).toHaveBeenCalledTimes(1);
 
-    storage.clear();
+    storage.discard(preference);
     expect(listener).toHaveBeenCalledTimes(2);
 
     unsubscribe();
@@ -136,17 +147,8 @@ describe("active team preference storage", () => {
 
     expect(storage.load()).toBeNull();
     expect(() => storage.save(preference)).not.toThrow();
-    expect(() => storage.clear()).not.toThrow();
+    expect(() => storage.discard(preference)).not.toThrow();
     expect(storage.load()).toBeNull();
-  });
-
-  it("preserves subscriber errors when storage fails", async () => {
-    const storage = await storageInBrowser(throwingStorage);
-    storage.subscribe(() => {
-      throw new Error("subscriber failed");
-    });
-
-    expect(() => storage.clear()).toThrow("subscriber failed");
   });
 
   it("behaves as an empty store when the storage cannot be reached at all", async () => {
