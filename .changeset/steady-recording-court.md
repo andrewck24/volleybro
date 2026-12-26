@@ -11,4 +11,4 @@
 
 #### UI
 
-- Keep the court and player cards the same width when the number of liberos changes.
+- Keep every player card inside the court on short and wide screens, make libero cards as wide as the cards on the court, and scale the number and position with the card.

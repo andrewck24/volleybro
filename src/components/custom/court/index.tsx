@@ -23,7 +23,7 @@ export const Court = ({
     <div
       data-slot="Court"
       className={cn(
-        "flex aspect-11/9 w-full flex-row justify-center bg-primary p-2",
+        "flex aspect-11/9 w-full shrink-0 flex-row gap-2 bg-primary p-2",
         isHeightConstrained && "max-h-[35vh]",
         className,
       )}
@@ -43,7 +43,9 @@ export const Outside = ({
   return (
     <div
       className={cn(
-        "relative grid min-w-[calc(var(--spacing)*15+12px)] flex-1 grid-rows-3 gap-2 border-4 border-l-0 border-transparent pr-1 before:absolute before:top-0 before:min-h-[calc((100%-1rem)/3)] before:w-full before:border-b-4 before:border-dashed before:border-primary-foreground before:content-['']",
+        "grid w-[calc((100%-2.5rem-8px)/4)] shrink-0 grid-cols-1 gap-y-2 border-y-4 border-transparent",
+        "grid-rows-[calc((100%-1rem)/3-0.5rem-4px)_4px_repeat(2,minmax(0,1fr))]",
+        "before:col-start-1 before:row-start-2 before:border-b-4 before:border-dashed before:border-primary-foreground before:content-['']",
         className,
       )}
     >
@@ -54,7 +56,7 @@ export const Outside = ({
 
 export const Inside = ({ children }: { children?: React.ReactNode }) => {
   return (
-    <div className="relative grid flex-9 gap-2 border-4 border-primary-foreground bg-court-back-zone px-2 py-[5%] [grid-template-areas:'z4_z3_z2''z5_z6_z1'] before:absolute before:top-0 before:min-h-[calc((100%-1rem)/3)] before:w-full before:border-b-4 before:border-background before:bg-court before:content-[''] dark:before:border-primary-foreground">
+    <div className="relative grid min-w-0 flex-1 grid-cols-3 grid-rows-2 gap-2 border-4 border-primary-foreground bg-court-back-zone p-2 [grid-template-areas:'z4_z3_z2''z5_z6_z1'] before:absolute before:top-0 before:min-h-[calc((100%-1rem)/3)] before:w-full before:border-b-4 before:border-background before:bg-court before:content-[''] dark:before:border-primary-foreground">
       {children}
     </div>
   );
@@ -78,8 +80,8 @@ const Card = ({
   return (
     <div
       className={cn(
-        "relative flex size-full flex-col items-center justify-center",
-        "rounded-lg border-4 border-primary-foreground bg-card p-1 text-foreground dark:bg-foreground dark:text-card",
+        "@container-size relative flex size-full flex-col items-center justify-center",
+        "rounded-lg border-4 border-primary-foreground bg-card px-1 text-foreground dark:bg-foreground dark:text-card",
         "z-1 transition-all duration-200",
         empty && "border-primary-foreground/50 bg-primary-foreground/50",
         toggled &&
@@ -99,8 +101,7 @@ const Number = ({ children }: { children?: React.ReactNode }) => {
     <p
       className={cn(
         "flex items-center justify-center",
-        "max-h-12 min-h-12 max-w-12 min-w-12",
-        "text-[3rem] font-bold [&>svg]:size-12",
+        "text-[min(3rem,60cqh,60cqw)] leading-none font-bold [&>svg]:size-[1em]",
       )}
     >
       {children}
@@ -113,8 +114,7 @@ const Position = ({ children }: { children?: React.ReactNode }) => {
     <p
       className={cn(
         "flex items-center justify-center",
-        "max-h-5 min-h-5 max-w-5 min-w-5",
-        "text-[1.25rem] font-normal [&>svg]:size-5",
+        "text-[min(1.25rem,30cqh)] leading-none font-normal [&>svg]:size-[1em]",
       )}
     >
       {children}
@@ -211,15 +211,16 @@ export const AdjustButton = ({
   children?: React.ReactNode;
 }) => {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-2",
-        "text-primary-foreground [&>svg]:size-10",
-        "z-10",
-      )}
-      onClick={onClick}
-    >
-      {children}
+    <div className="@container-size z-10 min-h-0" onClick={onClick}>
+      <div
+        className={cn(
+          "flex size-full flex-col items-center justify-center",
+          "gap-[min(0.5rem,8cqh)] text-[min(1rem,30cqh)] leading-none",
+          "text-primary-foreground [&>svg]:size-[min(2.5rem,52cqh)]",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 };
