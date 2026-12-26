@@ -70,6 +70,7 @@ export function EditForm({
     error: teamError,
     isValidating: isTeamValidating,
     mutate: mutateTeam,
+    readErrorKey: teamReadErrorKey,
   } = useTeam(teamId);
   const {
     players: teamPlayers,
@@ -81,7 +82,7 @@ export function EditForm({
   let content;
   const readError = errorInsteadOf(player, error);
   const isPlayerUnresolved = !player || !!readError;
-  useHeldReadError(isPlayerUnresolved, `/api/teams/${teamId}`, {
+  useHeldReadError(isPlayerUnresolved, teamReadErrorKey, {
     error: teamError,
     isValidating: isTeamValidating,
   });

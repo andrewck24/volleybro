@@ -3,10 +3,11 @@ import { TeamSwitcher } from "@/components/team/team-switcher";
 import { Toaster } from "@/components/ui/toaster";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import { useActiveTeamId, useTeam } from "@/hooks/use-data";
-import { useSWRConfig } from "swr";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { SWRConfig } from "swr";
 import { http, HttpResponse } from "msw";
 
 import { createTeam, createUser } from "@test/support/fixtures/entities";
@@ -38,11 +39,10 @@ const ColdStart = () => {
 };
 
 const RevalidateTeam = ({ teamId }: { teamId: string }) => {
-  const { mutate } = useSWRConfig();
-  const { error } = useTeam(teamId);
+  const { error, mutate } = useTeam(teamId);
   return (
     <>
-      <button onClick={() => mutate(`/api/teams/${teamId}`)}>revalidate</button>
+      <button onClick={() => mutate()}>revalidate</button>
       <output aria-label="team error">{error ? "failed" : ""}</output>
     </>
   );
@@ -97,6 +97,26 @@ describe("cold start with an active team preference", () => {
     expect(await screen.findByText("真實隊")).toBeVisible();
   });
 
+  it("uses a legacy choice only once the account is confirmed", async () => {
+    localStorage.setItem(
+      ACTIVE_TEAM_PREFERENCE_KEY,
+      JSON.stringify({ version: 1, userId: "user-1", teamId: "team-2" }),
+    );
+    const session = deferred();
+    const { arrived } = answerTeamRequests({
+      teams: [createTeam({ id: "team-1" }), createTeam({ id: "team-2" })],
+      gates: { user: session.promise },
+    });
+
+    renderColdStart();
+    await waitFor(() => expect(arrived).toContain("/api/users"));
+    expect(arrived).toEqual(["/api/users"]);
+
+    session.release();
+    await waitFor(() => expect(activeTeam()).toHaveTextContent("team-2"));
+    expect(arrived).toContain("/api/teams/team-2");
+  });
+
   it("S2: the new Game dialog opens on the form, not a skeleton, once the preferred team and its players were preloaded", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     const { answered } = answerTeamRequests();
@@ -114,6 +134,10 @@ describe("cold start with an active team preference", () => {
 
   it("S3: a refused preferred team is discarded and the full resolution's team is stored", async () => {
     seedActiveTeamPreference("user-1", "team-gone");
+    localStorageActiveTeamPreference.save({
+      userId: "user-2",
+      teamId: "team-other",
+    });
     answerTeamRequests({
       teams: [createTeam({ id: "team-2" })],
     });
@@ -126,6 +150,7 @@ describe("cold start with an active team preference", () => {
       ),
     );
     expect(activeTeam()).toHaveTextContent("team-2");
+    expect(storedActiveTeamPreference("user-2")?.teamId).toBe("team-other");
   });
 
   it("does not show a global error toast when the preferred team refuses membership", async () => {
@@ -163,25 +188,130 @@ describe("cold start with an active team preference", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("S4: a preference written for another user is discarded and the answering user's team is stored", async () => {
-    seedActiveTeamPreference("user-A", "team-A");
-    answerTeamRequests({
-      user: createUser({ id: "user-B" }),
-      teams: [
-        createTeam({ id: "team-A" }),
-        createTeam({ id: "team-B", name: "B隊" }),
-      ],
-      joinedTeamIds: ["team-B"],
+  it.each(["team-A", "team-B"])(
+    "keeps both preferences when A's refusal comes back after B opens %s",
+    async (currentTeamId) => {
+      seedActiveTeamPreference("user-A", "team-A");
+      localStorageActiveTeamPreference.save({
+        userId: "user-B",
+        teamId: currentTeamId,
+      });
+      const session = deferred();
+      const requestStarted = deferred();
+      const refusal = deferred();
+      const refusalSent = deferred();
+      answerTeamRequests({
+        user: createUser({ id: "user-B" }),
+        teams: [createTeam({ id: currentTeamId, name: "B隊" })],
+        gates: { user: session.promise },
+      });
+      let isFirstRequest = true;
+      server.use(
+        http.get("/api/teams/team-A", async () => {
+          if (!isFirstRequest) {
+            return HttpResponse.json(
+              createTeam({ id: currentTeamId, name: "B隊" }),
+            );
+          }
+          isFirstRequest = false;
+          requestStarted.release();
+          await refusal.promise;
+          return HttpResponse.json(
+            { code: "AUTHORIZATION", reason: "NOT_A_MEMBER" },
+            { status: 403 },
+          );
+        }),
+      );
+      const onResponse = ({
+        request,
+        response,
+      }: {
+        request: Request;
+        response: Response;
+      }) => {
+        if (
+          new URL(request.url).pathname === "/api/teams/team-A" &&
+          response.status === 403
+        ) {
+          refusalSent.release();
+        }
+      };
+      server.events.on("response:mocked", onResponse);
+      try {
+        renderColdStart();
+        await requestStarted.promise;
+        session.release();
+
+        expect(await screen.findByText("B隊")).toBeVisible();
+        await act(async () => {
+          refusal.release();
+          await refusalSent.promise;
+        });
+      } finally {
+        server.events.removeListener("response:mocked", onResponse);
+      }
+      expect(screen.getByText("B隊")).toBeVisible();
+      expect(storedActiveTeamPreference("user-A")?.teamId).toBe("team-A");
+      expect(storedActiveTeamPreference("user-B")?.teamId).toBe(currentTeamId);
+    },
+  );
+
+  it("does not restore the old account hint when a user request finishes after a sign-in starts", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    const userLookup = deferred();
+    const userResponse = deferred();
+    const { arrived } = answerTeamRequests({
+      gates: { user: userLookup.promise },
     });
+    const onResponse = ({ request }: { request: Request }) => {
+      if (new URL(request.url).pathname === "/api/users")
+        userResponse.release();
+    };
+    server.events.on("response:mocked", onResponse);
 
-    renderColdStart();
+    try {
+      renderColdStart();
+      await waitFor(() => expect(arrived).toContain("/api/users"));
 
-    await waitFor(() =>
-      expect(storedActiveTeamPreference()).toEqual(
-        storedPreferenceOf("user-B", "team-B"),
-      ),
+      await act(async () => {
+        await localStorageActiveTeamPreference.clearAccountHint();
+        userLookup.release();
+        await userResponse.promise;
+      });
+      await waitFor(() => expect(isLoading()).toHaveTextContent("false"));
+      expect(
+        localStorageActiveTeamPreference.loadAccountHint(),
+      ).toBeUndefined();
+      expect(storedActiveTeamPreference()?.teamId).toBe("team-1");
+    } finally {
+      server.events.removeListener("response:mocked", onResponse);
+    }
+  });
+
+  it("does not restore the hint or request the old account's team when a tab remounts with its user cached", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    const signInMarker =
+      await localStorageActiveTeamPreference.startAccountLookup();
+    await localStorageActiveTeamPreference.clearAccountHint();
+    const { arrived } = answerTeamRequests();
+    const cache = new Map([
+      [
+        "/api/users",
+        { data: { user: createUser({ id: "user-1" }), signInMarker } },
+      ],
+    ]);
+
+    render(
+      <SwrIsolation cache={cache}>
+        <SWRConfig value={{ revalidateOnMount: false }}>
+          <ColdStart />
+        </SWRConfig>
+      </SwrIsolation>,
     );
-    expect(await screen.findByText("B隊")).toBeVisible();
+
+    expect(activeTeam()).toBeEmptyDOMElement();
+    expect(arrived).toEqual([]);
+    expect(localStorageActiveTeamPreference.loadAccountHint()).toBeUndefined();
   });
 
   describe("S5: without a usable preference", () => {

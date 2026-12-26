@@ -16,5 +16,5 @@
     "Parallel and intercepting routes carry cache and hard-refresh edge cases; the workspace route is the hard-refresh fallback."
   ],
   "originChange": "contextual-edit-pages",
-  "supersededBy": "APP-0096"
+  "supersededBy": "APP-0097"
 }

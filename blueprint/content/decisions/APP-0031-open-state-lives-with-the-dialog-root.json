@@ -42,5 +42,5 @@
     "An @modal intercepting route appears outside /team; the catch-all has to widen with it."
   ],
   "originChange": "dialog-close-ownership",
-  "supersededBy": "APP-0096"
+  "supersededBy": "APP-0097"
 }

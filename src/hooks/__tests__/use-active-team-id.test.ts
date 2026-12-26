@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
 import { server } from "@test/support/msw/server";
+import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
 function respondWith({ joinedTeamIds }: { joinedTeamIds: string[] }) {
@@ -35,10 +36,7 @@ const run = async (setup: Parameters<typeof respondWith>[0]) => {
 
 describe("useActiveTeamPreference", () => {
   it("does not render a stored preference in the server snapshot", () => {
-    localStorage.setItem(
-      "active-team-preference",
-      JSON.stringify({ version: 1, userId: "user-1", teamId: "team-1" }),
-    );
+    seedActiveTeamPreference("user-1", "team-1");
     const PreferenceSnapshot = () => {
       const { preference } = useActiveTeamPreference();
       return createElement("span", null, preference?.teamId ?? "none");
@@ -49,7 +47,7 @@ describe("useActiveTeamPreference", () => {
         "<span>none</span>",
       );
     } finally {
-      localStorage.removeItem("active-team-preference");
+      localStorage.clear();
     }
   });
 });

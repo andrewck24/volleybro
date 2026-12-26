@@ -97,7 +97,7 @@ function InvitationList({ userId }: { userId?: string }) {
       );
       const joined = players.find((p) => p.id === playerId);
       if (action === "accept" && userId && joined?.teamId) {
-        save({
+        await save({
           userId,
           teamId: joined.teamId,
         });

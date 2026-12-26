@@ -28,6 +28,7 @@ import type { PlayerView } from "@/lib/features/team/types";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
+import { useTeamReadKey } from "@/hooks/use-data";
 
 interface MembershipSectionProps {
   player: PlayerView;
@@ -46,6 +47,7 @@ export function MembershipSection({
 }: MembershipSectionProps) {
   const { toast } = useToast();
   const { mutate } = useSWRConfig();
+  const teamKey = useTeamReadKey(teamId);
   const router = useRouter();
   const status = player.status;
   const isJoined = status === PlayerStatus.JOINED;
@@ -102,7 +104,7 @@ export function MembershipSection({
         description: `${player.name} 已成為新擁有者`,
       });
       revalidate();
-      mutate(`/api/teams/${teamId}`);
+      mutate(teamKey);
     } catch (err) {
       setTransferError(resolveErrorDisplay(err));
     } finally {

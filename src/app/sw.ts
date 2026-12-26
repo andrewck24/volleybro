@@ -1,3 +1,4 @@
+import { guardAccountChanges } from "@/lib/api-cache-worker";
 import { defaultCache } from "@serwist/turbopack/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist } from "serwist";
@@ -15,7 +16,7 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: defaultCache,
+  runtimeCaching: guardAccountChanges(defaultCache),
 });
 
 serwist.addEventListeners();

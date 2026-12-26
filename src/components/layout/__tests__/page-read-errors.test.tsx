@@ -36,6 +36,7 @@ import { server } from "@test/support/msw/server";
 import { RefreshAll, refreshAll } from "@test/support/react/refresh-all";
 import { anyToast, dismissToast } from "@test/support/react/toasts";
 import { answerSignedInUser } from "@test/support/msw/user";
+import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { http, HttpResponse } from "msw";
 import useSWR from "swr";
@@ -605,6 +606,30 @@ describe("page read failures", () => {
     },
   );
 
+  it.each<[string, () => React.ReactNode]>([
+    ["player info", () => <PlayerInfo teamId={teamId} playerId={playerId} />],
+    ["player edit", () => <EditForm teamId={teamId} playerId={playerId} />],
+  ])(
+    "reports a team read of the signed-in account that fails again after recovering on the %s page",
+    async (_page, page) => {
+      seedActiveTeamPreference("user-1", teamId);
+      answerEveryRead();
+      renderPage(page());
+      await screen.findByText(/Alice|基本資訊/);
+      server.use(http.get("/api/teams/team-1", retryableError));
+      await refreshAll();
+      await waitFor(() => expect(toastTitles()).toHaveLength(1));
+      await dismissToast();
+      answerEveryRead();
+      await refreshAll();
+
+      server.use(http.get("/api/teams/team-1", retryableError));
+      await refreshAll();
+
+      await waitFor(() => expect(toastTitles()).toHaveLength(1));
+    },
+  );
+
   it.each(["0x0", "0e1", " 0", "-0"])(
     "says that the set %j cannot be found",
     async (setIndex) => {
@@ -666,11 +691,13 @@ describe("page read failures", () => {
 
     renderPage(page());
 
-    expect(
-      await screen.findByRole("button", { name: "再試一次" }),
-    ).toBeVisible();
-    expect(screen.getAllByText("哎呀，發球掛網！")).toHaveLength(1);
-    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "再試一次" })).toBeVisible();
+      expect(screen.getAllByText("哎呀，發球掛網！")).toHaveLength(1);
+      expect(
+        screen.queryByRole("heading", { level: 1 }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   it.each(["/api/teams/team-1", "/api/teams/team-1/players"])(

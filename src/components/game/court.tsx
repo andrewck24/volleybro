@@ -12,6 +12,7 @@ import { gameActions } from "@/lib/features/game/game-slice";
 import { useLineup } from "@/lib/features/game/hooks/use-lineup";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { cn } from "@/lib/utils";
 
 export const GameCourt = ({
   gameId,
@@ -33,7 +34,8 @@ export const GameCourt = ({
     return (
       <Court isHeightConstrained={isHeightConstrained}>
         <Outside className="inner">
-          {Array.from({ length: 3 }).map((_, index) => (
+          <AdjustButton />
+          {Array.from({ length: 2 }).map((_, index) => (
             <PlaceholderCard key={index} />
           ))}
         </Outside>
@@ -49,7 +51,10 @@ export const GameCourt = ({
   return (
     <Court
       isHeightConstrained={isHeightConstrained}
-      className="touch-manipulation"
+      className={cn(
+        "touch-manipulation",
+        status.panel === "substitutes" && "min-h-0 shrink overflow-hidden",
+      )}
     >
       <Outside className="inner">
         <AdjustButton />

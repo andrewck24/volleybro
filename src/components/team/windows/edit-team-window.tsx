@@ -12,7 +12,6 @@ import { apiClient } from "@/lib/api/api-client";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
 import type { TeamView } from "@/lib/features/team/types";
 import { useCallback, useState } from "react";
-import { useSWRConfig } from "swr";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 
@@ -24,7 +23,6 @@ export function EditTeamWindow({
   onClose: () => void;
 }) {
   const { team, error, mutate } = useTeam(teamId);
-  const { mutate: globalMutate } = useSWRConfig();
   const [isDirty, setIsDirty] = useState(false);
 
   const clearDraft = useCallback(() => {
@@ -39,8 +37,7 @@ export function EditTeamWindow({
       headers: JSON_HEADERS,
       body: JSON.stringify(formData),
     });
-    mutate({ ...team, ...teamData }, false);
-    globalMutate(`/api/teams/${teamId}`);
+    void mutate({ ...team, ...teamData }, { revalidate: true });
     onClose();
   };
 

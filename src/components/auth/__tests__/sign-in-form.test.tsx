@@ -1,5 +1,9 @@
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
+import {
+  stubBrokenCacheStorage,
+  stubCacheStorage,
+} from "@test/support/storage/cache-storage";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -107,6 +111,40 @@ describe("SignInForm failure before redirecting", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     release();
+  });
+});
+
+describe("SignInForm cached API answers", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const cachesWhenSignInStarts = async () => {
+    const { promise: received, release } = deferred();
+    let names: string[] | undefined;
+    server.use(
+      http.post(SIGN_IN_SOCIAL, async () => {
+        names = await caches.keys?.();
+        release();
+        return HttpResponse.json({ url: "", redirect: false });
+      }),
+    );
+    render(<SignInForm />);
+    await clickGoogle();
+    await received;
+    return names;
+  };
+
+  it("are cleared before the sign-in starts", async () => {
+    stubCacheStorage("apis", "static-image-assets");
+
+    expect(await cachesWhenSignInStarts()).toEqual(["static-image-assets"]);
+  });
+
+  it("do not block the sign-in when Cache Storage refuses", async () => {
+    stubBrokenCacheStorage();
+
+    await cachesWhenSignInStarts();
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
 

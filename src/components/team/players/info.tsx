@@ -51,6 +51,7 @@ function PlayerDetails({
     error: teamError,
     isValidating: isTeamValidating,
     mutate: mutateTeam,
+    readErrorKey: teamReadErrorKey,
   } = useTeam(teamId);
 
   const positionLabel = player?.position
@@ -64,7 +65,7 @@ function PlayerDetails({
         : undefined;
 
   const readError = errorInsteadOf(player, error);
-  useHeldReadError(!player || !!readError, `/api/teams/${teamId}`, {
+  useHeldReadError(!player || !!readError, teamReadErrorKey, {
     error: teamError,
     isValidating: isTeamValidating,
   });

@@ -79,7 +79,9 @@ it("sends restored entries for both matches only after reconnect confirms their 
       return HttpResponse.json({ entries });
     }),
   );
-  const cache = new Map([["/api/users", { data: { id: "cached" } }]]);
+  const cache = new Map([
+    ["/api/users", { data: { user: { id: "cached" }, signInMarker: null } }],
+  ]);
   render(
     <Provider store={store}>
       <SwrIsolation cache={cache as never}>

@@ -21,5 +21,6 @@
     "The team tab's root route must follow the resolved team, because it is currently decided once."
   ],
   "revisitTriggers": ["The preference starts to hold more than a team id."],
-  "originChange": "cold-start-team-snapshot"
+  "originChange": "cold-start-team-snapshot",
+  "supersededBy": "APP-0096"
 }
