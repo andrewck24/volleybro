@@ -47,10 +47,11 @@ export type FixtureOptions = {
   changedFile?: string;
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
+  releaseAdapterVersion?: string;
   auth?: { released: string; next: string; live?: string };
 };
-const lockfile = (version: string) =>
-  `packages:\n\n  better-auth@${version}:\n    resolution: {}\n`;
+const lockfile = (version: string, adapter = "1.7.12") =>
+  `packages:\n\n  '@better-auth/mongo-adapter@${adapter}':\n    resolution: {}\n\n  better-auth@${version}:\n    resolution: {}\n\nsnapshots:\n\n  '@better-auth/mongo-adapter@${adapter}(mongodb@7.9.1)': {}\n`;
 
 export async function fixture(
   t: TestContext,
@@ -58,6 +59,7 @@ export async function fixture(
     changedFile,
     changelogEntry = true,
     releaseAuthVersion,
+    releaseAdapterVersion,
     auth,
   }: FixtureOptions = {},
 ) {
@@ -109,10 +111,10 @@ export async function fixture(
     path.join(repo, ".changeset", "one.md"),
     "---\\nfixture: patch\\n---\\n",
   );
-  if (releaseAuthVersion)
+  if (releaseAuthVersion || releaseAdapterVersion)
     await writeFile(
       path.join(repo, "pnpm-lock.yaml"),
-      lockfile(releaseAuthVersion),
+      lockfile(releaseAuthVersion ?? "1.7.12", releaseAdapterVersion),
     );
   git(["add", ".changeset/one.md", "pnpm-lock.yaml"]);
   git(["commit", "-m", "integrated change"]);
