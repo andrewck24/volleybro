@@ -111,13 +111,20 @@ const loadTeam = (userId: string) => {
   return legacy?.userId === userId ? legacy.teamId : undefined;
 };
 
+const saveTeam = ({ userId, teamId }: ActiveTeamPreference) => {
+  const key = teamKey(userId);
+  if (read(key) !== teamId && write(key, teamId)) notify();
+};
+
 export const localStorageActiveTeamPreference = {
   loadAccountHint,
   loadTeam,
-  save({ userId, teamId }: ActiveTeamPreference) {
+  save(preference: ActiveTeamPreference) {
+    return withPreferenceLock(() => saveTeam(preference));
+  },
+  saveDefault(preference: ActiveTeamPreference) {
     return withPreferenceLock(() => {
-      const key = teamKey(userId);
-      if (read(key) !== teamId && write(key, teamId)) notify();
+      if (loadTeam(preference.userId) === undefined) saveTeam(preference);
     });
   },
   discard({ userId, teamId }: ActiveTeamPreference) {
@@ -141,7 +148,10 @@ export const localStorageActiveTeamPreference = {
       if (typeof startedWith !== "string" || readSignInMarker() !== startedWith)
         return;
       const hint = `${hintPrefix(startedWith)}${userId}`;
-      if (canLoadAccountHint && read(ACCOUNT_HINT_KEY) === hint) return;
+      if (canLoadAccountHint && read(ACCOUNT_HINT_KEY) === hint) {
+        migrateLegacy();
+        return;
+      }
 
       canLoadAccountHint = write(ACCOUNT_HINT_KEY, hint);
       if (canLoadAccountHint) migrateLegacy();

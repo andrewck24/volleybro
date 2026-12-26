@@ -52,6 +52,8 @@ describe("active team preference storage", () => {
     storage.save({ userId: "user-2", teamId: "team-2" });
     await storage.setAccountHint("user-2", await storage.startAccountLookup());
     expect(storage.loadAccountHint()).toBe("user-2");
+    expect(backing.getItem("active-team-preference")).toBeNull();
+    expect(backing.getItem("active-team-preference:user-1")).toBe("team-1");
 
     storage.discard({ ...preference, teamId: "stale" });
     storage.clearAccountHint();
@@ -62,6 +64,17 @@ describe("active team preference storage", () => {
     storage.discard(preference);
     expect(storage.loadTeam("user-1")).toBeUndefined();
     expect(storage.loadTeam("user-2")).toBe("team-2");
+  });
+
+  it("keeps an explicit team choice when an already resolved default is written afterward", async () => {
+    const memory = memoryStorage();
+    const storage = await storageInBrowser(() => memory);
+
+    expect(storage.loadTeam(preference.userId)).toBeUndefined();
+    await storage.save({ ...preference, teamId: "team-picked" });
+    await storage.saveDefault(preference);
+
+    expect(storage.loadTeam(preference.userId)).toBe("team-picked");
   });
 
   it("keeps a second account's concurrent team choice when discarding the first account's choice", async () => {
@@ -80,6 +93,33 @@ describe("active team preference storage", () => {
 
     expect(storage.loadTeam("user-1")).toBeUndefined();
     expect(storage.loadTeam("user-2")).toBe("changed-team-2");
+  });
+
+  it("retries a legacy migration when the hint had already been saved", async () => {
+    const backing = memoryStorage({
+      "active-team-preference": JSON.stringify({ version: 1, ...preference }),
+    });
+    const storage = await storageInBrowser(() => backing);
+    const write = backing.setItem;
+    const migration = vi
+      .spyOn(backing, "setItem")
+      .mockImplementation((key, value) => {
+        if (key === "active-team-preference:user-1")
+          throw new Error("storage denied");
+        write(key, value);
+      });
+
+    const marker = await storage.startAccountLookup();
+    await storage.setAccountHint(preference.userId, marker);
+    expect(storage.loadTeam(preference.userId)).toBe(preference.teamId);
+    expect(backing.getItem("active-team-preference:user-1")).toBeNull();
+
+    migration.mockRestore();
+    await storage.setAccountHint(preference.userId, marker);
+    expect(backing.getItem("active-team-preference")).toBeNull();
+    expect(backing.getItem("active-team-preference:user-1")).toBe(
+      preference.teamId,
+    );
   });
 
   it("clears a previous account hint even if updating the sign-in marker fails", async () => {

@@ -151,7 +151,7 @@ const usePreferredTeam = (
 };
 
 const usePersistActiveTeam = (preferenceAction: PreferenceAction) => {
-  const { save, discard } = localStorageActiveTeamPreference;
+  const { saveDefault, discard } = localStorageActiveTeamPreference;
   const { type } = preferenceAction;
   const userId =
     type === "keep" ? undefined : preferenceAction.preference.userId;
@@ -161,8 +161,8 @@ const usePersistActiveTeam = (preferenceAction: PreferenceAction) => {
   useEffect(() => {
     if (userId === undefined || teamId === undefined) return;
     if (type === "discard") void discard({ userId, teamId });
-    if (type === "store") void save({ userId, teamId });
-  }, [type, userId, teamId, save, discard]);
+    if (type === "store") void saveDefault({ userId, teamId });
+  }, [type, userId, teamId, saveDefault, discard]);
 };
 
 const usePreloadTeamPlayers = (teamId: string | undefined) => {
