@@ -204,6 +204,8 @@ describe("SWRProvider", () => {
     await screen.findByText("Old");
 
     firePageTransition("pageshow", false);
+    server.use(http.get("/api/later", () => HttpResponse.json({})));
+    await apiClient("/api/later");
 
     expect(team.reads).toBe(1);
   });
