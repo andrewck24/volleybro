@@ -22,7 +22,10 @@ import {
   SIZE_NAMES,
   SIZES,
   type CaptureRun,
+  type ScreenPair,
+  type SizedScreen,
   type SizeName,
+  type StandardScreen,
 } from "./publish.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
@@ -190,16 +193,29 @@ function publish(number: string, out: string) {
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
   }
-  const read = (images: Record<SizeName, string>) => ({
-    mobile: readFileSync(join(outDir, images.mobile)),
-    desktop: readFileSync(join(outDir, images.desktop)),
+  const png = (file: string) => readFileSync(join(outDir, file));
+  const read = ({ images }: StandardScreen) => ({
+    mobile: png(images.mobile),
+    desktop: png(images.desktop),
   });
   const body = comparisonPage(
-    after.screens.map(({ route, images }, index) => ({
-      route,
-      before: read(before.screens[index]!.images),
-      after: read(images),
-    })),
+    after.screens.map((screen, index): ScreenPair => {
+      const { route } = screen;
+      const previous = before.screens[index]!;
+      if (screen.size) {
+        return {
+          route,
+          size: screen.size,
+          before: png((previous as SizedScreen).image),
+          after: png(screen.image),
+        };
+      }
+      return {
+        route,
+        before: read(previous as StandardScreen),
+        after: read(screen),
+      };
+    }),
     { before: before.commit, after: after.commit },
     pull.title,
   );
