@@ -5,7 +5,6 @@ import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
 import Game from "@/components/game";
 import GameOverview from "@/components/game/overview";
-import SetsOverview from "@/components/game/sets";
 import { GameHistory } from "@/components/home/game-history";
 import { SWRProvider } from "@/components/layout/swr-provider";
 import Team from "@/components/team";
@@ -82,19 +81,13 @@ const pages: [...Case, loaded: RegExp][] = [
   ["game recording", () => recording(0), "/api/games/game-1", /逐球紀錄/],
   [
     "game overview",
-    () => <GameOverview gameId={gameId} />,
-    "/api/games/game-1",
-    /賽事總覽/,
-  ],
-  [
-    "sets",
     () => (
       <PendingWritesOwner>
-        <SetsOverview gameId={gameId} />
+        <GameOverview gameId={gameId} />
       </PendingWritesOwner>
     ),
     "/api/games/game-1",
-    /各局紀錄/,
+    /比賽總覽/,
   ],
   [
     "team",

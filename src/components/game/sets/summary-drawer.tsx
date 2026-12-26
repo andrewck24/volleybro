@@ -1,35 +1,108 @@
 "use client";
 import { LargeDrawerContent } from "@/components/game/large-drawer";
+import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { GameOptionsSummary } from "@/components/game/options/summary";
+import { SetSettings } from "@/components/game/settings";
+import { SavedStatus } from "@/components/game/settings/setting-row";
+import { UnsentNotice } from "@/components/game/unsent-notice";
+import { Button } from "@/components/ui/button";
+import { DialogHeader } from "@/components/ui/dialog";
 import {
   Drawer,
+  DrawerClose,
   DrawerDescription,
   DrawerHandle,
-  DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useGame } from "@/hooks/use-data";
+import { gameActions } from "@/lib/features/game/game-slice";
+import { useAppDispatch } from "@/lib/redux/hooks";
+import { useState, type RefObject } from "react";
+import { RiCloseLine } from "react-icons/ri";
 
 export const SetSummaryDrawer = ({
   gameId,
   setIndex,
   open,
   onOpenChange,
+  finalFocus,
 }: {
   gameId: string;
   setIndex: number;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onOpenChange: () => void;
+  finalFocus: RefObject<HTMLButtonElement | null>;
 }) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
-    <LargeDrawerContent bottomSpacing={24}>
-      <DrawerHandle />
-      <DrawerHeader className="px-gutter pb-3.25 text-left">
-        <DrawerTitle>第 {setIndex + 1} 局逐球記錄</DrawerTitle>
-        <DrawerDescription className="sr-only">逐球紀錄頁面</DrawerDescription>
-      </DrawerHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-gutter pt-0.75 pb-6">
-        <GameOptionsSummary gameId={gameId} />
-      </div>
+    <LargeDrawerContent bottomSpacing={24} finalFocus={finalFocus}>
+      <SetSummaryContent key={setIndex} gameId={gameId} setIndex={setIndex} />
     </LargeDrawerContent>
   </Drawer>
 );
+
+const SetSummaryContent = ({
+  gameId,
+  setIndex,
+}: {
+  gameId: string;
+  setIndex: number;
+}) => {
+  const dispatch = useAppDispatch();
+  const { game } = useGame(gameId);
+  const [isSaved, setIsSaved] = useState(false);
+
+  const fixEntry = (entryId: string) => {
+    if (!game) return;
+    const entryIndex =
+      game.sets[setIndex]?.entries.findIndex(({ id }) => id === entryId) ?? -1;
+    if (entryIndex !== -1)
+      dispatch(gameActions.setEditingEntryStatus({ game, entryIndex }));
+  };
+
+  return (
+    <>
+      <DrawerHandle />
+      <DialogHeader
+        leading={
+          <DrawerClose
+            render={<Button variant="glass" size="icon" aria-label="關閉" />}
+          >
+            <RiCloseLine aria-hidden />
+          </DrawerClose>
+        }
+        trailing={<SavedStatus isSaved={isSaved} />}
+      >
+        <DrawerTitle>第 {setIndex + 1} 局</DrawerTitle>
+        <DrawerDescription className="sr-only">
+          逐球紀錄與本局設定
+        </DrawerDescription>
+      </DialogHeader>
+      <Tabs className="min-h-0 flex-1" defaultValue="entries">
+        <TabsList className="h-11 shrink-0" aria-label="本局">
+          <TabsTrigger value="entries">逐球紀錄</TabsTrigger>
+          <TabsTrigger value="settings">本局設定</TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="entries"
+          className="min-h-0 flex-1 overflow-y-auto px-gutter pt-1 pb-6 focus-visible:ring-inset"
+        >
+          <UnsentNotice gameId={gameId} setIndex={setIndex} onFix={fixEntry} />
+          <GameOptionsSummary gameId={gameId} />
+        </TabsContent>
+        <TabsContent
+          value="settings"
+          className="min-h-0 flex-1 overflow-y-auto px-gutter pt-1 pb-6 focus-visible:ring-inset"
+          onClickCapture={() => setIsSaved(false)}
+        >
+          <SetSettings
+            gameId={gameId}
+            setIndex={setIndex}
+            onSaved={() => setIsSaved(true)}
+          />
+        </TabsContent>
+      </Tabs>
+      <EntriesEditDialog gameId={gameId} />
+    </>
+  );
+};

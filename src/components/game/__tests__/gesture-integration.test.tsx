@@ -234,7 +234,7 @@ describe("Game gesture split, wired through the real composition", () => {
     const handle = await screen.findByTestId("summary-drawer-handle");
     const recordingControls = screen.getByTestId("recording-controls");
     const settings = screen.getByRole("button", {
-      name: "賽事資訊與設定",
+      name: "比賽設定",
     });
     const opponentMove = screen.getByRole("button", { name: "對方發球失誤" });
     expect(recordingControls).toContainElement(settings);

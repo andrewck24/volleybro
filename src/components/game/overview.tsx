@@ -18,9 +18,9 @@ const GameOverview = ({ gameId }: { gameId: string }) => {
 
   return (
     <>
-      <Header title="賽事總覽" url="/home" />
-      <Banner gameId={gameId} />
-      <Stats gameId={gameId} />
+      <Header game={game} />
+      <Banner game={game} />
+      {game.sets.length > 0 && <Stats gameId={gameId} />}
     </>
   );
 };
@@ -30,28 +30,21 @@ function GameOverviewSkeleton() {
     <>
       <div className="fixed top-0 left-0 z-10 flex h-[calc(env(safe-area-inset-top)+var(--header-height))] w-full items-center gap-4 bg-background px-[5%] pt-[env(safe-area-inset-top)]">
         <Skeleton className="size-control rounded-full" />{" "}
-        <Skeleton className="my-0.5 h-5 w-24 flex-1" />
+        <Skeleton className="my-0.5 h-5 w-24" />
+        <Skeleton className="ml-auto size-control rounded-full" />
       </div>
 
-      <div className="flex w-full flex-col items-center justify-center bg-card px-4 py-2">
+      <Card className="w-full gap-2 px-4 py-3">
         <div className="flex w-full flex-col items-center gap-1 pt-2">
           <Skeleton className="my-0.5 h-4 w-40" />
           <Skeleton className="my-0.5 h-4 w-28" />
         </div>
-
         <TeamsSkeleton />
-
-        <div className="flex w-full flex-row items-center justify-center gap-2">
-          {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="my-0.5 h-5 w-12" />
-          ))}
-        </div>
-
-        <div className="grid w-full grid-cols-2 gap-2 py-2">
-          <Skeleton className="h-control-lg w-full" />
-          <Skeleton className="h-control-lg w-full" />
-        </div>
-      </div>
+        {Array.from({ length: 3 }, (_, index) => (
+          <Skeleton key={index} className="h-12 w-full" />
+        ))}
+        <Skeleton className="h-control-lg w-full" />
+      </Card>
 
       <Card className="w-full">
         <CardHeader>

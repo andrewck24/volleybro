@@ -1,124 +1,164 @@
 "use client";
+import { SetOptionsSheet } from "@/components/game/set-options";
 import { MatchResultEditor } from "@/components/game/settings/match-result";
 import { ScoringRow } from "@/components/game/settings/scoring";
 import { SetResultEditor } from "@/components/game/settings/set-result";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
-import { ItemGroup } from "@/components/ui/item";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item";
 import {
   deriveGameResults,
   deriveSetsWon,
   isEndedByHand,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import {
   getSetScores,
   matchStateOf,
   resultLabel,
+  WINNER_LABELS,
 } from "@/lib/features/game/helpers";
+import type { GameView } from "@/lib/features/game/types";
 import type { ReactNode } from "react";
 
-export const GameSettings = ({
+export const SetSettings = ({
   gameId,
   setIndex,
   onSaved,
+  showSummary = false,
 }: {
   gameId: string;
   setIndex: number;
   onSaved: () => void;
+  showSummary?: boolean;
 }) => {
   const { game } = useGame(gameId);
+  const loadSetLineup = useLoadSetLineup(gameId);
   const set = game?.sets[setIndex];
   if (!game || !set) return null;
 
   const { home, away } = getSetScores(game, setIndex);
   const result = deriveGameResults(game).sets[setIndex] ?? null;
-  const status = !result
-    ? "進行中"
-    : result.winner === "home"
-      ? "獲勝"
-      : "落敗";
+
+  return (
+    <>
+      {showSummary && (
+        <p className="px-3 text-subheadline text-muted-foreground">
+          第 {setIndex + 1} 局 ·{" "}
+          {result ? WINNER_LABELS[result.winner] : "進行中"} {home}：{away}
+        </p>
+      )}
+      <ItemGroup>
+        <TargetScoreRow gameId={gameId} setIndex={setIndex} onSaved={onSaved} />
+        <SettingRow
+          label="先發陣容與發球權"
+          value={set.options?.serve === "away" ? "對方先發球" : "我方先發球"}
+          onOpen={() => loadSetLineup(setIndex)}
+        >
+          {() => (
+            <SetOptionsSheet
+              gameId={gameId}
+              setIndex={setIndex}
+              isNewSet={false}
+            />
+          )}
+        </SettingRow>
+        <SettingRow
+          label={result ? "本局結果" : "結束本局"}
+          value={
+            result
+              ? `${WINNER_LABELS[result.winner]} ${home}：${away}${isEndedByHand(result) ? "（手動）" : ""}`
+              : "提前結束並選擇勝負"
+          }
+          isDestructive={!result}
+        >
+          {(controls) => (
+            <SetResultEditor
+              gameId={gameId}
+              setIndex={setIndex}
+              controls={controls}
+              onSaved={onSaved}
+            />
+          )}
+        </SettingRow>
+      </ItemGroup>
+    </>
+  );
+};
+
+export const MatchSettings = ({
+  game,
+  onSaved,
+}: {
+  game: GameView;
+  onSaved: () => void;
+}) => {
   const match = matchStateOf(game);
   const setsWon = deriveSetsWon(game.sets);
 
   return (
     <>
-      <Section
-        title="本局"
-        summary={`第 ${setIndex + 1} 局 · ${status} ${home}：${away}`}
-      >
+      <SettingsSection title="隊伍與名單">
         <ItemGroup>
-          <TargetScoreRow
-            gameId={gameId}
-            setIndex={setIndex}
-            onSaved={onSaved}
-          />
+          <Item>
+            <ItemContent>
+              <ItemTitle>隊伍資訊</ItemTitle>
+              <ItemDescription className="line-clamp-none wrap-anywhere">
+                {game.teams.home.name || "我方"} 對{" "}
+                {game.teams.away.name || "對手"}
+              </ItemDescription>
+            </ItemContent>
+          </Item>
         </ItemGroup>
-        <ItemGroup>
-          <SettingRow
-            label={result ? "本局結果" : "結束本局"}
-            value={
-              result
-                ? `${status} ${home}：${away}${isEndedByHand(result) ? "（手動）" : ""}`
-                : "提前結束並選擇勝負"
-            }
-            isDestructive={!result}
-          >
-            {(controls) => (
-              <SetResultEditor
-                gameId={gameId}
-                setIndex={setIndex}
-                controls={controls}
-                onSaved={onSaved}
-              />
-            )}
-          </SettingRow>
-        </ItemGroup>
-      </Section>
-      <Section title="整場比賽">
+      </SettingsSection>
+      <SettingsSection title="比賽規則">
         <ItemGroup>
           <ScoringRow game={game} onSaved={onSaved} />
         </ItemGroup>
-        <ItemGroup>
-          <SettingRow
-            label={match.isOver ? "比賽結果" : "結束比賽"}
-            value={
-              match.isOver
-                ? resultLabel(match.result)
-                : setsWon.home === setsWon.away
-                  ? "選擇勝、敗或和局"
-                  : `目前${setsWon.home > setsWon.away ? "獲勝" : "落敗"} ${setsWon.home}：${setsWon.away}`
-            }
-            isDestructive={!match.isOver}
-          >
-            {(controls) => (
-              <MatchResultEditor
-                gameId={gameId}
-                controls={controls}
-                onSaved={onSaved}
-              />
-            )}
-          </SettingRow>
-        </ItemGroup>
-      </Section>
+      </SettingsSection>
+      <ItemGroup>
+        <SettingRow
+          label={match.isOver ? "比賽結果" : "結束比賽"}
+          value={
+            match.isOver
+              ? resultLabel(match.result)
+              : setsWon.home === setsWon.away
+                ? "選擇勝、敗或和局"
+                : `目前${setsWon.home > setsWon.away ? "獲勝" : "落敗"} ${setsWon.home}：${setsWon.away}`
+          }
+          isDestructive={!match.isOver}
+        >
+          {(controls) => (
+            <MatchResultEditor
+              gameId={game.id}
+              controls={controls}
+              onSaved={onSaved}
+            />
+          )}
+        </SettingRow>
+      </ItemGroup>
     </>
   );
 };
 
-const Section = ({
+export const SettingsSection = ({
   title,
-  summary,
   children,
 }: {
   title: string;
-  summary?: string;
   children: ReactNode;
 }) => (
-  <section className="flex flex-col gap-2">
-    <div className="flex items-baseline justify-between gap-2">
-      <h3 className="text-lg font-semibold">{title}</h3>
-      <span className="text-subheadline text-muted-foreground">{summary}</span>
-    </div>
+  <section className="flex flex-col gap-1 pb-3">
+    <h3 className="px-3 py-1 text-subheadline font-medium text-muted-foreground">
+      {title}
+    </h3>
     {children}
   </section>
 );

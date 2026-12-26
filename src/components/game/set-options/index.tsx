@@ -32,7 +32,7 @@ export const SetOptions = ({
   );
 };
 
-const SetOptionsSheet = ({
+export const SetOptionsSheet = ({
   gameId,
   setIndex,
   isNewSet,
