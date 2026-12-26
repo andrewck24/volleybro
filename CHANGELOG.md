@@ -1,5 +1,37 @@
 # VolleyBro CHANGELOG
 
+## [0.21.1](https://github.com/andrewck24/volleybro/compare/v0.21.0...v0.21.1) 2026-12-26
+
+### Changed
+
+#### UI
+
+- Use the same corner radius on bottom drawers, dialogs and the recording page as on the sign-in sheet
+- Use a smaller corner radius on the sign-in sheet at every screen width
+
+### Fixed
+
+#### Team
+
+- Restore each account's last selected team when signing back in on the same device
+- Clear cached data on sign-out and sign-in so one account does not receive another's answers
+- Fix a closed window opening again when returning to the 球隊 tab
+- Keep the address and browser history unchanged when the windows for a new team, team, lineup or player open and close
+- Close the window and open the new page after adding a player or creating a team in a window
+- Keep what was typed when the full page button expands a new team or new player window
+
+#### UI
+
+- Show the latest data when browser back restores a page kept from before a change
+- Round all four corners of the sign-in sheet on phones, so it looks complete when the browser toolbars lift it
+- Keep every player card inside the court on short and wide screens, keep libero cards 0.8 times as wide as the cards on the court, and scale the number and position with the card.
+
+#### Record
+
+- Enable substitution confirmation only after an incoming player is selected, and show a message when no substitutes are available.
+- Keep the substitution title and confirm button visible while the bench scrolls on short screens.
+- Show the same red line warning icon in the recording header and record list when a record cannot be sent. The header also uses it when device storage is unavailable.
+
 ## [0.21.0](https://github.com/andrewck24/volleybro/compare/v0.20.1...v0.21.0) 2026-12-26
 
 ### Added
