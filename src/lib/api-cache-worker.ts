@@ -1,4 +1,4 @@
-import { API_CACHE_NAME } from "@/lib/api-cache";
+import { API_CACHE_NAME, clearApiCache } from "@/lib/api-cache";
 import {
   NetworkFirst,
   NetworkOnly,
@@ -7,6 +7,7 @@ import {
 } from "serwist";
 
 const ACCOUNT_CHANGE_PATH = /^\/api\/auth\/(sign-in\/|sign-out$|callback\/)/;
+const SIGN_IN_CALLBACK_PATH = /^\/api\/auth\/callback\//;
 const AUTH_READ_TIMEOUT_SECONDS = 10;
 const ACCOUNT_CHANGE_METHODS = ["GET", "POST"] as const;
 
@@ -27,6 +28,13 @@ export const guardAccountChanges = (
   };
   const accountChangeCounter: SerwistPlugin = {
     handlerWillStart: countAccountChange,
+    handlerWillRespond: async ({ request, response }) => {
+      if (SIGN_IN_CALLBACK_PATH.test(new URL(request.url).pathname)) {
+        await countAccountChange();
+        await clearApiCache();
+      }
+      return response;
+    },
     handlerDidRespond: countAccountChange,
   };
   apiStrategy.plugins.push({

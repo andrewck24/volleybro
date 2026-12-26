@@ -9,19 +9,26 @@ import {
   type Strategy,
 } from "serwist";
 
-const startWorker = () => {
-  const written: string[] = [];
-  vi.stubGlobal("FetchEvent", class {});
+const startWorker = ({ deleting = Promise.resolve() } = {}) => {
+  const stored = new Map<string, Response>();
+  const pathOf = (request: Request) => new URL(request.url).pathname;
   class WorkerEvent {
     waitUntil() {}
   }
   vi.stubGlobal("ExtendableEvent", WorkerEvent);
+  vi.stubGlobal("FetchEvent", class {});
   vi.stubGlobal("caches", {
     open: async () => ({
-      put: async (request: Request) => {
-        written.push(new URL(request.url).pathname);
+      put: async (request: Request, response: Response) => {
+        stored.set(pathOf(request), response);
       },
     }),
+    match: async (request: Request) => stored.get(pathOf(request))?.clone(),
+    delete: async () => {
+      stored.clear();
+      await deleting;
+      return true;
+    },
   });
   const routes = guardAccountChanges([
     {
@@ -41,14 +48,15 @@ const startWorker = () => {
         typeof entry.matcher === "function" &&
         entry.matcher(options as RouteMatchCallbackOptions),
     );
-    const [, done] = (route!.handler as Strategy).handleAll({
+    const [response, done] = (route!.handler as Strategy).handleAll({
       ...options,
       event: new WorkerEvent() as unknown as ExtendableEvent,
     });
-    return done.catch(() => {});
+    const answered = response.catch(() => undefined);
+    return done.catch(() => {}).then(() => answered);
   };
 
-  return { send, written };
+  return { send, written: () => [...stored.keys()] };
 };
 
 const holdAnswer = (path: string, status = 200) => {
@@ -89,7 +97,7 @@ describe("API answers kept by the service worker", () => {
       late.release();
       await request;
 
-      expect(written).toEqual([]);
+      expect(written()).toEqual([]);
     },
   );
 
@@ -109,7 +117,7 @@ describe("API answers kept by the service worker", () => {
       late.release();
       await request;
 
-      expect(written).toEqual([]);
+      expect(written()).toEqual([]);
     },
   );
 
@@ -120,7 +128,54 @@ describe("API answers kept by the service worker", () => {
     await send("/api/auth/sign-out", "POST");
     await send("/api/users");
 
-    expect(written).toEqual(["/api/users"]);
+    expect(written()).toEqual(["/api/users"]);
+  });
+
+  it("gives a new sign-in none of the answers another tab cached before the callback", async () => {
+    const { send } = startWorker();
+    answer("/api/auth/sign-in/social");
+    answer("/api/auth/callback/google");
+    await send("/api/auth/sign-in/social", "POST");
+    await send("/api/users");
+
+    await send("/api/auth/callback/google");
+    server.use(http.get("/api/users", () => HttpResponse.error()));
+
+    expect(await send("/api/users")).toBeUndefined();
+  });
+
+  it("holds the callback answer until the cache is deleted and stores nothing that arrives meanwhile", async () => {
+    const deleting = deferred();
+    const { send, written } = startWorker({ deleting: deleting.promise });
+    const late = holdAnswer("/api/users");
+    answer("/api/auth/callback/google");
+    const request = send("/api/users");
+    await late.arrived;
+    let isAnswered = false;
+    const callback = send("/api/auth/callback/google").then(() => {
+      isAnswered = true;
+    });
+
+    late.release();
+    await request;
+
+    expect(isAnswered).toBe(false);
+    expect(written()).toEqual([]);
+    deleting.release();
+    await callback;
+  });
+
+  it("keeps the cached answer through a failed sign-out", async () => {
+    const { send } = startWorker();
+    await send("/api/users");
+    server.use(
+      http.post("/api/auth/sign-out", () => HttpResponse.error()),
+      http.get("/api/users", () => HttpResponse.error()),
+    );
+
+    await send("/api/auth/sign-out", "POST");
+
+    expect((await send("/api/users"))?.status).toBe(200);
   });
 
   it("still keeps no refused answer", async () => {
@@ -129,6 +184,6 @@ describe("API answers kept by the service worker", () => {
 
     await send("/api/users");
 
-    expect(written).toEqual([]);
+    expect(written()).toEqual([]);
   });
 });
