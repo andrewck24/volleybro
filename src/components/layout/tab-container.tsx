@@ -4,7 +4,7 @@ import { NavigationBar } from "@/components/layout/nav";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 export type Tab = "home" | "team" | "notifications" | "user";
@@ -34,6 +34,28 @@ export type TabSwitchProps = {
   onTabSwitch: (tab: Tab) => void;
 };
 
+class LeavingPageScroll extends Component<{
+  page: string;
+  onLeave: (page: string, scrollY: number) => void;
+}> {
+  getSnapshotBeforeUpdate() {
+    return window.scrollY;
+  }
+
+  componentDidUpdate(
+    previous: Readonly<{ page: string }>,
+    _state: unknown,
+    scrollY: number,
+  ) {
+    if (previous.page !== this.props.page)
+      this.props.onLeave(previous.page, scrollY);
+  }
+
+  render() {
+    return null;
+  }
+}
+
 export const TabContainer = ({
   home,
   notifications,
@@ -44,13 +66,17 @@ export const TabContainer = ({
   const router = useRouter();
   const [pendingTab, setPendingTab] = useState<Tab | null>(null);
   const activeTab = pendingTab ?? resolveTabFromPath(pathname);
+  const [memory, setMemory] = useState<{
+    page?: string;
+    byTab: Partial<Record<Tab, string>>;
+  }>({ byTab: {} });
+  if (pathname !== memory.page) {
+    setMemory({
+      page: pathname,
+      byTab: { ...memory.byTab, [resolveTabFromPath(pathname)]: pathname },
+    });
+  }
   const { teamId } = useActiveTeamId();
-  const tabCurrentRoute = useRef<Record<Tab, string>>({
-    home: "/home",
-    team: "/team",
-    notifications: "/notifications",
-    user: "/user",
-  });
   const scrollPositions = useRef<Record<string, number>>({});
   const prevPathRef = useRef<string>(pathname);
   const transitionTargetTabRef = useRef<Tab | null>(null);
@@ -67,15 +93,8 @@ export const TabContainer = ({
   };
 
   useEffect(() => {
-    if (teamId && tabCurrentRoute.current["team"] === "/team") {
-      tabCurrentRoute.current["team"] = getTabRoot("team", teamId);
-    }
-  }, [teamId]);
-
-  useEffect(() => {
     const prev = prevPathRef.current;
     const tab = resolveTabFromPath(pathname);
-    tabCurrentRoute.current[tab] = pathname;
     currentPathTabRef.current = tab;
 
     if (pendingScrollRestoreRef.current?.path === pathname) {
@@ -91,12 +110,16 @@ export const TabContainer = ({
     if (prev === pathname) return;
     prevPathRef.current = pathname;
     if (resolveTabFromPath(prev) !== tab) return;
-    scrollPositions.current[prev] = window.scrollY;
     window.scrollTo({
       top: scrollPositions.current[pathname] ?? 0,
       behavior: "instant",
     });
   }, [pathname]);
+
+  const savePageLeftWithinTab = (page: string, scrollY: number) => {
+    if (resolveTabFromPath(page) === resolveTabFromPath(pathname))
+      scrollPositions.current[page] = scrollY;
+  };
 
   const switchTab: TabSwitchProps["onTabSwitch"] = useCallback(
     (newTab) => {
@@ -106,7 +129,10 @@ export const TabContainer = ({
           if (resolveTabFromPath(key) === newTab)
             delete scrollPositions.current[key];
         }
-        tabCurrentRoute.current[newTab] = root;
+        setMemory((current) => ({
+          ...current,
+          byTab: { ...current.byTab, [newTab]: undefined },
+        }));
 
         if (pathname === root) {
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -117,7 +143,17 @@ export const TabContainer = ({
         return;
       }
 
-      scrollPositions.current[pathname] = window.scrollY;
+      const routeOf = (tab: Tab) => {
+        const remembered = memory.byTab[tab];
+        return remembered && remembered !== getTabRoot(tab)
+          ? remembered
+          : getTabRoot(tab, teamId);
+      };
+      const shownPage =
+        resolveTabFromPath(pathname) === activeTab
+          ? pathname
+          : routeOf(activeTab);
+      scrollPositions.current[shownPage] = window.scrollY;
 
       const direction =
         TAB_ORDER.indexOf(newTab) > TAB_ORDER.indexOf(activeTab)
@@ -125,7 +161,7 @@ export const TabContainer = ({
           : "backward";
       document.documentElement.dataset.direction = direction;
 
-      const route = tabCurrentRoute.current[newTab];
+      const route = routeOf(newTab);
       const targetY = scrollPositions.current[route] ?? 0;
 
       if (typeof document.startViewTransition === "function") {
@@ -147,7 +183,7 @@ export const TabContainer = ({
         router.replace(route, { scroll: false });
       }
     },
-    [activeTab, pathname, router, teamId],
+    [activeTab, memory.byTab, pathname, router, teamId],
   );
 
   const slots: Record<Tab, React.ReactNode> = {
@@ -159,6 +195,7 @@ export const TabContainer = ({
 
   return (
     <>
+      <LeavingPageScroll page={pathname} onLeave={savePageLeftWithinTab} />
       <div className="mx-auto w-full max-w-page md:[--page-inset-start:var(--nav-rail-width)]">
         {TAB_ORDER.map((tab) => (
           <div
