@@ -5,7 +5,8 @@ import { PlayerStatus } from "@/entities/player";
 import { normalizeEmail } from "@/entities/user";
 
 export type InviteeLink = { inviteeEmail: string } & (
-  { userId: string; email?: never } | { email: string; userId?: never }
+  | { userId: string; email?: never }
+  | { email: string; userId?: never }
 );
 
 export interface InviteeRepositories {

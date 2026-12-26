@@ -31,7 +31,11 @@ const ABSORBED_REASONS = [
 ] as const;
 
 export type ErrorPageState =
-  "pageNotFound" | "dataNotFound" | "connection" | "server" | "unexpected";
+  | "pageNotFound"
+  | "dataNotFound"
+  | "connection"
+  | "server"
+  | "unexpected";
 
 export const ERROR_PAGE_MESSAGES: Record<ErrorPageState, ErrorMessage> = {
   pageNotFound: {

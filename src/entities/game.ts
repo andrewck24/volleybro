@@ -226,7 +226,10 @@ type TimeoutEntry = { type: EntryType.TIMEOUT } & EntryIdentity & Timeout;
 type ChallengeEntry = { type: EntryType.CHALLENGE } & EntryIdentity & Challenge;
 
 export type EntryContent =
-  RallyEntry | SubstitutionEntry | TimeoutEntry | ChallengeEntry;
+  | RallyEntry
+  | SubstitutionEntry
+  | TimeoutEntry
+  | ChallengeEntry;
 
 export type EntryRecord = {
   recordedBy: string;
@@ -742,7 +745,8 @@ export function upsertEntries<S extends WritableSet>(
 }
 
 export type EntryUpsertStep =
-  { id: string; created: Entry } | { id: string; edited: Entry };
+  | { id: string; created: Entry }
+  | { id: string; edited: Entry };
 
 export function planEntryUpserts<
   S extends { startingLineups: SetLineups; entries: readonly Entry[] },

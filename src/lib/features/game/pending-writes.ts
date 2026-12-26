@@ -56,7 +56,11 @@ export const failedWriteAction = (
 };
 
 export type SyncStatus =
-  "unwritable" | "synced" | "failed" | "unsent" | "syncing";
+  | "unwritable"
+  | "synced"
+  | "failed"
+  | "unsent"
+  | "syncing";
 
 export const PENDING_WRITE_UNSENT_ATTEMPTS = 2;
 
