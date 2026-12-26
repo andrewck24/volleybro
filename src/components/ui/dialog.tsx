@@ -35,7 +35,7 @@ const DialogOverlay = ({
 );
 
 const dialogContentVariants = cva(
-  "fixed left-[50%] z-50 flex w-full translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-md bg-card shadow-lg outline-hidden duration-200 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:slide-out-to-bottom data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-open:zoom-in-95 sm:max-w-lg sm:rounded-lg",
+  "fixed left-[50%] z-50 flex w-full translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-xl bg-card shadow-lg outline-hidden duration-200 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:slide-out-to-bottom data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-open:zoom-in-95 sm:max-w-lg",
   {
     variants: {
       size: {
