@@ -18,6 +18,10 @@ import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { deferred } from "@test/support/gates";
 import { answerTeamRequests } from "@test/support/msw/team-handlers";
 import { server } from "@test/support/msw/server";
+import {
+  stubBrokenCacheStorage,
+  stubCacheStorage,
+} from "@test/support/storage/cache-storage";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import {
   seedActiveTeamPreference,
@@ -53,7 +57,10 @@ const confirmSignOut = async () => {
   );
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("User sign-out", () => {
   beforeEach(() => {
@@ -96,6 +103,7 @@ describe("User sign-out", () => {
     "keeps the active team and recorder when sign-out fails (online=%s)",
     async (online, message) => {
       vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
+      stubCacheStorage("apis");
       seedActiveTeamPreference("user-1", "team-1");
       rememberRecorder("user-1");
       answerTeamRequests({
@@ -129,9 +137,41 @@ describe("User sign-out", () => {
       expect(screen.getByLabelText("active team")).toHaveTextContent("team-1");
       expect(storedActiveTeamPreference()).not.toBeNull();
       expect(recalledRecorder()).toBe("user-1");
+      expect(await caches.keys()).toEqual(["apis"]);
       expect(mockRouterPush).not.toHaveBeenCalled();
     },
   );
+
+  it("clears the cached API answers and no other cache", async () => {
+    stubCacheStorage("apis", "static-image-assets");
+    render(
+      <SwrIsolation>
+        <UserMenu />
+      </SwrIsolation>,
+    );
+
+    await confirmSignOut();
+
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+    );
+    expect(await caches.keys()).toEqual(["static-image-assets"]);
+  });
+
+  it("signs out when Cache Storage refuses", async () => {
+    stubBrokenCacheStorage();
+    render(
+      <SwrIsolation>
+        <UserMenu />
+      </SwrIsolation>,
+    );
+
+    await confirmSignOut();
+
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/auth/sign-in"),
+    );
+  });
 
   it("sends the matches on this device before asking the server to sign out", async () => {
     const store = makeStore();

@@ -1,5 +1,6 @@
 "use client";
 
+import { clearApiCache } from "@/lib/api-cache";
 import { authClient } from "@/lib/auth-client";
 import {
   usePendingWriteCache,
@@ -77,6 +78,7 @@ const User = () => {
       reportError();
       return;
     }
+    await clearApiCache();
     await localStorageActiveTeamPreference.clearAccountHint();
     await mutate(() => true, undefined, { revalidate: false });
     queue.forgetRecorder();

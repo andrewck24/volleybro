@@ -2,6 +2,7 @@
 import { AuthSheet } from "@/components/auth/sheet";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { clearApiCache } from "@/lib/api-cache";
 import { authClient } from "@/lib/auth-client";
 import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { useSearchParams } from "next/navigation";
@@ -44,6 +45,7 @@ const SignInForm = () => {
     setHasFailed(false);
     try {
       await localStorageActiveTeamPreference.clearAccountHint();
+      await clearApiCache();
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: "/home",
