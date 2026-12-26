@@ -8,6 +8,7 @@ import { useStepSwipe } from "@/components/game/panel/use-step-swipe";
 import { gameActions } from "@/lib/features/game/game-slice";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { cn } from "@/lib/utils";
 
 export const GamePanel = ({
   gameId,
@@ -50,7 +51,12 @@ export const GamePanel = ({
   const swipe = useStepSwipe({ activeStep, reachableSteps, onStepChange });
 
   return (
-    <Panel className="min-h-0 touch-manipulation scroll-py-1 gap-0 overflow-hidden rounded-lg pb-2">
+    <Panel
+      className={cn(
+        "min-h-0 touch-manipulation scroll-py-1 gap-0 overflow-hidden rounded-lg pb-2",
+        status.panel === "substitutes" && "min-h-45",
+      )}
+    >
       {status.panel !== "substitutes" && (
         <EntryProgressBar
           steps={steps}
