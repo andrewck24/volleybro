@@ -256,7 +256,7 @@ describe("cold start with an active team preference", () => {
     },
   );
 
-  it("does not restore the old account hint when a user request finishes after sign-out and sign-in start", async () => {
+  it("does not restore the old account hint when a user request finishes after a sign-in starts", async () => {
     seedActiveTeamPreference("user-1", "team-1");
     const userLookup = deferred();
     const userResponse = deferred();
@@ -274,7 +274,6 @@ describe("cold start with an active team preference", () => {
       await waitFor(() => expect(arrived).toContain("/api/users"));
 
       await act(async () => {
-        await localStorageActiveTeamPreference.clearAccountHint();
         await localStorageActiveTeamPreference.clearAccountHint();
         userLookup.release();
         await userResponse.promise;

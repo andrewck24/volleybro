@@ -176,7 +176,7 @@ describe("active team preference storage", () => {
     }
   });
 
-  it("keeps a legacy choice but no cold-start hint after an interrupted sign-out cleanup", async () => {
+  it("keeps a legacy choice but no cold-start hint after an interrupted sign-in cleanup", async () => {
     const backing = memoryStorage({
       "active-team-preference": JSON.stringify({ version: 1, ...preference }),
     });
