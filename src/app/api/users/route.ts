@@ -2,8 +2,8 @@ import {
   getUserByIdController,
   searchUserController,
 } from "@/interface/controllers/user/user.controller";
-import { assertObjectId } from "@/lib/api/guards";
-import { withAuth } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withAuth } from "@/interface/http/wrappers";
 import { NextResponse, type NextRequest } from "next/server";
 
 export const dynamic = "force-dynamic";

@@ -77,7 +77,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
 ---
 

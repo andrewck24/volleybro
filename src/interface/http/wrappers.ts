@@ -11,7 +11,7 @@ import {
   CommonReason,
 } from "@/entities/errors";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
-import { auth } from "@/lib/auth";
+import { auth } from "@/infrastructure/auth/auth";
 
 type RouteHandler<T extends Response = NextResponse> = (
   req: NextRequest,

@@ -4,11 +4,6 @@ import { defineConfig } from "vitest/config";
 const resolvePath = (path: string) =>
   fileURLToPath(new URL(path, import.meta.url));
 
-const serverOnlyLibTests = [
-  "src/lib/api/__tests__/wrappers.test.ts",
-  "src/lib/__tests__/auth-hook.test.ts",
-];
-
 export default defineConfig({
   resolve: {
     alias: {
@@ -40,7 +35,6 @@ export default defineConfig({
           include: [
             "src/{entities,shared,applications,infrastructure,interface,__tests__}/**/*.test.{ts,tsx}",
             "src/app/{api,apple-splash}/**/*.test.{ts,tsx}",
-            ...serverOnlyLibTests,
           ],
         },
       },
@@ -55,7 +49,6 @@ export default defineConfig({
             "src/{components,lib,hooks}/**/*.test.{ts,tsx}",
             "src/app/{\\(tabs\\),game}/**/*.test.{ts,tsx}",
           ],
-          exclude: serverOnlyLibTests,
         },
       },
       {

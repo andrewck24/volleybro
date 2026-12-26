@@ -48,7 +48,13 @@ export type FixtureOptions = {
   changelogEntry?: boolean;
   releaseAuthVersion?: string;
   releaseAdapterVersion?: string;
-  auth?: { released: string; next: string; live?: string };
+  auth?: {
+    released: string;
+    next: string;
+    live?: string;
+    file?: string;
+    releasedFile?: string;
+  };
 };
 const lockfile = (version: string, adapter = "1.7.12") =>
   `packages:\n\n  '@better-auth/mongo-adapter@${adapter}':\n    resolution: {}\n\n  better-auth@${version}:\n    resolution: {}\n\nsnapshots:\n\n  '@better-auth/mongo-adapter@${adapter}(mongodb@7.9.1)': {}\n`;
@@ -82,24 +88,29 @@ export async function fixture(
   );
   await writeFile(path.join(repo, "CHANGELOG.md"), "# Changes\n");
   await writeFile(path.join(repo, "pnpm-lock.yaml"), lockfile("1.7.12"));
-  const writeAuth = async (source: string) => {
-    await mkdir(path.join(repo, "src/lib"), { recursive: true });
-    await writeFile(path.join(repo, "src/lib/auth.ts"), source);
+  const authFile = auth?.file ?? "src/infrastructure/auth/auth.ts";
+  const releasedAuthFile = auth?.releasedFile ?? authFile;
+  const writeAuth = async (file: string, source: string) => {
+    const target = path.join(repo, file);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, source);
   };
-  if (auth) await writeAuth(auth.released);
+  if (auth) await writeAuth(releasedAuthFile, auth.released);
   git(["add", "."]);
   git(["commit", "-m", "deployed"]);
   const deployed = git(["rev-parse", "HEAD"]);
   git(["tag", "v1.0.0", deployed]);
   let live = deployed;
   if (auth?.live) {
-    await writeAuth(auth.live);
+    await writeAuth(releasedAuthFile, auth.live);
     git(["add", "."]);
     git(["commit", "-m", "released without approval"]);
     live = git(["rev-parse", "HEAD"]);
   }
   if (auth) {
-    await writeAuth(auth.next);
+    await writeAuth(authFile, auth.next);
+    if (releasedAuthFile !== authFile)
+      await rm(path.join(repo, releasedAuthFile));
     git(["add", "."]);
   }
   if (changedFile) {
