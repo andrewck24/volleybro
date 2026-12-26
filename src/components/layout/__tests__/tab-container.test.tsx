@@ -55,22 +55,8 @@ describe("TabContainer team tab root", () => {
 });
 
 describe("TabContainer document title", () => {
-  it.each([
-    ["/team", "a shown tab's error", undefined, "找不到這個頁面 | VolleyBro"],
-    [
-      "/team/new",
-      "a window over a failed tab",
-      undefined,
-      "建立球隊 | VolleyBro",
-    ],
-    [
-      "/team/new",
-      "an error inside the window",
-      <ErrorPage key="window" state="dataNotFound" />,
-      "找不到這筆資料 | VolleyBro",
-    ],
-  ])("titles %s with %s", (pathname, _case, modal, title) => {
-    mockPathname = pathname;
+  it("titles /team with a shown tab's error", () => {
+    mockPathname = "/team";
     answerTeamRequests({ teams: [] });
     render(
       <SwrIsolation>
@@ -80,11 +66,10 @@ describe("TabContainer document title", () => {
           team={<ErrorPage state="pageNotFound" />}
           notifications="notifications"
           user="user"
-          modal={modal}
         />
       </SwrIsolation>,
     );
 
-    expect(document.title).toBe(title);
+    expect(document.title).toBe("找不到這個頁面 | VolleyBro");
   });
 });

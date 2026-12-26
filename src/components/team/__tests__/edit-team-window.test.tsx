@@ -5,31 +5,26 @@ import { http, HttpResponse } from "msw";
 
 import { server } from "@test/support/msw/server";
 import { RefreshAll } from "@test/support/react/refresh-all";
-import EditTeamModalPage from "../page";
+import { EditTeamWindow } from "@/components/team/windows/edit-team-window";
 
 const mockTeamId = "507f1f77bcf86cd799439011";
-const mockBack = vi.fn();
-
-vi.mock("react", async () => ({
-  ...(await vi.importActual<typeof import("react")>("react")),
-  use: () => ({ teamId: mockTeamId }),
-}));
+const mockClose = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ back: mockBack }),
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 
 const team = { id: mockTeamId, name: "Test Team", nickname: "TT" };
 
 beforeEach(() => {
-  mockBack.mockClear();
+  mockClose.mockClear();
   sessionStorage.clear();
 });
 
 async function setup(extra?: React.ReactNode) {
   render(
     <SwrIsolation>
-      <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+      <EditTeamWindow teamId={mockTeamId} onClose={mockClose} />
       {extra}
     </SwrIsolation>,
   );
@@ -44,7 +39,7 @@ async function rename(nameField: HTMLElement, name: string) {
   await userEvent.click(screen.getByRole("button", { name: /儲存修改/i }));
 }
 
-describe("EditTeamModalPage", () => {
+describe("EditTeamWindow", () => {
   it("shows a root error and stays open when the save fails", async () => {
     server.use(
       http.get(`/api/teams/${mockTeamId}`, () => HttpResponse.json(team)),
@@ -62,7 +57,7 @@ describe("EditTeamModalPage", () => {
     expect(
       await screen.findByText("伺服器暫時無法處理你的請求，請稍後再試一次"),
     ).toBeInTheDocument();
-    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
   });
 
   it("sends the edited team, refetches it and closes on success", async () => {
@@ -82,7 +77,7 @@ describe("EditTeamModalPage", () => {
 
     await rename(nameField, "New Name");
 
-    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    await waitFor(() => expect(mockClose).toHaveBeenCalled());
     expect(patchBody).toEqual({ name: "New Name", nickname: "TT" });
     await waitFor(() => expect(teamFetches).toBe(2));
   });
@@ -98,7 +93,7 @@ describe("EditTeamModalPage", () => {
     );
     render(
       <SwrIsolation>
-        <EditTeamModalPage params={Promise.resolve({ teamId: mockTeamId })} />
+        <EditTeamWindow teamId={mockTeamId} onClose={mockClose} />
       </SwrIsolation>,
     );
 

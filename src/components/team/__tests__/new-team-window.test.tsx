@@ -9,13 +9,14 @@ import { http, HttpResponse } from "msw";
 import { createTeam, createUser } from "@test/support/fixtures/entities";
 import { answerTeamRequests } from "@test/support/msw/team-handlers";
 import { server } from "@test/support/msw/server";
-import NewTeamModalPage from "../page";
+import { NewTeamWindow } from "@/components/team/windows/new-team-window";
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
-const mockReplace = vi.fn();
+const mockPush = vi.fn();
+const mockClose = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 const TeamName = () => {
@@ -25,7 +26,7 @@ const TeamName = () => {
 
 const Tree = ({ showTeam = false }: { showTeam?: boolean }) => (
   <SwrIsolation>
-    <NewTeamModalPage />
+    <NewTeamWindow onClose={mockClose} />
     {showTeam && <TeamName />}
   </SwrIsolation>
 );
@@ -62,13 +63,13 @@ const createTeamFrom = async (joinedTeamIds: string[]) => {
   const cache = new Map();
   const { rerender } = render(
     <SwrIsolation cache={cache}>
-      <NewTeamModalPage />
+      <NewTeamWindow onClose={mockClose} />
       <Workspace />
     </SwrIsolation>,
   );
   await waitFor(() => expect(answered).toContain("/api/users/user-1/players"));
   await fillAndSubmit();
-  await waitFor(() => expect(mockReplace).toHaveBeenCalled());
+  await waitFor(() => expect(mockPush).toHaveBeenCalled());
   rerender(
     <SwrIsolation cache={cache}>
       <Workspace />
@@ -78,7 +79,8 @@ const createTeamFrom = async (joinedTeamIds: string[]) => {
 
 beforeEach(() => {
   answerTeamRequests();
-  mockReplace.mockClear();
+  mockPush.mockClear();
+  mockClose.mockClear();
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -89,7 +91,7 @@ async function fillAndSubmit() {
   await userEvent.click(screen.getByRole("button", { name: /建立隊伍/i }));
 }
 
-describe("NewTeamModalPage", () => {
+describe("NewTeamWindow", () => {
   it("shows a root error and stays open when creation fails", async () => {
     server.use(
       http.post("/api/teams", () =>
@@ -106,7 +108,8 @@ describe("NewTeamModalPage", () => {
     expect(
       await screen.findByText("伺服器暫時無法處理你的請求，請稍後再試一次"),
     ).toBeInTheDocument();
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockClose).not.toHaveBeenCalled();
   });
 
   it("creates the team, opens its page and has the team ready without refetching", async () => {
@@ -126,7 +129,7 @@ describe("NewTeamModalPage", () => {
     await fillAndSubmit();
 
     await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith(
+      expect(mockPush).toHaveBeenCalledWith(
         `/team/${VALID_OBJECT_ID}?tab=about`,
       ),
     );

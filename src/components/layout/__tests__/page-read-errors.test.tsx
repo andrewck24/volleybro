@@ -640,7 +640,11 @@ describe("page read failures", () => {
       ),
       "/api/games",
     ],
-    ["team info", () => <TeamInfo teamId={teamId} />, "/api/teams/team-1"],
+    [
+      "team info",
+      () => <TeamInfo teamId={teamId} onEdit={vi.fn()} />,
+      "/api/teams/team-1",
+    ],
     [
       "players list",
       () => <PlayersList teamId={teamId} />,

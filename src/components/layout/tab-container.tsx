@@ -1,11 +1,7 @@
 "use client";
-import {
-  CoveredByWindow,
-  InlineReadErrorVisibility,
-} from "@/components/custom/error/read-error-context";
+import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
 import { useActiveTeamId } from "@/hooks/use-data";
-import { isWindowAddress } from "@/lib/page-title";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,7 +27,6 @@ export type TabContainerProps = {
   notifications: React.ReactNode;
   user: React.ReactNode;
   team: React.ReactNode;
-  modal?: React.ReactNode;
 };
 
 export type TabSwitchProps = {
@@ -44,7 +39,6 @@ export const TabContainer = ({
   notifications,
   user,
   team,
-  modal,
 }: TabContainerProps) => {
   const pathname = usePathname();
   const router = useRouter();
@@ -165,7 +159,6 @@ export const TabContainer = ({
 
   return (
     <>
-      {modal}
       <div className="mx-auto w-full max-w-page md:[--page-inset-start:var(--nav-rail-width)]">
         {TAB_ORDER.map((tab) => (
           <div
@@ -180,9 +173,7 @@ export const TabContainer = ({
             }}
           >
             <InlineReadErrorVisibility.Provider value={activeTab === tab}>
-              <CoveredByWindow.Provider value={isWindowAddress(pathname)}>
-                {slots[tab]}
-              </CoveredByWindow.Provider>
+              {slots[tab]}
             </InlineReadErrorVisibility.Provider>
           </div>
         ))}

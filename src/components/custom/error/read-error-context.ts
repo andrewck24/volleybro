@@ -10,5 +10,3 @@ export const ReadErrorContext = createContext<{
 } | null>(null);
 
 export const InlineReadErrorVisibility = createContext(true);
-
-export const CoveredByWindow = createContext(false);
