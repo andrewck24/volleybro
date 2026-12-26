@@ -7,6 +7,9 @@ const LEGACY_KEY = "active-team-preference";
 const ACCOUNT_HINT_KEY = "active-team-account";
 const SIGN_IN_MARKER_KEY = "active-team-sign-in";
 const LEGACY_MARKER_PREFIX = "legacy-";
+const PREFERENCE_LOCK = "active-team-preferences";
+const SIGN_IN_MARKER_PATTERN =
+  /^(?:legacy-)?[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 const teamKey = (userId: string) => `${LEGACY_KEY}:${userId}`;
 const listeners = new Set<() => void>();
@@ -25,6 +28,9 @@ const handleStorage = ({ key }: StorageEvent) => {
     notify();
   }
 };
+
+const withPreferenceLock = <T>(operation: () => T) =>
+  navigator.locks?.request(PREFERENCE_LOCK, operation) ?? operation();
 
 const read = (key: string) => {
   try {
@@ -74,7 +80,10 @@ const migrateLegacy = () => {
 
 const readSignInMarker = () => {
   try {
-    return localStorage.getItem(SIGN_IN_MARKER_KEY);
+    const marker = localStorage.getItem(SIGN_IN_MARKER_KEY);
+    return marker === null || SIGN_IN_MARKER_PATTERN.test(marker)
+      ? marker
+      : undefined;
   } catch {
     return undefined;
   }
@@ -106,38 +115,48 @@ export const localStorageActiveTeamPreference = {
   loadAccountHint,
   loadTeam,
   save({ userId, teamId }: ActiveTeamPreference) {
-    const key = teamKey(userId);
-    if (read(key) !== teamId && write(key, teamId)) notify();
+    return withPreferenceLock(() => {
+      const key = teamKey(userId);
+      if (read(key) !== teamId && write(key, teamId)) notify();
+    });
   },
   discard({ userId, teamId }: ActiveTeamPreference) {
-    if (loadTeam(userId) !== teamId) return;
-    if (readLegacy()?.userId === userId && !remove(LEGACY_KEY)) return;
-    if (remove(teamKey(userId))) notify();
+    return withPreferenceLock(() => {
+      if (loadTeam(userId) !== teamId) return;
+      if (readLegacy()?.userId === userId && !remove(LEGACY_KEY)) return;
+      if (remove(teamKey(userId))) notify();
+    });
   },
   readSignInMarker,
   startAccountLookup() {
-    const marker = readSignInMarker();
-    if (marker !== null) return marker;
-    const initialMarker = `${LEGACY_MARKER_PREFIX}${crypto.randomUUID()}`;
-    return write(SIGN_IN_MARKER_KEY, initialMarker) ? initialMarker : null;
+    return withPreferenceLock(() => {
+      const marker = readSignInMarker();
+      if (marker !== null) return marker;
+      const initialMarker = `${LEGACY_MARKER_PREFIX}${crypto.randomUUID()}`;
+      return write(SIGN_IN_MARKER_KEY, initialMarker) ? initialMarker : null;
+    });
   },
   setAccountHint(userId: string, startedWith: string | null | undefined) {
-    if (typeof startedWith !== "string" || readSignInMarker() !== startedWith)
-      return;
-    const hint = `${hintPrefix(startedWith)}${userId}`;
-    if (canLoadAccountHint && read(ACCOUNT_HINT_KEY) === hint) return;
+    return withPreferenceLock(() => {
+      if (typeof startedWith !== "string" || readSignInMarker() !== startedWith)
+        return;
+      const hint = `${hintPrefix(startedWith)}${userId}`;
+      if (canLoadAccountHint && read(ACCOUNT_HINT_KEY) === hint) return;
 
-    canLoadAccountHint = write(ACCOUNT_HINT_KEY, hint);
-    if (canLoadAccountHint) migrateLegacy();
-    else remove(ACCOUNT_HINT_KEY);
-    notify();
+      canLoadAccountHint = write(ACCOUNT_HINT_KEY, hint);
+      if (canLoadAccountHint) migrateLegacy();
+      else remove(ACCOUNT_HINT_KEY);
+      notify();
+    });
   },
   clearAccountHint() {
-    canLoadAccountHint = write(SIGN_IN_MARKER_KEY, crypto.randomUUID());
-    if (!canLoadAccountHint) remove(SIGN_IN_MARKER_KEY);
-    remove(ACCOUNT_HINT_KEY);
-    migrateLegacy();
-    notify();
+    return withPreferenceLock(() => {
+      canLoadAccountHint = write(SIGN_IN_MARKER_KEY, crypto.randomUUID());
+      if (!canLoadAccountHint) remove(SIGN_IN_MARKER_KEY);
+      remove(ACCOUNT_HINT_KEY);
+      migrateLegacy();
+      notify();
+    });
   },
   subscribe(listener: () => void) {
     if (listeners.size === 0) window.addEventListener("storage", handleStorage);

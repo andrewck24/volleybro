@@ -72,9 +72,9 @@ type CurrentUserRead = {
 
 const fetchCurrentUser = async (url: string): Promise<CurrentUserRead> => {
   const storage = localStorageActiveTeamPreference;
-  const signInMarker = storage.startAccountLookup();
+  const signInMarker = await storage.startAccountLookup();
   const user = await fetcher<User>(url);
-  if (user.id) storage.setAccountHint(user.id, signInMarker);
+  if (user.id) await storage.setAccountHint(user.id, signInMarker);
   return { user, signInMarker };
 };
 
@@ -134,13 +134,17 @@ const useTeamRequest = (
   );
 };
 
-const usePreferredTeam = (preference: PreferenceState["preference"]) => {
+const usePreferredTeam = (
+  preference: PreferenceState["preference"],
+  isAccountConfirmed: boolean,
+) => {
   const swrConfig = useSWRConfig();
   const { data, error, mutate } = useTeamRequest(
     preference?.teamId ?? "",
     preference?.userId,
     (err, key) => {
-      if (!isRefused(err)) swrConfig.onError(err, key, swrConfig);
+      if (isAccountConfirmed && !isRefused(err))
+        swrConfig.onError(err, key, swrConfig);
     },
   );
   return { team: data, error, mutate };
@@ -156,8 +160,8 @@ const usePersistActiveTeam = (preferenceAction: PreferenceAction) => {
 
   useEffect(() => {
     if (userId === undefined || teamId === undefined) return;
-    if (type === "discard") discard({ userId, teamId });
-    if (type === "store") save({ userId, teamId });
+    if (type === "discard") void discard({ userId, teamId });
+    if (type === "store") void save({ userId, teamId });
   }, [type, userId, teamId, save, discard]);
 };
 
@@ -199,7 +203,7 @@ export const useActiveTeamId = () => {
     team: preferredTeam,
     error: preferredTeamError,
     mutate: mutatePreferredTeam,
-  } = usePreferredTeam(preference);
+  } = usePreferredTeam(preference, userId !== undefined);
 
   const preferredTeamStatus = isRefused(preferredTeamError)
     ? "refused"
@@ -220,7 +224,7 @@ export const useActiveTeamId = () => {
     ...preferenceState,
     joinedTeamIds,
   });
-  const { team, error: teamError } = useTeam(teamId ?? "");
+  const { team, error: teamError } = useTeam(teamId ?? "", userId);
   usePersistActiveTeam(
     decidePreferenceAction({
       ...preferenceState,
@@ -259,21 +263,14 @@ export const useActiveTeamId = () => {
   };
 };
 
-const useTeamReadAccount = () => {
-  const { data } = useSWR<CurrentUserRead>(CURRENT_USER_KEY, null);
-  const user = useCurrentActiveTeamUser(data);
-  const hint = useActiveTeamAccountHint();
-  return user?.id ?? hint;
-};
-
 export const useTeamReadKey = (teamId: string) =>
-  teamReadKey(teamId, useTeamReadAccount());
+  teamReadKey(teamId, useActiveTeamAccountHint());
 
-export const useTeam = (teamId: string) => {
-  const userId = useTeamReadAccount();
+export const useTeam = (teamId: string, userId?: string) => {
+  const hint = useActiveTeamAccountHint();
   const { data, error, isLoading, isValidating, mutate } = useTeamRequest(
     teamId,
-    userId,
+    userId ?? hint,
   );
 
   return { team: data, error, isLoading, isValidating, mutate };

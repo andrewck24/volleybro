@@ -221,7 +221,7 @@ export function NewTeamWorkspace({
     });
     mutate(teamReadKey(team.id, user?.id), team, false);
     if (user) {
-      save({ userId: user.id, teamId: team.id });
+      await save({ userId: user.id, teamId: team.id });
       mutate(userPlayersKey(user.id));
     }
     router.replace(`/team/${team.id}?tab=about`);

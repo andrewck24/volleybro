@@ -77,7 +77,7 @@ const User = () => {
       reportError();
       return;
     }
-    localStorageActiveTeamPreference.clearAccountHint();
+    await localStorageActiveTeamPreference.clearAccountHint();
     await mutate(() => true, undefined, { revalidate: false });
     queue.forgetRecorder();
     close();

@@ -50,7 +50,7 @@ describe("active team preference storage", () => {
     expect(storage.loadTeam("user-2")).toBeUndefined();
 
     storage.save({ userId: "user-2", teamId: "team-2" });
-    storage.setAccountHint("user-2", storage.startAccountLookup());
+    await storage.setAccountHint("user-2", await storage.startAccountLookup());
     expect(storage.loadAccountHint()).toBe("user-2");
 
     storage.discard({ ...preference, teamId: "stale" });
@@ -71,16 +71,13 @@ describe("active team preference storage", () => {
     storage.save({ userId: "user-2", teamId: "team-2" });
 
     const read = backing.getItem;
-    const readWhileOtherAccountSaves = vi
-      .spyOn(backing, "getItem")
-      .mockImplementationOnce((key) => {
-        const value = read(key);
-        storage.save({ userId: "user-2", teamId: "changed-team-2" });
-        return value;
-      });
+    vi.spyOn(backing, "getItem").mockImplementationOnce((key) => {
+      const value = read(key);
+      storage.save({ userId: "user-2", teamId: "changed-team-2" });
+      return value;
+    });
     storage.discard(preference);
 
-    expect(readWhileOtherAccountSaves).toHaveBeenCalled();
     expect(storage.loadTeam("user-1")).toBeUndefined();
     expect(storage.loadTeam("user-2")).toBe("changed-team-2");
   });
@@ -89,7 +86,7 @@ describe("active team preference storage", () => {
     const backing = memoryStorage();
     const storage = await storageInBrowser(() => backing);
     storage.clearAccountHint();
-    const marker = storage.startAccountLookup();
+    const marker = await storage.startAccountLookup();
     storage.setAccountHint("user-1", marker);
     expect(storage.loadAccountHint()).toBe("user-1");
 
@@ -100,6 +97,52 @@ describe("active team preference storage", () => {
     });
     storage.clearAccountHint();
     storage.setAccountHint("user-1", marker);
+
+    expect(storage.loadAccountHint()).toBeUndefined();
+  });
+
+  it("serializes a discard with a new choice for the same account", async () => {
+    const backing = memoryStorage();
+    const storage = await storageInBrowser(() => backing);
+    const otherTab = await storageInBrowser(() => backing);
+    let queue = Promise.resolve();
+    const previous = Object.getOwnPropertyDescriptor(navigator, "locks");
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: (_name: string, operation: () => void) => {
+          const result = queue.then(operation);
+          queue = result;
+          return result;
+        },
+      },
+    });
+
+    try {
+      await storage.save(preference);
+      const read = backing.getItem;
+      vi.spyOn(backing, "getItem").mockImplementationOnce((key) => {
+        const value = read(key);
+        void otherTab.save({ ...preference, teamId: "team-2" });
+        return value;
+      });
+      await storage.discard(preference);
+      await queue;
+
+      expect(storage.loadTeam(preference.userId)).toBe("team-2");
+    } finally {
+      if (previous) Object.defineProperty(navigator, "locks", previous);
+      else Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
+  it("does not use an account hint when the sign-in marker is malformed", async () => {
+    const storage = await storageInBrowser(() =>
+      memoryStorage({
+        "active-team-sign-in": "corrupt",
+        "active-team-account": "corrupt:user-1",
+      }),
+    );
 
     expect(storage.loadAccountHint()).toBeUndefined();
   });

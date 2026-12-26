@@ -254,8 +254,8 @@ describe("cold start with an active team preference", () => {
       await waitFor(() => expect(arrived).toContain("/api/users"));
 
       await act(async () => {
-        localStorageActiveTeamPreference.clearAccountHint();
-        localStorageActiveTeamPreference.clearAccountHint();
+        await localStorageActiveTeamPreference.clearAccountHint();
+        await localStorageActiveTeamPreference.clearAccountHint();
         userLookup.release();
         await userResponse.promise;
       });
@@ -269,10 +269,11 @@ describe("cold start with an active team preference", () => {
     }
   });
 
-  it("does not restore the hint or request the old account's team when a tab remounts with its user cached", () => {
+  it("does not restore the hint or request the old account's team when a tab remounts with its user cached", async () => {
     seedActiveTeamPreference("user-1", "team-1");
-    const signInMarker = localStorageActiveTeamPreference.startAccountLookup();
-    localStorageActiveTeamPreference.clearAccountHint();
+    const signInMarker =
+      await localStorageActiveTeamPreference.startAccountLookup();
+    await localStorageActiveTeamPreference.clearAccountHint();
     const { arrived } = answerTeamRequests();
     const cache = new Map([
       [
