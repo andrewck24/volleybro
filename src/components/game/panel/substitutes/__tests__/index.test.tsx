@@ -32,7 +32,7 @@ const lineups = {
   },
 };
 
-const gameWith = (entries: unknown[]) => ({
+const gameWith = (entries: unknown[], startingLineups = lineups) => ({
   id: "game-1",
   info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
   teams: {
@@ -47,10 +47,10 @@ const gameWith = (entries: unknown[]) => ({
   sets: [
     {
       options: { serve: "home" },
-      startingLineups: lineups,
+      startingLineups,
       lineups: (
         upsertEntries(
-          { startingLineups: lineups, entries: [] } as never,
+          { startingLineups, entries: [] } as never,
           entries as never,
         ) as { set: { lineups: unknown } }
       ).set.lineups,
@@ -62,7 +62,7 @@ const gameWith = (entries: unknown[]) => ({
 const renderPanel = async (
   game: ReturnType<typeof gameWith>,
   editingEntryIndex?: number,
-  benchPlayer = /選手二/,
+  benchPlayer: RegExp | null = /選手二/,
   setIndex = 0,
 ) => {
   server.use(http.get("/api/games/game-1", () => HttpResponse.json(game)));
@@ -71,12 +71,6 @@ const renderPanel = async (
   if (editingEntryIndex === undefined) {
     store.dispatch(
       gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
-    );
-    store.dispatch(
-      gameActions.setEntryDraftSubstitution({
-        mode: "general",
-        playerId: "p2",
-      }),
     );
   } else {
     store.dispatch(
@@ -99,7 +93,7 @@ const renderPanel = async (
       </Provider>
     </SwrIsolation>,
   );
-  await screen.findByRole("button", { name: benchPlayer });
+  if (benchPlayer) await screen.findByRole("button", { name: benchPlayer });
   return { store };
 };
 
@@ -110,7 +104,14 @@ describe("Substitutes.onSubmit", () => {
     const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
     await renderPanel(gameWith([]));
 
-    await userEvent.click(screen.getByRole("button", { name: /確認/ }));
+    const confirm = screen.getByRole("button", { name: "確認" });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(confirm);
+    expect(puts).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole("button", { name: /選手二/ }));
+    expect(confirm).toBeEnabled();
+    await userEvent.click(confirm);
 
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]!.body).toEqual([
@@ -120,6 +121,21 @@ describe("Substitutes.onSubmit", () => {
         players: { in: "p2", out: "p1" },
       }),
     ]);
+  });
+
+  it("shows an empty bench and prevents confirming a substitution", async () => {
+    const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
+    await renderPanel(
+      gameWith([], { home: { ...lineups.home, substitutes: [] } }),
+      undefined,
+      null,
+    );
+
+    expect(await screen.findByText("沒有可替補的球員")).toBeVisible();
+    const confirm = screen.getByRole("button", { name: "確認" });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(confirm);
+    expect(puts).toHaveLength(0);
   });
 
   it("sends the substitution to the set being recorded", async () => {
@@ -132,6 +148,7 @@ describe("Substitutes.onSubmit", () => {
       1,
     );
 
+    await userEvent.click(screen.getByRole("button", { name: /選手二/ }));
     await userEvent.click(screen.getByRole("button", { name: /確認/ }));
 
     await waitFor(() => expect(puts).toHaveLength(1));
@@ -194,6 +211,17 @@ describe("Substitutes while editing a substitution", () => {
       "aria-pressed",
       "false",
     );
+  });
+
+  it("requires an incoming player again after clearing the saved choice", async () => {
+    const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
+    await renderPanel(gameWith([recorded]), 0);
+
+    await userEvent.click(screen.getByRole("button", { name: /選手二/ }));
+    const confirm = screen.getByRole("button", { name: "確認" });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(confirm);
+    expect(puts).toHaveLength(0);
   });
 
   it("resends the same entry with the corrected player", async () => {

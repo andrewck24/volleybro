@@ -42,9 +42,15 @@ export const Substitutes = ({
   });
 
   const isEditing = mode === "editing";
+  const substitution = substitutes.some(
+    ({ id }) => id === draft.substitution?.players.in,
+  )
+    ? draft.substitution
+    : undefined;
 
-  const onSubmit = async () => {
-    const { team, players } = draft.substitution!;
+  const handleSubmit = async () => {
+    if (!substitution) return;
+    const { team, players } = substitution;
     const content = { type: EntryType.SUBSTITUTION as const, team, players };
     const apply = (target: GameView, entry: PendingSubstitution) =>
       applySubstitution(target, setIndex, entry);
@@ -77,6 +83,7 @@ export const Substitutes = ({
           <Button
             variant="glass"
             size="icon"
+            aria-label="返回"
             onClick={() =>
               dispatch(gameActions.resetEntryDraftSubstitution({ mode }))
             }
@@ -87,8 +94,11 @@ export const Substitutes = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="flex-1">
+        {substitutes.length === 0 && (
+          <p className="text-muted-foreground">沒有可替補的球員</p>
+        )}
         {substitutes.map((substitute) => {
-          const toggled = draft?.substitution?.players?.in === substitute.id;
+          const toggled = substitution?.players.in === substitute.id;
           return (
             <PickerRow
               key={substitute.id}
@@ -109,7 +119,12 @@ export const Substitutes = ({
           );
         })}
       </CardContent>
-      <Button size="lg" className="text-xl" onClick={onSubmit}>
+      <Button
+        size="lg"
+        className="text-xl"
+        disabled={!substitution}
+        onClick={handleSubmit}
+      >
         <RiCheckLine />
         確認
       </Button>
