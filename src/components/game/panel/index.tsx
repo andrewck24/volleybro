@@ -50,7 +50,7 @@ export const GamePanel = ({
   const swipe = useStepSwipe({ activeStep, reachableSteps, onStepChange });
 
   return (
-    <Panel className="min-h-0 touch-manipulation gap-0 overflow-hidden rounded-lg pb-2">
+    <Panel className="min-h-0 touch-manipulation scroll-py-1 gap-0 overflow-hidden rounded-lg pb-2">
       {status.panel !== "substitutes" && (
         <EntryProgressBar
           steps={steps}

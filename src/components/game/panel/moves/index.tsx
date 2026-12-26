@@ -42,7 +42,7 @@ export const GameMoves = ({
         key={step}
         data-moves-step={step}
         className={cn(
-          "flex min-h-0 w-full flex-1 flex-col overflow-y-auto duration-300 ease-out animate-in fade-in",
+          "-m-1 flex min-h-0 flex-1 scroll-py-1 flex-col overflow-y-auto p-1 duration-300 ease-out animate-in fade-in",
           direction === "forward"
             ? "slide-in-from-right-full"
             : "slide-in-from-left-full",
