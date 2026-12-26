@@ -1,7 +1,7 @@
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { DocumentTitle } from "@/components/layout/document-title";
 import { TabContainer } from "@/components/layout/tab-container";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { createTeam } from "@test/support/fixtures/entities";
@@ -14,6 +14,7 @@ import {
 
 const mockReplace = vi.fn();
 let mockPathname = "/home";
+
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
@@ -98,5 +99,73 @@ describe("TabContainer document title", () => {
     );
 
     expect(document.title).toBe("找不到這個頁面 | VolleyBro");
+  });
+});
+
+describe("TabContainer scroll areas", () => {
+  const team = "/team/aaaaaaaaaaaaaaaaaaaaaaaa";
+  const player = `${team}/players/player-1`;
+  const teamArea = () => screen.getByTestId("tab-scroll-team");
+  const tree = () => (
+    <SwrIsolation>
+      <TabContainer
+        home="home"
+        team="team"
+        notifications="notifications"
+        user="user"
+      />
+    </SwrIsolation>
+  );
+
+  const scrollTo = (area: HTMLElement, top: number) => {
+    area.scrollTop = top;
+    fireEvent.scroll(area);
+  };
+
+  const openTeamScrolledTo = (top: number) => {
+    mockPathname = team;
+    const view = render(tree());
+    scrollTo(teamArea(), top);
+    const open = (path: string) => {
+      mockPathname = path;
+      view.rerender(tree());
+    };
+    return { ...view, open };
+  };
+
+  beforeEach(() => {
+    mockReplace.mockClear();
+    answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
+  });
+
+  it("starts a newly opened page at the top and restores the page gone back to", () => {
+    const { open } = openTeamScrolledTo(600);
+
+    open(player);
+    expect(teamArea().scrollTop).toBe(0);
+
+    open(team);
+    expect(teamArea().scrollTop).toBe(600);
+  });
+
+  it("restores the page after the tabs were left and mounted again", () => {
+    openTeamScrolledTo(300).unmount();
+
+    render(tree());
+
+    expect(teamArea().scrollTop).toBe(300);
+  });
+
+  it("goes to the root and the top when the active tab is pressed", async () => {
+    const { open } = openTeamScrolledTo(600);
+    open(player);
+
+    await userEvent.click(screen.getByRole("button", { name: "球隊" }));
+    expect(mockReplace).toHaveBeenCalledWith(expect.any(String), {
+      scroll: false,
+    });
+    open(team);
+
+    expect(teamArea().scrollTop).toBe(0);
   });
 });

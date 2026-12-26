@@ -522,21 +522,22 @@ describe("usePullToRefresh", () => {
   });
 
   describe("scroll-top guard", () => {
+    let area: HTMLDivElement;
+
     beforeEach(() => {
-      Object.defineProperty(document, "scrollingElement", {
-        configurable: true,
-        get: () => ({ scrollTop: 100 }),
-      });
+      area = document.createElement("div");
+      area.dataset.tabScroll = "home";
+      area.append(el);
+      document.body.append(area);
+      area.scrollTop = 100;
     });
 
     afterEach(() => {
-      Object.defineProperty(document, "scrollingElement", {
-        configurable: true,
-        get: () => null,
-      });
+      document.body.append(el);
+      area.remove();
     });
 
-    it("does not activate pulling when page is scrolled below top", () => {
+    it("does not activate pulling when the tab is scrolled below top", () => {
       const { result } = renderHook(() => usePullToRefresh(ref, vi.fn()));
 
       act(() => {
@@ -548,6 +549,20 @@ describe("usePullToRefresh", () => {
 
       expect(result.current.isPulling).toBe(false);
       expect(result.current.pullDistance).toBe(0);
+    });
+
+    it("still pulls on a short tab resting on its one pixel of overflow", () => {
+      area.scrollTop = 1;
+      const { result } = renderHook(() => usePullToRefresh(ref, vi.fn()));
+
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchstart", 0));
+      });
+      act(() => {
+        el.dispatchEvent(makeTouchEvent("touchmove", 200));
+      });
+
+      expect(result.current.isPulling).toBe(true);
     });
   });
 
