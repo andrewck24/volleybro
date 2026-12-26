@@ -2,6 +2,7 @@
 import { PickerRow } from "@/components/custom/picker-row";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
 import { useToast } from "@/components/ui/use-toast";
 import { EntryType } from "@/entities/game";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -77,8 +78,8 @@ export const Substitutes = ({
   };
 
   return (
-    <Card className={cn("w-full flex-1 pb-4", className, "min-h-fit")}>
-      <CardHeader>
+    <Card className={cn("min-h-0 w-full flex-1 pb-4", className)}>
+      <CardHeader className="shrink-0">
         <CardTitle>
           <Button
             variant="glass"
@@ -93,9 +94,16 @@ export const Substitutes = ({
           選擇替補球員
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1">
+      <CardContent className="-m-1 min-h-0 flex-1 scroll-py-1 overflow-y-auto overscroll-contain p-1 [&>*]:shrink-0">
         {substitutes.length === 0 && (
-          <p className="text-muted-foreground">沒有可替補的球員</p>
+          <Empty className="flex-none p-0 md:p-0">
+            <EmptyTitle
+              render={<p />}
+              className="text-base font-normal text-muted-foreground"
+            >
+              沒有可替補的球員
+            </EmptyTitle>
+          </Empty>
         )}
         {substitutes.map((substitute) => {
           const toggled = substitution?.players.in === substitute.id;
@@ -121,7 +129,7 @@ export const Substitutes = ({
       </CardContent>
       <Button
         size="lg"
-        className="text-xl"
+        className="shrink-0 text-xl"
         disabled={!substitution}
         onClick={handleSubmit}
       >
