@@ -1,18 +1,20 @@
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
+
 export const ACTIVE_TEAM_PREFERENCE_KEY = "active-team-preference";
 
-export const seedActiveTeamPreference = (userId: string, teamId: string) =>
-  localStorage.setItem(
-    ACTIVE_TEAM_PREFERENCE_KEY,
-    JSON.stringify({ version: 1, userId, teamId }),
-  );
+export const seedActiveTeamPreference = (userId: string, teamId: string) => {
+  const marker = crypto.randomUUID();
+  localStorage.setItem("active-team-sign-in", marker);
+  localStorage.setItem("active-team-account", `${marker}:${userId}`);
+  localStorage.setItem(`${ACTIVE_TEAM_PREFERENCE_KEY}:${userId}`, teamId);
+};
 
-export const storedActiveTeamPreference = () => {
-  const raw = localStorage.getItem(ACTIVE_TEAM_PREFERENCE_KEY);
-  return raw === null ? null : JSON.parse(raw);
+export const storedActiveTeamPreference = (userId = "user-1") => {
+  const teamId = localStorageActiveTeamPreference.loadTeam(userId);
+  return teamId === undefined ? null : storedPreferenceOf(userId, teamId);
 };
 
 export const storedPreferenceOf = (userId: string, teamId: string) => ({
-  version: 1,
   userId,
   teamId,
 });
