@@ -3,7 +3,6 @@ import {
   Side,
   deriveServingStatus,
   deriveSetPhase,
-  deriveSetStats,
   isEndedByHand,
 } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers";
@@ -28,7 +27,6 @@ const statusState: ReduxStatus = {
   isSetInProgress: false,
   isSetPoint: false,
   panel: "home",
-  stats: deriveSetStats(undefined, { options: { serve: "home" } }),
 };
 
 const rallyDetailState: ReduxEntryDraft["home"] = {
@@ -66,9 +64,6 @@ const initialize: CaseReducer<
   const entryIndex = set?.entries?.length || 0;
   const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
   const isServing = deriveServingStatus(set, entryIndex);
-  const stats = deriveSetStats(set?.entries, {
-    options: set?.options ?? { serve: "home" },
-  });
   const isSameSet = state.id === game.id && state.setIndex === setIndex;
   state.id = game.id;
   state.setIndex = setIndex;
@@ -79,7 +74,6 @@ const initialize: CaseReducer<
     isSetInProgress: isSetInProgress && !isEndedByHand(game.result),
     isSetPoint,
     panel: state.general.status.panel,
-    stats,
   };
   if (!isSameSet) {
     state.editing = initialState.editing;
@@ -300,7 +294,6 @@ const setEditingEntryStatus: CaseReducer<
           : {}),
   };
   state.editing.status = {
-    stats: deriveSetStats(set.entries, { options: set.options }),
     isServing: deriveServingStatus(set, entryIndex),
     scores: getPreviousScores(set?.entries, entryIndex),
     entryIndex,

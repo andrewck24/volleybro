@@ -7,7 +7,6 @@ import {
   MIN_TARGET_SCORE,
   MoveType,
   Side,
-  type DerivedSetStats,
   type EntryIdentity,
   type EntryRecord,
   type MatchResult,
@@ -348,7 +347,6 @@ export type ReduxStatus = {
   isSetInProgress: boolean;
   isSetPoint: boolean;
   panel: "home" | "away" | "substitutes";
-  stats: DerivedSetStats;
 };
 
 type ReduxRallyDetail = Omit<RallyDetailView, "type" | "num"> & {
