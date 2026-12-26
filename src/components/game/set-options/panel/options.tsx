@@ -129,15 +129,15 @@ export const Options = ({
   };
 
   return (
-    <PanelContent className="overflow-y-hidden">
-      <Card className="size-full overflow-y-hidden p-0">
+    <PanelContent className="min-h-0">
+      <Card className="size-full min-h-0 p-0">
         <Dialog open={liberoDialogOpen} onOpenChange={setLiberoDialogOpen}>
           <Form
             form={form}
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex w-full flex-1 flex-col gap-2 overflow-y-hidden"
+            className="flex min-h-0 w-full flex-1 flex-col gap-2"
           >
-            <div className="flex w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-scroll">
+            <div className="-mx-1 flex flex-1 scroll-py-1 flex-col items-center justify-start gap-2 overflow-y-scroll px-1">
               <ItemGroup className="w-full">{targetScoreRow}</ItemGroup>
               <ServingTeam form={form} />
               <LiberoReplaceTrigger />

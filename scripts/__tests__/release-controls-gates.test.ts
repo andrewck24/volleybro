@@ -154,7 +154,7 @@ test("normal retry preserves merged version SHA and binds owner authorization th
   assert.match(missing.stderr, /authorization does not match/);
   assert.equal(run(f, "stage", bound).status, 0);
   const { calls } = JSON.parse(await readFile(f.statePath, "utf8"));
-  for (const action of ["promote", "finalize"]) {
+  for (const action of ["promote", "classify-smoke", "finalize"]) {
     const denied = run(f, action, {
       ...bound,
       GITHUB_TRIGGERING_ACTOR: "outsider",
@@ -340,6 +340,7 @@ test("the release is tagged only after an unchanged-auth pass or a successful ma
               const isAllowed =
                 candidate === "success" &&
                 promote === "success" &&
+                classify === "success" &&
                 outcome !== "regression" &&
                 (isAutoAccepted || approval === "success");
               const label = JSON.stringify(needs);
@@ -372,7 +373,8 @@ test("a smoke regression fails the run and never opens the manual gate", async (
   ]);
   assert.deepEqual(runs(needs("success", "pass")), ["production-acceptance"]);
   assert.deepEqual(runs(needs("success", "pass", "true")), []);
-  assert.deepEqual(runs(needs("failure", "")), ["production-acceptance"]);
+  for (const outcome of ["", "infrastructure", "pass"])
+    assert.deepEqual(runs(needs("failure", outcome)), []);
   for (const result of ["cancelled", "skipped"])
     assert.deepEqual(runs(needs(result, "")), []);
   const [step] = jobs["reject-regression"]!.steps;
@@ -382,6 +384,29 @@ test("a smoke regression fails the run and never opens the manual gate", async (
     typeof environment === "object" && environment.name,
     "production-release-review",
   );
+});
+
+test("a push release stops every staging, promoting and tagging action that someone else reruns", async (t) => {
+  const f = await fixture(t);
+  const outsiders = [
+    { GITHUB_TRIGGERING_ACTOR: "outsider" },
+    { GITHUB_ACTOR: "outsider" },
+  ];
+  const assertDenied = async (action: string) => {
+    const before = await readFile(f.statePath, "utf8");
+    for (const outsider of outsiders) {
+      const denied = run(f, action, outsider);
+      assert.match(denied.stderr, /Only the release owner/, action);
+    }
+    assert.equal(await readFile(f.statePath, "utf8"), before, action);
+    assert.equal(f.git(["ls-remote", "origin", "refs/tags/v1.0.1"]), "");
+  };
+  await assertDenied("stage");
+  assert.equal(run(f, "stage").status, 0);
+  await assertDenied("promote");
+  assert.equal(run(f, "promote").status, 0);
+  await assertDenied("classify-smoke");
+  await assertDenied("finalize");
 });
 
 test("smoke is classified after any promoted smoke run", async () => {

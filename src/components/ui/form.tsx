@@ -241,7 +241,7 @@ const FormRadioItem = ({
       htmlFor={id}
       className={cn(
         buttonVariants({ variant: "segmented" }),
-        "has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background",
+        "relative has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background",
         className,
       )}
     >
@@ -250,7 +250,7 @@ const FormRadioItem = ({
           data-slot="FormRadioItem"
           id={id}
           value={value}
-          className="sr-only"
+          className="pointer-events-none absolute inset-0 opacity-0"
           {...props}
         />
       </FormControl>
