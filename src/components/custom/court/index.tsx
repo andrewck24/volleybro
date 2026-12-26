@@ -22,8 +22,9 @@ export const Court = ({
   return (
     <div
       data-slot="Court"
+      data-height={isHeightConstrained ? "constrained" : "free"}
       className={cn(
-        "flex aspect-11/9 w-full shrink-0 flex-row gap-2 bg-primary p-2",
+        "group/court flex aspect-11/9 w-full shrink-0 flex-row gap-2 bg-primary p-2",
         isHeightConstrained && "max-h-[35vh]",
         className,
       )}
@@ -102,6 +103,7 @@ const Number = ({ children }: { children?: React.ReactNode }) => {
       className={cn(
         "flex items-center justify-center",
         "text-[min(3rem,60cqh,60cqw)] leading-none font-bold [&>svg]:size-[1em]",
+        "group-data-[height=free]/court:text-[2.1rem]",
       )}
     >
       {children}
@@ -115,6 +117,7 @@ const Position = ({ children }: { children?: React.ReactNode }) => {
       className={cn(
         "flex items-center justify-center",
         "text-[min(1.25rem,30cqh)] leading-none font-normal [&>svg]:size-[1em]",
+        "group-data-[height=free]/court:text-[1.25rem]",
       )}
     >
       {children}
