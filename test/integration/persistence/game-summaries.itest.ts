@@ -45,7 +45,13 @@ const createGame = (teamId: string, name: string) =>
         players: [],
         staffs: [],
       },
-      away: { id: oid(), name: `${name} away`, players: [], staffs: [] },
+      away: {
+        id: oid(),
+        name: `${name} away`,
+        nickname: "山城",
+        players: [],
+        staffs: [],
+      },
     },
     sets: [],
   } as unknown as Omit<Game, "id">);
