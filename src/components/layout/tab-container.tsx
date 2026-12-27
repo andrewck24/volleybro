@@ -1,7 +1,9 @@
 "use client";
 import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
+import { scrollPositions, tabRoutes } from "@/components/layout/tab-pages";
 import { useActiveTeamId } from "@/hooks/use-data";
+import { SPRING_OVERFLOW_PX } from "@/hooks/use-pull-to-refresh";
 import { parentPageOf } from "@/lib/parent-page";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,8 +30,6 @@ function getTabRoot(tab: Tab, teamId?: string): string {
   return tab === "team" && teamId ? `/team/${teamId}` : `/${tab}`;
 }
 
-const scrollPositions = new Map<string, number>();
-
 type ShownPages = {
   routes: Partial<Record<Tab, string>>;
   arrival: { tab: Tab; path: string; isNew: boolean };
@@ -43,7 +43,10 @@ function showPage(routes: ShownPages["routes"], path: string): ShownPages {
     arrival: {
       tab,
       path,
-      isNew: from !== undefined && parentPageOf(from)?.href !== path,
+      isNew:
+        from !== undefined &&
+        from !== path &&
+        parentPageOf(from)?.href !== path,
     },
   };
 }
@@ -54,7 +57,7 @@ function focusScrollArea(area: HTMLDivElement | null | undefined) {
   const isFree =
     !held ||
     held === document.body ||
-    held.closest("nav") !== null ||
+    held.closest("[data-tab-bar]") !== null ||
     (held.closest("[data-tab-scroll]") ?? area) !== area;
   if (isFree) area.focus({ preventScroll: true });
 }
@@ -84,10 +87,14 @@ export const TabContainer = ({
   const { teamId } = useActiveTeamId();
   const scrollAreas = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
 
-  const [shown, setShown] = useState(() => showPage({}, pathname));
+  const [shown, setShown] = useState(() => showPage(tabRoutes, pathname));
   if (shown.routes[pathTab] !== pathname) {
     setShown(showPage(shown.routes, pathname));
   }
+
+  useLayoutEffect(() => {
+    Object.assign(tabRoutes, shown.routes);
+  }, [shown.routes]);
 
   useLayoutEffect(() => {
     const { tab, path, isNew } = shown.arrival;
@@ -154,7 +161,14 @@ export const TabContainer = ({
               activeTab === tab ? "block" : "hidden",
             )}
           >
-            <div className="mx-auto w-full max-w-page pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)] md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))] pointer-coarse:min-h-[calc(100%+1px)]">
+            <div
+              className="mx-auto w-full max-w-page pt-[calc(env(safe-area-inset-top)+var(--header-height))] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+5rem)] pl-[env(safe-area-inset-left)] md:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:pl-[calc(env(safe-area-inset-left)+var(--page-inset-start))] pointer-coarse:min-h-[calc(100%+var(--spring-overflow))]"
+              style={
+                {
+                  "--spring-overflow": `${SPRING_OVERFLOW_PX}px`,
+                } as React.CSSProperties
+              }
+            >
               <InlineReadErrorVisibility.Provider value={activeTab === tab}>
                 {slots[tab]}
               </InlineReadErrorVisibility.Provider>

@@ -15,7 +15,7 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 - Regaining connectivity does not reload the page; each view fetches its data again.
 - A page the browser restores from its back/forward cache fetches its data again, keeping what is shown until the answer arrives. A list that has loaded several pages reads only its first page again, as it does when the app regains focus.
 - A tab switch renders the target tab immediately, without an animation, and the last tab pressed wins.
-- Each tab scrolls on its own. It comes back on its last page at its last position, also after a visit to a page outside the tabs such as a match.
+- Each tab scrolls on its own. It comes back on its last page at its last position, also after a visit to a page outside the tabs such as a match. A reload or the sign-in page forgets the pages of the tabs.
 - Going back to the page above the one shown returns to its position, and a page opened anew starts at the top. After the header's back button, the browser's back button opens the page it leaves at the top.
 - The shown tab takes the keyboard focus, so the keyboard scrolls it without a click first. An open window or a field in use keeps its focus.
 - On a desktop the wheel does nothing over the header and the navigation rail.
