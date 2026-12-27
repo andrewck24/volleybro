@@ -79,7 +79,10 @@ const openDialog = async () => {
 
 describe("ActionButton / NewGameForm home team name", () => {
   let createBody:
-    | { info: { scoring: unknown }; teams: { home: { name: string } } }
+    | {
+        info: { scoring: unknown };
+        teams: { home: { name: string; nickname?: string } };
+      }
     | undefined;
 
   beforeEach(() => {
@@ -105,6 +108,30 @@ describe("ActionButton / NewGameForm home team name", () => {
     await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
     await waitFor(() => expect(createBody?.teams.home.name).toBe("測試隊伍"));
   });
+
+  it.each([false, true])(
+    "copies the team short name unless cleared (cleared: %s)",
+    async (clear) => {
+      server.use(
+        http.get("/api/teams/team-1", () =>
+          HttpResponse.json({ ...team, nickname: "測隊" }),
+        ),
+      );
+      const { user, dialog } = await openDialog();
+      const editor = await openEditor(user, dialog, "隊伍資訊");
+      const shortName = within(editor).getByLabelText("我方簡稱");
+      expect(shortName).toHaveValue("測隊");
+      if (clear) await user.clear(shortName);
+
+      await finish(user);
+      await user.click(
+        within(dialog).getByRole("button", { name: "建立比賽" }),
+      );
+      await waitFor(() =>
+        expect(createBody?.teams.home.nickname).toBe(clear ? "" : "測隊"),
+      );
+    },
+  );
 
   it("creates without filling in a row", async () => {
     const { user, dialog } = await openDialog();
@@ -339,7 +366,7 @@ describe("ActionButton / NewGameForm creation failure", () => {
     const dialog = await screen.findByRole("dialog");
     expect(
       await within(dialog).findByRole("button", {
-        name: /隊伍資訊（選填） 測試隊伍/,
+        name: "隊伍資訊 我方 測試隊伍 對手",
       }),
     ).toBeInTheDocument();
 
@@ -650,7 +677,7 @@ describe("discarding a match draft", () => {
     await user.click(screen.getByRole("button", { name: "新增比賽" }));
     expect(
       await screen.findByRole("button", {
-        name: "隊伍資訊（選填） 測試隊伍 對 對手",
+        name: "隊伍資訊 我方 測試隊伍 對手",
       }),
     ).toBeVisible();
   });

@@ -34,6 +34,7 @@ import { type Resolver } from "react-hook-form";
 import { RiSaveLine } from "react-icons/ri";
 import { useSWRConfig } from "swr";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TEAM_NICKNAME_HINT, TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
@@ -44,7 +45,7 @@ export const TeamSchema = z
       .string()
       .min(1, { message: "隊伍名稱不得為空" })
       .max(20, { message: "請輸入長度小於 20 的隊伍名稱" }),
-    nickname: z.string().max(8, { message: "請輸入長度小於 8 的隊伍簡稱" }),
+    nickname: TeamNicknameSchema,
   })
   .required();
 
@@ -129,7 +130,7 @@ const TeamForm = ({
                 <FormControl>
                   <Input placeholder="RYUJIN" {...field} />
                 </FormControl>
-                <FormDescription>請輸入 8 字以內隊伍簡稱</FormDescription>
+                <FormDescription>{TEAM_NICKNAME_HINT}</FormDescription>
               </FormItem>
             )}
           />

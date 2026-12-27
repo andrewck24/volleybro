@@ -1,4 +1,8 @@
-import { findGameController } from "@/interface/controllers/game/game.controller";
+import { MatchInfoChangeSchema } from "@/interface/validations/game";
+import {
+  updateMatchInfoController,
+  findGameController,
+} from "@/interface/controllers/game/game.controller";
 import { assertObjectId } from "@/interface/validations/guards";
 import { withErrorHandler } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
@@ -16,3 +20,16 @@ export const GET = (
 
     return NextResponse.json(game, { status: 200 });
   })(_req);
+
+export const PATCH = (
+  request: NextRequest,
+  props: { params: Promise<{ gameId: string }> },
+) =>
+  withErrorHandler(async (req) => {
+    const { gameId } = await props.params;
+    assertObjectId(gameId, "gameId");
+    const data = MatchInfoChangeSchema.parse(await req.json());
+    const game = await updateMatchInfoController({ params: { gameId }, data });
+
+    return NextResponse.json(game);
+  })(request);

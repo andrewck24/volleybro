@@ -33,6 +33,7 @@ import {
   type Game,
   type GameResults,
   type GameSummary,
+  type MatchInfoChange,
   type Set,
   assertSetCanBeAdded,
   assertSetCountAllowed,
@@ -74,6 +75,22 @@ const toRawEntry = (entry: Entry) =>
   ) as unknown as RawEntry;
 
 type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
+
+const MATCH_INFO_PATHS = {
+  homeName: "teams.home.name",
+  homeNickname: "teams.home.nickname",
+  awayName: "teams.away.name",
+  awayNickname: "teams.away.nickname",
+  name: "info.name",
+  date: "info.time.date",
+  number: "info.number",
+  phase: "info.phase",
+  division: "info.division",
+  category: "info.category",
+  start: "info.time.start",
+  city: "info.location.city",
+  hall: "info.location.hall",
+} satisfies Record<keyof MatchInfoChange, string>;
 
 const resultWrites = ({ sets, result }: GameResults) => ({
   result,
@@ -137,6 +154,36 @@ export class GameRepositoryImpl implements IGameRepository {
     try {
       const doc = await this.model.create(toGameDoc(data) as object);
       return fromDocument(doc);
+    } catch (error) {
+      throw translateRepositoryError(error);
+    }
+  }
+
+  async updateMatchInfo(
+    gameId: string,
+    teamId: string,
+    change: MatchInfoChange,
+  ): Promise<Game> {
+    const set: Record<string, string | number> = {};
+    const unset: Record<string, ""> = {};
+    for (const field of Object.keys(
+      MATCH_INFO_PATHS,
+    ) as (keyof MatchInfoChange)[]) {
+      const value = change[field];
+      const path = MATCH_INFO_PATHS[field];
+      if (value === null) unset[path] = "";
+      else if (value !== undefined) set[path] = value;
+    }
+
+    try {
+      const doc = await this.model
+        .findOneAndUpdate(
+          { _id: gameId, teamId },
+          { $set: set, $unset: unset },
+          { returnDocument: "after" },
+        )
+        .exec();
+      return fromDocument(requireFound(doc, "game"));
     } catch (error) {
       throw translateRepositoryError(error);
     }
@@ -585,8 +632,10 @@ export class GameRepositoryImpl implements IGameRepository {
               "sets.lastRally.away.score": 1,
               "teams.home._id": 1,
               "teams.home.name": 1,
+              "teams.home.nickname": 1,
               "teams.away._id": 1,
               "teams.away.name": 1,
+              "teams.away.nickname": 1,
             },
           },
         ])

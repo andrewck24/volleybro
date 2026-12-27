@@ -2,20 +2,18 @@
 import { TeamName } from "@/components/custom/team-name";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deriveSetsWon } from "@/entities/game";
+import { getTeamNames } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 export const Teams = ({ game }: { game: GameView }) => {
   const { home, away } = deriveSetsWon(game.sets);
+  const names = getTeamNames(game);
 
   return (
     <TeamsRow
-      home={
-        <TeamName className="text-center">
-          {game.teams.home.name || "我方"}
-        </TeamName>
-      }
+      home={<TeamName className="text-center">{names.home}</TeamName>}
       score={
         <>
           <b className={cn(home > away && "text-primary-text")}>{home}</b>
@@ -23,11 +21,7 @@ export const Teams = ({ game }: { game: GameView }) => {
           <b className={cn(away > home && "text-away-text")}>{away}</b>
         </>
       }
-      away={
-        <TeamName className="text-center">
-          {game.teams.away.name || "對手"}
-        </TeamName>
-      }
+      away={<TeamName className="text-center">{names.away}</TeamName>}
     />
   );
 };

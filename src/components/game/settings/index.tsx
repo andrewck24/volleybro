@@ -1,23 +1,22 @@
 "use client";
 import { SetOptionsSheet } from "@/components/game/set-options";
+import {
+  MatchDetailsRows,
+  TeamNamesRow,
+} from "@/components/game/settings/info-form";
 import { MatchResultEditor } from "@/components/game/settings/match-result";
 import { ScoringRow } from "@/components/game/settings/scoring";
 import { SetResultEditor } from "@/components/game/settings/set-result";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "@/components/ui/item";
+import { ItemGroup } from "@/components/ui/item";
 import {
   deriveGameResults,
   deriveSetsWon,
   isEndedByHand,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import {
   getSetScores,
@@ -102,6 +101,7 @@ export const MatchSettings = ({
   game: GameView;
   onSaved: () => void;
 }) => {
+  const saveMatchInfo = useSaveMatchInfo(game.id, onSaved);
   const match = matchStateOf(game);
   const setsWon = deriveSetsWon(game.sets);
 
@@ -109,20 +109,17 @@ export const MatchSettings = ({
     <>
       <SettingsSection title="隊伍與名單">
         <ItemGroup>
-          <Item>
-            <ItemContent>
-              <ItemTitle>隊伍資訊</ItemTitle>
-              <ItemDescription className="line-clamp-none wrap-anywhere">
-                {game.teams.home.name || "我方"} 對{" "}
-                {game.teams.away.name || "對手"}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+          <TeamNamesRow teams={game.teams} onSave={saveMatchInfo} />
         </ItemGroup>
       </SettingsSection>
       <SettingsSection title="比賽規則">
         <ItemGroup>
           <ScoringRow game={game} onSaved={onSaved} />
+        </ItemGroup>
+      </SettingsSection>
+      <SettingsSection title="比賽資訊 · 選填">
+        <ItemGroup>
+          <MatchDetailsRows info={game.info} onSave={saveMatchInfo} />
         </ItemGroup>
       </SettingsSection>
       <ItemGroup>

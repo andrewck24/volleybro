@@ -179,7 +179,7 @@ export function toGame(obj: RawGame): Game {
   } as unknown as Game;
 }
 
-type RawSummaryTeam = { _id?: Types.ObjectId; name: string };
+type RawSummaryTeam = { _id?: Types.ObjectId; name: string; nickname?: string };
 
 export type RawSummary = {
   result?: MatchResult | null;
@@ -215,6 +215,7 @@ export function toGameSummary({
   const summarize = (side: "home" | "away") => ({
     id: String(teams[side]?._id),
     name: teams[side]?.name,
+    nickname: teams[side]?.nickname,
     sets: winners.filter((winner) => winner === side).length,
     scores: sets.map((set) => set.lastRally?.[side].score ?? null),
   });

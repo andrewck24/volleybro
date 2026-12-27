@@ -3,6 +3,7 @@ import type {
   EntryWrite,
   Game,
   GameSummary,
+  MatchInfoChange,
   RequestedScoring,
   Set,
 } from "@/entities/game";
@@ -49,6 +50,11 @@ export interface IGameRepository {
   changeTargetScore(
     ref: EntryRef,
     change: SettingChange<number>,
+  ): Promise<Game>;
+  updateMatchInfo(
+    gameId: string,
+    teamId: string,
+    change: MatchInfoChange,
   ): Promise<Game>;
   changeScoring(gameId: string, change: ScoringChange): Promise<Game>;
   changeSetResult(ref: EntryRef, command: SetResultCommand): Promise<Game>;
