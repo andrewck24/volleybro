@@ -18,7 +18,7 @@ import {
   errorMoves,
   frontMoves,
   type ScoringMove,
-} from "@/lib/scoring-moves";
+} from "@/entities/scoring-moves";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { RiRepeat2Line } from "react-icons/ri";
 

@@ -130,7 +130,8 @@ test("a backend source change plans the integration tests", () => {
   for (const changed of [
     "src/infrastructure/db/repositories/game.repository.mongo.ts",
     "src/app/api/games/route.ts",
-    "src/lib/api/wrappers.ts",
+    "src/interface/http/wrappers.ts",
+    "src/shared/retry.ts",
   ]) {
     const plan = planLanes([changed], { all: true });
     assert.equal(plan.integration.run, true, changed);

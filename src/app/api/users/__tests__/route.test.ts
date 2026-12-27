@@ -13,7 +13,7 @@ vi.mock("@/interface/controllers/user/user.controller", () => ({
   getUserByIdController: mockGetUserByIdController,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 

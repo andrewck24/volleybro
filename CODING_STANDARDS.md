@@ -36,7 +36,7 @@ A change to a domain type starts in `src/entities/`, then updates the matching `
 
 ## File placement
 
-`src/app` holds only files Next.js gives a meaning by name, such as `page`, `layout`, `default`, `error`, `route` and metadata files like `robots.ts`, with their `__tests__`. A route file composes; the UI it renders is defined elsewhere. Components go under `src/components/`, in the layer [Components](./blueprint/content/features/platform/design-system/components/index.mdx) assigns; hooks go in `src/hooks/`, and other logic in `src/lib/` or the layer it belongs to. `globals.css`, `sw.ts`, `serwist-provider.tsx` and `apple-splash/devices.ts` predate this rule and are not precedent.
+`src/app` holds only files Next.js gives a meaning by name, such as `page`, `layout`, `default`, `error`, `route` and metadata files like `robots.ts`, with their `__tests__`. A route file composes; the UI it renders is defined elsewhere. Components go under `src/components/`, in the layer [Components](./blueprint/content/features/platform/design-system/components/index.mdx) assigns; hooks go in `src/hooks/`, and browser utilities go in `src/lib/`. Follow [Clean architecture](./blueprint/content/features/platform/clean-architecture/index.mdx) for shared and server logic. `globals.css`, `sw.ts`, `serwist-provider.tsx` and `apple-splash/devices.ts` predate this rule and are not precedent.
 
 ## Tests
 

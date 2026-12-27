@@ -3,8 +3,8 @@ import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { updateTeamLineupsController } from "@/interface/controllers/team/update-team-lineups.controller";
-import { assertObjectId } from "@/lib/api/guards";
-import { withAuth } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withAuth } from "@/interface/http/wrappers";
 import { UpdateLineupsSchema } from "@/interface/validations/team";
 import { PlayerRole } from "@/entities/player";
 

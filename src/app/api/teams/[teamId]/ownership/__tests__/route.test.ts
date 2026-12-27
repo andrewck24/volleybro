@@ -11,7 +11,7 @@ vi.mock("@/interface/controllers/player/ownership.controller", () => ({
   transferOwnershipController: mockTransferOwnership,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 

@@ -13,7 +13,7 @@ vi.mock("@/interface/controllers/player/invitation.controller", () => ({
   leaveTeamController: mockLeaveTeam,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 

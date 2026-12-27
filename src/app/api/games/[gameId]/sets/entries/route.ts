@@ -3,9 +3,9 @@ import {
   RecordEntriesSchema,
   SetIndexQuerySchema,
 } from "@/interface/validations/game";
-import { EXPECTED_RECORDER_HEADER } from "@/lib/features/game/pending-writes";
-import { assertObjectId } from "@/lib/api/guards";
-import { withErrorHandler } from "@/lib/api/wrappers";
+import { EXPECTED_RECORDER_HEADER } from "@/shared/recorder-header";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withErrorHandler } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const PUT = (

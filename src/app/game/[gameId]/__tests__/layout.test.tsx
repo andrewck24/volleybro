@@ -5,7 +5,7 @@ import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import { scoringMoves } from "@/lib/scoring-moves";
+import { scoringMoves } from "@/entities/scoring-moves";
 import { game, rally } from "@test/support/fixtures/editing-game";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";

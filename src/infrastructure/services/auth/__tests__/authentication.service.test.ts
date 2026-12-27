@@ -4,7 +4,7 @@ import { createUser } from "@test/support/fixtures/entities";
 import { AuthenticationError } from "@/entities/errors";
 import { AuthenticationService } from "@/infrastructure/services/auth/authentication.service";
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: {
     api: {
       getSession: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
-import { auth } from "@/lib/auth";
+import { auth } from "@/infrastructure/auth/auth";
 const mockGetSession = auth.api.getSession as unknown as Mock;
 
 describe("AuthenticationService", () => {

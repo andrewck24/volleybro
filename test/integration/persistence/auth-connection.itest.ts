@@ -6,7 +6,7 @@ import { setTimeout } from "node:timers/promises";
 import mongoose from "mongoose";
 import { NextRequest } from "next/server";
 
-vi.unmock("@/lib/auth");
+vi.unmock("@/infrastructure/auth/auth");
 
 it("skips MongoDB for an anonymous page and recovers an existing session after the first failed connection", async () => {
   const database = mongoose.connection.db!;
@@ -63,7 +63,7 @@ it("skips MongoDB for an anonymous page and recovers an existing session after t
 
   try {
     const { proxy } = await import("@/proxy");
-    const { auth } = await import("@/lib/auth");
+    const { auth } = await import("@/infrastructure/auth/auth");
     const anonymous = await proxy(new NextRequest(baseURL));
     expect(anonymous.status).toBe(200);
     await setTimeout(50);

@@ -18,7 +18,7 @@ import {
 } from "@/entities/game";
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
 import { LineupSchema } from "@/interface/validations/team";
-import { scoringMoves } from "@/lib/scoring-moves";
+import { scoringMoves } from "@/entities/scoring-moves";
 import { z } from "zod";
 
 const GamePlayerSchema = z
