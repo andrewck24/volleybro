@@ -8,7 +8,7 @@ import {
   errorMoves,
   frontMoves,
   scoringMoves,
-} from "@/lib/scoring-moves";
+} from "@/entities/scoring-moves";
 
 const submitted = (store: ReturnType<typeof makeStore>) => {
   const { entryDraft } = store.getState().game.general;

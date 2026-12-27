@@ -1,6 +1,6 @@
 import { AuthorizationError, AuthReason } from "@/entities/errors";
 import * as playerController from "@/interface/controllers/player/player.controller";
-import { withAuth } from "@/lib/api/wrappers";
+import { withAuth } from "@/interface/http/wrappers";
 import { PlayerSchema } from "@/interface/validations/player";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";

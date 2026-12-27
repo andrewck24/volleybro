@@ -1,4 +1,4 @@
-import { handleUserCreated } from "@/lib/auth-hook";
+import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import type { Db, MongoClient } from "mongodb";
 import { betterAuth, type BetterAuthOptions } from "better-auth";

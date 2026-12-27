@@ -1,4 +1,4 @@
-import { isTeamNicknameValid } from "@/entities/team-nickname";
+import { TeamNicknameSchema } from "@/shared/team-nickname";
 
 it.each([
   ["海風排球", true],
@@ -13,5 +13,5 @@ it.each([
   ["ｶﾅé12345", true],
   ["", true],
 ])("validates the display width of %j", (nickname, expected) => {
-  expect(isTeamNicknameValid(nickname)).toBe(expected);
+  expect(TeamNicknameSchema.safeParse(nickname).success).toBe(expected);
 });

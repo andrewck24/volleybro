@@ -14,7 +14,7 @@ import {
 } from "@/entities/game";
 import type { AppErrorCode } from "@/entities/errors";
 import { Position as TeamPosition } from "@/entities/team";
-import { TeamNicknameSchema } from "@/lib/features/team/nickname";
+import { TeamNicknameSchema } from "@/shared/team-nickname";
 import type { LineupList } from "@/lib/features/team/types";
 import { z } from "zod";
 

@@ -61,11 +61,9 @@ const VERCEL_API = "https://api.vercel.com";
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 export const RELEASE_STATE_VERSION = 4;
 export const AUTH_CONTRACT_PATTERNS = [
+  /^src\/infrastructure\/auth\//,
   /^src\/infrastructure\/services\/auth\//,
   /^src\/app\/api\/auth\//,
-  /^src\/lib\/auth\.ts$/,
-  /^src\/lib\/auth-hook\.ts$/,
-  /^src\/lib\/features\/auth\/routes\.ts$/,
   /^src\/proxy\.ts$/,
 ];
 

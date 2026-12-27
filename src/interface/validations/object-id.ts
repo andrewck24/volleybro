@@ -1,4 +1,4 @@
-import { OBJECT_ID_RE } from "@/lib/api/guards";
+import { OBJECT_ID_RE } from "@/shared/object-id";
 import { z } from "zod";
 
 const message = "Invalid ObjectId format";

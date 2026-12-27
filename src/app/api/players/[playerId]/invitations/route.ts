@@ -1,7 +1,7 @@
 import * as invitationController from "@/interface/controllers/player/invitation.controller";
 import { PatchInvitationSchema } from "@/interface/validations/player";
-import { assertObjectId } from "@/lib/api/guards";
-import { withAuth } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withAuth } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const PATCH = (

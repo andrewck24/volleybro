@@ -13,10 +13,7 @@ import {
 import { category, division, phase } from "@/lib/constants/match";
 import type { MatchInfoChange } from "@/entities/game";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
-import {
-  TEAM_NICKNAME_HINT,
-  TeamNicknameSchema,
-} from "@/lib/features/team/nickname";
+import { TEAM_NICKNAME_HINT, TeamNicknameSchema } from "@/shared/team-nickname";
 import { format } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import { useId, useState, type ComponentProps } from "react";

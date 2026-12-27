@@ -34,10 +34,7 @@ import { type Resolver } from "react-hook-form";
 import { RiSaveLine } from "react-icons/ri";
 import { useSWRConfig } from "swr";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  TEAM_NICKNAME_HINT,
-  TeamNicknameSchema,
-} from "@/lib/features/team/nickname";
+import { TEAM_NICKNAME_HINT, TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;

@@ -10,7 +10,7 @@ vi.mock("@/interface/controllers/game/game.controller", () => ({
   changeMatchResultController: mockController,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: vi.fn() } },
 }));
 

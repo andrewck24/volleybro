@@ -5,7 +5,7 @@ import {
   CreateGameSchema,
   GameSummariesQuerySchema,
 } from "@/interface/validations/game";
-import { withErrorHandler } from "@/lib/api/wrappers";
+import { withErrorHandler } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const GET = withErrorHandler(async (req: NextRequest) => {

@@ -13,7 +13,9 @@ vi.mock("@/interface/controllers/game/game.controller", () => ({
   findGameController: mockFindGameController,
 }));
 
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock("@/infrastructure/auth/auth", () => ({
+  auth: { api: { getSession: vi.fn() } },
+}));
 
 const GAME_ID = "665f1c2b9d3e4a0012345678";
 

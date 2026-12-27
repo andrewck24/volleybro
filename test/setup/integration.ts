@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import { inject } from "vitest";
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: vi.fn() } },
 }));
 vi.mock("next/headers", () => ({

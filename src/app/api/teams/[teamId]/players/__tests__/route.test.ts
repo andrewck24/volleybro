@@ -14,7 +14,7 @@ vi.mock("@/interface/controllers/player/player.controller", () => ({
   getTeamPlayersController: mockGetTeamPlayers,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 

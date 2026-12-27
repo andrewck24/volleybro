@@ -62,12 +62,12 @@ code:
   - src/app/api/teams/[teamId]/route.ts
   - src/app/api/players/[playerId]/memberships/route.ts
   - src/app/api/players/[playerId]/invitations/route.ts
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/app/api/teams/[teamId]/players/route.ts
   - src/app/api/games/[gameId]/sets/route.ts
 tests:
   - src/app/api/teams/[teamId]/lineups/__tests__/route.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->
 
 ---
@@ -90,7 +90,7 @@ resolving `props.params`, before any `connectToMongoDB`, authorization, or contr
   `DELETE /api/players/[playerId]/memberships`
 
 The existing local `assertValidObjectId` in `src/app/api/teams/[teamId]/route.ts` SHALL be
-replaced with the shared `assertObjectId` from `src/lib/api/guards.ts`.
+replaced with the shared `assertObjectId` from `src/interface/validations/guards.ts`.
 
 #### Scenario: Guard is the first check before any side effects
 
@@ -113,10 +113,10 @@ code:
   - src/app/api/teams/[teamId]/route.ts
   - src/app/api/players/[playerId]/memberships/route.ts
   - src/app/api/players/[playerId]/invitations/route.ts
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/app/api/teams/[teamId]/players/route.ts
   - src/app/api/games/[gameId]/sets/route.ts
 tests:
   - src/app/api/teams/[teamId]/lineups/__tests__/route.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->

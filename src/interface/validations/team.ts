@@ -1,7 +1,7 @@
 import type { ICreateTeamInput } from "@/applications/usecases/team/create-team.usecase";
 import { Position } from "@/entities/team";
 import { nullableObjectId } from "@/interface/validations/object-id";
-import { TeamNicknameSchema } from "@/lib/features/team/nickname";
+import { TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 
 const LineupPlayerSchema = z

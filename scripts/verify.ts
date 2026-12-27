@@ -56,7 +56,7 @@ const APP_SCRIPTS = new Set([
   "scripts/generate-icons.ts",
 ]);
 const INTEGRATION_PATTERNS = [
-  /^src\/(entities|applications|infrastructure|interface|lib)\//,
+  /^src\/(entities|shared|applications|infrastructure|interface|lib)\//,
   /^src\/app\/api\//,
   /^test\/integration\//,
   /^test\/setup\/integration\./,
