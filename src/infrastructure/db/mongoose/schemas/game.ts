@@ -218,6 +218,7 @@ const teamStatsSchema = new Schema<TeamStatsDocument>(
 interface TeamDocument extends Document {
   _id: Types.ObjectId;
   name: string;
+  nickname?: string;
   players: PlayerDocument[];
   staffs: StaffDocument[];
   stats: TeamStatsDocument[];
@@ -230,6 +231,7 @@ const teamSchema = new Schema<TeamDocument>({
     ref: "Team",
   },
   name: { type: String },
+  nickname: { type: String },
   players: [{ type: playerSchema }],
   staffs: [{ type: staffSchema }],
   stats: [{ type: teamStatsSchema }],

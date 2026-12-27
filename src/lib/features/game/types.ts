@@ -14,6 +14,7 @@ import {
 } from "@/entities/game";
 import type { AppErrorCode } from "@/entities/errors";
 import { Position as TeamPosition } from "@/entities/team";
+import { TeamNicknameSchema } from "@/lib/features/team/nickname";
 import type { LineupList } from "@/lib/features/team/types";
 import { z } from "zod";
 
@@ -84,6 +85,7 @@ const LineupResponseSchema = z.object({
 const GameTeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
+  nickname: z.string().optional(),
   players: z.array(GamePlayerResponseSchema),
   staffs: z.array(StaffResponseSchema),
   lineup: LineupResponseSchema.optional(),
@@ -232,6 +234,7 @@ const SetResponseSchema = z.object({
 const GameSummaryTeamResponseSchema = z.object({
   id: z.string(),
   name: z.string(),
+  nickname: z.string().optional(),
   sets: z.number(),
   scores: z.array(z.number().nullable()),
 });
@@ -289,8 +292,14 @@ export const MatchInfoFormSchema = z.object({
   id: z.string().optional(),
   name: z.string().optional(),
   teams: z.object({
-    home: z.object({ name: z.string() }),
-    away: z.object({ name: z.string() }),
+    home: z.object({
+      name: z.string(),
+      nickname: TeamNicknameSchema.optional(),
+    }),
+    away: z.object({
+      name: z.string(),
+      nickname: TeamNicknameSchema.optional(),
+    }),
   }),
   number: z.coerce.number().int().optional(),
   phase: z.nativeEnum(MatchPhase).optional(),

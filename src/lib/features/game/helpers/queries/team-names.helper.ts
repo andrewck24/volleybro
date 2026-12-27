@@ -1,8 +1,11 @@
-import type { GameView } from "@/lib/features/game/types";
+type TeamNames = { home: string; away: string };
+type TeamIdentity = { name: string; nickname?: string };
 
-export type TeamNames = { home: string; away: string };
+export type { TeamNames };
 
-export const getTeamNames = (game: GameView | undefined): TeamNames => ({
-  home: game?.teams?.home?.name || "我方",
-  away: game?.teams?.away?.name || "對手",
+export const getTeamNames = (
+  game: { teams: { home: TeamIdentity; away: TeamIdentity } } | undefined,
+): TeamNames => ({
+  home: game?.teams.home?.nickname || game?.teams.home?.name || "我方",
+  away: game?.teams.away?.nickname || game?.teams.away?.name || "對手",
 });

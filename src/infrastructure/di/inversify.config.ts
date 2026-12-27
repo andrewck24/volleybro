@@ -21,6 +21,7 @@ import { MongooseTransactionRunner } from "@/infrastructure/db/transaction-runne
 import { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 
 import { ChangeMatchResultUseCase } from "@/applications/usecases/game/change-match-result.usecase";
+import { ChangeMatchInfoUseCase } from "@/applications/usecases/game/change-match-info.usecase";
 import { ChangeScoringUseCase } from "@/applications/usecases/game/change-scoring.usecase";
 import { ChangeSetResultUseCase } from "@/applications/usecases/game/change-set-result.usecase";
 import { ChangeTargetScoreUseCase } from "@/applications/usecases/game/change-target-score.usecase";
@@ -106,6 +107,9 @@ container
 container
   .bind<ChangeSetResultUseCase>(TYPES.ChangeSetResultUseCase)
   .to(ChangeSetResultUseCase);
+container
+  .bind<ChangeMatchInfoUseCase>(TYPES.ChangeMatchInfoUseCase)
+  .to(ChangeMatchInfoUseCase);
 container
   .bind<ChangeScoringUseCase>(TYPES.ChangeScoringUseCase)
   .to(ChangeScoringUseCase);

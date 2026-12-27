@@ -4,7 +4,7 @@ import { DraftQuestion } from "@/components/game/new/draft-question";
 import {
   MatchDetailsRows,
   TeamNamesRow,
-} from "@/components/game/new/info-form";
+} from "@/components/game/settings/info-form";
 import { RosterRow, type RosterDraft } from "@/components/game/new/roster";
 import { SettingsSection } from "@/components/game/settings";
 import { ScoringDraftRow } from "@/components/game/settings/scoring";
@@ -107,6 +107,7 @@ export const NewGameForm = ({
             info,
             teamId,
             teamName,
+            teamNickname: team?.nickname,
             players,
             lineup,
           }),
@@ -148,6 +149,7 @@ export const NewGameForm = ({
                   <TeamNamesRow
                     teams={info.teams}
                     teamName={teamName}
+                    teamNickname={team?.nickname}
                     onChange={(teams) => updateInfo({ teams })}
                   />
                   <RosterRow

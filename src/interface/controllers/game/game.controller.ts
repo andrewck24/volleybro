@@ -1,3 +1,7 @@
+import type {
+  IChangeMatchInfoInput,
+  IChangeMatchInfoUseCase,
+} from "@/applications/usecases/game/change-match-info.usecase";
 import {
   type IChangeMatchResultInput,
   type IChangeMatchResultUseCase,
@@ -31,6 +35,15 @@ export const createGameController = async (
   input: ICreateGameInput,
 ): Promise<ICreateGameOutput | undefined> => {
   const useCase = container.get<ICreateGameUseCase>(TYPES.CreateGameUseCase);
+  return await useCase.execute(input);
+};
+
+export const changeMatchInfoController = async (
+  input: IChangeMatchInfoInput,
+): Promise<Game> => {
+  const useCase = container.get<IChangeMatchInfoUseCase>(
+    TYPES.ChangeMatchInfoUseCase,
+  );
   return await useCase.execute(input);
 };
 

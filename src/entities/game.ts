@@ -161,6 +161,7 @@ type Staff = {
 type Team = {
   id?: string;
   name: string;
+  nickname?: string;
   players?: Player[];
   staffs?: Staff[];
   lineup?: Lineup;
@@ -288,14 +289,36 @@ export type Game = {
   sets: Set[];
 };
 
+export type MatchInfoChange = Partial<{
+  homeName: string;
+  homeNickname: string;
+  awayName: string;
+  awayNickname: string;
+  name: string;
+  date: string | null;
+  number: number | null;
+  phase: MatchPhase | null;
+  division: MatchDivision | null;
+  category: MatchCategory | null;
+  start: string;
+  city: string;
+  hall: string;
+}>;
+
+type GameSummaryTeam = Pick<Team, "name" | "nickname"> & {
+  id: string;
+  sets: number;
+  scores: (number | null)[];
+};
+
 export type GameSummary = {
   id: string;
   result: MatchResult | null;
   isEarly: boolean;
   info: Match;
   teams: {
-    home: { id: string; name: string; sets: number; scores: (number | null)[] };
-    away: { id: string; name: string; sets: number; scores: (number | null)[] };
+    home: GameSummaryTeam;
+    away: GameSummaryTeam;
   };
 };
 

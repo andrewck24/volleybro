@@ -6,7 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFindGameController = vi.fn<(input: unknown) => Promise<unknown>>();
 
+const mockChangeMatchInfoController = vi.fn();
+
 vi.mock("@/interface/controllers/game/game.controller", () => ({
+  changeMatchInfoController: mockChangeMatchInfoController,
   findGameController: mockFindGameController,
 }));
 
@@ -70,5 +73,32 @@ describe("GET /api/games/[gameId]", () => {
     expect(res.status).toBe(404);
     expect(body.code).toBe("NOT_FOUND");
     consoleSpy.mockRestore();
+  });
+});
+
+describe("PATCH /api/games/[gameId]", () => {
+  it.each([
+    ["an overlong short name", { awayNickname: "海風排球隊" }],
+    ["an overlong full name", { homeName: "x".repeat(21) }],
+    ["an attempt to update the team owner", { teamId: GAME_ID }],
+  ])("rejects %s", async (_case, body) => {
+    const consoleSpy = silenceConsoleError();
+    try {
+      const { PATCH } = await import("../route");
+      const response = await PATCH(
+        routeRequest(
+          `http://localhost/api/games/${GAME_ID}`,
+          "PATCH",
+          body,
+        ) as never,
+        { params: Promise.resolve({ gameId: GAME_ID }) },
+      );
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "VALIDATION" });
+      expect(mockChangeMatchInfoController).not.toHaveBeenCalled();
+    } finally {
+      consoleSpy.mockRestore();
+    }
   });
 });

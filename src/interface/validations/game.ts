@@ -11,6 +11,7 @@ import {
   MatchDivision,
   EntryType,
   MatchPhase,
+  type MatchInfoChange,
   MAX_TARGET_SCORE,
   MIN_TARGET_SCORE,
   MoveType,
@@ -19,6 +20,7 @@ import {
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
 import { LineupSchema } from "@/interface/validations/team";
 import { scoringMoves } from "@/lib/scoring-moves";
+import { TeamNicknameSchema } from "@/lib/features/team/nickname";
 import { z } from "zod";
 
 const GamePlayerSchema = z
@@ -38,10 +40,13 @@ const StaffSchema = z
   })
   .strict();
 
+const GameTeamNameSchema = z.string().max(20);
+
 const HomeTeamSchema = z
   .object({
     id: objectId.optional(),
-    name: z.string(),
+    name: GameTeamNameSchema,
+    nickname: TeamNicknameSchema.optional(),
     players: z.array(GamePlayerSchema),
     staffs: z.array(StaffSchema).optional(),
     lineup: LineupSchema.optional(),
@@ -124,6 +129,27 @@ export const CreateGameSchema = z
       .strict(),
   })
   .strict() satisfies z.ZodType<ICreateGameInput["data"]>;
+
+export const MatchInfoChangeSchema = z
+  .object({
+    homeName: GameTeamNameSchema.optional(),
+    homeNickname: TeamNicknameSchema.optional(),
+    awayName: GameTeamNameSchema.optional(),
+    awayNickname: TeamNicknameSchema.optional(),
+    name: z.string().optional(),
+    date: z.iso.datetime().nullable().optional(),
+    number: z.number().int().nullable().optional(),
+    phase: z.nativeEnum(MatchPhase).nullable().optional(),
+    division: z.nativeEnum(MatchDivision).nullable().optional(),
+    category: z.nativeEnum(MatchCategory).nullable().optional(),
+    start: z.string().optional(),
+    city: z.string().optional(),
+    hall: z.string().optional(),
+  })
+  .strict()
+  .refine(
+    (change) => Object.keys(change).length > 0,
+  ) satisfies z.ZodType<MatchInfoChange>;
 
 const SetOptionsSchema = z
   .object({

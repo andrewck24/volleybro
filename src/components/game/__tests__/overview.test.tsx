@@ -67,7 +67,7 @@ it("shows full team names and saves the format from settings before the first se
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "比賽設定" }));
   const settings = within(screen.getByRole("dialog", { name: "比賽設定" }));
-  expect(settings.getByText(`${home} 對 ${away}`)).toBeVisible();
+  expect(settings.getByText(`${home} vs. ${away}`)).toBeVisible();
   expect(settings.getByRole("button", { name: /^結束比賽/ })).toBeVisible();
   await user.click(settings.getByRole("button", { name: /^賽制/ }));
   await user.click(screen.getByRole("button", { name: "BO5" }));
