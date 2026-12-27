@@ -156,6 +156,28 @@ describe("POST /api/games", () => {
   });
 
   it.each([
+    ["a name over 20 characters", { name: "x".repeat(21) }],
+    ["a short name over the display width", { nickname: "海風排球隊" }],
+  ])("returns 400 for a team with %s", async (_label, change) => {
+    const consoleSpy = silenceConsoleError();
+    const req = routeRequest("http://localhost/api/games?ti=team-1", "POST", {
+      info: {
+        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+      },
+      teams: {
+        home: { name: "A", players: [] },
+        away: { name: "B", ...change },
+      },
+    });
+
+    const res = await POST(req as never);
+
+    expect(res.status).toBe(400);
+    expect(mockCreateGameController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
+  it.each([
     ["an even set count", { setCount: 4 }],
     ["no target score", { targetScore: undefined }],
     ["a target score of 0", { targetScore: 0 }],

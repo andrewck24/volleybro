@@ -8,16 +8,18 @@ import {
 import { server } from "@test/support/msw/server";
 import { openRecordingPage } from "@test/support/react/open-game-page";
 import { renderGame } from "@test/support/react/render-game";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useEffect } from "react";
+import { useSWRConfig } from "swr";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/game/game-1",
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
-it("keeps the editor and changed field when the network request fails and asks before discarding", async () => {
+it("sends the change even when the browser reports offline, keeps the editor when the request fails and asks before discarding", async () => {
   const game = createScoredGame(createScoredSet(13, 9));
   const writes: unknown[] = [];
   server.use(
@@ -56,6 +58,54 @@ it("keeps the editor and changed field when the network request fails and asks b
   expect(within(question).getByText("這次修改尚未儲存。")).toBeVisible();
   await user.click(within(question).getByRole("button", { name: "捨棄修改" }));
   await waitFor(() => expect(nickname).not.toBeInTheDocument());
+});
+
+let revalidateGame: () => Promise<unknown>;
+const RevalidateGame = () => {
+  const { mutate } = useSWRConfig();
+  useEffect(() => {
+    revalidateGame = () => mutate("/api/games/game-1");
+  }, [mutate]);
+  return null;
+};
+
+it("sends only what was changed in the editor after the match is updated elsewhere", async () => {
+  const game = createScoredGame();
+  let served = game;
+  const writes: unknown[] = [];
+  server.use(
+    http.get("/api/teams/team-1/players", () => HttpResponse.json([])),
+    http.patch("/api/games/game-1", async ({ request }) => {
+      writes.push(await request.json());
+      return HttpResponse.json(served);
+    }),
+  );
+  const view = renderGame(
+    <>
+      <GameOverview gameId={game.id} />
+      <RevalidateGame />
+    </>,
+    game,
+  );
+  server.use(http.get("/api/games/game-1", () => HttpResponse.json(served)));
+  await view.gameLoaded();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "比賽設定" }));
+  await user.click(await screen.findByRole("button", { name: /^隊伍資訊/ }));
+  const editor = within(screen.getByRole("dialog", { name: "隊伍資訊" }));
+  await user.type(editor.getByLabelText("對手簡稱"), "山城");
+
+  served = {
+    ...game,
+    teams: {
+      ...game.teams,
+      home: { ...game.teams.home, name: "海風市排球隊" },
+    },
+  };
+  await act(() => revalidateGame());
+  await user.click(editor.getByRole("button", { name: "完成" }));
+
+  await waitFor(() => expect(writes).toEqual([{ awayNickname: "山城" }]));
 });
 
 it("refreshes the cached home match name, date and short name while the home list is unmounted", async () => {

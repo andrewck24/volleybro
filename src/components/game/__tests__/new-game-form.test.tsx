@@ -364,6 +364,12 @@ describe("ActionButton / NewGameForm creation failure", () => {
     await user.click(screen.getByRole("button", { name: "新增比賽" }));
 
     const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByRole("button", {
+        name: "隊伍資訊 我方 測試隊伍 對手",
+      }),
+    ).toBeInTheDocument();
+
     const roster = await openEditor(user, dialog, "出賽名單");
     await user.click(within(roster).getByRole("radio", { name: "2" }));
     expect(within(roster).getByText("選手一")).toBeVisible();

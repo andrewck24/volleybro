@@ -46,7 +46,10 @@ describe("what the new-game form submits", () => {
         phase: MatchPhase.FINAL,
         division: MatchDivision.WOMEN,
         category: MatchCategory.SENIOR,
-        teams: { home: { name: "My Team" }, away: { name: "Rivals" } },
+        teams: {
+          home: { name: "My Team", nickname: "我隊" },
+          away: { name: "Rivals", nickname: "山城" },
+        },
         location: { city: "Taipei", hall: "Arena" },
         time: { date: new Date(), start: "10:00", end: "12:00" },
       },
@@ -61,7 +64,9 @@ describe("what the new-game form submits", () => {
       lineup,
     });
 
-    expect(CreateGameSchema.safeParse(asSent(body)).success).toBe(true);
+    const sent = asSent(body);
+    expect(CreateGameSchema.safeParse(sent).success).toBe(true);
+    expect(sent.teams).toMatchObject(info.teams);
   });
 
   it.each(["", "0", "100", "15.5"])(

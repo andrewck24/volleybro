@@ -203,6 +203,22 @@ describe("PATCH /api/teams/[teamId]", () => {
     });
   });
 
+  it("returns 400 for a nickname over the display width", async () => {
+    const consoleSpy = silenceConsoleError();
+    const req = routeRequest(
+      `http://localhost/api/teams/${VALID_OBJECT_ID}`,
+      "PATCH",
+      { nickname: "海風排球隊" },
+    );
+    const props = { params: Promise.resolve({ teamId: VALID_OBJECT_ID }) };
+
+    const res = await PATCH(req as never, props);
+
+    expect(res.status).toBe(400);
+    expect(mockUpdateTeamController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
   it("returns 200 for the payload the edit-team form actually sends", async () => {
     const updated = { id: VALID_OBJECT_ID, name: "RyuJin", nickname: "RYUJIN" };
     mockUpdateTeamController.mockResolvedValue(updated);

@@ -82,7 +82,11 @@ describe("PATCH /api/games/[gameId]", () => {
   it.each([
     ["an overlong short name", { awayNickname: "海風排球隊" }],
     ["an overlong full name", { homeName: "x".repeat(21) }],
-    ["an attempt to update the team owner", { teamId: GAME_ID }],
+    [
+      "an attempt to update the team owner",
+      { homeName: "海風", teamId: GAME_ID },
+    ],
+    ["an empty change", {}],
   ])("rejects %s", async (_case, body) => {
     const consoleSpy = silenceConsoleError();
     try {
