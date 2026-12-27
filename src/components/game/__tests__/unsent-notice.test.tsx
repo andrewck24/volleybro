@@ -9,7 +9,7 @@ import {
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
-  openSetsList,
+  openOverviewPage,
 } from "@test/support/react/open-game-page";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
@@ -17,6 +17,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/game/game-1",
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
@@ -72,8 +73,18 @@ beforeEach(() => localStorage.clear());
 
 describe.each([
   ["between sets", () => openRecordingPage(ended)],
-  ["in the list of sets", () => openSetsList(ended)],
-])("records that were not sent, %s", (_where, open) => {
+  ["in the finished-set window", () => openOverviewPage(ended)],
+])("records that were not sent, %s", (where, open) => {
+  const showNotice = async (
+    user: Awaited<ReturnType<typeof openOverviewPage>>["user"],
+  ) => {
+    if (where === "in the finished-set window")
+      await user.click(
+        screen.getByRole("button", {
+          name: /^第 1 局 (獲勝|落敗|已結束|進行中)/,
+        }),
+      );
+  };
   it("says how many and sends them again, keeping focus", async () => {
     const sent: unknown[] = [];
     server.use(
@@ -84,6 +95,7 @@ describe.each([
     );
     const { user, store } = await open();
     stop(store);
+    await showNotice(user);
 
     expect(await screen.findByText(title)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "重試" }));
@@ -96,8 +108,9 @@ describe.each([
   });
 
   it("shows no failure while another attempt is scheduled", async () => {
-    const { store } = await open();
+    const { store, user } = await open();
     stop(store, { retryable: true });
+    await showNotice(user);
 
     expect(screen.queryByText(/送不出去/)).not.toBeInTheDocument();
   });
@@ -105,6 +118,7 @@ describe.each([
   it("offers to drop a refused edit instead of sending it again", async () => {
     const { user, store } = await open();
     stop(store, { isEdit: true, status: 400 });
+    await showNotice(user);
 
     expect(await screen.findByText(title)).toBeVisible();
     expect(
@@ -141,20 +155,29 @@ describe("a rally the server refused", () => {
     stop(store, { status: 400 });
 
     expect(
-      await screen.findByRole("link", { name: "到各局紀錄修正" }),
-    ).toHaveAttribute("href", "/game/game-1/sets");
+      await screen.findByRole("link", { name: "到比賽總覽修正" }),
+    ).toHaveAttribute("href", "/game/game-1");
     expect(
       screen.queryByRole("button", { name: "重試" }),
     ).not.toBeInTheDocument();
   });
 
   it("opens it for fixing from the list of sets", async () => {
-    const { user, store } = await openSetsList(ended);
+    const { user, store } = await openOverviewPage(ended);
     stop(store, { status: 400 });
 
+    const row = screen.getByRole("button", {
+      name: /^第 1 局.*有 1 筆紀錄送不出去/,
+    });
+    expect(
+      screen.queryByRole("button", { name: "修正" }),
+    ).not.toBeInTheDocument();
+    await user.click(row);
     await user.click(await screen.findByRole("button", { name: "修正" }));
 
-    expect(await screen.findByRole("dialog")).toBeVisible();
+    expect(
+      await screen.findByRole("dialog", { name: /編輯逐球紀錄/ }),
+    ).toBeVisible();
     expect(store.getState().game.editing.entryDraft.id).toBe("e2");
 
     act(() => {
@@ -167,7 +190,9 @@ describe("a rally the server refused", () => {
     await user.keyboard("{Escape}");
 
     await waitFor(() =>
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("dialog", { name: /編輯逐球紀錄/ }),
+      ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(document.body).not.toHaveFocus());
   });

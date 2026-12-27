@@ -60,6 +60,7 @@ export const Options = ({
   targetScoreRow,
   confirmed,
   onConfirmedChange,
+  onSavingChange,
 }: {
   form: UseFormReturn<SetOptionsFormValues>;
   gameId: string;
@@ -68,6 +69,7 @@ export const Options = ({
   targetScoreRow: ReactNode;
   confirmed: NewSetConfirmation | undefined;
   onConfirmedChange: (confirmed: NewSetConfirmation) => void;
+  onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const isNewSet = newSetTargetScore !== null;
   const router = useRouter();
@@ -85,6 +87,7 @@ export const Options = ({
 
   const onSubmit = async (data: SetOptionsFormValues) => {
     setIsSubmitting(true);
+    onSavingChange?.(true);
     try {
       const result = await apiClient<GameView>(
         `/api/games/${gameId}/sets?si=${setIndex}`,
@@ -125,6 +128,7 @@ export const Options = ({
       showErrorToast(error, toast);
     } finally {
       setIsSubmitting(false);
+      onSavingChange?.(false);
     }
   };
 

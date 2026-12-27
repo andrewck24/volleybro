@@ -1,7 +1,11 @@
 "use client";
-import { GameOptionsOverview } from "@/components/game/options/overview";
-import { GameSettings } from "@/components/game/settings";
+import {
+  MatchSettings,
+  SetSettings,
+  SettingsSection,
+} from "@/components/game/settings";
 import { SavedStatus } from "@/components/game/settings/setting-row";
+import { Stats } from "@/components/game/stats";
 import {
   Dialog,
   DialogBody,
@@ -10,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useGame } from "@/hooks/use-data";
 import { useState, type RefObject } from "react";
 
 export type GameSheet = "stats" | "settings";
@@ -36,11 +41,15 @@ export const GameSheets = ({
     <Dialog open={sheet === "stats"} onOpenChange={onClose}>
       <DialogContent size="lg" finalFocus={openers.stats}>
         <DialogHeader>
-          <DialogTitle>數據總覽</DialogTitle>
-          <DialogDescription srOnly>這一局的得分與失誤</DialogDescription>
+          <DialogTitle>數據</DialogTitle>
+          <DialogDescription srOnly>各局與全場的得分與失誤</DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <GameOptionsOverview gameId={gameId} />
+          <Stats
+            gameId={gameId}
+            initialSetIndex={setIndex}
+            className="px-0 text-center"
+          />
         </DialogBody>
       </DialogContent>
     </Dialog>
@@ -59,20 +68,26 @@ const SettingsSheet = ({
   gameId: string;
   setIndex: number;
 }) => {
+  const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
+  const onSaved = () => setIsSaved(true);
 
   return (
     <>
       <DialogHeader trailing={<SavedStatus isSaved={isSaved} />}>
-        <DialogTitle>賽事資訊與設定</DialogTitle>
+        <DialogTitle>比賽設定</DialogTitle>
         <DialogDescription srOnly>這場比賽的設定</DialogDescription>
       </DialogHeader>
       <DialogBody onClickCapture={() => setIsSaved(false)}>
-        <GameSettings
-          gameId={gameId}
-          setIndex={setIndex}
-          onSaved={() => setIsSaved(true)}
-        />
+        <SettingsSection title="本局設定">
+          <SetSettings
+            gameId={gameId}
+            setIndex={setIndex}
+            onSaved={onSaved}
+            showSummary
+          />
+        </SettingsSection>
+        {game && <MatchSettings game={game} onSaved={onSaved} />}
       </DialogBody>
     </>
   );

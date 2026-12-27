@@ -53,7 +53,7 @@ export const GameHeader = ({
               onClick={onSettingsOpen}
             >
               <RiSettings4Line />
-              <span className="sr-only">賽事資訊與設定</span>
+              <span className="sr-only">比賽設定</span>
             </Button>
           ) : (
             <div aria-hidden className="size-control shrink-0" />

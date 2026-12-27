@@ -1,6 +1,6 @@
 import { findGameController } from "@/interface/controllers/game/game.controller";
-import { assertObjectId } from "@/lib/api/guards";
-import { withErrorHandler } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withErrorHandler } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
 
 export const GET = (

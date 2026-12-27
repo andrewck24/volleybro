@@ -3,7 +3,7 @@ import { IAuthenticationService } from "@/applications/services/auth/authenticat
 import { AuthenticationError, AuthReason } from "@/entities/errors";
 import { User } from "@/entities/user";
 import { TYPES } from "@/infrastructure/di/types";
-import { auth } from "@/lib/auth";
+import { auth } from "@/infrastructure/auth/auth";
 import { inject, injectable } from "inversify";
 import { headers } from "next/headers";
 

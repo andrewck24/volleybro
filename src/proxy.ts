@@ -1,12 +1,12 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { AuthReason } from "@/entities/errors";
-import { auth } from "@/lib/auth";
+import { auth } from "@/infrastructure/auth/auth";
 import {
   apiAuthPrefix,
   authRoutes,
   DEFAULT_SIGN_IN_REDIRECT,
   publicRoutes,
-} from "@/lib/features/auth/routes";
+} from "@/infrastructure/auth/routes";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest) {

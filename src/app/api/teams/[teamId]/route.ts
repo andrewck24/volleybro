@@ -4,8 +4,8 @@ import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { getTeamController } from "@/interface/controllers/team/get-team.controller";
 import { updateTeamController } from "@/interface/controllers/team/update-team.controller";
-import { assertObjectId } from "@/lib/api/guards";
-import { withAuth } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withAuth } from "@/interface/http/wrappers";
 import { TeamUpdateSchema } from "@/interface/validations/team";
 import { NextRequest, NextResponse } from "next/server";
 

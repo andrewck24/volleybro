@@ -453,9 +453,6 @@ export function scoreResult({
 const judgeSet = (set: ScoredSet): SetResult | null =>
   isEndedByHand(set.result) ? set.result! : scoreResult(set);
 
-export const isSetFinished = (set: JudgedSet): boolean =>
-  judgeSet(toScoredSet(set)) !== null;
-
 const isSetCounted = (
   set: ScoredSet,
   result: SetResult | null = judgeSet(set),

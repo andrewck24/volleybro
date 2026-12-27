@@ -6,6 +6,7 @@ import {
   TeamNamesRow,
 } from "@/components/game/new/info-form";
 import { RosterRow, type RosterDraft } from "@/components/game/new/roster";
+import { SettingsSection } from "@/components/game/settings";
 import { ScoringDraftRow } from "@/components/game/settings/scoring";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,12 +35,7 @@ import {
 } from "@/lib/features/game/new-game-form";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
 import { useRouter } from "next/navigation";
-import {
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { useState, type ComponentProps, type ReactElement } from "react";
 import { useSWRConfig } from "swr";
 
 export const NewGameForm = ({
@@ -148,7 +144,7 @@ export const NewGameForm = ({
               </p>
             ) : (
               <fieldset disabled={isCreating} className="contents">
-                <Section title="隊伍與名單">
+                <SettingsSection title="隊伍與名單">
                   <TeamNamesRow
                     teams={info.teams}
                     teamName={teamName}
@@ -160,16 +156,16 @@ export const NewGameForm = ({
                     players={teamPlayers ?? []}
                     onChange={setRoster}
                   />
-                </Section>
-                <Section title="比賽規則">
+                </SettingsSection>
+                <SettingsSection title="比賽規則">
                   <ScoringDraftRow
                     value={info.scoring}
                     onChange={(scoring) => updateInfo({ scoring })}
                   />
-                </Section>
-                <Section title="比賽資訊 · 選填">
+                </SettingsSection>
+                <SettingsSection title="比賽資訊 · 選填">
                   <MatchDetailsRows info={info} onChange={updateInfo} />
-                </Section>
+                </SettingsSection>
               </fieldset>
             )}
           </DialogBody>
@@ -202,18 +198,3 @@ export const NewGameForm = ({
     </Drawer>
   );
 };
-
-const Section = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) => (
-  <section className="flex flex-col gap-1 pb-3">
-    <h3 className="px-3 py-1 text-subheadline font-medium text-muted-foreground">
-      {title}
-    </h3>
-    {children}
-  </section>
-);

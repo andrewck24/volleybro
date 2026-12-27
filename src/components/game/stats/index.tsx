@@ -5,15 +5,26 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGame } from "@/hooks/use-data";
 import type { SetView } from "@/lib/features/game/types";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 
-export const Stats = ({ gameId }: { gameId: string }) => {
-  const [setIndex, setSetIndex] = useState(-1);
+const WHOLE_MATCH = -1;
+
+export const Stats = ({
+  gameId,
+  initialSetIndex = WHOLE_MATCH,
+  className,
+}: {
+  gameId: string;
+  initialSetIndex?: number;
+  className?: string;
+}) => {
+  const [setIndex, setSetIndex] = useState(initialSetIndex);
   const { game } = useGame(gameId);
 
   return (
-    <Card className="w-full">
+    <Card className={cn("w-full", className)}>
       <CardHeader>
         <SetPager
           sets={game!.sets}
@@ -73,31 +84,36 @@ const SetPager = ({
   setIndex: number;
   setSetIndex: (index: number) => void;
 }) => {
-  const isOverview = setIndex === -1;
+  const isWholeMatch = setIndex === WHOLE_MATCH;
   const hasNext = setIndex + 1 < sets.length;
 
   return (
     <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center">
       <div className="justify-self-start">
-        {!isOverview && (
+        {!isWholeMatch && (
           <Button
             variant="ghost"
-            className="text-sm text-muted-foreground"
-            onClick={() => setSetIndex(setIndex === 0 ? -1 : setIndex - 1)}
+            className="text-sm text-muted-foreground max-sm:gap-1 max-sm:px-1"
+            onClick={() =>
+              setSetIndex(setIndex === 0 ? WHOLE_MATCH : setIndex - 1)
+            }
           >
             <RiArrowLeftSLine />
-            {setIndex === 0 ? "總覽" : `第 ${setIndex} 局`}
+            {setIndex === 0 ? "全場" : `第 ${setIndex} 局`}
           </Button>
         )}
       </div>
-      <CardTitle aria-live="polite" className="justify-center">
-        {isOverview ? "數據總覽" : `第 ${setIndex + 1} 局數據`}
+      <CardTitle
+        aria-live="polite"
+        className="justify-center whitespace-nowrap max-sm:text-lg"
+      >
+        {isWholeMatch ? "全場數據" : `第 ${setIndex + 1} 局數據`}
       </CardTitle>
       <div className="justify-self-end">
         {hasNext && (
           <Button
             variant="ghost"
-            className="text-sm text-muted-foreground"
+            className="text-sm text-muted-foreground max-sm:gap-1 max-sm:px-1"
             onClick={() => setSetIndex(setIndex + 1)}
           >
             {`第 ${setIndex + 2} 局`}

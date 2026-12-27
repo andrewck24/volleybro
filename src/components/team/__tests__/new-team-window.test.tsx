@@ -143,7 +143,7 @@ describe("NewTeamWindow", () => {
     await createTeamFrom([]);
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "新增賽事" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "新增比賽" })).toBeEnabled(),
     );
   });
 

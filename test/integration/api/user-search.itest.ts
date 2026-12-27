@@ -6,7 +6,7 @@ import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { NextRequest } from "next/server";
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: async () => ({ user: { id: "0".repeat(24) } }) } },
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));

@@ -39,7 +39,7 @@ export const Scores = ({
       <button
         ref={openerRef}
         type="button"
-        aria-label={`查看數據總覽，${homeName} ${scores.home} 比 ${awayName} ${scores.away}，局數 ${setsWonHome} 比 ${setsWonAway}`}
+        aria-label={`查看數據，${homeName} ${scores.home} 比 ${awayName} ${scores.away}，局數 ${setsWonHome} 比 ${setsWonAway}`}
         onClick={onStatsOpen}
         className="col-start-1 row-start-1 flex min-h-21 min-w-0 flex-row items-stretch justify-center gap-1 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:ring-inset narrow:min-h-17"
       >

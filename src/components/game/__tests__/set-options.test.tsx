@@ -1,5 +1,5 @@
 import Game from "@/components/game";
-import { SetsList } from "@/components/game/sets/list";
+import GameOverview from "@/components/game/overview";
 import { Position } from "@/entities/team";
 import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
@@ -13,7 +13,7 @@ import {
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
-import { openSetsList } from "@test/support/react/open-game-page";
+import { openOverviewPage } from "@test/support/react/open-game-page";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -23,6 +23,7 @@ import type { ReactNode } from "react";
 import { useSWRConfig, type ScopedMutator } from "swr";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/game/game-1",
   useRouter: () => ({ push: vi.fn() }),
 }));
 
@@ -64,7 +65,7 @@ const setUp = async (ui: ReactNode, game: Game) => {
   };
 };
 
-const dialog = () => within(screen.getByRole("dialog"));
+const dialog = () => within(screen.getAllByRole("dialog").at(-1)!);
 const court = () =>
   dialog()
     .getAllByText(/^\d+$/)
@@ -83,8 +84,13 @@ const openNewSet = async (user: User) => {
 };
 
 const openFirstSet = async (user: User) => {
-  await user.click(screen.getByRole("button", { name: /第 1 局/ }));
-  await user.click(await screen.findByRole("button", { name: "檢視設定" }));
+  await user.click(
+    screen.getByRole("button", { name: /^第 1 局 (獲勝|落敗|已結束|進行中)/ }),
+  );
+  await user.click(await screen.findByRole("tab", { name: "本局設定" }));
+  await user.click(
+    await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+  );
 };
 
 const closeDialog = async (user: User) => {
@@ -108,7 +114,7 @@ const recordNewSetRequests = () => {
 describe("SetOptions dialog", () => {
   it("keeps the lineup and serve being edited when the game data changes", async () => {
     const { user, updateGame } = await setUp(
-      <SetsList gameId="game-1" />,
+      <GameOverview gameId="game-1" />,
       gameWith(firstSet!),
     );
     await openNewSet(user);
@@ -123,7 +129,7 @@ describe("SetOptions dialog", () => {
 
   it("keeps the chosen serve after looking at a player's details", async () => {
     const { user } = await setUp(
-      <SetsList gameId="game-1" />,
+      <GameOverview gameId="game-1" />,
       gameWith(firstSet!),
     );
     await openNewSet(user);
@@ -138,7 +144,7 @@ describe("SetOptions dialog", () => {
 
   it("loads the current lineup and serve again when reopened", async () => {
     const { user, updateGame } = await setUp(
-      <SetsList gameId="game-1" />,
+      <GameOverview gameId="game-1" />,
       gameWith(firstSet!),
     );
     await openNewSet(user);
@@ -184,7 +190,10 @@ describe("SetOptions dialog", () => {
       }),
     );
 
-    const { user } = await setUp(<SetsList gameId="game-1" />, fromNewMatch);
+    const { user } = await setUp(
+      <GameOverview gameId="game-1" />,
+      fromNewMatch,
+    );
     await openNewSet(user);
     expect(dialog().getByRole("button", { name: "開始新一局" })).toBeDisabled();
 
@@ -213,24 +222,71 @@ describe("SetOptions dialog", () => {
 
   it("loads the lineup of the set it is opened for", async () => {
     const { user } = await setUp(
-      <SetsList gameId="game-1" />,
-      gameWith(firstSet!, otherSet!),
+      <GameOverview gameId="game-1" />,
+      gameWith(
+        { ...firstSet!, result: { winner: "home", endedBy: "set" } },
+        otherSet!,
+      ),
     );
 
-    await user.click(await screen.findByText("第 1 局"));
-    await user.click(await screen.findByRole("button", { name: "檢視設定" }));
+    await user.click(
+      await screen.findByRole("button", {
+        name: /^第 1 局 (獲勝|落敗|已結束|進行中)/,
+      }),
+    );
+    await user.click(await screen.findByRole("tab", { name: "本局設定" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+    );
     expect(court()).toEqual(FIRST_SET_COURT);
 
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "第 1 局設定" }),
+      ).not.toBeInTheDocument(),
+    );
     await closeDialog(user);
     await openNewSet(user);
 
     expect(court()).toEqual(OTHER_SET_COURT);
   });
 
+  it("keeps the lineup editor open and retains the serve choice when its save fails", async () => {
+    const request = deferred();
+    server.use(
+      http.put("/api/games/game-1/sets", async () => {
+        await request.promise;
+        return HttpResponse.error();
+      }),
+    );
+    const { user } = await openOverviewPage(
+      createScoredGame(createScoredSet(25, 20, { win: true })),
+    );
+    await openFirstSet(user);
+    const courtEditor = within(
+      screen.getByRole("dialog", { name: "第 1 局設定" }),
+    );
+    const awayServe = courtEditor.getByRole("radio", { name: "對方先發球" });
+    await user.click(awayServe);
+    const save = courtEditor.getByRole("button", { name: "儲存設定" });
+    const close = courtEditor.getByRole("button", { name: "關閉" });
+    await user.click(save);
+    try {
+      expect(close).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(awayServe).toBeVisible();
+    } finally {
+      request.release();
+    }
+    await waitFor(() => expect(close).toBeEnabled());
+    expect(awayServe).toBeChecked();
+  });
+
   it("still asks for a new set when another recorder has added it meanwhile", async () => {
     const requests = recordNewSetRequests();
     const { user, updateGame } = await setUp(
-      <SetsList gameId="game-1" />,
+      <GameOverview gameId="game-1" />,
       gameWith(firstSet!),
     );
     await openNewSet(user);
@@ -268,7 +324,10 @@ describe("SetOptions dialog", () => {
     await waitFor(() => expect(requests).toEqual(["POST ?si=1"]));
   });
 
-  const scoredSet = createScoredSet(13, 9);
+  const scoredSet = {
+    ...createScoredSet(13, 9),
+    result: { winner: "home", endedBy: "set" },
+  } as const;
   const newRally = rally(14, 9, "e2", 1);
   const editedRally = {
     ...rally(14, 9),
@@ -317,9 +376,14 @@ describe("SetOptions dialog", () => {
         }),
       );
       answerEntries(() => HttpResponse.json({ entries: [entry] }));
-      const { user, store } = await openSetsList(createScoredGame(scoredSet));
+      const { user, store } = await openOverviewPage(
+        createScoredGame(scoredSet),
+      );
       const firstSetRow = () =>
-        screen.getByRole("button", { name: /第 1 局/, hidden: true });
+        screen.getByRole("button", {
+          name: /^第 1 局 (獲勝|落敗|已結束|進行中)/,
+          hidden: true,
+        });
       await open(user);
       const submitButton = screen.getByRole("button", { name: submit });
       await user.click(submitButton);
@@ -338,11 +402,11 @@ describe("SetOptions dialog", () => {
       await waitFor(() =>
         expect(store.getState().pendingWrites.pending).toHaveLength(0),
       );
-      expect(firstSetRow()).toHaveTextContent("14第 1 局9");
+      expect(firstSetRow()).toHaveAccessibleName(/14：9/);
       answered.release();
 
       await waitFor(() => expect(submitButton).toBeEnabled());
-      expect(firstSetRow()).toHaveTextContent("14第 1 局9");
+      expect(firstSetRow()).toHaveAccessibleName(/14：9/);
     },
   );
 });

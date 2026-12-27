@@ -11,7 +11,6 @@ export const PAGE_TITLES: Record<string, string> = {
   "/team/[teamId]/players/[playerId]/edit": "編輯球員",
   "/team/[teamId]": "球隊",
   "/team/[teamId]/players/[playerId]": "球員資料",
-  "/game/[gameId]": "賽事總覽",
-  "/game/[gameId]/sets": "各局紀錄",
+  "/game/[gameId]": "比賽總覽",
   "/game/[gameId]/sets/[setIndex]/entry": "比賽紀錄",
 };
