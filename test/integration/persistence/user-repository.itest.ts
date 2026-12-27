@@ -1,12 +1,10 @@
-import type { IUserRepository } from "@/applications/repositories/user.repository.interface";
 import { normalizeEmail, type NormalizedEmail } from "@/entities/user";
 import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
 import { DUPLICATE_KEY_CODE } from "@/infrastructure/db/repositories/error-translation.mongo";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { oid } from "../support/seed";
+import { UserRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const users = () => container.get<IUserRepository>(TYPES.UserRepository);
+const users = () => new UserRepositoryImpl();
 
 describe("user lookups", () => {
   it("reads a stored user with its id as a string", async () => {

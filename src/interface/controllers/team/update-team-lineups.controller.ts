@@ -1,14 +1,10 @@
-import type { IUpdateTeamLineupsUseCase } from "@/applications/usecases/team/update-team-lineups.usecase";
 import type { Lineup } from "@/entities/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
+import { makeUpdateTeamLineupsUseCase } from "@/infrastructure/di/usecases";
 
 export const updateTeamLineupsController = async (
   teamId: string,
   lineups: Lineup[],
 ): Promise<Lineup[]> => {
-  const useCase = container.get<IUpdateTeamLineupsUseCase>(
-    TYPES.UpdateTeamLineupsUseCase,
-  );
+  const useCase = makeUpdateTeamLineupsUseCase();
   return await useCase.execute(teamId, lineups);
 };

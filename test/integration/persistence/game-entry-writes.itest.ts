@@ -1,16 +1,14 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { GameReason } from "@/entities/errors";
 import { MoveType, type Entry } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
 } from "@test/support/fixtures/entries";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { oid, readRawGame, seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const rally = (
   id: string,
@@ -37,7 +35,7 @@ const options = { serve: "home", time: { start: "10:00", end: "" } };
 
 describe("identity-keyed entry writes", () => {
   let seeded: SeededGame;
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
   const write = (
     ref: { gameId: string; setIndex: number },
     entries: Entry[],

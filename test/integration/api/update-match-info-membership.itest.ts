@@ -1,19 +1,17 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import { PATCH } from "@/app/api/games/[gameId]/route";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
 import { storedGame } from "../support/recording";
 import { callRoute } from "../support/request";
 import { oid, seedGame } from "../support/seed";
+import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories";
 
 it("refuses a save from someone who has left the team", async () => {
   const userId = oid();
   useFakeAuth({ userId, hasRealAuthorization: true });
   const seeded = await seedGame();
-  const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
+  const players = new PlayerRepositoryImpl();
   const player = await players.create({
     name: "Recorder",
     status: PlayerStatus.JOINED,

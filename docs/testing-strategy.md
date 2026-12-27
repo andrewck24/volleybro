@@ -77,13 +77,13 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
 ---
 
 ## Integration Tests
 
-Use the engine and topology of the production database in a disposable instance, including real transactions when testing atomic writes. Replace auth services with DI doubles via `useFakeAuth` from `test/integration/support/auth.ts`.
+Use the engine and topology of the production database in a disposable instance, including real transactions when testing atomic writes. Replace the auth services with `useFakeAuth` from `test/integration/support/auth.ts`. The integration setup file wraps `@/infrastructure/auth/services` in a spy, which keeps the real services until `useFakeAuth` overrides them; a `vi.mock` in the helper would register after a test had already imported its route.
 
 The directory says what a test proves:
 

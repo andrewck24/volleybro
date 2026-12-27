@@ -1,7 +1,4 @@
 import { EntryType, MoveType } from "@/entities/game";
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { POST as createGame } from "@/app/api/games/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
@@ -14,6 +11,7 @@ import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { lineupFor, oid } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
 
@@ -32,7 +30,7 @@ const postGame = async (teamId: string, body: unknown) => {
 describe("real recording flow: create game -> create set 0 -> first rally", () => {
   beforeEach(() => useFakeAuth());
 
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
 
   it("starts a set and records its first rally after a match-only player change", async () => {
     const teamId = oid();

@@ -4,8 +4,6 @@ import type { IAuthorizationService } from "@/applications/services/auth/authori
 import { NotFoundError, GameReason } from "@/entities/errors";
 import type { Game, MatchInfoChange } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IUpdateMatchInfoInput {
   params: { gameId: string };
@@ -16,13 +14,10 @@ export interface IUpdateMatchInfoUseCase {
   execute(input: IUpdateMatchInfoInput): Promise<Game>;
 }
 
-@injectable()
 export class UpdateMatchInfoUseCase implements IUpdateMatchInfoUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

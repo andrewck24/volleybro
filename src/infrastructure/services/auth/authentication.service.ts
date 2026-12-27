@@ -2,16 +2,11 @@ import type { IUserRepository } from "@/applications/repositories/user.repositor
 import { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import { AuthenticationError, AuthReason } from "@/entities/errors";
 import { User } from "@/entities/user";
-import { TYPES } from "@/infrastructure/di/types";
 import { auth } from "@/infrastructure/auth/auth";
-import { inject, injectable } from "inversify";
 import { headers } from "next/headers";
 
-@injectable()
 export class AuthenticationService implements IAuthenticationService {
-  constructor(
-    @inject(TYPES.UserRepository) private userRepository: IUserRepository,
-  ) {}
+  constructor(private userRepository: IUserRepository) {}
 
   async verifySession(): Promise<User> {
     const session = await auth.api.getSession({ headers: await headers() });

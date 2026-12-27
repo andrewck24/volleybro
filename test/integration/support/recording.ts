@@ -1,19 +1,15 @@
 import type { NewSetConfirmation } from "@/entities/result-command";
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { EntryType, MoveType } from "@/entities/game";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { callRoute } from "./request";
 import type { SeededGame } from "./seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 type Score = [home: number, away: number];
 
 export const storedGame = async ({ gameId }: SeededGame) =>
-  (await container
-    .get<IGameRepository>(TYPES.GameRepository)
-    .findById(gameId))!;
+  (await new GameRepositoryImpl().findById(gameId))!;
 
 export const addSet = (
   { gameId, lineup }: SeededGame,

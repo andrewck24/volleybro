@@ -5,8 +5,6 @@ import { resolveInviteeLink } from "@/applications/usecases/player/invitee-link"
 import { ConflictError, NotFoundError, PlayerReason } from "@/entities/errors";
 import type { Player } from "@/entities/player";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICreateInvitationInput {
   playerId: string;
@@ -19,14 +17,10 @@ export interface ICreateInvitationUseCase {
   execute(input: ICreateInvitationInput): Promise<Player>;
 }
 
-@injectable()
 export class CreateInvitationUseCase implements ICreateInvitationUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.UserRepository)
     private userRepository: IUserRepository,
-    @inject(TYPES.AuthorizationService)
     private authService: IAuthorizationService,
   ) {}
 

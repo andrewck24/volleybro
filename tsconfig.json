@@ -4,7 +4,7 @@
       "@/*": ["./src/*"],
       "@test/*": ["./test/*"]
     },
-    "types": ["node", "reflect-metadata", "vitest/globals"],
+    "types": ["node", "vitest/globals"],
     "lib": ["dom", "esnext", "webworker"],
     "allowJs": true,
     "skipLibCheck": true,
@@ -14,10 +14,7 @@
     "noEmit": true,
     "incremental": true,
     "module": "esnext",
-    // TODO: remove experimentalDecorators and emitDecoratorMetadata when migrating off InversifyJS decorators or to TS7
-    "emitDecoratorMetadata": true,
     "esModuleInterop": true,
-    "experimentalDecorators": true,
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
