@@ -169,3 +169,63 @@ describe("TabContainer scroll areas", () => {
     expect(teamArea().scrollTop).toBe(0);
   });
 });
+
+describe("TabContainer keyboard focus", () => {
+  const area = (tab: string) => screen.getByTestId(`tab-scroll-${tab}`);
+  const tree = (home: React.ReactNode = "home") => (
+    <SwrIsolation>
+      <input aria-label="outside" />
+      <TabContainer
+        home={home}
+        team="team"
+        notifications="notifications"
+        user="user"
+      />
+    </SwrIsolation>
+  );
+  const open = (path: string, home?: React.ReactNode) => {
+    mockPathname = path;
+    return tree(home);
+  };
+
+  beforeEach(() => {
+    mockReplace.mockClear();
+    answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
+  });
+
+  it("focuses the shown scroll area on the first load and after a switch", () => {
+    const { rerender } = render(open("/home"));
+    expect(area("home")).toHaveFocus();
+
+    rerender(open("/user"));
+    expect(area("user")).toHaveFocus();
+  });
+
+  it("leaves the focus on a field in use", () => {
+    const { rerender } = render(open("/home"));
+    screen.getByRole("textbox", { name: "outside" }).focus();
+
+    rerender(open("/user"));
+
+    expect(screen.getByRole("textbox", { name: "outside" })).toHaveFocus();
+  });
+
+  it("moves the focus out of a tab that is no longer shown", () => {
+    const home = <input aria-label="in home" />;
+    const { rerender } = render(open("/home", home));
+    screen.getByRole("textbox", { name: "in home" }).focus();
+
+    rerender(open("/user", home));
+
+    expect(area("user")).toHaveFocus();
+  });
+
+  it("gives the focus back when the shown tab is pressed at its root", async () => {
+    render(open("/home"));
+    area("home").scrollTo = vi.fn();
+
+    await userEvent.click(screen.getByRole("button", { name: "首頁" }));
+
+    expect(area("home")).toHaveFocus();
+  });
+});

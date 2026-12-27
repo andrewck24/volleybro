@@ -48,6 +48,17 @@ function showPage(routes: ShownPages["routes"], path: string): ShownPages {
   };
 }
 
+function focusScrollArea(area: HTMLDivElement | null | undefined) {
+  if (!area) return;
+  const held = document.activeElement;
+  const isFree =
+    !held ||
+    held === document.body ||
+    held.closest("nav") !== null ||
+    (held.closest("[data-tab-scroll]") ?? area) !== area;
+  if (isFree) area.focus({ preventScroll: true });
+}
+
 export type TabContainerProps = {
   home: React.ReactNode;
   notifications: React.ReactNode;
@@ -84,10 +95,15 @@ export const TabContainer = ({
     if (area) area.scrollTop = isNew ? 0 : (scrollPositions.get(path) ?? 0);
   }, [shown.arrival]);
 
+  useLayoutEffect(() => {
+    focusScrollArea(scrollAreas.current[activeTab]);
+  }, [activeTab, shown.arrival]);
+
   const switchTab: TabSwitchProps["onTabSwitch"] = (newTab) => {
     const root = getTabRoot(newTab, teamId);
 
     if (newTab === activeTab) {
+      focusScrollArea(scrollAreas.current[newTab]);
       for (const path of scrollPositions.keys()) {
         if (resolveTabFromPath(path) === newTab) scrollPositions.delete(path);
       }
@@ -126,6 +142,7 @@ export const TabContainer = ({
             }}
             data-tab-scroll={tab}
             data-testid={`tab-scroll-${tab}`}
+            tabIndex={-1}
             onScroll={(event) => {
               const path = shown.routes[tab];
               if (path) {
@@ -133,7 +150,7 @@ export const TabContainer = ({
               }
             }}
             className={cn(
-              "h-dvh [scrollbar-gutter:stable] overflow-y-auto overscroll-y-contain bg-background",
+              "h-dvh [scrollbar-gutter:stable] overflow-y-auto overscroll-y-contain bg-background outline-hidden",
               activeTab === tab ? "block" : "hidden",
             )}
           >
