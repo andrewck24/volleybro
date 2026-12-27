@@ -302,7 +302,7 @@ describe("EntriesEdit winner of a set's last rally", () => {
     expect(store.getState().pendingWrites.pending).toHaveLength(0);
   });
 
-  it("writes nothing and keeps the draft when the question is cancelled", async () => {
+  it("keeps the draft and can ask again after cancellation without writing", async () => {
     const { user, puts, store } = await losingDraft();
 
     await user.click(await screen.findByRole("button", { name: "取消" }));
@@ -310,6 +310,10 @@ describe("EntriesEdit winner of a set's last rally", () => {
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
+    await user.click(screen.getByTestId("preview-trigger"));
+    expect(
+      await screen.findByRole("alertdialog", { name: "儲存並恢復第 1 局？" }),
+    ).toBeInTheDocument();
     expect(store.getState().game.editing.entryDraft.win).toBe(false);
     expect(store.getState().pendingWrites.pending).toHaveLength(0);
     expect(puts).toHaveLength(0);
