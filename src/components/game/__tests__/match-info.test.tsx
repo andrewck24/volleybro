@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
-it("sends only an edited field, retains a failed draft, and asks before discarding it", async () => {
+it("keeps the editor and changed field when the network request fails and asks before discarding", async () => {
   const game = createScoredGame(createScoredSet(13, 9));
   const writes: unknown[] = [];
   server.use(
@@ -30,7 +30,8 @@ it("sends only an edited field, retains a failed draft, and asks before discardi
   const { user } = await openRecordingPage(game);
   await user.click(screen.getByRole("button", { name: "比賽設定" }));
   await user.click(await screen.findByRole("button", { name: /^隊伍資訊/ }));
-  const editor = within(screen.getByRole("dialog", { name: "隊伍資訊" }));
+  const dialog = screen.getByRole("dialog", { name: "隊伍資訊" });
+  const editor = within(dialog);
   const nickname = editor.getByLabelText("對手簡稱");
   await user.type(nickname, "山城排球隊");
   expect(nickname).toBeInvalid();
@@ -40,7 +41,9 @@ it("sends only an edited field, retains a failed draft, and asks before discardi
   await user.click(editor.getByRole("button", { name: "完成" }));
 
   expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
+  expect(dialog).toBeVisible();
   expect(nickname).toHaveValue("山城排球");
+  expect(editor.getByRole("button", { name: "完成" })).toBeEnabled();
   expect(writes).toEqual([{ awayNickname: "山城排球" }]);
   await user.click(editor.getByRole("button", { name: "取消" }));
   const question = await screen.findByRole("alertdialog", {

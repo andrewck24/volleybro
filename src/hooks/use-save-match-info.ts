@@ -6,7 +6,6 @@ import {
   useUpdateGameSummaryInfo,
 } from "@/hooks/use-data";
 import { apiClient } from "@/lib/api/api-client";
-import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { showErrorToast } from "@/lib/api/error-toast";
 import type { GameView } from "@/lib/features/game/types";
 
@@ -16,11 +15,6 @@ export const useSaveMatchInfo = (gameId: string, onSaved: () => void) => {
   const { toast } = useToast();
 
   return async (change: MatchInfoChange) => {
-    if (!navigator.onLine) {
-      toast({ ...ERROR_MESSAGES.CONNECTION_ERROR, variant: "error" });
-      return false;
-    }
-
     let saved: GameView;
     try {
       saved = await apiClient<GameView>(`/api/games/${gameId}`, {
