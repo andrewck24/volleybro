@@ -38,9 +38,13 @@ it("keeps the editor and changed field when the network request fails and asks b
   expect(editor.getByRole("button", { name: "完成" })).toBeDisabled();
   await user.clear(nickname);
   await user.type(nickname, "山城排球");
-  await user.click(editor.getByRole("button", { name: "完成" }));
-
-  expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  try {
+    await user.click(editor.getByRole("button", { name: "完成" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("連線異常");
+  } finally {
+    online.mockRestore();
+  }
   expect(dialog).toBeVisible();
   expect(nickname).toHaveValue("山城排球");
   expect(editor.getByRole("button", { name: "完成" })).toBeEnabled();
