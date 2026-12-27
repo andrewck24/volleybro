@@ -1,4 +1,5 @@
 "use client";
+import { TeamName } from "@/components/custom/team-name";
 import { DraftRow } from "@/components/game/new/draft-row";
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { category, division, phase } from "@/lib/constants/match";
 import type { MatchInfoChange } from "@/entities/game";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
@@ -52,8 +54,40 @@ const MatchInfoRow = <T extends MatchInfoChange>({
 const shortNameError = (value: string) =>
   TeamNicknameSchema.safeParse(value).success ? undefined : TEAM_NICKNAME_HINT;
 
-const withNickname = (name: string, nickname: string) =>
-  nickname ? `${name}（${nickname}）` : name;
+const TeamNameBlock = ({
+  side,
+  name,
+  nickname,
+}: {
+  side: "home" | "away";
+  name: string;
+  nickname?: string;
+}) => {
+  const label = side === "home" ? "我方" : "對手";
+
+  return (
+    <span className="flex h-11 min-w-0 items-center gap-2.5">
+      <span
+        aria-hidden
+        className={cn(
+          "w-1 shrink-0 self-stretch rounded-full",
+          side === "home" ? "bg-primary" : "bg-away",
+        )}
+      />
+      <span className="min-w-0">
+        {name && name !== label && <span className="sr-only">{label}</span>}
+        <TeamName className="text-body-list leading-5 font-medium">
+          {name || label}
+        </TeamName>
+        {nickname && (
+          <TeamName className="text-subheadline leading-5 text-muted-foreground">
+            {nickname}
+          </TeamName>
+        )}
+      </span>
+    </span>
+  );
+};
 
 type Names = TMatchInfoForm["teams"];
 
@@ -81,9 +115,17 @@ export const TeamNamesRow = ({
   return (
     <MatchInfoRow
       label="隊伍資訊"
-      rowLabel={onSave ? "隊伍資訊" : "隊伍資訊（選填）"}
       value={{ homeName, homeNickname, awayName, awayNickname }}
-      summary={`${withNickname(homeName || teamName || "我方", homeNickname ?? teamNickname ?? "")} vs. ${withNickname(awayName || "對手", awayNickname)}`}
+      summary={
+        <span className="grid gap-3">
+          <TeamNameBlock
+            side="home"
+            name={homeName || teamName}
+            nickname={homeNickname ?? teamNickname}
+          />
+          <TeamNameBlock side="away" name={awayName} nickname={awayNickname} />
+        </span>
+      }
       isChanged={(value, draft) =>
         (value.homeName || teamName) !== (draft.homeName || teamName) ||
         (value.homeNickname ?? teamNickname ?? "") !==

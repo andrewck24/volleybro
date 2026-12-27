@@ -7,9 +7,8 @@ import { useState, type ReactNode } from "react";
 
 type DraftProps<T> = {
   label: string;
-  rowLabel?: string;
   value: T;
-  summary: string;
+  summary: ReactNode;
   onChange?: (value: T) => void;
   onSave?: (value: T, initial: T) => Promise<boolean>;
   isValid?: (value: T) => boolean;
@@ -19,7 +18,6 @@ type DraftProps<T> = {
 
 export const DraftRow = <T,>({
   label,
-  rowLabel = label,
   value,
   summary,
   onChange,
@@ -40,7 +38,7 @@ export const DraftRow = <T,>({
 
   return (
     <SettingRow
-      label={rowLabel}
+      label={label}
       value={summary || "未填寫"}
       onOpen={() => {
         setInitial(value);

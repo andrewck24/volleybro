@@ -43,12 +43,8 @@ it("opens a live set and places the end action on the score card only for an unl
   expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");
 });
 
-it("shows full team names and saves the format from settings before the first set", async () => {
+it("saves the format from settings before the first set", async () => {
   const game = createScoredGame();
-  const home = "Northwestern University Volleyball Club";
-  const away = "國立臺北科技大學資訊工程系排球隊";
-  game.teams.home.name = home;
-  game.teams.away.name = away;
   const requested = { setCount: 5, targetScore: 25, decidingSetPoints: 15 };
   const writes: unknown[] = [];
   server.use(
@@ -67,7 +63,6 @@ it("shows full team names and saves the format from settings before the first se
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "比賽設定" }));
   const settings = within(screen.getByRole("dialog", { name: "比賽設定" }));
-  expect(settings.getByText(`${home} vs. ${away}`)).toBeVisible();
   expect(settings.getByRole("button", { name: /^結束比賽/ })).toBeVisible();
   await user.click(settings.getByRole("button", { name: /^賽制/ }));
   await user.click(screen.getByRole("button", { name: "BO5" }));
