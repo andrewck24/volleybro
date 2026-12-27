@@ -13,8 +13,8 @@
 #### Navigation
 
 - Going back within a tab returns to where you had scrolled, instead of the top of the page
-- Pressing a tab for the first time no longer shows an empty screen while it waits for the server
-- Going back from a match opens the tab you left, also when you opened the match right after switching tabs
+- Pressing a tab for the first time no longer waits on an empty screen for the server
+- Going back from a match opened right after switching tabs no longer lands on the previous tab, unless one page had stayed open for more than five minutes
 - Pulling to refresh starts anywhere on the page, also below short content
 - After a match, each tab returns to the page and the position you left it at
 - Pressing another tab before the first one has loaded no longer loses your scroll position or the press
