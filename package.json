@@ -56,7 +56,6 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "get-east-asian-width": "1.7.0",
-    "inversify": "^8.3.1",
     "mongodb": "~7.9.1",
     "mongoose": "^9.13.6",
     "next": "^16.5.3",
@@ -65,7 +64,6 @@
     "react-hook-form": "^7.94.0",
     "react-icons": "^5.7.0",
     "react-redux": "^9.3.2",
-    "reflect-metadata": "^0.2.2",
     "swr": "^2.5.1",
     "zod": "^4.6.7"
   },
