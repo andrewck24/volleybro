@@ -28,7 +28,9 @@ import useSWR, {
   unstable_serialize,
   type SWRConfiguration,
 } from "swr";
-import useSWRInfinite from "swr/infinite";
+import useSWRInfinite, {
+  unstable_serialize as serializeInfinite,
+} from "swr/infinite";
 
 export { ApiClientError };
 
@@ -326,19 +328,79 @@ export const useGame = (gameId: string) => {
   return { game, savedGame: data, error, isLoading, isValidating, mutate };
 };
 
-export const useGameSummaries = (teamId: string | undefined) => {
-  const getKey = (
+const gameSummariesKey =
+  (teamId: string | undefined) =>
+  (
     pageIndex: number,
     previousPageData: { hasMore: boolean; lastId: string } | null,
   ) => {
     if (!teamId) return null;
     if (previousPageData && !previousPageData.hasMore) return null;
-    if (pageIndex === 0) return `/api/games?ti=${teamId}`;
-    return `/api/games?ti=${teamId}&li=${previousPageData!.lastId}`;
+    const url = `/api/games?ti=${teamId}`;
+    return pageIndex === 0 ? url : `${url}&li=${previousPageData!.lastId}`;
   };
 
+export const applySavedMatchInfo = <
+  T extends Pick<GameView, "info"> & {
+    teams: {
+      home: Pick<GameView["teams"]["home"], "name" | "nickname">;
+      away: Pick<GameView["teams"]["away"], "name" | "nickname">;
+    };
+  },
+>(
+  known: T,
+  saved: GameView,
+): T => ({
+  ...known,
+  info: { ...saved.info, scoring: known.info.scoring },
+  teams: {
+    home: {
+      ...known.teams.home,
+      name: saved.teams.home.name,
+      nickname: saved.teams.home.nickname,
+    },
+    away: {
+      ...known.teams.away,
+      name: saved.teams.away.name,
+      nickname: saved.teams.away.nickname,
+    },
+  },
+});
+
+export const useUpdateGameSummaryInfo = () => {
+  const { mutate } = useSWRConfig();
+  return async (saved: GameView) => {
+    const getKey = gameSummariesKey(saved.teamId);
+    const pages = await mutate<GameSummaryPage[]>(
+      serializeInfinite(getKey),
+      (current) =>
+        current?.map((page) => ({
+          ...page,
+          gameSummaries: page.gameSummaries.map((summary) =>
+            summary.id === saved.id
+              ? applySavedMatchInfo(summary, saved)
+              : summary,
+          ),
+        })),
+      { revalidate: false },
+    );
+    await Promise.all(
+      pages?.map((page, index) =>
+        mutate(getKey(index, pages[index - 1] ?? null), page, {
+          revalidate: false,
+        }),
+      ) ?? [],
+    );
+  };
+};
+
+export const useGameSummaries = (teamId: string | undefined) => {
   const { data, error, isLoading, isValidating, mutate, size, setSize } =
-    useSWRInfinite<GameSummaryPage>(getKey, fetcher, SWR_CONFIG.INFINITE);
+    useSWRInfinite<GameSummaryPage>(
+      gameSummariesKey(teamId),
+      fetcher,
+      SWR_CONFIG.INFINITE,
+    );
 
   const gameSummaries = data
     ? data.flatMap((page) => page.gameSummaries || [])

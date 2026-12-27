@@ -62,12 +62,14 @@ export const newGameBody = ({
   info,
   teamId,
   teamName = "",
+  teamNickname,
   players,
   lineup,
 }: {
   info: TMatchInfoForm;
   teamId: string;
   teamName?: string;
+  teamNickname?: string;
   players: LineupListPlayer[];
   lineup?: Lineup;
 }) => {
@@ -84,6 +86,7 @@ export const newGameBody = ({
       home: {
         id: teamId,
         name: teams.home.name || teamName,
+        nickname: teams.home.nickname ?? teamNickname,
         players: players.map(({ list: _list, ...player }) => player),
         lineup,
       },

@@ -8,7 +8,7 @@ Oxlint checks the import direction of production files across the browser and se
 ## Current behavior
 
 - `src/entities/` imports nothing outside `src/entities/`. It is safe in the browser bundle, which is what lets the server and the frontend share the same domain rules instead of each keeping a copy.
-- `src/shared/` holds retry, the recorder header name and the ObjectId pattern for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
+- `src/shared/` holds retry, the recorder header name, the ObjectId pattern and the team short-name rule (`src/shared/team-nickname.ts`) for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
 - The scoring moves table lives with the volleyball domain rules in `src/entities/scoring-moves.ts`.
 - Better Auth configuration, its user creation hook and its route policy live in `src/infrastructure/auth/`. Route wrappers live in `src/interface/http/` and the ObjectId guard lives in `src/interface/validations/guards.ts`.
 - `src/infrastructure/`, `src/interface/`, `src/app/api/` and `src/proxy.ts` cannot import `src/lib/`, `src/hooks/` or `src/components/`.

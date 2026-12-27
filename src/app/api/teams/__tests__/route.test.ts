@@ -60,6 +60,21 @@ describe("POST /api/teams", () => {
     consoleSpy.mockRestore();
   });
 
+  it("returns 400 for a nickname over the display width", async () => {
+    const consoleSpy = silenceConsoleError();
+    const req = routeRequest("http://localhost/api/teams", "POST", {
+      name: "RyuJin",
+      nickname: "海風排球隊",
+    });
+
+    const res = await POST(req as never);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: "VALIDATION" });
+    expect(mockCreateTeamController).not.toHaveBeenCalled();
+    consoleSpy.mockRestore();
+  });
+
   it("returns 201 for the payload the new-team form actually sends", async () => {
     const createdTeam = { id: "team-1", name: "RyuJin", nickname: "RYUJIN" };
     mockCreateTeamController.mockResolvedValue(createdTeam);

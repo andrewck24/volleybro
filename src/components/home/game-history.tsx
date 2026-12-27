@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGameSummaries } from "@/hooks/use-data";
+import { getTeamNames } from "@/lib/features/game/helpers";
 import type { GameSummaryView } from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -159,14 +160,13 @@ const ROW = "flex h-9 items-center";
 
 function Teams({ match }: { match: GameSummaryView }) {
   const { teams, isEarly } = match;
+  const names = getTeamNames(match);
   return (
     <div className="grid grid-flow-col grid-cols-[minmax(7rem,1fr)_auto_auto_minmax(0,auto)] grid-rows-2 gap-x-2">
       {SIDES.map((side) => (
         <span key={side} className={cn(ROW, "min-w-0 gap-2")}>
           <RiGroupLine className="shrink-0" />
-          <TeamName>
-            {teams[side].name || (side === "home" ? "我方" : "對手")}
-          </TeamName>
+          <TeamName>{names[side]}</TeamName>
         </span>
       ))}
       {SIDES.map((side) => (

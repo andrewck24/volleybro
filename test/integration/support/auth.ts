@@ -15,7 +15,12 @@ export const FAKE_USER: User = {
 export const useFakeAuth = ({
   userId = FAKE_USER.id,
   playerId = "0".repeat(23) + "1",
-}: { userId?: string; playerId?: string } = {}) => {
+  hasRealAuthorization = false,
+}: {
+  userId?: string;
+  playerId?: string;
+  hasRealAuthorization?: boolean;
+} = {}) => {
   const authentication: IAuthenticationService = {
     verifySession: async () => ({ ...FAKE_USER, id: userId }),
   };
@@ -25,5 +30,6 @@ export const useFakeAuth = ({
   };
 
   container.rebind(TYPES.AuthenticationService).toConstantValue(authentication);
-  container.rebind(TYPES.AuthorizationService).toConstantValue(authorization);
+  if (!hasRealAuthorization)
+    container.rebind(TYPES.AuthorizationService).toConstantValue(authorization);
 };

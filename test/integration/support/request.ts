@@ -7,7 +7,7 @@ type RouteHandler = (
 
 interface CallOptions {
   gameId: string;
-  method: "POST" | "PUT";
+  method: "POST" | "PUT" | "PATCH";
   body?: unknown;
   query?: Record<string, string | number>;
 }

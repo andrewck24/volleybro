@@ -46,7 +46,7 @@ export const SettingRow = ({
   children,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   onOpen?: () => void;
   onCloseRequest?: () => boolean;
   fitVisibleViewport?: boolean;
@@ -74,16 +74,26 @@ export const SettingRow = ({
       <DialogTrigger
         render={
           <Item size="lg" render={<button type="button" />}>
-            <ItemContent className="gap-0">
-              <ItemTitle
-                className={cn(isDestructive && "text-destructive-text")}
-              >
-                {label}
-              </ItemTitle>
-              <ItemDescription>{value}</ItemDescription>
-            </ItemContent>
+            {typeof value === "string" ? (
+              <ItemContent className="gap-0">
+                <ItemTitle
+                  className={cn(isDestructive && "text-destructive-text")}
+                >
+                  {label}
+                </ItemTitle>
+                <ItemDescription>{value}</ItemDescription>
+              </ItemContent>
+            ) : (
+              <ItemContent className="min-w-0 gap-0">
+                <span className="sr-only">{label}</span>
+                {value}
+              </ItemContent>
+            )}
             <ItemActions>
-              <RiArrowRightSLine className="size-6 text-muted-foreground" />
+              <RiArrowRightSLine
+                aria-hidden
+                className="size-6 text-muted-foreground"
+              />
             </ItemActions>
           </Item>
         }

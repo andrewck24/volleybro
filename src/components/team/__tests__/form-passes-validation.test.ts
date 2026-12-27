@@ -13,4 +13,10 @@ describe("what the team form submits", () => {
     expect(CreateTeamSchema.safeParse(values).success).toBe(true);
     expect(TeamUpdateSchema.safeParse(values).success).toBe(true);
   });
+
+  it("stops a nickname over the display width before it is sent", () => {
+    const values = { name: "RyuJin", nickname: "海風排球隊" };
+
+    expect(TeamSchema.safeParse(values).success).toBe(false);
+  });
 });

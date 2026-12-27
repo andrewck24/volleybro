@@ -38,8 +38,20 @@ const createGame = (teamId: string, name: string) =>
       scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
     },
     teams: {
-      home: { id: oid(), name: `${name} home`, players: [], staffs: [] },
-      away: { id: oid(), name: `${name} away`, players: [], staffs: [] },
+      home: {
+        id: oid(),
+        name: `${name} home`,
+        nickname: "海風",
+        players: [],
+        staffs: [],
+      },
+      away: {
+        id: oid(),
+        name: `${name} away`,
+        nickname: "山城",
+        players: [],
+        staffs: [],
+      },
     },
     sets: [],
   } as unknown as Omit<Game, "id">);
@@ -84,10 +96,12 @@ describe("game summaries", () => {
     expect(data).toHaveLength(1);
     expect(data[0]!.teams.home).toMatchObject({
       name: "Match home",
+      nickname: "海風",
       sets: 2,
       scores: [25, 18, 25],
     });
     expect(data[0]!.teams.away).toMatchObject({
+      nickname: "山城",
       sets: 1,
       scores: [0, 25, 23],
     });
