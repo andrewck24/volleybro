@@ -1,19 +1,24 @@
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
+import { FIXTURE_RECORDER_ID } from "@test/support/fixtures/entries";
 import {
   base,
   createScoredGame,
   createScoredSet,
+  rally,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
+import { deferred } from "@test/support/gates";
+import { server } from "@test/support/msw/server";
 import { openRecordingPage } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
-const TIP = "點比分，查看這一局的數據總覽。";
-const SCORE = /^查看數據總覽/;
+const TIP = "點比分，查看各局數據。";
+const SCORE = /^查看數據/;
 
 const openPage = (
   game = createScoredGame(createScoredSet(13, 9)),
@@ -23,19 +28,17 @@ const openPage = (
 beforeEach(() => localStorage.clear());
 
 describe("the recording page's score area and settings button", () => {
-  it("opens the statistics from the score and the settings from their button, without tabs", async () => {
+  it("opens the statistics from the score and the settings from their button", async () => {
     const { user } = await openPage();
 
     await user.click(await screen.findByLabelText(SCORE));
-    expect(
-      screen.getByRole("dialog", { name: "數據總覽" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "數據" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "隊伍數據" })).toBeVisible();
 
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "數據總覽" }),
+        screen.queryByRole("dialog", { name: "數據" }),
       ).not.toBeInTheDocument(),
     );
     await user.click(screen.getByText("比賽設定"));
@@ -45,6 +48,58 @@ describe("the recording page's score area and settings button", () => {
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
 
+  it("opens on the set being recorded and counts an unsent rally", async () => {
+    const game = createScoredGame(
+      createScoredSet(25, 20, { win: true }),
+      createScoredSet(3, 2),
+    );
+    const gate = deferred();
+    server.use(
+      http.put("/api/games/game-1/sets/entries", async ({ request }) => {
+        await gate.promise;
+        return HttpResponse.json({ entries: await request.json() });
+      }),
+    );
+    const { store, user } = await openRecordingPage(game, 1);
+    act(() => {
+      store.dispatch(
+        pendingWritesActions.enqueued({
+          gameId: game.id,
+          setIndex: 1,
+          userId: FIXTURE_RECORDER_ID,
+          entry: {
+            ...rally(4, 2, "pending", 1),
+            at: "2026-01-01T10:00:00.000Z",
+          },
+        }),
+      );
+    });
+
+    await user.click(await screen.findByLabelText(SCORE));
+
+    const stats = within(screen.getByRole("dialog", { name: "數據" }));
+    expect(stats.getByRole("heading", { name: "第 2 局數據" })).toBeVisible();
+    expect(stats.getAllByText("2")).toHaveLength(2);
+
+    await user.click(stats.getByRole("button", { name: "第 1 局" }));
+    expect(stats.getByRole("heading", { name: "第 1 局數據" })).toBeVisible();
+    await user.click(stats.getByRole("button", { name: "全場" }));
+    expect(stats.getByRole("heading", { name: "全場數據" })).toBeVisible();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "數據" }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByLabelText(SCORE));
+    expect(screen.getByRole("heading", { name: "第 2 局數據" })).toBeVisible();
+    gate.release();
+    await waitFor(() =>
+      expect(store.getState().pendingWrites.pending).toHaveLength(0),
+    );
+  });
+
   it("names the score area with both teams, the score and the sets won", async () => {
     await openPage(createScoredGame(createScoredSet(12, 9)));
 
@@ -52,7 +107,7 @@ describe("the recording page's score area and settings button", () => {
 
     expect(score.tagName).toBe("BUTTON");
     expect(score).toHaveAccessibleName(
-      `查看數據總覽，${base.teams.home.name} 12 比 ${base.teams.away.name || "對手"} 9，局數 0 比 0`,
+      `查看數據，${base.teams.home.name} 12 比 ${base.teams.away.name || "對手"} 9，局數 0 比 0`,
     );
   });
 
@@ -71,7 +126,7 @@ describe("the recording page's score area and settings button", () => {
 
     expect(await screen.findByText("本機空間已滿")).toBeInTheDocument();
     expect(
-      screen.queryByRole("dialog", { name: "數據總覽" }),
+      screen.queryByRole("dialog", { name: "數據" }),
     ).not.toBeInTheDocument();
   });
 });
