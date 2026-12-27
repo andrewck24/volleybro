@@ -77,6 +77,48 @@
   },
   "overrides": [
     {
+      "files": ["src/entities/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|applications|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories|shared)(?:/|$)",
+                "message": "Entities may only import from their own layer."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|applications|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories)(?:/|$)",
+                "message": "Shared code may only import from shared or entities."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
       "rules": {
         "react/display-name": "error",

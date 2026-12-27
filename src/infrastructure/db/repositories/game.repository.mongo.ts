@@ -64,7 +64,7 @@ import {
 } from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
 import { type Lineup } from "@/entities/team";
-import { OBJECT_ID_RE } from "@/lib/api/guards";
+import { OBJECT_ID_RE } from "@/shared/object-id";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 
 type RawEntry = NonNullable<RawSet["entries"]>[number];
