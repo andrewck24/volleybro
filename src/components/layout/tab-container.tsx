@@ -1,7 +1,6 @@
 "use client";
 import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
-import { scrollPositions, tabRoutes } from "@/components/layout/tab-pages";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { SPRING_OVERFLOW_PX } from "@/hooks/use-pull-to-refresh";
 import { parentPageOf } from "@/lib/parent-page";
@@ -29,6 +28,9 @@ function resolveTabFromPath(path: string): Tab {
 function getTabRoot(tab: Tab, teamId?: string): string {
   return tab === "team" && teamId ? `/team/${teamId}` : `/${tab}`;
 }
+
+const tabRoutes: Partial<Record<Tab, string>> = {};
+const scrollPositions = new Map<string, number>();
 
 type ShownPages = {
   routes: Partial<Record<Tab, string>>;

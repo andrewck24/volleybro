@@ -1,8 +1,6 @@
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { DocumentTitle } from "@/components/layout/document-title";
-import { ForgetTabPages } from "@/components/layout/forget-tab-pages";
 import { TabContainer } from "@/components/layout/tab-container";
-import { forgetTabPages } from "@/components/layout/tab-pages";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -21,8 +19,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
   useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
 }));
-
-beforeEach(forgetTabPages);
 
 describe("TabContainer team tab root", () => {
   beforeEach(() => {
@@ -87,18 +83,18 @@ describe("TabContainer remembered pages", () => {
 });
 
 describe("TabContainer pages after a visit outside the tabs", () => {
-  const player = "/team/team-1/players/player-1";
-  const tree = () => (
-    <SwrIsolation>
-      <TabContainer
-        home="home"
-        team="team"
-        notifications="notifications"
-        user="user"
-      />
-    </SwrIsolation>
-  );
-  const leaveFromHome = () => {
+  it("returns another tab to its page", async () => {
+    const player = "/team/team-1/players/player-1";
+    const tree = () => (
+      <SwrIsolation>
+        <TabContainer
+          home="home"
+          team="team"
+          notifications="notifications"
+          user="user"
+        />
+      </SwrIsolation>
+    );
     mockReplace.mockClear();
     answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
     mockPathname = player;
@@ -106,25 +102,11 @@ describe("TabContainer pages after a visit outside the tabs", () => {
     mockPathname = "/home";
     view.rerender(tree());
     view.unmount();
-  };
-
-  it("returns another tab to its page", async () => {
-    leaveFromHome();
     render(tree());
 
     await userEvent.click(screen.getByRole("button", { name: "球隊" }));
 
     expect(mockReplace).toHaveBeenCalledWith(player, { scroll: false });
-  });
-
-  it("forgets the pages at the sign-in page", async () => {
-    leaveFromHome();
-    render(<ForgetTabPages />);
-    render(tree());
-
-    await userEvent.click(screen.getByRole("button", { name: "球隊" }));
-
-    expect(mockReplace).not.toHaveBeenCalledWith(player, { scroll: false });
   });
 });
 
