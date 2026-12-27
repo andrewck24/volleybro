@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { SWRConfig } from "swr";
+import { SWRConfig, useSWRConfig } from "swr";
 import { ReadErrorContext } from "@/components/custom/error/read-error-context";
 import {
   API_UNAUTHORIZED_EVENT,
@@ -22,9 +22,23 @@ const countIn = <Key,>(counts: Map<Key, number>, key: Key) => {
   };
 };
 
+const useReadAgainAfterRestore = () => {
+  const { cache, mutate } = useSWRConfig();
+
+  useEffect(() => {
+    const handlePageShow = ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) return;
+      for (const key of Array.from(cache.keys())) void mutate(key);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [cache, mutate]);
+};
+
 export function SWRProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
+  useReadAgainAfterRestore();
 
   const routerRef = useRef(router);
   const toastRef = useRef(toast);
