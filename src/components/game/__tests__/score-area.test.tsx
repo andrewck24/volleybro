@@ -7,10 +7,11 @@ import {
   rally,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { openRecordingPage } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { delay, http } from "msw";
+import { http, HttpResponse } from "msw";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -52,9 +53,11 @@ describe("the recording page's score area and settings button", () => {
       createScoredSet(25, 20, { win: true }),
       createScoredSet(3, 2),
     );
+    const gate = deferred();
     server.use(
-      http.put("/api/games/game-1/sets/entries", async () => {
-        await delay("infinite");
+      http.put("/api/games/game-1/sets/entries", async ({ request }) => {
+        await gate.promise;
+        return HttpResponse.json({ entries: await request.json() });
       }),
     );
     const { store, user } = await openRecordingPage(game, 1);
@@ -91,6 +94,10 @@ describe("the recording page's score area and settings button", () => {
     );
     await user.click(screen.getByLabelText(SCORE));
     expect(screen.getByRole("heading", { name: "第 2 局數據" })).toBeVisible();
+    gate.release();
+    await waitFor(() =>
+      expect(store.getState().pendingWrites.pending).toHaveLength(0),
+    );
   });
 
   it("names the score area with both teams, the score and the sets won", async () => {
