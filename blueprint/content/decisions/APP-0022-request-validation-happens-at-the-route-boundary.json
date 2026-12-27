@@ -26,7 +26,7 @@
   "consequences": [
     "game 的五條寫入路由從此在邊界回 400，而不是讓非法值一路穿到儲存層才以 `CastError` 或 `TypeError` 失敗。",
     "repo 有一套可指認的 request 驗證慣例，第四種做法不會憑空出現。",
-    "`src/lib/` 少掉一層混雜（validations），但 `lib/api/`、`lib/features/`、`lib/auth` 仍在，路徑要成為可靠的層訊號還需要後續工作，`src/lib/` 的 import 邊界仍留待後續以 lint 約束。",
+    "`src/lib/` 的 `lib/api/`、`lib/features/` 保留瀏覽器端程式，後端驗證、HTTP wrapper 與 auth 設定分別位於 `src/interface/validations/`、`src/interface/http/` 與 `src/infrastructure/auth/`。",
     "終局落地時 schema 檔案不動，只有 `.parse()` 的呼叫點從 route 移入 controller。",
     "`docs/specs/api-objectid-validation/spec.md` 的 `@trace` 會指向搬走的 `lib/validations/team.ts`。該檔是不可變的歷史快照，不得修改；path param 的現行知識改由 Blueprint 承載。"
   ],

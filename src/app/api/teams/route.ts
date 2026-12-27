@@ -1,8 +1,8 @@
 import { AuthenticationError, AuthReason } from "@/entities/errors";
 import { createTeamController } from "@/interface/controllers/team/team.controller";
 import { CreateTeamSchema } from "@/interface/validations/team";
-import { withErrorHandler } from "@/lib/api/wrappers";
-import { auth } from "@/lib/auth";
+import { withErrorHandler } from "@/interface/http/wrappers";
+import { auth } from "@/infrastructure/auth/auth";
 import { headers } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 

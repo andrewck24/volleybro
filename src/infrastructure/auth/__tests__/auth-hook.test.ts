@@ -3,9 +3,9 @@ import { TransientError, CommonReason } from "@/entities/errors";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
-import { handleUserCreated } from "@/lib/auth-hook";
+import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 
-vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
+vi.mock("@/infrastructure/auth/auth", () => ({ auth: { api: {} } }));
 
 describe("handleUserCreated (auth hook)", () => {
   const playerRepository = createMockPlayerRepository();

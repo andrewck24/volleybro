@@ -1,5 +1,5 @@
-import { withErrorHandler } from "@/lib/api/wrappers";
-import { auth } from "@/lib/auth";
+import { withErrorHandler } from "@/interface/http/wrappers";
+import { auth } from "@/infrastructure/auth/auth";
 import { toNextJsHandler } from "better-auth/next-js";
 
 const handler = withErrorHandler(toNextJsHandler(auth).GET);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ValidationError, CommonReason } from "@/entities/errors";
-import { assertObjectId } from "@/lib/api/guards";
+import { assertObjectId } from "@/interface/validations/guards";
 
 describe("assertObjectId", () => {
   it("does not throw for a valid 24-char hex ObjectId", () => {

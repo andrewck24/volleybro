@@ -8,10 +8,10 @@ import {
   CommonReason,
 } from "@/entities/errors";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
-import { withAuth, withErrorHandler } from "@/lib/api/wrappers";
+import { withAuth, withErrorHandler } from "@/interface/http/wrappers";
 import { z } from "zod";
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: {
     api: {
       getSession: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
 }));
 
-import { auth } from "@/lib/auth";
+import { auth } from "@/infrastructure/auth/auth";
 const mockGetSession = auth.api.getSession as unknown as Mock;
 
 const makeRequest = () =>

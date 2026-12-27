@@ -29,7 +29,7 @@ import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
-import { handleUserCreated } from "@/lib/auth-hook";
+import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 import mongoose from "mongoose";
 import { useFakeAuth } from "../support/auth";
 import { oid } from "../support/seed";

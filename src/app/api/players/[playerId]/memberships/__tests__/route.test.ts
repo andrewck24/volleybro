@@ -14,7 +14,7 @@ vi.mock("@/interface/controllers/player/membership.controller", () => ({
   updateRoleController: mockUpdateRole,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
