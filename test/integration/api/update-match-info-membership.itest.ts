@@ -11,7 +11,7 @@ import { oid, seedGame } from "../support/seed";
 
 it("refuses a save from someone who has left the team", async () => {
   const userId = oid();
-  useFakeAuth({ userId, realAuthorization: true });
+  useFakeAuth({ userId, hasRealAuthorization: true });
   const seeded = await seedGame();
   const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
   const player = await players.create({
