@@ -18,7 +18,7 @@
   "consequences": [
     "The write for one rally is a single append with no field paths, no arrayFilters and no delta arithmetic.",
     "The frontend no longer accumulates incrementally either; updateStats, discardOriginalStats and updateRotation are deleted rather than moved, leaving one implementation of the scoring rules.",
-    "Read paths must derive: components/game/options/overview and components/game/stats/teams-stats change in the same Change, or they silently display zeros.",
+    "Read paths must derive: every view that shows statistics takes them from the entries, or it silently displays zeros.",
     "Counter semantics must be settled during derivation; used counts are derived and remaining allowances come from subtracting the rule limit."
   ],
   "revisitTriggers": [
