@@ -215,6 +215,7 @@ describe("PATCH /api/teams/[teamId]", () => {
     const res = await PATCH(req as never, props);
 
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: "VALIDATION" });
     expect(mockUpdateTeamController).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
   });

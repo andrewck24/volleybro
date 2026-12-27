@@ -173,6 +173,7 @@ describe("POST /api/games", () => {
     const res = await POST(req as never);
 
     expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: "VALIDATION" });
     expect(mockCreateGameController).not.toHaveBeenCalled();
     consoleSpy.mockRestore();
   });

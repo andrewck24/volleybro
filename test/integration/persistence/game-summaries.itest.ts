@@ -101,6 +101,7 @@ describe("game summaries", () => {
       scores: [25, 18, 25],
     });
     expect(data[0]!.teams.away).toMatchObject({
+      nickname: "山城",
       sets: 1,
       scores: [0, 25, 23],
     });

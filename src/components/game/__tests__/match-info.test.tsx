@@ -103,6 +103,7 @@ it("sends only what was changed in the editor after the match is updated elsewhe
     },
   };
   await act(() => revalidateGame());
+  await screen.findAllByText("海風市排球隊");
   await user.click(editor.getByRole("button", { name: "完成" }));
 
   await waitFor(() => expect(writes).toEqual([{ awayNickname: "山城" }]));
