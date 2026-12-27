@@ -71,7 +71,7 @@ const TeamNameBlock = ({
         aria-hidden
         className={cn(
           "w-1 shrink-0 self-stretch rounded-full",
-          side === "home" ? "bg-primary" : "bg-away",
+          side === "home" ? "bg-primary-text" : "bg-away-text",
         )}
       />
       <span className="min-w-0">
