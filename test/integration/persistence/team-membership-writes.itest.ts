@@ -1,40 +1,35 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
-import type { IUserRepository } from "@/applications/repositories/user.repository.interface";
-import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
-import {
-  AcceptInvitationUseCase,
-  type IAcceptInvitationUseCase,
-} from "@/applications/usecases/player/accept-invitation.usecase";
-import {
-  CancelInvitationUseCase,
-  type ICancelInvitationUseCase,
-} from "@/applications/usecases/player/cancel-invitation.usecase";
-import {
-  CreateInvitationUseCase,
-  type ICreateInvitationUseCase,
-} from "@/applications/usecases/player/create-invitation.usecase";
-import type { ICreatePlayerUseCase } from "@/applications/usecases/player/create-player.usecase";
-import {
-  RejectInvitationUseCase,
-  type IRejectInvitationUseCase,
-} from "@/applications/usecases/player/reject-invitation.usecase";
-import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
-import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
+import { AcceptInvitationUseCase } from "@/applications/usecases/player/accept-invitation.usecase";
+import { CancelInvitationUseCase } from "@/applications/usecases/player/cancel-invitation.usecase";
+import { CreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
+import { RejectInvitationUseCase } from "@/applications/usecases/player/reject-invitation.usecase";
 import { LinkPendingInvitationsUseCase } from "@/applications/usecases/user/link-pending-invitations.usecase";
-import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories/player.repository.mongo";
 import { CommonReason, PlayerReason } from "@/entities/errors";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 import mongoose from "mongoose";
 import { useFakeAuth } from "../support/auth";
 import { oid } from "../support/seed";
+import {
+  PlayerRepositoryImpl,
+  TeamRepositoryImpl,
+  UserRepositoryImpl,
+} from "@/infrastructure/db/repositories";
+import {
+  makeAcceptInvitationUseCase,
+  makeCancelInvitationUseCase,
+  makeCreateInvitationUseCase,
+  makeCreatePlayerUseCase,
+  makeLeaveTeamUseCase,
+  makeRejectInvitationUseCase,
+  makeTransferOwnershipUseCase,
+  makeUpdateRoleUseCase,
+} from "@/infrastructure/di/usecases";
+import { makeAuthorizationService } from "@/infrastructure/auth/services";
 
-const players = () => container.get<IPlayerRepository>(TYPES.PlayerRepository);
+const players = () => new PlayerRepositoryImpl();
 
 const roster = (teamId: string) => players().findByTeamId(teamId);
 
@@ -44,11 +39,10 @@ describe("player writes leave the roster readable", () => {
 
   beforeEach(async () => {
     useFakeAuth();
-    const team = await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .create({ name: "Roster Team", lineups: [] } as Parameters<
-        ITeamRepository["create"]
-      >[0]);
+    const team = await new TeamRepositoryImpl().create({
+      name: "Roster Team",
+      lineups: [],
+    } as Parameters<ITeamRepository["create"]>[0]);
     teamId = team.id;
     const owner = await players().create({
       name: "Owner",
@@ -57,9 +51,7 @@ describe("player writes leave the roster readable", () => {
       userId: ownerUserId,
       role: PlayerRole.ADMIN,
     });
-    await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .update(teamId, { ownerPlayerId: owner.id });
+    await new TeamRepositoryImpl().update(teamId, { ownerPlayerId: owner.id });
   });
 
   const invite = (userId: string) =>
@@ -92,9 +84,10 @@ describe("player writes leave the roster readable", () => {
     const userId = oid();
     const invitee = await invite(userId);
 
-    await container
-      .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
-      .execute({ playerId: invitee.id, userId });
+    await makeAcceptInvitationUseCase().execute({
+      playerId: invitee.id,
+      userId,
+    });
 
     expect(await players().findById(invitee.id)).toMatchObject({
       status: PlayerStatus.JOINED,
@@ -104,16 +97,12 @@ describe("player writes leave the roster readable", () => {
   });
 
   const cancelInvitation = (playerId: string) =>
-    container
-      .get<ICancelInvitationUseCase>(TYPES.CancelInvitationUseCase)
-      .execute({ playerId, userId: ownerUserId });
+    makeCancelInvitationUseCase().execute({ playerId, userId: ownerUserId });
 
   it("clears the account link and offered role when the invitee rejects", async () => {
     const userId = oid();
     const { id: playerId } = await invite(userId);
-    await container
-      .get<IRejectInvitationUseCase>(TYPES.RejectInvitationUseCase)
-      .execute({ playerId, userId });
+    await makeRejectInvitationUseCase().execute({ playerId, userId });
 
     const stored = await players().findById(playerId);
     expect(stored).toMatchObject({ status: PlayerStatus.NONE });
@@ -149,7 +138,7 @@ describe("player writes leave the roster readable", () => {
     const userId = oid();
     const invitee = await invite(userId);
     const changeRole = (playerId: string) =>
-      container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
+      makeUpdateRoleUseCase().execute({
         playerId,
         newRole: PlayerRole.MEMBER,
         userId: ownerUserId,
@@ -209,10 +198,7 @@ describe("player writes leave the roster readable", () => {
     const userId = oid();
     const invitee = await invite(userId);
     const input = { playerId: invitee.id, userId };
-    const acceptFirst = () =>
-      container
-        .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
-        .execute(input);
+    const acceptFirst = () => makeAcceptInvitationUseCase().execute(input);
 
     await expect(acceptAfter(acceptFirst, input)).rejects.toMatchObject(
       refusedAsNoLongerPending,
@@ -225,14 +211,12 @@ describe("player writes leave the roster readable", () => {
   });
 
   const createInvitation = (playerId: string, email: string) =>
-    container
-      .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
-      .execute({
-        playerId,
-        email,
-        role: PlayerRole.MEMBER,
-        userId: ownerUserId,
-      });
+    makeCreateInvitationUseCase().execute({
+      playerId,
+      email,
+      role: PlayerRole.MEMBER,
+      userId: ownerUserId,
+    });
 
   const cancelAfter = (
     interfere: (playerId: string) => Promise<unknown>,
@@ -240,7 +224,7 @@ describe("player writes leave the roster readable", () => {
   ) =>
     new CancelInvitationUseCase(
       repositoryAfterRead(interfere),
-      container.get<IAuthorizationService>(TYPES.AuthorizationService),
+      makeAuthorizationService(),
     ).execute({ playerId, userId: oid() });
 
   it.each(["cancel", "reject"] as const)(
@@ -249,9 +233,7 @@ describe("player writes leave the roster readable", () => {
       const userId = oid();
       const { id: playerId } = await invite(userId);
       const acceptFirst = () =>
-        container
-          .get<IAcceptInvitationUseCase>(TYPES.AcceptInvitationUseCase)
-          .execute({ playerId, userId });
+        makeAcceptInvitationUseCase().execute({ playerId, userId });
       const response =
         action === "cancel"
           ? cancelAfter(acceptFirst, playerId)
@@ -327,8 +309,8 @@ describe("player writes leave the roster readable", () => {
     const firstEmail = "first@example.com";
     const create = new CreateInvitationUseCase(
       repositoryAfterRead(() => createInvitation(playerId, firstEmail)),
-      container.get<IUserRepository>(TYPES.UserRepository),
-      container.get<IAuthorizationService>(TYPES.AuthorizationService),
+      new UserRepositoryImpl(),
+      makeAuthorizationService(),
     );
 
     await expect(
@@ -374,9 +356,7 @@ describe("player writes leave the roster readable", () => {
         }),
       ),
     );
-    const useCase = container.get<
-      import("@/applications/usecases/player/transfer-ownership.usecase").ITransferOwnershipUseCase
-    >(TYPES.TransferOwnershipUseCase);
+    const useCase = makeTransferOwnershipUseCase();
     const results = await Promise.allSettled(
       targets.map((target) =>
         useCase.execute({ teamId, newOwnerId: target.id, userId: ownerUserId }),
@@ -390,18 +370,16 @@ describe("player writes leave the roster readable", () => {
       targets[results.findIndex((result) => result.status === "fulfilled")];
     expect(winner.value.ownerPlayerId).toBe(winningTarget?.id);
     expect(
-      (
-        await container
-          .get<ITeamRepository>(TYPES.TeamRepository)
-          .findById(teamId)
-      )?.ownerPlayerId,
+      (await new TeamRepositoryImpl().findById(teamId))?.ownerPlayerId,
     ).toBe(winner.value.ownerPlayerId);
   });
 
   it("creates an unlinked player without a role", async () => {
-    await container
-      .get<ICreatePlayerUseCase>(TYPES.CreatePlayerUseCase)
-      .execute({ teamId, data: { name: "Unlinked" }, userId: ownerUserId });
+    await makeCreatePlayerUseCase().execute({
+      teamId,
+      data: { name: "Unlinked" },
+      userId: ownerUserId,
+    });
 
     const created = (await roster(teamId)).find((p) => p.name === "Unlinked");
     expect(created).toMatchObject({ status: PlayerStatus.NONE });
@@ -410,17 +388,15 @@ describe("player writes leave the roster readable", () => {
   });
 
   it("creates an invitee holding only a lowercased email", async () => {
-    await container
-      .get<ICreatePlayerUseCase>(TYPES.CreatePlayerUseCase)
-      .execute({
-        teamId,
-        data: {
-          name: "Invitee",
-          email: " Alice@Example.COM ",
-          role: PlayerRole.ADMIN,
-        },
-        userId: ownerUserId,
-      });
+    await makeCreatePlayerUseCase().execute({
+      teamId,
+      data: {
+        name: "Invitee",
+        email: " Alice@Example.COM ",
+        role: PlayerRole.ADMIN,
+      },
+      userId: ownerUserId,
+    });
 
     const created = (await roster(teamId)).find((p) => p.name === "Invitee");
     expect(created).toMatchObject({
@@ -440,7 +416,7 @@ describe("player writes leave the roster readable", () => {
       role: PlayerRole.MEMBER,
     });
 
-    await container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
+    await makeUpdateRoleUseCase().execute({
       playerId: invitee.id,
       newRole: PlayerRole.ADMIN,
       userId: ownerUserId,
@@ -463,9 +439,10 @@ describe("player writes leave the roster readable", () => {
       role: PlayerRole.ADMIN,
     });
 
-    await container
-      .get<ILeaveTeamUseCase>(TYPES.LeaveTeamUseCase)
-      .execute({ playerId: member.id, userId: memberUserId });
+    await makeLeaveTeamUseCase().execute({
+      playerId: member.id,
+      userId: memberUserId,
+    });
 
     expect(await roster(teamId)).toHaveLength(2);
     const left = await players().findById(member.id);
@@ -486,20 +463,20 @@ describe("invitations reach the account behind the address", () => {
 
   const seatFor = async (name: string) =>
     (
-      await container
-        .get<ICreatePlayerUseCase>(TYPES.CreatePlayerUseCase)
-        .execute({ teamId, data: { name }, userId: ownerUserId })
+      await makeCreatePlayerUseCase().execute({
+        teamId,
+        data: { name },
+        userId: ownerUserId,
+      })
     ).id;
 
   const invite = (playerId: string, email: string) =>
-    container
-      .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
-      .execute({
-        playerId,
-        email,
-        role: PlayerRole.MEMBER,
-        userId: ownerUserId,
-      });
+    makeCreateInvitationUseCase().execute({
+      playerId,
+      email,
+      role: PlayerRole.MEMBER,
+      userId: ownerUserId,
+    });
 
   const raceBothPreWriteChecks = () => {
     const spies = [
@@ -535,11 +512,10 @@ describe("invitations reach the account behind the address", () => {
 
   beforeEach(async () => {
     useFakeAuth();
-    const team = await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .create({ name: "Invite Team", lineups: [] } as Parameters<
-        ITeamRepository["create"]
-      >[0]);
+    const team = await new TeamRepositoryImpl().create({
+      name: "Invite Team",
+      lineups: [],
+    } as Parameters<ITeamRepository["create"]>[0]);
     teamId = team.id;
     const owner = await players().create({
       name: "Owner",
@@ -548,9 +524,7 @@ describe("invitations reach the account behind the address", () => {
       userId: ownerUserId,
       role: PlayerRole.ADMIN,
     });
-    await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .update(teamId, { ownerPlayerId: owner.id });
+    await new TeamRepositoryImpl().update(teamId, { ownerPlayerId: owner.id });
   });
 
   it("links the invitation to the registered account, keeping no email", async () => {
@@ -564,11 +538,10 @@ describe("invitations reach the account behind the address", () => {
   });
 
   it("links pending invitations idempotently in one batch", async () => {
-    const otherTeam = await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .create({ name: "Other Roster", lineups: [] } as Parameters<
-        ITeamRepository["create"]
-      >[0]);
+    const otherTeam = await new TeamRepositoryImpl().create({
+      name: "Other Roster",
+      lineups: [],
+    } as Parameters<ITeamRepository["create"]>[0]);
     const userId = oid();
     const invitations = await Promise.all([
       players().create({
@@ -712,13 +685,11 @@ describe("invitations reach the account behind the address", () => {
   it("creates a linked invitee straight from create-player", async () => {
     const userId = await register("erin@example.com");
 
-    await container
-      .get<ICreatePlayerUseCase>(TYPES.CreatePlayerUseCase)
-      .execute({
-        teamId,
-        data: { name: "Erin", email: "Erin@example.com" },
-        userId: ownerUserId,
-      });
+    await makeCreatePlayerUseCase().execute({
+      teamId,
+      data: { name: "Erin", email: "Erin@example.com" },
+      userId: ownerUserId,
+    });
 
     const created = (await roster(teamId)).find((p) => p.name === "Erin");
     expect(created).toMatchObject({ status: PlayerStatus.INVITED, userId });
@@ -731,26 +702,25 @@ describe("signing up reaches the invitations waiting for that address", () => {
   const ownerUserId = "0".repeat(24);
 
   const inviteUnregistered = async (name: string, email: string) => {
-    const seat = await container
-      .get<ICreatePlayerUseCase>(TYPES.CreatePlayerUseCase)
-      .execute({ teamId, data: { name }, userId: ownerUserId });
-    await container
-      .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
-      .execute({
-        playerId: seat.id,
-        email,
-        role: PlayerRole.MEMBER,
-        userId: ownerUserId,
-      });
+    const seat = await makeCreatePlayerUseCase().execute({
+      teamId,
+      data: { name },
+      userId: ownerUserId,
+    });
+    await makeCreateInvitationUseCase().execute({
+      playerId: seat.id,
+      email,
+      role: PlayerRole.MEMBER,
+      userId: ownerUserId,
+    });
   };
 
   beforeEach(async () => {
     useFakeAuth();
-    const team = await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .create({ name: "Signup Team", lineups: [] } as Parameters<
-        ITeamRepository["create"]
-      >[0]);
+    const team = await new TeamRepositoryImpl().create({
+      name: "Signup Team",
+      lineups: [],
+    } as Parameters<ITeamRepository["create"]>[0]);
     teamId = team.id;
     const owner = await players().create({
       name: "Owner",
@@ -759,9 +729,7 @@ describe("signing up reaches the invitations waiting for that address", () => {
       userId: ownerUserId,
       role: PlayerRole.ADMIN,
     });
-    await container
-      .get<ITeamRepository>(TYPES.TeamRepository)
-      .update(teamId, { ownerPlayerId: owner.id });
+    await new TeamRepositoryImpl().update(teamId, { ownerPlayerId: owner.id });
   });
 
   it("links an invitation stored lowercased to an account created in mixed case", async () => {

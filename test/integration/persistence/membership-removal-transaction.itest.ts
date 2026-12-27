@@ -1,9 +1,4 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
-import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
-import type { ICreateInvitationUseCase } from "@/applications/usecases/player/create-invitation.usecase";
-import type { ILeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
-import type { IRemovePlayerUseCase } from "@/applications/usecases/player/remove-player.usecase";
 import { LeaveTeamUseCase } from "@/applications/usecases/player/leave-team.usecase";
 import { RemovePlayerUseCase } from "@/applications/usecases/player/remove-player.usecase";
 import { TransferOwnershipUseCase } from "@/applications/usecases/player/transfer-ownership.usecase";
@@ -15,13 +10,22 @@ import {
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { barrier, releaseGates } from "@test/support/gates";
 import { withFailPoint } from "../support/failpoint";
 import { createMembership } from "../support/membership";
 import { oid } from "../support/seed";
 import mongoose from "mongoose";
+import {
+  makeCreateInvitationUseCase,
+  makeLeaveTeamUseCase,
+  makeRemovePlayerUseCase,
+  makeTransferOwnershipUseCase,
+} from "@/infrastructure/di/usecases";
+import {
+  PlayerRepositoryImpl,
+  TeamRepositoryImpl,
+} from "@/infrastructure/db/repositories";
+import { MongooseTransactionRunner } from "@/infrastructure/db/transaction-runner.mongo";
 
 const createAdminMembership = () => createMembership(PlayerRole.ADMIN);
 
@@ -40,21 +44,14 @@ const createUnlistedTargetWithOtherAdmin = async () => {
 };
 
 const leaveTeam = (playerId: string, userId: string) =>
-  container
-    .get<ILeaveTeamUseCase>(TYPES.LeaveTeamUseCase)
-    .execute({ playerId, userId });
+  makeLeaveTeamUseCase().execute({ playerId, userId });
 
 const removePlayer = (playerId: string, userId: string) =>
-  container
-    .get<IRemovePlayerUseCase>(TYPES.RemovePlayerUseCase)
-    .execute({ playerId, userId });
+  makeRemovePlayerUseCase().execute({ playerId, userId });
 
-const teamRepository = () =>
-  container.get<ITeamRepository>(TYPES.TeamRepository);
-const playerRepository = () =>
-  container.get<IPlayerRepository>(TYPES.PlayerRepository);
-const transactionRunner = () =>
-  container.get<ITransactionRunner>(TYPES.TransactionRunner);
+const teamRepository = () => new TeamRepositoryImpl();
+const playerRepository = () => new PlayerRepositoryImpl();
+const transactionRunner = () => new MongooseTransactionRunner();
 
 const runWithSnapshotBeforeConcurrentCommit = (
   teamId: string,
@@ -85,10 +82,7 @@ const transferOwnership = (
   teamId: string,
   newOwnerId: string,
   userId: string,
-) =>
-  container
-    .get<TransferOwnershipUseCase>(TYPES.TransferOwnershipUseCase)
-    .execute({ teamId, newOwnerId, userId });
+) => makeTransferOwnershipUseCase().execute({ teamId, newOwnerId, userId });
 
 const withWriteFailure = (
   run: () => Promise<unknown>,
@@ -142,14 +136,12 @@ describe("membership removal transactions", () => {
     const leave = leaveTeamWith({
       run: async (operation) => {
         await leaveTeam(playerId, playerUserId);
-        await container
-          .get<ICreateInvitationUseCase>(TYPES.CreateInvitationUseCase)
-          .execute({
-            playerId,
-            email,
-            role: PlayerRole.MEMBER,
-            userId: ownerUserId,
-          });
+        await makeCreateInvitationUseCase().execute({
+          playerId,
+          email,
+          role: PlayerRole.MEMBER,
+          userId: ownerUserId,
+        });
         await TeamModel.updateOne({ _id: teamId }, { $set: { lineups } });
         return transactionRunner().run(operation);
       },

@@ -1,12 +1,10 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { setResultExpectation } from "@/entities/result-command";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { useFakeAuth } from "../support/auth";
 import { playSets, storedGame } from "../support/recording";
 import { readRawGame, seedGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const games = () => container.get<IGameRepository>(TYPES.GameRepository);
+const games = () => new GameRepositoryImpl();
 
 const versions = async (gameId: string) =>
   (await readRawGame(gameId))!.sets.map((set: { ver: number }) => set.ver);

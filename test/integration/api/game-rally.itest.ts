@@ -1,13 +1,11 @@
 import { EntryType, MoveType } from "@/entities/game";
 import { GameReason } from "@/entities/errors";
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { oid, seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const recordedAt = "2026-03-01T10:00:00.000Z";
 const editedAt = "2026-03-01T10:05:00.000Z";
@@ -32,7 +30,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
     seeded = await seedGame({ includeNullIdPlayer: true });
   });
 
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
 
   it("creates the first set, persists it, then records a rally", async () => {
     const created = await callRoute(createSet, {

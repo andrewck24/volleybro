@@ -104,5 +104,5 @@
   <line class="wire" x1="120" y1="487" x2="152" y2="487" stroke-width="1.2" marker-end="url(#architecture-arrow)"/>
   <text class="mono muted" x="164" y="490" font-size="8" letter-spacing="0.08em">SOURCE DEPENDENCY · ALWAYS POINTS INWARD</text>
   <line class="wire-accent" x1="440" y1="487" x2="472" y2="487" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#architecture-arrow-accent)"/>
-  <text class="mono muted" x="484" y="490" font-size="8" letter-spacing="0.08em">IMPLEMENTS · BOUND BY INVERSIFYJS AT RUNTIME</text>
+  <text class="mono muted" x="484" y="490" font-size="8" letter-spacing="0.08em">IMPLEMENTS · ASSEMBLED BY FACTORY FUNCTIONS</text>
 </svg>

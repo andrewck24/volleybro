@@ -1,4 +1,3 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { GameReason } from "@/entities/errors";
 import { type Entry } from "@/entities/game";
 import { Position } from "@/entities/team";
@@ -7,8 +6,6 @@ import {
   createRecordedSubstitution,
 } from "@test/support/fixtures/entries";
 import mongoose from "mongoose";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
@@ -19,6 +16,7 @@ import {
   seedGame,
   type SeededGame,
 } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const operator = oid();
 const recordedAt = new Date("2026-03-01T10:00:00.000Z");
@@ -27,7 +25,7 @@ const options = { serve: "home" as const, time: { start: "10:00", end: "" } };
 describe("the lineup a set stores with its entries", () => {
   let seeded: SeededGame;
   let benchIds: string[];
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
   const ref = () => ({ gameId: seeded.gameId, setIndex: 0 });
   const substitution = (id: string, seq: number, inId: string, outId = 0) =>
     createRecordedSubstitution({

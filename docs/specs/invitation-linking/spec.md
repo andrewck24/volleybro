@@ -22,7 +22,7 @@ When a new user registers, the system SHALL automatically link all Player record
 
 ### Requirement: Registration hook uses use case directly
 
-The `user.create.after` hook in Better Auth SHALL resolve use cases directly from the DI container, not through controllers (Infrastructure layer).
+The `user.create.after` hook in Better Auth SHALL build use cases directly with the infrastructure factory functions, not through controllers (Infrastructure layer).
 
 #### Scenario: Hook execution order
 

@@ -233,9 +233,6 @@ importers:
       get-east-asian-width:
         specifier: 1.7.0
         version: 1.7.0
-      inversify:
-        specifier: ^8.3.1
-        version: 8.3.1(reflect-metadata@0.2.2)
       mongodb:
         specifier: ~7.9.1
         version: 7.9.1(socks@2.8.11)
@@ -260,9 +257,6 @@ importers:
       react-redux:
         specifier: ^9.3.2
         version: 9.3.2(@types/react@19.3.4)(react@19.3.1)(redux@5.0.1)
-      reflect-metadata:
-        specifier: ^0.2.2
-        version: 0.2.2
       swr:
         specifier: ^2.5.1
         version: 2.5.1(react@19.3.1)
@@ -2021,28 +2015,6 @@ packages:
     peerDependenciesMeta:
       '@types/node':
         optional: true
-
-  '@inversifyjs/common@2.0.3':
-    resolution: {integrity: sha512-3epgNbpj4orh/c4I+4dtM1MYnUpeO/Bx9TAtsVxvejt1o38nszkinkY1N3/a3z39CQ5Uzew4sChNqtFGiPpCqw==}
-
-  '@inversifyjs/container@3.2.1':
-    resolution: {integrity: sha512-jKJR06tNwv8jmUkktF/KCuzwK8Cm1uIjBA2fKK9evUIeLdL274B4ACBE0SCFNqvnaa8IpW2gWe7MLtP/vbpj1g==}
-    peerDependencies:
-      reflect-metadata: ~0.2.2
-
-  '@inversifyjs/core@15.1.1':
-    resolution: {integrity: sha512-Whr43dsVystWxTWZfX5xB3Wecr6Dy1nUrzr3gT+9EsNf7OOT2y59FnK/WHHtalwTouktFxUAb5E9ipmoEnGf/g==}
-
-  '@inversifyjs/plugin@0.3.3':
-    resolution: {integrity: sha512-J/BsFLXyWg3k4M9kK9YmTFhKlymAB5BT1SUM8xuGMEQTscaIG3R43yLL8ajCAiXUpqwNfRSNNCkH8nkJ3TInmg==}
-
-  '@inversifyjs/prototype-utils@0.2.3':
-    resolution: {integrity: sha512-00ni5i3AaBXKGir08ucNz7IgE3hLISkjyCMtK25Q2twmE2May05DXfAgXc43VbgFexqeubDuTnJ179on6gpeew==}
-
-  '@inversifyjs/reflect-metadata-utils@1.5.2':
-    resolution: {integrity: sha512-mfgrGQWG5yOzrZnn6wNz6VAYl5zEivJDYy1kOylSpfflOjYEAX4SqFbZ7r31cpHO5f8RsQDBhndVp/fFl8ehQw==}
-    peerDependencies:
-      reflect-metadata: ~0.2.2
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
@@ -5330,9 +5302,6 @@ packages:
   inline-style-parser@0.2.9:
     resolution: {integrity: sha512-IttN8BqKLxzUrnTqHI+/hwAJQItBAUjdoHERCDv+oOuX48VP6bzW8+QjOXSfoevzq3YrYAwX1uLHp8TqO9yIeg==}
 
-  inversify@8.3.1:
-    resolution: {integrity: sha512-qGKr0N7R3PH5X4DUS3HR/Rr0ItBi8p1QKe7r3X4wDm1BHlT3kfj10c3LI1HspDojbfainT0+DYMKu0qp4oAZ8Q==}
-
   ip-address@10.7.7:
     resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
     engines: {node: '>= 12'}
@@ -6565,9 +6534,6 @@ packages:
 
   redux@5.0.1:
     resolution: {integrity: sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w==}
-
-  reflect-metadata@0.2.2:
-    resolution: {integrity: sha512-urBwgfrvVP/eAyXx4hluJivBKzuEbSQs9rKWCrCkbSxNv8mxPcUZKeuoF3Uy4mJl3Lwprp6yy5/39VWigZ4K6Q==}
 
   regex-recursion@6.0.2:
     resolution: {integrity: sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg==}
@@ -9099,34 +9065,6 @@ snapshots:
   '@inquirer/type@4.3.2(@types/node@26.6.12)':
     optionalDependencies:
       '@types/node': 26.6.12
-
-  '@inversifyjs/common@2.0.3': {}
-
-  '@inversifyjs/container@3.2.1(reflect-metadata@0.2.2)':
-    dependencies:
-      '@inversifyjs/common': 2.0.3
-      '@inversifyjs/core': 15.1.1(reflect-metadata@0.2.2)
-      '@inversifyjs/plugin': 0.3.3
-      '@inversifyjs/reflect-metadata-utils': 1.5.2(reflect-metadata@0.2.2)
-      reflect-metadata: 0.2.2
-
-  '@inversifyjs/core@15.1.1(reflect-metadata@0.2.2)':
-    dependencies:
-      '@inversifyjs/common': 2.0.3
-      '@inversifyjs/prototype-utils': 0.2.3
-      '@inversifyjs/reflect-metadata-utils': 1.5.2(reflect-metadata@0.2.2)
-    transitivePeerDependencies:
-      - reflect-metadata
-
-  '@inversifyjs/plugin@0.3.3': {}
-
-  '@inversifyjs/prototype-utils@0.2.3':
-    dependencies:
-      '@inversifyjs/common': 2.0.3
-
-  '@inversifyjs/reflect-metadata-utils@1.5.2(reflect-metadata@0.2.2)':
-    dependencies:
-      reflect-metadata: 0.2.2
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
@@ -11957,14 +11895,6 @@ snapshots:
 
   inline-style-parser@0.2.9: {}
 
-  inversify@8.3.1(reflect-metadata@0.2.2):
-    dependencies:
-      '@inversifyjs/common': 2.0.3
-      '@inversifyjs/container': 3.2.1(reflect-metadata@0.2.2)
-      '@inversifyjs/core': 15.1.1(reflect-metadata@0.2.2)
-    transitivePeerDependencies:
-      - reflect-metadata
-
   ip-address@10.7.7: {}
 
   iron-webcrypto@1.2.1: {}
@@ -13517,8 +13447,6 @@ snapshots:
       redux: 5.0.1
 
   redux@5.0.1: {}
-
-  reflect-metadata@0.2.2: {}
 
   regex-recursion@6.0.2:
     dependencies:

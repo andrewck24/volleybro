@@ -9,8 +9,6 @@ import {
   PlayerReason,
 } from "@/entities/errors";
 import { isTeamMember, PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 const OWNER_CANNOT_LEAVE_DETAIL = "Team owner cannot leave the team";
 
@@ -23,14 +21,10 @@ export interface ILeaveTeamUseCase {
   execute(input: ILeaveTeamInput): Promise<{ success: boolean }>;
 }
 
-@injectable()
 export class LeaveTeamUseCase implements ILeaveTeamUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.TeamRepository)
     private teamRepository: ITeamRepository,
-    @inject(TYPES.TransactionRunner)
     private transactionRunner: ITransactionRunner,
   ) {}
 

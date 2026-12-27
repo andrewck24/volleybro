@@ -1,11 +1,9 @@
-import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import { NotFoundError } from "@/entities/errors";
 import { Position, type Lineup } from "@/entities/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { oid } from "../support/seed";
+import { TeamRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const teams = () => container.get<ITeamRepository>(TYPES.TeamRepository);
+const teams = () => new TeamRepositoryImpl();
 
 describe("team reads and writes", () => {
   it("finds no team for an id nobody holds", async () => {

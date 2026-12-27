@@ -1,7 +1,5 @@
-import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { NotFoundError, CommonReason } from "@/entities/errors";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
+import { makeAuthorizationService } from "@/infrastructure/auth/services";
 import { getTeamController } from "@/interface/controllers/team/get-team.controller";
 import { updateTeamController } from "@/interface/controllers/team/update-team.controller";
 import { assertObjectId } from "@/interface/validations/guards";
@@ -34,9 +32,7 @@ export const PATCH = (
   withAuth(async (req, { userId }) => {
     const { teamId } = await props.params;
     assertObjectId(teamId, "teamId");
-    const authorizationService = container.get<IAuthorizationService>(
-      TYPES.AuthorizationService,
-    );
+    const authorizationService = makeAuthorizationService();
     await authorizationService.verifyIsTeamAdmin(teamId, userId);
 
     const { name, nickname } = TeamUpdateSchema.parse(await req.json());

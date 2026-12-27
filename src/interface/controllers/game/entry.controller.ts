@@ -1,16 +1,12 @@
 import {
   type IRecordEntriesInput,
   type IRecordEntriesOutput,
-  type IRecordEntriesUseCase,
 } from "@/applications/usecases/game/record-entries.usecase";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
+import { makeRecordEntriesUseCase } from "@/infrastructure/di/usecases";
 
 export const recordEntriesController = async (
   input: IRecordEntriesInput,
 ): Promise<IRecordEntriesOutput> => {
-  const useCase = container.get<IRecordEntriesUseCase>(
-    TYPES.RecordEntriesUseCase,
-  );
+  const useCase = makeRecordEntriesUseCase();
   return await useCase.execute(input);
 };

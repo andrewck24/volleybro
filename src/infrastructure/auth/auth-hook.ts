@@ -1,8 +1,6 @@
-import type { ILinkPendingInvitationsUseCase } from "@/applications/usecases/user/link-pending-invitations.usecase";
 import { TransientError } from "@/entities/errors";
-import { container } from "@/infrastructure/di/inversify.config";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
-import { TYPES } from "@/infrastructure/di/types";
+import { makeLinkPendingInvitationsUseCase } from "@/infrastructure/di/usecases";
 
 export async function handleUserCreated(user: {
   id: string;
@@ -17,9 +15,7 @@ export async function handleUserCreated(user: {
     );
   }
 
-  const linkUseCase = container.get<ILinkPendingInvitationsUseCase>(
-    TYPES.LinkPendingInvitationsUseCase,
-  );
+  const linkUseCase = makeLinkPendingInvitationsUseCase();
 
   try {
     const count = await linkUseCase.execute({

@@ -1,9 +1,6 @@
 import { EntryType, Side } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import {
   POST as createSet,
   PUT as updateSet,
@@ -11,6 +8,7 @@ import {
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { lineupFor, seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
 
@@ -22,7 +20,7 @@ describe("PUT /api/games/:id/sets", () => {
     seeded = await seedGame();
   });
 
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
 
   it("persists an edited lineup, not just the options", async () => {
     await callRoute(createSet, {

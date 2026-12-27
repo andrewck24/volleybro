@@ -8,7 +8,7 @@ import { Position } from "@/entities/team";
 const mockUpdateTeamLineupsController =
   vi.fn<(teamId: string, lineups: unknown) => Promise<unknown>>();
 const mockGetSession = vi.fn<() => Promise<unknown>>();
-const mockContainerGet = vi.fn<() => unknown>();
+const mockMakeAuthorizationService = vi.fn<() => unknown>();
 
 vi.mock("@/interface/controllers/team/update-team-lineups.controller", () => ({
   updateTeamLineupsController: mockUpdateTeamLineupsController,
@@ -18,8 +18,8 @@ vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
-vi.mock("@/infrastructure/di/inversify.config", () => ({
-  container: { get: mockContainerGet },
+vi.mock("@/infrastructure/auth/services", () => ({
+  makeAuthorizationService: mockMakeAuthorizationService,
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
@@ -44,7 +44,7 @@ describe("PATCH /api/teams/[teamId]/lineups", () => {
     vi.resetModules();
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
-    mockContainerGet.mockReturnValue({
+    mockMakeAuthorizationService.mockReturnValue({
       verifyTeamRole: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     });
     ({ PATCH } = await import("../route"));

@@ -9,7 +9,7 @@ const mockGetTeamController =
 const mockUpdateTeamController =
   vi.fn<(teamId: string, data: unknown) => Promise<Record<string, unknown>>>();
 const mockGetSession = vi.fn<() => Promise<unknown>>();
-const mockContainerGet = vi.fn<() => unknown>();
+const mockMakeAuthorizationService = vi.fn<() => unknown>();
 
 vi.mock("@/interface/controllers/team/get-team.controller", () => ({
   getTeamController: mockGetTeamController,
@@ -27,8 +27,8 @@ vi.mock("@/infrastructure/auth/auth", () => ({
   },
 }));
 
-vi.mock("@/infrastructure/di/inversify.config", () => ({
-  container: { get: mockContainerGet },
+vi.mock("@/infrastructure/auth/services", () => ({
+  makeAuthorizationService: mockMakeAuthorizationService,
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
@@ -144,7 +144,7 @@ describe("PATCH /api/teams/[teamId]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue(SESSION);
-    mockContainerGet.mockReturnValue({
+    mockMakeAuthorizationService.mockReturnValue({
       verifyIsTeamAdmin: vi
         .fn<() => Promise<void>>()
         .mockResolvedValue(undefined),

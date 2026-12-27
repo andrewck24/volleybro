@@ -1,24 +1,21 @@
 import mongoose from "mongoose";
-import type { ICreateTeamUseCase } from "@/applications/usecases/team/create-team.usecase";
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
-import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
-import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { Position } from "@/entities/team";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { withFailPoint } from "../support/failpoint";
 import { oid } from "../support/seed";
+import { makeCreateTeamUseCase } from "@/infrastructure/di/usecases";
+import {
+  PlayerRepositoryImpl,
+  TeamRepositoryImpl,
+} from "@/infrastructure/db/repositories";
+import { MongooseTransactionRunner } from "@/infrastructure/db/transaction-runner.mongo";
 
 const createTeam = (
   input: { name: string; userName: string },
   userId: string = oid(),
-) =>
-  container
-    .get<ICreateTeamUseCase>(TYPES.CreateTeamUseCase)
-    .execute({ ...input, userId });
+) => makeCreateTeamUseCase().execute({ ...input, userId });
 
 describe("creating a team with its owner", () => {
   it("fails the failpoint lock with its own deadline before the test timeout", async () => {
@@ -109,13 +106,9 @@ describe("creating a team with its owner", () => {
   });
 
   it("retries repository writes after a transaction network failure", async () => {
-    const teamRepository = container.get<ITeamRepository>(TYPES.TeamRepository);
-    const playerRepository = container.get<IPlayerRepository>(
-      TYPES.PlayerRepository,
-    );
-    const transactionRunner = container.get<ITransactionRunner>(
-      TYPES.TransactionRunner,
-    );
+    const teamRepository = new TeamRepositoryImpl();
+    const playerRepository = new PlayerRepositoryImpl();
+    const transactionRunner = new MongooseTransactionRunner();
     let callbackRuns = 0;
 
     const result = await withFailPoint(
@@ -165,9 +158,7 @@ describe("creating a team with its owner", () => {
   });
 
   it("does not retry an unlabelled network error", async () => {
-    const transactionRunner = container.get<ITransactionRunner>(
-      TYPES.TransactionRunner,
-    );
+    const transactionRunner = new MongooseTransactionRunner();
     let callbackRuns = 0;
 
     await expect(

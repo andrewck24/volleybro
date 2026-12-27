@@ -12,8 +12,6 @@ import {
 import { PlayerRole } from "@/entities/player";
 import type { NewSetConfirmation } from "@/entities/result-command";
 import { type Lineup } from "@/entities/team";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICreateSetInput {
   params: { gameId: string; setIndex: number };
@@ -31,13 +29,10 @@ export interface ICreateSetUseCase {
   execute(input: ICreateSetInput): Promise<ICreateSetOutput | undefined>;
 }
 
-@injectable()
 export class CreateSetUseCase implements ICreateSetUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

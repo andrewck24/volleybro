@@ -2,8 +2,6 @@ import type { IPlayerRepository } from "@/applications/repositories/player.repos
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { AuthorizationError, AuthReason } from "@/entities/errors";
 import { Player, PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IGetPlayerInput {
   playerId: string;
@@ -14,12 +12,9 @@ export interface IGetPlayerUseCase {
   execute(input: IGetPlayerInput): Promise<Player | null>;
 }
 
-@injectable()
 export class GetPlayerUseCase implements IGetPlayerUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

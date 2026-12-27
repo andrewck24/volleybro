@@ -2,8 +2,10 @@ import type { IAuthenticationService } from "@/applications/services/auth/authen
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import type { User } from "@/entities/user";
 import { createPlayer } from "@test/support/fixtures/entities";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
+import {
+  makeAuthenticationService,
+  makeAuthorizationService,
+} from "@/infrastructure/auth/services";
 
 export const FAKE_USER: User = {
   id: "0".repeat(24),
@@ -29,7 +31,7 @@ export const useFakeAuth = ({
     verifyIsTeamAdmin: async () => {},
   };
 
-  container.rebind(TYPES.AuthenticationService).toConstantValue(authentication);
+  vi.mocked(makeAuthenticationService).mockReturnValue(authentication);
   if (!hasRealAuthorization)
-    container.rebind(TYPES.AuthorizationService).toConstantValue(authorization);
+    vi.mocked(makeAuthorizationService).mockReturnValue(authorization);
 };

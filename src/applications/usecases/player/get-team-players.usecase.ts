@@ -1,8 +1,6 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { Player, PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IGetTeamPlayersInput {
   teamId: string;
@@ -13,12 +11,9 @@ export interface IGetTeamPlayersUseCase {
   execute(input: IGetTeamPlayersInput): Promise<Player[]>;
 }
 
-@injectable()
 export class GetTeamPlayersUseCase implements IGetTeamPlayersUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

@@ -14,8 +14,6 @@ import {
   type EntryContent,
 } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IRecordEntriesInput {
   params: { gameId: string; setIndex: number };
@@ -32,13 +30,10 @@ export interface IRecordEntriesUseCase {
   execute(input: IRecordEntriesInput): Promise<IRecordEntriesOutput>;
 }
 
-@injectable()
 export class RecordEntriesUseCase implements IRecordEntriesUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 
