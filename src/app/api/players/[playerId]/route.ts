@@ -1,6 +1,6 @@
 import * as playerController from "@/interface/controllers/player/player.controller";
-import { assertObjectId } from "@/lib/api/guards";
-import { withAuth } from "@/lib/api/wrappers";
+import { assertObjectId } from "@/interface/validations/guards";
+import { withAuth } from "@/interface/http/wrappers";
 import {
   PlayerSchema,
   UpdatePlayerInfoSchema,

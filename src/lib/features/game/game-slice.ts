@@ -13,7 +13,7 @@ import type {
   ReduxGameState,
   ReduxStatus,
 } from "@/lib/features/game/types";
-import { scoringMoves, type ScoringMove } from "@/lib/scoring-moves";
+import { scoringMoves, type ScoringMove } from "@/entities/scoring-moves";
 import {
   createSlice,
   type CaseReducer,

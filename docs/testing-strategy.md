@@ -49,6 +49,7 @@ A unit test replaces only what is out of process — the network and the databas
 | Layer                                     | School    | What to replace                                   | What stays real                              |
 | ----------------------------------------- | --------- | ------------------------------------------------- | -------------------------------------------- |
 | Entity (`src/entities/`)                  | Classical | Nothing                                           | Everything                                   |
+| Shared (`src/shared/`)                    | Classical | Nothing                                           | Everything                                   |
 | UseCase (`src/applications/`)             | Classical | Repository and service ports                      | Entity logic, use-case orchestration         |
 | Infrastructure (`src/infrastructure/`)    | Classical | Nothing: mapping and error translation are pure   | Mapping between documents and entities       |
 | Controller (`src/interface/controllers/`) | London    | Use cases                                         | Controller orchestration                     |
@@ -76,7 +77,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/lib/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
 
 ---
 
@@ -111,7 +112,7 @@ Use a unique name for any collection no model owns: only model collections are e
 - Set `globals.viewport` only when a story requires a fixed width, because it locks the viewport toolbar
 - Review visual changes in the Storybook preview and include the PR screenshots [WORKFLOW.md](../WORKFLOW.md) requires; no hosted pixel-diff service runs
 - Storybook deploys as the `volleybro-storybook` Worker: production from `main`, and a preview for a branch that differs from its merge base on `main` in a Storybook input: the stories, the `ui`, `custom`, `brand`, `game` and `layout` components, `.storybook/`, `globals.css`, or a shared dependency or style configuration file ([`scripts/build-inputs.ts`](../scripts/build-inputs.ts)). The two branches of the release pull request build no preview. `pnpm deploy:storybook-preview` is the preview's deploy command
-- A change only in `src/hooks/`, `src/lib/`, `src/entities/` or `public/` builds no Storybook, so the deployed one can be out of date until its next build. CI does not build Storybook, so a change there that breaks its build is found only then
+- A change only in `src/hooks/`, `src/lib/`, `src/entities/`, `src/shared/` or `public/` builds no Storybook, so the deployed one can be out of date until its next build. CI does not build Storybook, so a change there that breaks its build is found only then
 - A story renders the real component; it never retypes a component's copy or structure
 - A story under a domain folder guards a layout risk Vitest cannot verify, and its name states the width or state it guards
 - Stories do **not** include `play()` functions — Storybook is not used for interaction testing

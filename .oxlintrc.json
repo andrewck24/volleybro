@@ -77,6 +77,123 @@
   },
   "overrides": [
     {
+      "files": ["src/entities/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|applications|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories|shared)(?:/|$)",
+                "message": "Entities may only import from their own layer."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|applications|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories)(?:/|$)",
+                "message": "Shared code may only import from shared or entities."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/infrastructure/**",
+        "src/interface/**",
+        "src/app/api/**",
+        "src/proxy.ts"
+      ],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:lib|hooks|components)(?:/|$)",
+                "message": "Server code may not import browser layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/**", "src/hooks/**", "src/components/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:applications|infrastructure|interface)(?:/|$)",
+                "message": "Browser code may not import server layers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/components/team/players/create-form.tsx",
+        "src/components/team/players/edit-form.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:applications|infrastructure)(?:/|$)",
+                "message": "Browser code may not import server layers."
+              },
+              {
+                "group": [
+                  "**/interface",
+                  "**/interface/**",
+                  "!@/interface/validations/player"
+                ],
+                "caseSensitive": true,
+                "message": "Player forms may only import the player schema from interface."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.{js,jsx,mjs,ts,tsx,mts,cts}"],
       "rules": {
         "react/display-name": "error",

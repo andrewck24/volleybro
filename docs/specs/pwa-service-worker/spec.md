@@ -29,14 +29,14 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - scripts/assert-sw.mjs
   - tsconfig.json
-  - src/lib/api/wrappers.ts
+  - src/interface/http/wrappers.ts
   - AGENTS.md
   - next.config.js
   - src/applications/usecases/game/create-rally.usecase.ts
   - src/applications/usecases/game/create-substitution.usecase.ts
   - src/applications/usecases/player/update-role.usecase.ts
   - pnpm-workspace.yaml
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/infrastructure/db/repositories/game.repository.mongo.ts
   - src/stories/ui/calendar.stories.tsx
   - src/applications/usecases/game/create-set.usecase.ts
@@ -45,7 +45,7 @@ code:
   - src/app/layout.tsx
   - src/applications/usecases/player/create-player.usecase.ts
   - package.json
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/usecases/player/leave-team.usecase.ts
   - eslint.config.mjs
   - src/app/sw.ts
@@ -93,13 +93,13 @@ tests:
   - src/infrastructure/services/auth/__tests__/authentication.service.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
   - src/applications/usecases/player/__tests__/accept-invitation.usecase.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/applications/usecases/player/__tests__/leave-team.usecase.test.ts
   - src/components/team/__tests__/team-info-error-state.test.tsx
   - src/infrastructure/db/repositories/__tests__/game.repository.test.ts
   - src/applications/usecases/game/__tests__/create-set.usecase.test.ts
   - src/components/team/__tests__/alert-dialog-error-state.test.tsx
-  - src/lib/api/__tests__/wrappers.test.ts
+  - src/interface/http/__tests__/wrappers.test.ts
   - src/applications/usecases/player/__tests__/create-invitation.usecase.test.ts
   - src/applications/usecases/player/__tests__/transfer-ownership.usecase.test.ts
   - src/applications/usecases/game/__tests__/update-rally.usecase.test.ts
@@ -107,7 +107,7 @@ tests:
   - src/applications/usecases/player/__tests__/remove-player.usecase.test.ts
   - src/applications/usecases/player/__tests__/cancel-invitation.usecase.test.ts
   - src/entities/__tests__/player.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->
 
 ---
@@ -135,14 +135,14 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - scripts/assert-sw.mjs
   - tsconfig.json
-  - src/lib/api/wrappers.ts
+  - src/interface/http/wrappers.ts
   - AGENTS.md
   - next.config.js
   - src/applications/usecases/game/create-rally.usecase.ts
   - src/applications/usecases/game/create-substitution.usecase.ts
   - src/applications/usecases/player/update-role.usecase.ts
   - pnpm-workspace.yaml
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/infrastructure/db/repositories/game.repository.mongo.ts
   - src/stories/ui/calendar.stories.tsx
   - src/applications/usecases/game/create-set.usecase.ts
@@ -151,7 +151,7 @@ code:
   - src/app/layout.tsx
   - src/applications/usecases/player/create-player.usecase.ts
   - package.json
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/usecases/player/leave-team.usecase.ts
   - eslint.config.mjs
   - src/app/sw.ts
@@ -199,13 +199,13 @@ tests:
   - src/infrastructure/services/auth/__tests__/authentication.service.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
   - src/applications/usecases/player/__tests__/accept-invitation.usecase.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/applications/usecases/player/__tests__/leave-team.usecase.test.ts
   - src/components/team/__tests__/team-info-error-state.test.tsx
   - src/infrastructure/db/repositories/__tests__/game.repository.test.ts
   - src/applications/usecases/game/__tests__/create-set.usecase.test.ts
   - src/components/team/__tests__/alert-dialog-error-state.test.tsx
-  - src/lib/api/__tests__/wrappers.test.ts
+  - src/interface/http/__tests__/wrappers.test.ts
   - src/applications/usecases/player/__tests__/create-invitation.usecase.test.ts
   - src/applications/usecases/player/__tests__/transfer-ownership.usecase.test.ts
   - src/applications/usecases/game/__tests__/update-rally.usecase.test.ts
@@ -213,7 +213,7 @@ tests:
   - src/applications/usecases/player/__tests__/remove-player.usecase.test.ts
   - src/applications/usecases/player/__tests__/cancel-invitation.usecase.test.ts
   - src/entities/__tests__/player.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->
 
 ---
@@ -241,14 +241,14 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - scripts/assert-sw.mjs
   - tsconfig.json
-  - src/lib/api/wrappers.ts
+  - src/interface/http/wrappers.ts
   - AGENTS.md
   - next.config.js
   - src/applications/usecases/game/create-rally.usecase.ts
   - src/applications/usecases/game/create-substitution.usecase.ts
   - src/applications/usecases/player/update-role.usecase.ts
   - pnpm-workspace.yaml
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/infrastructure/db/repositories/game.repository.mongo.ts
   - src/stories/ui/calendar.stories.tsx
   - src/applications/usecases/game/create-set.usecase.ts
@@ -257,7 +257,7 @@ code:
   - src/app/layout.tsx
   - src/applications/usecases/player/create-player.usecase.ts
   - package.json
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/usecases/player/leave-team.usecase.ts
   - eslint.config.mjs
   - src/app/sw.ts
@@ -305,13 +305,13 @@ tests:
   - src/infrastructure/services/auth/__tests__/authentication.service.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
   - src/applications/usecases/player/__tests__/accept-invitation.usecase.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/applications/usecases/player/__tests__/leave-team.usecase.test.ts
   - src/components/team/__tests__/team-info-error-state.test.tsx
   - src/infrastructure/db/repositories/__tests__/game.repository.test.ts
   - src/applications/usecases/game/__tests__/create-set.usecase.test.ts
   - src/components/team/__tests__/alert-dialog-error-state.test.tsx
-  - src/lib/api/__tests__/wrappers.test.ts
+  - src/interface/http/__tests__/wrappers.test.ts
   - src/applications/usecases/player/__tests__/create-invitation.usecase.test.ts
   - src/applications/usecases/player/__tests__/transfer-ownership.usecase.test.ts
   - src/applications/usecases/game/__tests__/update-rally.usecase.test.ts
@@ -319,7 +319,7 @@ tests:
   - src/applications/usecases/player/__tests__/remove-player.usecase.test.ts
   - src/applications/usecases/player/__tests__/cancel-invitation.usecase.test.ts
   - src/entities/__tests__/player.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->
 
 ---
@@ -347,14 +347,14 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - scripts/assert-sw.mjs
   - tsconfig.json
-  - src/lib/api/wrappers.ts
+  - src/interface/http/wrappers.ts
   - AGENTS.md
   - next.config.js
   - src/applications/usecases/game/create-rally.usecase.ts
   - src/applications/usecases/game/create-substitution.usecase.ts
   - src/applications/usecases/player/update-role.usecase.ts
   - pnpm-workspace.yaml
-  - src/lib/api/guards.ts
+  - src/interface/validations/guards.ts
   - src/infrastructure/db/repositories/game.repository.mongo.ts
   - src/stories/ui/calendar.stories.tsx
   - src/applications/usecases/game/create-set.usecase.ts
@@ -363,7 +363,7 @@ code:
   - src/app/layout.tsx
   - src/applications/usecases/player/create-player.usecase.ts
   - package.json
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/usecases/player/leave-team.usecase.ts
   - eslint.config.mjs
   - src/app/sw.ts
@@ -411,13 +411,13 @@ tests:
   - src/infrastructure/services/auth/__tests__/authentication.service.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
   - src/applications/usecases/player/__tests__/accept-invitation.usecase.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/applications/usecases/player/__tests__/leave-team.usecase.test.ts
   - src/components/team/__tests__/team-info-error-state.test.tsx
   - src/infrastructure/db/repositories/__tests__/game.repository.test.ts
   - src/applications/usecases/game/__tests__/create-set.usecase.test.ts
   - src/components/team/__tests__/alert-dialog-error-state.test.tsx
-  - src/lib/api/__tests__/wrappers.test.ts
+  - src/interface/http/__tests__/wrappers.test.ts
   - src/applications/usecases/player/__tests__/create-invitation.usecase.test.ts
   - src/applications/usecases/player/__tests__/transfer-ownership.usecase.test.ts
   - src/applications/usecases/game/__tests__/update-rally.usecase.test.ts
@@ -425,5 +425,5 @@ tests:
   - src/applications/usecases/player/__tests__/remove-player.usecase.test.ts
   - src/applications/usecases/player/__tests__/cancel-invitation.usecase.test.ts
   - src/entities/__tests__/player.test.ts
-  - src/lib/api/__tests__/guards.test.ts
+  - src/interface/validations/__tests__/guards.test.ts
 -->

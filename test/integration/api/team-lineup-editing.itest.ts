@@ -8,7 +8,7 @@ import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { lineupFor, oid } from "../support/seed";
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: {
     api: { getSession: async () => ({ user: { id: "0".repeat(24) } }) },
   },

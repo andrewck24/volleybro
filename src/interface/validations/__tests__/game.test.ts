@@ -1,5 +1,5 @@
 import { EntryType, MatchCategory, MoveType, Side } from "@/entities/game";
-import { scoringMoves } from "@/lib/scoring-moves";
+import { scoringMoves } from "@/entities/scoring-moves";
 import {
   CreateGameSchema,
   CreateSetSchema,

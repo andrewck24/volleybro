@@ -8,7 +8,7 @@ import { entriesOf } from "@/components/landing/demo-entries";
 import { MoveType } from "@/entities/game";
 import { getTeamsStats } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
-import { scoringMoves } from "@/lib/scoring-moves";
+import { scoringMoves } from "@/entities/scoring-moves";
 
 describe("landing demo set", () => {
   it("tells the same story as the app's scoring moves", () => {

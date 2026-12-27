@@ -201,10 +201,33 @@ test("a type-only auth edit does not open the manual gate", async (t) => {
   assert.equal(await authOf(t, { auth }), "unchanged");
 });
 
-test("an auth behaviour edit opens the manual gate", async (t) => {
-  const auth = { released: SIGN_IN, next: SIGN_IN.replace("> email", "> ''") };
-  assert.equal(await authOf(t, { auth }), "changed");
+test("moving the released auth module opens the manual gate", async (t) => {
+  const auth = {
+    released: SIGN_IN,
+    next: SIGN_IN,
+    releasedFile: "src/lib/auth.ts",
+  };
+  const f = await fixture(t, { auth });
+  const outputs = await classify(f, await prepareSmokeRun(f));
+  assert.deepEqual([outputs.auth, outputs.auto_accept], ["changed", "false"]);
 });
+
+for (const file of [
+  "src/infrastructure/auth/auth.ts",
+  "src/infrastructure/auth/auth-hook.ts",
+  "src/infrastructure/auth/routes.ts",
+]) {
+  test(`a runtime edit to ${file} opens the manual gate`, async (t) => {
+    const auth = {
+      file,
+      released: SIGN_IN,
+      next: SIGN_IN.replace("> email", "> ''"),
+    };
+    const f = await fixture(t, { auth });
+    const outputs = await classify(f, await prepareSmokeRun(f));
+    assert.deepEqual([outputs.auth, outputs.auto_accept], ["changed", "false"]);
+  });
+}
 
 test("an auth file whose types cannot be stripped opens the manual gate", async (t) => {
   const released =
@@ -234,11 +257,9 @@ test("classify-smoke judges added auth files, better-auth version, env and query
   assert.equal((await classify(unchanged, env)).auth, "unknown");
 
   for (const [changedFile, auth] of [
-    ["src/lib/auth.ts", "changed"],
     ["src/infrastructure/services/auth/é.ts", "changed"],
     ["src/proxy.ts", "changed"],
-    ["src/lib/auth-hook.ts", "changed"],
-    ["src/lib/features/auth/routes.ts", "changed"],
+    ["src/app/api/auth/[...all]/route.ts", "changed"],
     ["src/infrastructure/db/schema.ts", "unchanged"],
   ]) {
     assert.equal(await authOf(t, { changedFile }), auth, changedFile);

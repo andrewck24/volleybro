@@ -3,7 +3,7 @@ import type {
   IGameRepository,
 } from "@/applications/repositories/game.repository.interface";
 import { TransientError } from "@/entities/errors";
-import { withRetry } from "@/lib/retry";
+import { withRetry } from "@/shared/retry";
 
 const COMPLETE_SET_RETRY_DELAYS_MS = [50, 200, 500];
 

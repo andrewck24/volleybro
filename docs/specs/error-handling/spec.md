@@ -154,7 +154,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/lib/scoring-moves.ts
+  - src/entities/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -216,7 +216,7 @@ code:
   - src/app/game/[gameId]/sets/page.tsx
   - src/applications/usecases/player/get-team-players.usecase.ts
   - src/infrastructure/db/mongoose/schemas/record.ts
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/repositories/base.repository.interface.ts
   - src/lib/features/record/helpers/optimistic/substitution.helper.ts
   - src/applications/usecases/player/get-user-players.usecase.interface.ts
@@ -427,7 +427,7 @@ tests:
   - src/app/api/players/[playerId]/invitations/__tests__/route.test.ts
   - src/app/api/players/[playerId]/memberships/__tests__/route.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/lib/features/record/helpers/queries/tests/match-phase.helper.test.ts
   - src/applications/usecases/player/__tests__/create-player.usecase.test.ts
   - src/lib/features/record/helpers/optimistic/test/substitution.helper.test.ts
@@ -533,7 +533,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/lib/scoring-moves.ts
+  - src/entities/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -595,7 +595,7 @@ code:
   - src/app/game/[gameId]/sets/page.tsx
   - src/applications/usecases/player/get-team-players.usecase.ts
   - src/infrastructure/db/mongoose/schemas/record.ts
-  - src/lib/auth-hook.ts
+  - src/infrastructure/auth/auth-hook.ts
   - src/applications/repositories/base.repository.interface.ts
   - src/lib/features/record/helpers/optimistic/substitution.helper.ts
   - src/applications/usecases/player/get-user-players.usecase.interface.ts
@@ -806,7 +806,7 @@ tests:
   - src/app/api/players/[playerId]/invitations/__tests__/route.test.ts
   - src/app/api/players/[playerId]/memberships/__tests__/route.test.ts
   - src/infrastructure/db/repositories/__tests__/team.repository.test.ts
-  - src/lib/__tests__/auth-hook.test.ts
+  - src/infrastructure/auth/__tests__/auth-hook.test.ts
   - src/lib/features/record/helpers/queries/tests/match-phase.helper.test.ts
   - src/applications/usecases/player/__tests__/create-player.usecase.test.ts
   - src/lib/features/record/helpers/optimistic/test/substitution.helper.test.ts
@@ -846,7 +846,7 @@ tests:
 
 ### Requirement: withErrorHandler route wrapper and HTTP error response format
 
-The system SHALL provide a `withErrorHandler` higher-order function in `src/lib/api/wrappers.ts` (Route Handler layer) that wraps Next.js route handler functions (`GET`, `POST`, `PATCH`, `DELETE` exports).
+The system SHALL provide a `withErrorHandler` higher-order function in `src/interface/http/wrappers.ts` (Route Handler layer) that wraps Next.js route handler functions (`GET`, `POST`, `PATCH`, `DELETE` exports).
 
 The wrapper SHALL execute a try/catch around the handler and map caught errors to structured HTTP responses with a fixed field structure and no envelope:
 
@@ -882,7 +882,7 @@ Success responses SHALL continue to return the entity directly (no envelope, no 
 
 ### Requirement: withAuth route wrapper
 
-The system SHALL provide a `withAuth` higher-order function in `src/lib/api/wrappers.ts` that extends `withErrorHandler` with session validation. It SHALL:
+The system SHALL provide a `withAuth` higher-order function in `src/interface/http/wrappers.ts` that extends `withErrorHandler` with session validation. It SHALL:
 
 1. Call `auth.api.getSession({ headers: await headers() })` to validate the session
 2. If no valid session: throw `AuthenticationError(AuthReason.SESSION_REQUIRED, "Authentication is required to access this resource")`

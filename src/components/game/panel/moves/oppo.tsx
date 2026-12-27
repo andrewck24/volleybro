@@ -14,7 +14,7 @@ import type {
   RallyView,
 } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { scoringMoves, type ScoringMove } from "@/lib/scoring-moves";
+import { scoringMoves, type ScoringMove } from "@/entities/scoring-moves";
 import { FiMinus, FiPlus } from "react-icons/fi";
 
 export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {

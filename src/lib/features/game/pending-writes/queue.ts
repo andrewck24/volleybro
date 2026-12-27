@@ -29,7 +29,7 @@ import type {
   PendingEntryContent,
 } from "@/lib/features/game/types";
 import type { AppStore } from "@/lib/redux/store";
-import type { RetryOutcome } from "@/lib/retry";
+import type { RetryOutcome } from "@/shared/retry";
 
 type Transport = {
   send(

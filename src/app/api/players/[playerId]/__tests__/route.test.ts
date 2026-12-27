@@ -12,7 +12,7 @@ vi.mock("@/interface/controllers/player/player.controller", () => ({
   updatePlayerController: mockUpdatePlayer,
 }));
 
-vi.mock("@/lib/auth", () => ({
+vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: mockGetSession } },
 }));
 
