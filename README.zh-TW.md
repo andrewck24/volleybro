@@ -54,7 +54,7 @@ VolleyBro 讓排球隊伍在不影響比賽節奏的情況下，記錄、理解�
 | 框架     | Next.js 16（App Router）· React 19 · TypeScript 6                     |
 | UI       | Tailwind CSS 4 · Shadcn/UI（Base UI）· Motion · Recharts              |
 | 狀態管理 | Redux Toolkit（記錄介面）· SWR（伺服器狀態）· React Hook Form（表單） |
-| 後端     | MongoDB Atlas · Mongoose · InversifyJS（依賴注入）                    |
+| 後端     | MongoDB Atlas · Mongoose                                              |
 | 認證     | Better Auth + Google OAuth                                            |
 | PWA      | Serwist（`@serwist/turbopack`）                                       |
 | 品質     | Vitest · React Testing Library · Storybook · Oxlint · Oxfmt           |
@@ -135,7 +135,7 @@ VolleyBro 採用 Clean Architecture：同心分層，**原始碼依賴一律只�
   <img src="docs/diagrams/architecture.svg" alt="Clean Architecture 分層：核心為 entities，外層依序為 use cases、interface adapters、frameworks & drivers；infrastructure 實作 use cases 宣告的介面" width="800">
 </p>
 
-跨越邊界向內時採用**依賴反轉**：Use Cases 層宣告 repository / service 的_介面_，由 infrastructure 層實作，並在執行期由 InversifyJS 注入具體實作 —— 因此領域層與 use cases 完全不沾 MongoDB、Next.js 或認證細節。
+跨越邊界向內時採用**依賴反轉**：Use Cases 層宣告 repository / service 的_介面_，由 infrastructure 層實作，再由 infrastructure 層的 factory 函式把具體實作傳入各 use case 的 constructor —— 因此領域層與 use cases 完全不沾 MongoDB、Next.js 或認證細節。
 
 ```txt
 src/
@@ -148,7 +148,7 @@ src/
 ├── infrastructure/   # 基礎設施層
 │   ├── db/           #   Mongoose schema 與 repository 實作
 │   ├── services/     #   認證與授權
-│   └── di/           #   InversifyJS container
+│   └── di/           #   Use case factory functions
 ├── app/              # 表現層 — Next.js App Router（頁面、layout、API routes）
 ├── components/       # 表現層 — 依領域劃分的 React 元件
 ├── lib/              # 客戶端狀態、actions、helpers、hooks
