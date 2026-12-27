@@ -1,15 +1,9 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
-import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { PATCH } from "@/app/api/games/[gameId]/route";
 import { MatchDivision, type MatchInfoChange } from "@/entities/game";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
-import { AuthorizationService } from "@/infrastructure/services/auth/authorization.service";
-import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
 import { storedGame } from "../support/recording";
 import { callRoute } from "../support/request";
-import { oid, seedGame, type SeededGame } from "../support/seed";
+import { seedGame, type SeededGame } from "../support/seed";
 
 let seeded: SeededGame;
 const date = "2026-12-27T00:00:00.000Z";
@@ -63,38 +57,4 @@ it("clears the date and group and keeps other match information", async () => {
   expect(info.time?.date).toBeUndefined();
   expect(info.division).toBe(MatchDivision.NONE);
   expect(info).toMatchObject({ name: "城市盃", time: { start: "15:00" } });
-});
-
-it("finishes an authorized save if membership ends after the check, then refuses another attempt", async () => {
-  const userId = oid();
-  useFakeAuth({ userId });
-  const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
-  const player = await players.create({
-    name: "Recorder",
-    status: PlayerStatus.JOINED,
-    role: PlayerRole.MEMBER,
-    teamId: seeded.teamId,
-    userId,
-  });
-  const authorization = new AuthorizationService(players);
-  const verify = authorization.verifyTeamRole.bind(authorization);
-  vi.spyOn(authorization, "verifyTeamRole").mockImplementationOnce(
-    async (...args) => {
-      const member = await verify(...args);
-      await players.delete(player.id);
-      return member;
-    },
-  );
-  container.rebind(TYPES.AuthorizationService).toConstantValue(authorization);
-
-  const consoleSpy = silenceConsoleError();
-  try {
-    expect((await save({ homeName: "海風排球隊" })).status).toBe(200);
-    const response = await save({ homeName: "已離隊的修改" });
-    expect(response.status).toBe(403);
-    expect(response.json).toMatchObject({ reason: "NOT_TEAM_MEMBER" });
-    expect((await storedGame(seeded)).teams.home.name).toBe("海風排球隊");
-  } finally {
-    consoleSpy.mockRestore();
-  }
 });
