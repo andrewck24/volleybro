@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockFindGameController = vi.fn<(input: unknown) => Promise<unknown>>();
 
-const mockChangeMatchInfoController = vi.fn();
+const mockUpdateMatchInfoController = vi.fn();
 
 vi.mock("@/interface/controllers/game/game.controller", () => ({
-  changeMatchInfoController: mockChangeMatchInfoController,
+  updateMatchInfoController: mockUpdateMatchInfoController,
   findGameController: mockFindGameController,
 }));
 
@@ -98,7 +98,7 @@ describe("PATCH /api/games/[gameId]", () => {
 
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ code: "VALIDATION" });
-      expect(mockChangeMatchInfoController).not.toHaveBeenCalled();
+      expect(mockUpdateMatchInfoController).not.toHaveBeenCalled();
     } finally {
       consoleSpy.mockRestore();
     }

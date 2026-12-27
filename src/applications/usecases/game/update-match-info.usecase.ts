@@ -7,17 +7,17 @@ import { PlayerRole } from "@/entities/player";
 import { TYPES } from "@/infrastructure/di/types";
 import { inject, injectable } from "inversify";
 
-export interface IChangeMatchInfoInput {
+export interface IUpdateMatchInfoInput {
   params: { gameId: string };
   data: MatchInfoChange;
 }
 
-export interface IChangeMatchInfoUseCase {
-  execute(input: IChangeMatchInfoInput): Promise<Game>;
+export interface IUpdateMatchInfoUseCase {
+  execute(input: IUpdateMatchInfoInput): Promise<Game>;
 }
 
 @injectable()
-export class ChangeMatchInfoUseCase implements IChangeMatchInfoUseCase {
+export class UpdateMatchInfoUseCase implements IUpdateMatchInfoUseCase {
   constructor(
     @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
     @inject(TYPES.AuthenticationService)
@@ -26,7 +26,7 @@ export class ChangeMatchInfoUseCase implements IChangeMatchInfoUseCase {
     private authorizationService: IAuthorizationService,
   ) {}
 
-  async execute({ params, data }: IChangeMatchInfoInput): Promise<Game> {
+  async execute({ params, data }: IUpdateMatchInfoInput): Promise<Game> {
     const user = await this.authenticationService.verifySession();
 
     const game = await this.gameRepository.findById(params.gameId);
@@ -39,7 +39,7 @@ export class ChangeMatchInfoUseCase implements IChangeMatchInfoUseCase {
       PlayerRole.MEMBER,
     );
 
-    return this.gameRepository.changeMatchInfo(
+    return this.gameRepository.updateMatchInfo(
       params.gameId,
       game.teamId,
       data,

@@ -1,6 +1,6 @@
 import { MatchInfoChangeSchema } from "@/interface/validations/game";
 import {
-  changeMatchInfoController,
+  updateMatchInfoController,
   findGameController,
 } from "@/interface/controllers/game/game.controller";
 import { assertObjectId } from "@/interface/validations/guards";
@@ -29,7 +29,7 @@ export const PATCH = (
     const { gameId } = await props.params;
     assertObjectId(gameId, "gameId");
     const data = MatchInfoChangeSchema.parse(await req.json());
-    const game = await changeMatchInfoController({ params: { gameId }, data });
+    const game = await updateMatchInfoController({ params: { gameId }, data });
 
     return NextResponse.json(game);
   })(request);

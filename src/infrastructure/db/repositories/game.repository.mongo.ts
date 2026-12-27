@@ -159,7 +159,7 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
-  async changeMatchInfo(
+  async updateMatchInfo(
     gameId: string,
     teamId: string,
     change: MatchInfoChange,

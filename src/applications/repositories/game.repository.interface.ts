@@ -51,7 +51,7 @@ export interface IGameRepository {
     ref: EntryRef,
     change: SettingChange<number>,
   ): Promise<Game>;
-  changeMatchInfo(
+  updateMatchInfo(
     gameId: string,
     teamId: string,
     change: MatchInfoChange,
