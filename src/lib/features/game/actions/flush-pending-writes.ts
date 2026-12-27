@@ -1,6 +1,5 @@
 import { ApiClientError, apiClient } from "@/lib/api/api-client";
 import {
-  EXPECTED_RECORDER_HEADER,
   PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS,
   isRetryableStatus,
 } from "@/lib/features/game/pending-writes";
@@ -11,7 +10,8 @@ import type {
 } from "@/lib/features/game/types";
 import type { SendAttempt } from "@/lib/features/game/pending-writes/queue";
 import { holdWriteRequest } from "@/lib/features/game/pending-writes/sign-out-barrier";
-import { withRetry, type RetryOutcome } from "@/lib/retry";
+import { EXPECTED_RECORDER_HEADER } from "@/shared/recorder-header";
+import { withRetry, type RetryOutcome } from "@/shared/retry";
 
 function isRetryable(error: unknown): boolean {
   return error instanceof ApiClientError && isRetryableStatus(error.status);

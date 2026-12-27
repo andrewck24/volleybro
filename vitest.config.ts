@@ -38,7 +38,7 @@ export default defineConfig({
           pool: "vmThreads",
           setupFiles: ["./test/setup/backend.ts"],
           include: [
-            "src/{entities,applications,infrastructure,interface,__tests__}/**/*.test.{ts,tsx}",
+            "src/{entities,shared,applications,infrastructure,interface,__tests__}/**/*.test.{ts,tsx}",
             "src/app/{api,apple-splash}/**/*.test.{ts,tsx}",
             ...serverOnlyLibTests,
           ],

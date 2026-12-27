@@ -6,7 +6,7 @@ import {
   type CacheWriter,
 } from "@/lib/features/game/pending-writes/queue";
 import type { EntryView, EntryWriteResponse } from "@/lib/features/game/types";
-import type { RetryOutcome } from "@/lib/retry";
+import type { RetryOutcome } from "@/shared/retry";
 import { makeStore } from "@/lib/redux/store";
 import { lastRally } from "@test/support/fixtures/finished-set";
 import { deferred } from "@test/support/gates";

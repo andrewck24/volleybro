@@ -35,7 +35,7 @@
     "`validateRallyEntry` 只涵蓋走 use case 的寫入路徑。匯入功能、遷移腳本或第二個 client 都繞得過，這是接受的殘餘風險，並由 revisit trigger 承接。",
     "schema 裡的 `required` 是一個看得見卻不生效的東西，因此必須明文標註，否則下一個讀者會信賴它並移除 entity 層的守衛——那才是真正的損失。",
     "`record-rallies.usecase.test.ts` 既有 fixture 若因不完整而開始失敗，那是正確訊號：修 fixture，不放寬驗證。",
-    "跨欄位一致性仍然無人守護——`num` 決定 `type` 與 `win`，三者可能互相矛盾。這需要 `scoringMoves` 先從 `src/lib/` 下沉至 entities（它目前 import `MoveType`，反向依賴會成環），屬另一份工作。"
+    "跨欄位一致性仍然無人守護——`num` 決定 `type` 與 `win`，三者可能互相矛盾。一致性檢查所需的 `scoringMoves` 位於 `src/entities/scoring-moves.ts`，檢查本身屬另一份工作。"
   ],
   "revisitTriggers": [
     "出現第二個寫入者（匯入功能、資料遷移腳本、第二個 client），屆時 use case 層的守衛不再涵蓋全部路徑，collection validator 那道硬牆要重新評估。",

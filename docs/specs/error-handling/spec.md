@@ -154,7 +154,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/lib/scoring-moves.ts
+  - src/entities/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -533,7 +533,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/lib/scoring-moves.ts
+  - src/entities/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx

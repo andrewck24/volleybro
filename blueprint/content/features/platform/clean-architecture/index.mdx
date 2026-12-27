@@ -3,11 +3,13 @@ title: Clean architecture
 description: What each layer may depend on, and the rules that keep those dependencies verifiable rather than aspirational.
 ---
 
-These are the dependency rules of the codebase. Review holds them.
+Oxlint checks the import direction of production files in `src/entities/` and `src/shared/`. Review covers the other layers.
 
 ## Current behavior
 
 - `src/entities/` imports nothing outside `src/entities/`. It is safe in the browser bundle, which is what lets the server and the frontend share the same domain rules instead of each keeping a copy.
+- `src/shared/` holds retry, the recorder header name and the ObjectId pattern for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
+- The scoring moves table lives with the volleyball domain rules in `src/entities/scoring-moves.ts`.
 - Domain rules exported from entities declare only the structure they read, so a caller holding a domain shape and a caller holding a presentation shape both satisfy them without a cast and without either adopting the other's types.
 - `src/applications/` does not import from `src/lib/features/`.
 - A player is `id` above the repositories and `playerId` in storage, and no layer above the repositories sees `playerId`.
@@ -15,6 +17,7 @@ These are the dependency rules of the codebase. Review holds them.
 
 ## Constraints
 
+- Boundary lint excludes `__tests__`. It checks aliased and relative imports, type imports, re-exports and dynamic imports. Inline TypeScript type queries such as `import("…").T` are outside the rule's coverage.
 - Entities must not acquire a server-only dependency. The moment they do, sharing them with the frontend becomes a leak rather than a decision.
 - Signatures on shared domain rules must not accept whole aggregates such as `Game`, or arrays typed to one side's shape. Accepting the minimum structure is what keeps the rule shareable.
 - A rule moved into a shared layer is not moved until the old callers use it and the old implementation is deleted. An exported function that nobody calls is a second implementation waiting to drift, which is the failure this rule exists to prevent.
