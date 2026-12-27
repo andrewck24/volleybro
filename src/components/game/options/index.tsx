@@ -45,7 +45,11 @@ export const GameSheets = ({
           <DialogDescription srOnly>各局與全場的得分與失誤</DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <Stats gameId={gameId} initialSetIndex={setIndex} />
+          <Stats
+            gameId={gameId}
+            initialSetIndex={setIndex}
+            className="px-0 text-center"
+          />
         </DialogBody>
       </DialogContent>
     </Dialog>
