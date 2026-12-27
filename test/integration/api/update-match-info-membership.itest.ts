@@ -1,25 +1,17 @@
 import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import { PATCH } from "@/app/api/games/[gameId]/route";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { auth } from "@/infrastructure/auth/auth";
-import { User as UserModel } from "@/infrastructure/db/mongoose/schemas/user";
 import { container } from "@/infrastructure/di/inversify.config";
 import { TYPES } from "@/infrastructure/di/types";
 import { silenceConsoleError } from "@test/support/http/route-request";
+import { useFakeAuth } from "../support/auth";
 import { storedGame } from "../support/recording";
 import { callRoute } from "../support/request";
 import { oid, seedGame } from "../support/seed";
 
 it("refuses a save from someone who has left the team", async () => {
   const userId = oid();
-  await UserModel.create({
-    _id: userId,
-    name: "Recorder",
-    email: "recorder@example.com",
-  });
-  vi.mocked(auth.api.getSession).mockResolvedValue({
-    user: { id: userId },
-  } as never);
+  useFakeAuth({ userId, realAuthorization: true });
   const seeded = await seedGame();
   const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
   const player = await players.create({
