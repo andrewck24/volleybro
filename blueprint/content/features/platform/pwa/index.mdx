@@ -29,7 +29,7 @@ The manifest `background_color` matches the brand `--primary` teal, the same fie
 ## Constraints
 
 - Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's colour. Before it mounts, the colour follows the system colour scheme, so it can briefly be wrong.
-- A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview and set list declare theirs in their pages.
+- A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview declares its colour in its page.
 - A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
 - The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. So do Android browsers, which is an accepted exception. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, a quick second tap on the court and recording panel does not zoom, and a zoomed page can be panned back.
 - Caching follows Serwist's default rules, so a route outside `/api/auth/` that carries session state is kept as a fallback.

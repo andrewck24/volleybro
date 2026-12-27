@@ -38,9 +38,9 @@ describe("the recording page's score area and settings button", () => {
         screen.queryByRole("dialog", { name: "數據總覽" }),
       ).not.toBeInTheDocument(),
     );
-    await user.click(screen.getByText("賽事資訊與設定"));
+    await user.click(screen.getByText("比賽設定"));
     expect(
-      screen.getByRole("dialog", { name: "賽事資訊與設定" }),
+      screen.getByRole("dialog", { name: "比賽設定" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });

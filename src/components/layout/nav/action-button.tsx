@@ -36,7 +36,7 @@ const AddButton = ({
       {...props}
     >
       <RiAddBoxLine />
-      <span className="sr-only">新增賽事</span>
+      <span className="sr-only">新增比賽</span>
     </Button>
   );
 };

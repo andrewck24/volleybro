@@ -9,13 +9,14 @@ import {
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
-  openSetsList,
+  openOverviewPage,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/game/game-1",
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 
@@ -49,7 +50,7 @@ const press = (user: User, name: string | RegExp) =>
   user.click(screen.getByRole("button", { name }));
 
 const openSettingsRow = async (user: User, row: RegExp) => {
-  await press(user, "賽事資訊與設定");
+  await press(user, "比賽設定");
   await user.click(await screen.findByRole("button", { name: row }));
 };
 
@@ -161,8 +162,8 @@ describe("ending a match", () => {
 
   it("lists every unfinished set and waits for all of them", async () => {
     const puts = capture("/result", () => HttpResponse.json(game()));
-    const { user } = await openSetsList(game());
-    await press(user, "結束比賽");
+    const { user } = await openOverviewPage(game());
+    await openSettingsRow(user, /^結束比賽/);
 
     const opened = within(screen.getByRole("dialog", { name: "結束比賽" }));
     const second = within(opened.getByRole("group", { name: "第 2 局勝負" }));
@@ -197,8 +198,8 @@ describe("ending a match", () => {
 
   it("says nothing was saved and keeps the choices without a connection", async () => {
     capture("/result", () => HttpResponse.error());
-    const { user } = await openSetsList(game());
-    await press(user, "結束比賽");
+    const { user } = await openOverviewPage(game());
+    await openSettingsRow(user, /^結束比賽/);
     const third = within(screen.getByRole("group", { name: "第 3 局勝負" }));
     await user.click(third.getByRole("button", { name: "落敗" }));
     await press(user, "和局");
@@ -221,8 +222,8 @@ describe("ending a match", () => {
       { winner: "draw", endedBy: "manual" },
     );
     const puts = capture("/result", () => HttpResponse.json(over));
-    const { user } = await openSetsList(over);
-    await press(user, "恢復比賽");
+    const { user } = await openOverviewPage(over);
+    await openSettingsRow(user, /^比賽結果/);
 
     const opened = within(screen.getByRole("dialog", { name: "比賽結果" }));
     expect(
@@ -243,7 +244,7 @@ describe("a rally that has not been sent", () => {
   it("is not taken for a result the server holds", async () => {
     const stored = createScoredGame(createScoredSet(24, 20));
     const puts = capture("/result", () => HttpResponse.json(stored));
-    const { user, store } = await openSetsList(stored);
+    const { user, store } = await openOverviewPage(stored);
     act(() => {
       store.dispatch(
         pendingWritesActions.enqueued({
@@ -255,7 +256,7 @@ describe("a rally that has not been sent", () => {
       );
     });
 
-    await press(user, "結束比賽");
+    await openSettingsRow(user, /^結束比賽/);
     await user.click(done());
     await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
 
@@ -287,8 +288,8 @@ describe("a set that gained rallies after the match screen opened", () => {
           )
         : HttpResponse.json(theirs),
     );
-    const { user } = await openSetsList(opened);
-    await press(user, "結束比賽");
+    const { user } = await openOverviewPage(opened);
+    await openSettingsRow(user, /^結束比賽/);
     server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
     await user.click(done());
     await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
@@ -331,8 +332,8 @@ describe("a match result another device changed", () => {
           )
         : HttpResponse.json(theirs),
     );
-    const { user } = await openSetsList(opened);
-    await press(user, "結束比賽");
+    const { user } = await openOverviewPage(opened);
+    await openSettingsRow(user, /^結束比賽/);
     server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
     await user.click(done());
     await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
@@ -363,8 +364,8 @@ describe("a match result another device changed", () => {
           )
         : HttpResponse.json(theirs),
     );
-    const { user } = await openSetsList(opened);
-    await press(user, "結束比賽");
+    const { user } = await openOverviewPage(opened);
+    await openSettingsRow(user, /^結束比賽/);
     server.use(http.get("/api/games/game-1", () => HttpResponse.json(theirs)));
     await user.click(done());
     await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
@@ -382,10 +383,10 @@ describe("a match result another device changed", () => {
   });
 
   it("previews a choice that nothing has saved yet", async () => {
-    const { user } = await openSetsList(
+    const { user } = await openOverviewPage(
       createScoredGame(createScoredSet(25, 20, { win: true })),
     );
-    await press(user, "結束比賽");
+    await openSettingsRow(user, /^結束比賽/);
 
     expect(
       within(screen.getByRole("dialog", { name: "結束比賽" })).getByRole(
@@ -439,7 +440,7 @@ describe("adding a set", () => {
         );
       }),
     );
-    const { user } = await openSetsList(
+    const { user } = await openOverviewPage(
       createScoredGame(
         createScoredSet(25, 8, { win: true }),
         createScoredSet(12, 9),
@@ -463,18 +464,22 @@ describe("adding a set", () => {
 
 describe("the list of sets", () => {
   it("says which set ended early", async () => {
-    await openSetsList(
+    await openOverviewPage(
       createScoredGame(
         ended(createScoredSet(12, 8), "home"),
         createScoredSet(25, 8, { win: true }),
       ),
     );
 
-    expect(screen.getByRole("button", { name: /第 1 局/ })).toHaveTextContent(
-      "提前結束的一局",
-    );
     expect(
-      screen.getByRole("button", { name: /第 2 局/ }),
-    ).not.toHaveTextContent("提前結束的一局");
+      screen.getByRole("button", {
+        name: /^第 1 局 (獲勝|落敗|已結束|進行中)/,
+      }),
+    ).toHaveTextContent("提前結束");
+    expect(
+      screen.getByRole("button", {
+        name: /^第 2 局 (獲勝|落敗|已結束|進行中)/,
+      }),
+    ).not.toHaveTextContent("提前結束");
   });
 });
