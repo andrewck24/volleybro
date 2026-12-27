@@ -35,13 +35,19 @@ const scrollPositions = new Map<string, number>();
 type ShownPages = {
   routes: Partial<Record<Tab, string>>;
   arrival: { tab: Tab; path: string; isNew: boolean };
+  unplaced: Tab[];
 };
 
-function showPage(routes: ShownPages["routes"], path: string): ShownPages {
+function showPage(
+  routes: ShownPages["routes"],
+  unplaced: Tab[],
+  path: string,
+): ShownPages {
   const tab = resolveTabFromPath(path);
   const from = routes[tab];
   return {
     routes: { ...routes, [tab]: path },
+    unplaced: unplaced.filter((other) => other !== tab),
     arrival: {
       tab,
       path,
@@ -89,9 +95,11 @@ export const TabContainer = ({
   const { teamId } = useActiveTeamId();
   const scrollAreas = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
 
-  const [shown, setShown] = useState(() => showPage(tabRoutes, pathname));
-  if (shown.routes[pathTab] !== pathname) {
-    setShown(showPage(shown.routes, pathname));
+  const [shown, setShown] = useState(() =>
+    showPage(tabRoutes, Object.keys(tabRoutes) as Tab[], pathname),
+  );
+  if (shown.routes[pathTab] !== pathname || shown.unplaced.includes(pathTab)) {
+    setShown(showPage(shown.routes, shown.unplaced, pathname));
   }
 
   useLayoutEffect(() => {

@@ -82,34 +82,6 @@ describe("TabContainer remembered pages", () => {
   });
 });
 
-describe("TabContainer pages after a visit outside the tabs", () => {
-  it("returns another tab to its page", async () => {
-    const player = "/team/team-1/players/player-1";
-    const tree = () => (
-      <SwrIsolation>
-        <TabContainer
-          home="home"
-          team="team"
-          notifications="notifications"
-          user="user"
-        />
-      </SwrIsolation>
-    );
-    mockReplace.mockClear();
-    answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
-    mockPathname = player;
-    const view = render(tree());
-    mockPathname = "/home";
-    view.rerender(tree());
-    view.unmount();
-    render(tree());
-
-    await userEvent.click(screen.getByRole("button", { name: "球隊" }));
-
-    expect(mockReplace).toHaveBeenCalledWith(player, { scroll: false });
-  });
-});
-
 describe("TabContainer document title", () => {
   it("titles /team with a shown tab's error", () => {
     mockPathname = "/team";
@@ -182,6 +154,23 @@ describe("TabContainer scroll areas", () => {
     render(tree());
 
     expect(teamArea().scrollTop).toBe(300);
+  });
+
+  it("returns another tab to its page and position after the tabs were mounted again", async () => {
+    const view = openTeamScrolledTo(600);
+    view.open(player);
+    scrollTo(teamArea(), 200);
+    view.open("/home");
+    view.unmount();
+    mockPathname = "/home";
+    const { rerender } = render(tree());
+
+    await userEvent.click(screen.getByRole("button", { name: "球隊" }));
+    expect(mockReplace).toHaveBeenCalledWith(player, { scroll: false });
+    mockPathname = player;
+    rerender(tree());
+
+    expect(teamArea().scrollTop).toBe(200);
   });
 
   it("goes to the root and the top when the active tab is pressed", async () => {
