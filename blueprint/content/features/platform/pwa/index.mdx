@@ -32,7 +32,7 @@ The manifest `background_color` matches the brand `--primary` teal, the same fie
 
 ## Constraints
 
-- Every route in a tab slot needs an unrendered `children` page outside the slots while Next.js has the fault that this works around. Without it, a navigation to that route does nothing once its page has been cached for five minutes.
+- Every route in a tab slot needs an unrendered `children` page outside the slots until a Next.js routing fault is fixed. Without it, a navigation to that route does nothing once its page has been cached for five minutes.
 - Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's colour. Before it mounts, the colour follows the system colour scheme, so it can briefly be wrong.
 - A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview and set list declare theirs in their pages.
 - A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
