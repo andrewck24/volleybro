@@ -201,83 +201,14 @@
     @apply h-lvh w-screen max-w-full overflow-y-scroll overscroll-y-contain bg-background text-foreground transition-colors select-none;
   }
 
-  html:has(.auth-layout) {
+  html:has(.auth-layout, [data-tab-scroll]) {
     scrollbar-gutter: auto;
     overscroll-behavior-y: none;
   }
-  html:has(.auth-layout) body {
+  html:has(.auth-layout, [data-tab-scroll]) body {
     height: auto;
     overflow-y: auto;
     overscroll-behavior-y: none;
-  }
-}
-
-@keyframes slide-from-right {
-  from {
-    transform: translateX(100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-from-left {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes slide-to-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
-}
-
-@keyframes slide-to-right {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(100%);
-  }
-}
-
-::view-transition-old(bottom-nav) {
-  animation: none;
-  opacity: 0;
-}
-::view-transition-group(bottom-nav),
-::view-transition-new(bottom-nav) {
-  animation: none;
-}
-
-::view-transition-group(tab-content),
-::view-transition-old(tab-content),
-::view-transition-new(tab-content) {
-  animation: none;
-}
-
-@media (display-mode: standalone) and (width < 768px) {
-  [data-direction="forward"]::view-transition-old(tab-content) {
-    animation: 300ms ease slide-to-left;
-  }
-
-  [data-direction="forward"]::view-transition-new(tab-content) {
-    animation: 300ms ease slide-from-right;
-  }
-
-  [data-direction="backward"]::view-transition-old(tab-content) {
-    animation: 300ms ease slide-to-right;
-  }
-
-  [data-direction="backward"]::view-transition-new(tab-content) {
-    animation: 300ms ease slide-from-left;
   }
 }
 

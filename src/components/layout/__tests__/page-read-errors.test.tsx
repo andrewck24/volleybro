@@ -44,7 +44,7 @@ import { Provider } from "react-redux";
 let mockPathname = "/team";
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
 }));
 
 const gameId = "game-1";

@@ -2,6 +2,8 @@
 import { isStandalone } from "@/lib/pwa";
 import { RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+export const SPRING_OVERFLOW_PX = 1;
+
 export class RefreshTimeoutError extends Error {
   constructor() {
     super("refresh timeout");
@@ -77,12 +79,14 @@ export function usePullToRefresh(
   useEffect(() => {
     if (pwaOnly && !isStandalone()) return;
 
-    const el = ref.current;
-    if (!el) return;
+    const content = ref.current;
+    if (!content) return;
+    const el = content.closest<HTMLElement>("[data-tab-scroll]") ?? content;
 
     const onTouchStart = (e: TouchEvent) => {
       if (isRefreshingRef.current) return;
-      if ((document.scrollingElement?.scrollTop ?? window.scrollY) > 0) return;
+      if (el.scrollTop > SPRING_OVERFLOW_PX) return;
+      if (e.target instanceof Element && e.target.closest("header")) return;
       const startTouch = e.touches[0];
       if (!startTouch) return;
       startYRef.current = startTouch.clientY;

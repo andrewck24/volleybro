@@ -14,7 +14,13 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 - Cached API answers belong to one account session: they are cleared on sign-out, before a sign-in and when the sign-in callback is answered, and an answer to a request that started before the last sign-in or sign-out is not kept.
 - Regaining connectivity does not reload the page; each view fetches its data again.
 - A page the browser restores from its back/forward cache fetches its data again, keeping what is shown until the answer arrives. A list that has loaded several pages reads only its first page again, as it does when the app regains focus.
-- A tab switch renders the target tab immediately.
+- A tab switch renders the target tab immediately, without an animation, and the last tab pressed wins.
+- The other tabs' pages are loaded ahead when the tabs appear and whenever those pages change, so a switch does not wait for the server. After five minutes on one page they have expired: the next switch waits again, and a match opened before it finishes can lead back to the previous tab.
+- A pull to refresh starts anywhere in a tab that offers it, also below short content, but not from the page header or an open window.
+- Each tab scrolls on its own. It comes back on its last page at its last position, also after a visit to a page outside the tabs such as a match. A full page load, such as a reload or signing in again, forgets them.
+- Going back to the page above the one shown returns to its position, and a page opened anew starts at the top. After the header's back button, the browser's back button opens the page it leaves at the top.
+- The shown tab takes the keyboard focus, so the keyboard scrolls it without a click first. An open window or a field in use keeps its focus.
+- On a desktop the wheel does nothing over the header and the navigation rail.
 - The installed app is standalone and opens at `/home`.
 - iOS launch screens show the V mark and the wordmark on the brand ground, generated per supported device size. An installed app keeps the launch screen it saw at install time until it is removed and added again.
 
@@ -28,6 +34,7 @@ The manifest `background_color` matches the brand `--primary` teal, the same fie
 
 ## Constraints
 
+- Every route in a tab slot needs an unrendered `children` page outside the slots until a Next.js routing fault is fixed. Without it, a navigation to that route does nothing once its page has been cached for five minutes.
 - Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's colour. Before it mounts, the colour follows the system colour scheme, so it can briefly be wrong.
 - A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview declares its colour in its page.
 - A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
