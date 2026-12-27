@@ -6,7 +6,7 @@ import {
 } from "@/components/game/panel/moves";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import { EntryType } from "@/entities/game";
+import { EntryType, isWinnerCorrectable } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -33,12 +33,14 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
   const { entryDraft: draft, status } = useAppSelector(
     (state) => state.game[mode],
   );
+  const set = game?.sets[setIndex];
   const editedEntry =
-    mode === "editing"
-      ? game?.sets[setIndex]?.entries[status.entryIndex]
-      : undefined;
+    mode === "editing" ? set?.entries[status.entryIndex] : undefined;
   const lockedWin =
-    editedEntry?.type === EntryType.RALLY ? editedEntry.win : undefined;
+    editedEntry?.type === EntryType.RALLY &&
+    !isWinnerCorrectable(set!, editedEntry.id)
+      ? editedEntry.win
+      : undefined;
   const zone = draft.home.player?.zone ?? 0;
   const oursMoves =
     zone === 0 ? errorMoves : zone === 1 || zone >= 5 ? backMoves : frontMoves;

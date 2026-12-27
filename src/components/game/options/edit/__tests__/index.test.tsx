@@ -1,15 +1,18 @@
+import { Toaster } from "@/components/ui/toaster";
 import { EntriesEditDialog } from "@/components/game/options/edit/dialog";
 import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { scoringMoves } from "@/entities/scoring-moves";
-import { rally } from "@test/support/fixtures/editing-game";
+import { game, rally } from "@test/support/fixtures/editing-game";
 import { answerEntries } from "@test/support/msw/entries";
 import {
   holdEditedWrite,
   renderEditingGame,
 } from "@test/support/react/render-editing-game";
+import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
+import { renderGame } from "@test/support/react/render-game";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
@@ -220,5 +223,111 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
       expect(store.getState().game.editing.entryDraft.id).toBe(""),
     );
     expect(puts).toHaveLength(2);
+  });
+});
+
+describe("EntriesEdit winner of a set's last rally", () => {
+  const winning = {
+    ...rally,
+    home: { ...rally.home, score: 25 },
+    away: { ...rally.away, score: 20 },
+  };
+  const earlier = {
+    ...rally,
+    id: "e0",
+    home: { ...rally.home, score: 24 },
+    away: { ...rally.away, score: 20 },
+  };
+  const finished = {
+    ...game,
+    sets: [
+      {
+        ...game.sets[0]!,
+        targetScore: 25,
+        result: { winner: "home" as const, endedBy: "score" as const },
+        entries: [earlier, { ...winning, seq: 1 }],
+      },
+    ],
+  };
+
+  const openRally = async (entryIndex: number) => {
+    const user = userEvent.setup();
+    const puts = answerEntries(() =>
+      HttpResponse.json({ entries: finished.sets[0]!.entries }),
+    );
+    const view = renderGame(
+      <PendingWritesOwner>
+        <EntriesEditDialog gameId="game-1" />
+        <Toaster />
+      </PendingWritesOwner>,
+      finished,
+      { editingEntryIndex: entryIndex },
+    );
+    await screen.findByRole("button", { name: "關閉" });
+    await view.gameLoaded();
+    act(() => {
+      view.store.dispatch(
+        gameActions.setPanel({ mode: "editing", panel: "home" }),
+      );
+    });
+    await user.click(screen.getAllByRole("button", { name: "攻擊" })[1]!);
+    return { ...view, user, puts };
+  };
+
+  const losingDraft = async () => {
+    const view = await openRally(1);
+    await view.user.click(screen.getAllByRole("button", { name: /^對方/ })[0]!);
+    await view.user.click(screen.getByTestId("preview-trigger"));
+    return view;
+  };
+
+  it("keeps the other side's moves closed for an earlier rally", async () => {
+    const { store } = await openRally(0);
+
+    expect(store.getState().game.editing.entryDraft.win).toBe(true);
+    expect(
+      (await screen.findAllByText("目前無法變更這一球的得分方")).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("asks with the resulting scores before it opens the set again", async () => {
+    const { puts, store } = await losingDraft();
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "儲存並恢復第 1 局？",
+    });
+    expect(within(question).getByText("24")).toBeInTheDocument();
+    expect(within(question).getByText("21")).toBeInTheDocument();
+    expect(puts).toHaveLength(0);
+    expect(store.getState().pendingWrites.pending).toHaveLength(0);
+  });
+
+  it("writes nothing and keeps the draft when the question is cancelled", async () => {
+    const { user, puts, store } = await losingDraft();
+
+    await user.click(await screen.findByRole("button", { name: "取消" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(store.getState().game.editing.entryDraft.win).toBe(false);
+    expect(store.getState().pendingWrites.pending).toHaveLength(0);
+    expect(puts).toHaveLength(0);
+  });
+
+  it("writes the new winner once confirmed", async () => {
+    const { user, puts, store } = await losingDraft();
+
+    await user.click(
+      await screen.findByRole("button", { name: "恢復第 1 局" }),
+    );
+
+    await waitFor(() =>
+      expect(store.getState().game.editing.entryDraft.id).toBe(""),
+    );
+    expect(puts).toHaveLength(1);
+    expect(puts[0]!.body).toMatchObject([
+      { id: "e1", win: false, home: { score: 24 }, away: { score: 21 } },
+    ]);
   });
 });

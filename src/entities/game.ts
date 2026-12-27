@@ -624,16 +624,36 @@ function assertSeqFixed(existing: EntryIdentity, incoming: EntryIdentity) {
 
 type EntryKind = { type: EntryType; win?: boolean | null };
 
-function assertKindFixed(existing: EntryKind, incoming: EntryKind) {
+function assertTypeFixed(existing: EntryKind, incoming: EntryKind) {
   if (existing.type !== incoming.type)
     throw new ValidationError(
       GameReason.ENTRY_TYPE_CHANGED,
       "An entry's type is fixed once it is created",
     );
-  if (existing.type === EntryType.RALLY && existing.win !== incoming.win)
+}
+
+export const isWinnerCorrectable = (
+  set: Omit<JudgedSet, "entries"> & {
+    entries: readonly (DerivableEntry & { id: string })[];
+  },
+  entryId: string,
+): boolean =>
+  set.entries.findLast(({ type }) => type === EntryType.RALLY)?.id ===
+    entryId && !deriveSetPhase(set, set.entries.length).isSetInProgress;
+
+function assertWinnerChangeAllowed(
+  set: Parameters<typeof isWinnerCorrectable>[0],
+  existing: EntryKind & { id: string },
+  incoming: EntryKind,
+) {
+  if (
+    existing.type === EntryType.RALLY &&
+    existing.win !== incoming.win &&
+    !isWinnerCorrectable(set, existing.id)
+  )
     throw new ValidationError(
       GameReason.ENTRY_WINNER_CHANGED,
-      "The side that won a rally is fixed once it is recorded",
+      "Only the last rally of a finished set can change its winner",
     );
 }
 
@@ -769,7 +789,10 @@ export type EntryUpsertStep =
   | { id: string; edited: Entry };
 
 export function planEntryUpserts<
-  S extends { startingLineups: SetLineups; entries: readonly Entry[] },
+  S extends Omit<JudgedSet, "entries"> & {
+    startingLineups: SetLineups;
+    entries: readonly Entry[];
+  },
 >(
   set: S,
   writes: readonly EntryWrite[],
@@ -804,9 +827,15 @@ export function planEntryUpserts<
     }
 
     assertSeqFixed(existing, entry);
-    assertKindFixed(existing, entry);
+    assertTypeFixed(existing, entry);
 
     if (existing.recordedAt?.getTime() === at.getTime()) return [];
+
+    assertWinnerChangeAllowed(
+      { ...set, entries: [...stored.values()].sort((a, b) => a.seq - b.seq) },
+      existing,
+      entry,
+    );
 
     const edited = {
       ...existing,

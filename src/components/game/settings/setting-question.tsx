@@ -122,7 +122,7 @@ type QuestionProps = {
   title: string;
   action: string;
   cancel: string;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  returnFocusTo?: RefObject<HTMLElement | null>;
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;

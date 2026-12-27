@@ -322,7 +322,7 @@ export class GameRepositoryImpl implements IGameRepository {
         const planned = planEntryUpserts(
           mapSetRead(current) as unknown as Pick<
             Set,
-            "startingLineups" | "entries"
+            "startingLineups" | "entries" | "result" | "targetScore"
           >,
           writes,
           operator,

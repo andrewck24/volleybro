@@ -222,6 +222,74 @@ describe("planEntryUpserts", () => {
     );
   });
 
+  const overSet = (...entries: EntryContent[]) => ({
+    ...setOf(...entries),
+    targetScore: 25,
+  });
+  const winning = rally(2, 25, 20);
+  const flipped = rally(2, 24, 21, false);
+
+  it.each([
+    ["that the score ended", overSet(rally(1, 24, 20), winning)],
+    [
+      "with a substitution after that rally",
+      overSet(rally(1, 24, 20), winning, sub(3, "a", "x")),
+    ],
+    [
+      "ended by hand",
+      {
+        ...overSet(rally(2, 10, 8)),
+        result: { winner: "home" as const, endedBy: "set" as const },
+      },
+    ],
+  ])("accepts a new winner for the last rally of a set %s", (_, set) => {
+    const result = planEntryUpserts(set, [{ entry: flipped, at: later }], "p1");
+    expect(result).toMatchObject({ steps: [{ edited: { win: false } }] });
+  });
+
+  it.each([
+    [
+      "an earlier rally of a set that is over",
+      overSet(rally(1, 24, 20), winning),
+      rally(1, 23, 21, false),
+    ],
+    [
+      "the last rally of a set in progress",
+      overSet(rally(2, 20, 18)),
+      rally(2, 19, 19, false),
+    ],
+  ])("refuses a new winner for %s", (_, set, entry) => {
+    expect(() => planEntryUpserts(set, [{ entry, at: later }], "p1")).toThrow(
+      expect.objectContaining({ reason: GameReason.ENTRY_WINNER_CHANGED }),
+    );
+  });
+
+  it("judges an edit by the set as the earlier writes of its batch left it", () => {
+    const result = planEntryUpserts(
+      overSet(rally(1, 24, 20)),
+      [
+        { entry: winning, at },
+        { entry: flipped, at: later },
+      ],
+      "p1",
+    );
+    expect(result).toMatchObject({
+      steps: [{ created: {} }, { edited: { win: false } }],
+    });
+  });
+
+  it("ignores a resent creation whose winner was changed after it was stored", () => {
+    const result = planEntryUpserts(
+      overSet(flipped),
+      [{ entry: winning, at }],
+      "p1",
+    );
+    expect(result).toMatchObject({
+      steps: [],
+      set: { entries: [{ win: false }] },
+    });
+  });
+
   it.each([
     [
       "a stored rally into a substitution",
