@@ -239,7 +239,7 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - src/components/game/sets/list.tsx
   - src/infrastructure/db/repositories/team.repository.mongo.ts
-  - src/infrastructure/di/inversify.config.ts
+  - src/infrastructure/di/usecases.ts
   - src/components/record/preview.tsx
   - src/applications/usecases/player/transfer-ownership.usecase.interface.ts
   - src/interface/controllers/record/rally.controller.ts
@@ -618,7 +618,7 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - src/components/game/sets/list.tsx
   - src/infrastructure/db/repositories/team.repository.mongo.ts
-  - src/infrastructure/di/inversify.config.ts
+  - src/infrastructure/di/usecases.ts
   - src/components/record/preview.tsx
   - src/applications/usecases/player/transfer-ownership.usecase.interface.ts
   - src/interface/controllers/record/rally.controller.ts
