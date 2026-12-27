@@ -35,7 +35,7 @@ const MatchInfoRow = <T extends MatchInfoChange>({
 }: Omit<ComponentProps<typeof DraftRow<T>>, "onSave"> & {
   onSave?: SaveMatchInfo;
 }) => (
-  <DraftRow
+  <DraftRow<T>
     {...props}
     onChange={onChange}
     onSave={
