@@ -1,5 +1,74 @@
 # VolleyBro CHANGELOG
 
+## [0.22.0](https://github.com/andrewck24/volleybro/compare/v0.21.0...v0.22.0) 2026-12-27
+
+### Added
+
+#### Match
+
+- Edit team names, match name and date, event groups, time and venue after creating a match. Saves keep changes made to other fields.
+- Give each side a short name for the home list, match overview, recording header and result questions.
+
+### Changed
+
+#### Team
+
+- Allow short names up to four full-width or eight narrow characters, including mixed names within the same limit.
+
+#### Match
+
+- Show every set and the add-set action in the match overview score card. Open a finished set's rally records and settings in one window.
+- Open match settings from the overview header and show the full names of both teams.
+- Use the match statistics card in the recording window. Start at the set being recorded and let the reader page through every set and the whole match.
+
+#### UI
+
+- Use the same corner radius on bottom drawers, dialogs and the recording page as on the sign-in sheet
+- Use a smaller corner radius on the sign-in sheet at every screen width
+
+#### Navigation
+
+- Switching tabs shows the new tab at once, without a slide animation
+
+### Removed
+
+#### Match
+
+- Remove the standalone set list page. Its previous address offers links to the match overview and home.
+
+### Fixed
+
+#### Team
+
+- Restore each account's last selected team when signing back in on the same device
+- Clear cached data on sign-out and sign-in so one account does not receive another's answers
+- Fix a closed window opening again when returning to the 球隊 tab
+- Keep the address and browser history unchanged when the windows for a new team, team, lineup or player open and close
+- Close the window and open the new page after adding a player or creating a team in a window
+- Keep what was typed when the full page button expands a new team or new player window
+
+#### UI
+
+- Show the latest data when browser back restores a page kept from before a change
+- Round all four corners of the sign-in sheet on phones, so it looks complete when the browser toolbars lift it
+- Keep every player card inside the court on short and wide screens, keep libero cards 0.8 times as wide as the cards on the court, and scale the number and position with the card.
+
+#### Record
+
+- Enable substitution confirmation only after an incoming player is selected, and show a message when no substitutes are available.
+- Keep the substitution title and confirm button visible while the bench scrolls on short screens.
+- Show the same red line warning icon in the recording header and record list when a record cannot be sent. The header also uses it when device storage is unavailable.
+
+#### Navigation
+
+- Going back within a tab returns to where you had scrolled, instead of the top of the page
+- Pressing a tab for the first time no longer waits on an empty screen for the server
+- Going back from a match opened right after switching tabs no longer lands on the previous tab, unless one page had stayed open for more than five minutes
+- Pulling to refresh starts anywhere on the page, also below short content
+- After a match, each tab returns to the page and the position you left it at
+- Pressing another tab before the first one has loaded no longer loses your scroll position or the press
+- Pressing 球隊 a few minutes after opening a team or player page no longer jumps back to the tab you were on
+
 ## [0.21.0](https://github.com/andrewck24/volleybro/compare/v0.20.1...v0.21.0) 2026-12-26
 
 ### Added
