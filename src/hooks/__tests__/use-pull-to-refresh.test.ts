@@ -564,6 +564,25 @@ describe("usePullToRefresh", () => {
 
       expect(result.current.isPulling).toBe(true);
     });
+
+    it.each([
+      ["below the content starts", "div", true],
+      ["on the page header does not start", "header", false],
+    ])("a pull that begins %s one", (_, tag, isPulling) => {
+      area.scrollTop = 0;
+      const target = document.createElement(tag);
+      area.append(target);
+      const { result } = renderHook(() => usePullToRefresh(ref, vi.fn()));
+
+      act(() => {
+        target.dispatchEvent(makeTouchEvent("touchstart", 0));
+      });
+      act(() => {
+        target.dispatchEvent(makeTouchEvent("touchmove", 200));
+      });
+
+      expect(result.current.isPulling).toBe(isPulling);
+    });
   });
 
   describe("lazy listener attach", () => {

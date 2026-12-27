@@ -79,15 +79,14 @@ export function usePullToRefresh(
   useEffect(() => {
     if (pwaOnly && !isStandalone()) return;
 
-    const el = ref.current;
-    if (!el) return;
+    const content = ref.current;
+    if (!content) return;
+    const el = content.closest<HTMLElement>("[data-tab-scroll]") ?? content;
 
     const onTouchStart = (e: TouchEvent) => {
       if (isRefreshingRef.current) return;
-      if (
-        (el.closest("[data-tab-scroll]")?.scrollTop ?? 0) > SPRING_OVERFLOW_PX
-      )
-        return;
+      if (el.scrollTop > SPRING_OVERFLOW_PX) return;
+      if (e.target instanceof Element && e.target.closest("header")) return;
       const startTouch = e.touches[0];
       if (!startTouch) return;
       startYRef.current = startTouch.clientY;
