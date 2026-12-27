@@ -284,7 +284,6 @@ code:
   - src/components/game/options/edit/index.tsx
   - public/landing/features/game-demo-2-light.png
   - src/lib/features/game/helpers/optimistic/rally.helper.ts
-  - src/infrastructure/di/types.ts
   - src/components/team/lineup/panel/index.tsx
   - src/applications/usecases/player/create-invitation.usecase.interface.ts
   - src/components/game/match.tsx
@@ -663,7 +662,6 @@ code:
   - src/components/game/options/edit/index.tsx
   - public/landing/features/game-demo-2-light.png
   - src/lib/features/game/helpers/optimistic/rally.helper.ts
-  - src/infrastructure/di/types.ts
   - src/components/team/lineup/panel/index.tsx
   - src/applications/usecases/player/create-invitation.usecase.interface.ts
   - src/components/game/match.tsx
