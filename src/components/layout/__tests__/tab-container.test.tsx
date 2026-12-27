@@ -13,11 +13,17 @@ import {
 } from "@test/support/storage/active-team-preference";
 
 const mockReplace = vi.fn();
+const mockPrefetch = vi.fn();
+const mockRouter = {
+  push: vi.fn(),
+  replace: mockReplace,
+  prefetch: mockPrefetch,
+};
 let mockPathname = "/home";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => mockPathname,
-  useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
+  useRouter: () => mockRouter,
 }));
 
 describe("TabContainer team tab root", () => {
@@ -79,6 +85,45 @@ describe("TabContainer remembered pages", () => {
     expect(mockReplace).toHaveBeenCalledWith("/team/team-1/players/player-1", {
       scroll: false,
     });
+  });
+});
+
+describe("TabContainer routes loaded ahead", () => {
+  it("loads in full what each other tab would open", async () => {
+    answerTeamRequests({ teams: [createTeam({ id: "team-1" })] });
+    const tree = () => (
+      <SwrIsolation>
+        <TabContainer
+          home="home"
+          team="team"
+          notifications="notifications"
+          user="user"
+        />
+      </SwrIsolation>
+    );
+    mockPathname = "/user/invitations";
+    const { rerender } = render(tree());
+    mockPathname = "/team/team-1/players/player-1";
+    rerender(tree());
+    mockPrefetch.mockClear();
+    mockPathname = "/home";
+    rerender(tree());
+
+    await waitFor(() =>
+      expect(mockPrefetch).toHaveBeenCalledWith(
+        "/team/team-1/players/player-1",
+        {
+          kind: "full",
+        },
+      ),
+    );
+    expect(mockPrefetch).toHaveBeenCalledWith("/user/invitations", {
+      kind: "full",
+    });
+    expect(mockPrefetch).toHaveBeenCalledWith("/notifications", {
+      kind: "full",
+    });
+    expect(mockPrefetch).not.toHaveBeenCalledWith("/home", { kind: "full" });
   });
 });
 

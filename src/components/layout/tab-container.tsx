@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { usePathname, useRouter } from "next/navigation";
 import {
   startTransition,
+  useEffect,
   useLayoutEffect,
   useOptimistic,
   useRef,
@@ -59,6 +60,15 @@ function showPage(
   };
 }
 
+function routeOfTab(
+  routes: ShownPages["routes"],
+  tab: Tab,
+  teamId?: string,
+): string {
+  const route = routes[tab];
+  return route && route !== "/team" ? route : getTabRoot(tab, teamId);
+}
+
 function focusScrollArea(area: HTMLDivElement | null | undefined) {
   if (!area) return;
   const held = document.activeElement;
@@ -92,7 +102,7 @@ export const TabContainer = ({
   const router = useRouter();
   const pathTab = resolveTabFromPath(pathname);
   const [activeTab, setActiveTab] = useOptimistic(pathTab);
-  const { teamId } = useActiveTeamId();
+  const { teamId, isLoading: isTeamLoading } = useActiveTeamId();
   const scrollAreas = useRef<Partial<Record<Tab, HTMLDivElement | null>>>({});
 
   const [shown, setShown] = useState(() =>
@@ -116,10 +126,18 @@ export const TabContainer = ({
     focusScrollArea(scrollAreas.current[activeTab]);
   }, [activeTab, shown.arrival]);
 
-  const switchTab: TabSwitchProps["onTabSwitch"] = (newTab) => {
-    const root = getTabRoot(newTab, teamId);
+  useEffect(() => {
+    for (const tab of TAB_ORDER) {
+      if (tab === pathTab) continue;
+      const route = routeOfTab(shown.routes, tab, teamId);
+      if (route === "/team" && isTeamLoading) continue;
+      router.prefetch(route, { kind: "full" });
+    }
+  }, [pathTab, shown.routes, teamId, isTeamLoading, router]);
 
+  const switchTab: TabSwitchProps["onTabSwitch"] = (newTab) => {
     if (newTab === activeTab) {
+      const root = getTabRoot(newTab, teamId);
       focusScrollArea(scrollAreas.current[newTab]);
       for (const path of scrollPositions.keys()) {
         if (resolveTabFromPath(path) === newTab) scrollPositions.delete(path);
@@ -132,10 +150,9 @@ export const TabContainer = ({
       return;
     }
 
-    const route = shown.routes[newTab];
     startTransition(() => {
       setActiveTab(newTab);
-      router.replace(route && route !== "/team" ? route : root, {
+      router.replace(routeOfTab(shown.routes, newTab, teamId), {
         scroll: false,
       });
     });
