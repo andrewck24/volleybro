@@ -5,8 +5,6 @@ import { resolveInviteeLink } from "@/applications/usecases/player/invitee-link"
 import { UnexpectedError, CommonReason } from "@/entities/errors";
 import type { Player, Position } from "@/entities/player";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICreatePlayerInput {
   teamId: string;
@@ -24,14 +22,10 @@ export interface ICreatePlayerUseCase {
   execute(input: ICreatePlayerInput): Promise<Player>;
 }
 
-@injectable()
 export class CreatePlayerUseCase implements ICreatePlayerUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.UserRepository)
     private userRepository: IUserRepository,
-    @inject(TYPES.AuthorizationService)
     private authService: IAuthorizationService,
   ) {}
 

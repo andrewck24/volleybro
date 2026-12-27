@@ -10,8 +10,6 @@ import {
 } from "@/entities/errors";
 import type { Team } from "@/entities/team";
 import { isTeamMember, PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ITransferOwnershipInput {
   teamId: string;
@@ -23,14 +21,10 @@ export interface ITransferOwnershipUseCase {
   execute(input: ITransferOwnershipInput): Promise<Team>;
 }
 
-@injectable()
 export class TransferOwnershipUseCase implements ITransferOwnershipUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.TeamRepository)
     private teamRepository: ITeamRepository,
-    @inject(TYPES.TransactionRunner)
     private transactionRunner: ITransactionRunner,
   ) {}
 

@@ -5,8 +5,6 @@ import { ConflictError, NotFoundError, PlayerReason } from "@/entities/errors";
 import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 import type { Player, PlayerRole } from "@/entities/player";
 import { PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IUpdateRoleInput {
   playerId: string;
@@ -18,14 +16,10 @@ export interface IUpdateRoleUseCase {
   execute(input: IUpdateRoleInput): Promise<Player>;
 }
 
-@injectable()
 export class UpdateRoleUseCase implements IUpdateRoleUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.TeamRepository)
     private teamRepository: ITeamRepository,
-    @inject(TYPES.TransactionRunner)
     private transactionRunner: ITransactionRunner,
   ) {}
 

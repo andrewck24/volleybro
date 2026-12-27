@@ -1,13 +1,11 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import type { IRecordEntriesUseCase } from "@/applications/usecases/game/record-entries.usecase";
 import { EntryType, MoveType } from "@/entities/game";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { withFailPoint } from "../support/failpoint";
 import { callRoute } from "../support/request";
 import { seedGame } from "../support/seed";
+import { makeRecordEntriesUseCase } from "@/infrastructure/di/usecases";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 describe("a set-result write that fails after the deciding rally is stored", () => {
   beforeEach(() => useFakeAuth());
@@ -30,28 +28,24 @@ describe("a set-result write that fails after the deciding rally is stored", () 
       "alwaysOn",
       { failCommands: ["findAndModify"], errorCode: 2 },
       () =>
-        container
-          .get<IRecordEntriesUseCase>(TYPES.RecordEntriesUseCase)
-          .execute({
-            params: { gameId: seeded.gameId, setIndex: 0 },
-            data: [
-              {
-                type: EntryType.RALLY,
-                id: "deciding",
-                seq: 0,
-                at: new Date(),
-                win: true,
-                home: { score: 25, type: MoveType.ATTACK, num: 0 },
-                away: { score: 20, type: MoveType.ATTACK, num: 0 },
-              },
-            ] as never,
-          }),
+        makeRecordEntriesUseCase().execute({
+          params: { gameId: seeded.gameId, setIndex: 0 },
+          data: [
+            {
+              type: EntryType.RALLY,
+              id: "deciding",
+              seq: 0,
+              at: new Date(),
+              win: true,
+              home: { score: 25, type: MoveType.ATTACK, num: 0 },
+              away: { score: 20, type: MoveType.ATTACK, num: 0 },
+            },
+          ] as never,
+        }),
     );
 
     expect(output.setCompletionConfirmed).toBe(false);
-    const game = await container
-      .get<IGameRepository>(TYPES.GameRepository)
-      .findById(seeded.gameId);
+    const game = await new GameRepositoryImpl().findById(seeded.gameId);
     expect(game!.sets[0]!.entries.map((e) => e.id)).toEqual(["deciding"]);
     expect(game!.sets[0]!.result).toBeNull();
   });

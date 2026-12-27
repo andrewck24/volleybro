@@ -1,4 +1,3 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { GameReason, NotFoundError, ValidationError } from "@/entities/errors";
 import { MoveType, Side, type Game, type Set } from "@/entities/game";
 import {
@@ -8,11 +7,10 @@ import {
 import { barrier, releaseGates } from "@test/support/gates";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import mongoose from "mongoose";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { Position, type Lineup } from "@/entities/team";
 import { beforeNextGuardedWrite } from "../support/race";
 import { lineupFor, oid, readRawGame, seedGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const startedSet = (lineup: Lineup) => {
   const lineups = { home: lineup, away: { ...lineup, starting: [] } };
@@ -26,7 +24,7 @@ const startedSet = (lineup: Lineup) => {
   } as unknown as Set;
 };
 
-const games = () => container.get<IGameRepository>(TYPES.GameRepository);
+const games = () => new GameRepositoryImpl();
 
 const at = new Date("2026-03-01T10:00:00.000Z");
 const rallyAt = (home: number, away: number) =>

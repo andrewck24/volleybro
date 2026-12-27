@@ -1,11 +1,9 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import type { Game } from "@/entities/game";
 import { Position } from "@/entities/team";
 import type { Lineup } from "@/entities/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 export const oid = () => randomBytes(12).toString("hex");
 
@@ -50,7 +48,7 @@ export const seedGame = async ({
   includeNullIdPlayer?: boolean;
   playerCount?: number;
 } = {}): Promise<SeededGame> => {
-  const repo = container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = new GameRepositoryImpl();
   const teamId = oid();
   const playerIds = Array.from({ length: playerCount }, oid);
   const players = playerIds.map((id, i) => ({

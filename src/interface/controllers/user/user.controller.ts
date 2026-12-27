@@ -1,27 +1,25 @@
 import type { Result } from "@/applications/types/result";
-import type {
-  IGetUserByIdInput,
-  IGetUserByIdUseCase,
-} from "@/applications/usecases/user/get-user-by-id.usecase";
+import type { IGetUserByIdInput } from "@/applications/usecases/user/get-user-by-id.usecase";
 import type {
   ISearchUserInput,
   ISearchUserOutput,
-  ISearchUserUseCase,
 } from "@/applications/usecases/user/search-user.usecase";
 import type { User } from "@/entities/user";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
+import {
+  makeGetUserByIdUseCase,
+  makeSearchUserUseCase,
+} from "@/infrastructure/di/usecases";
 
 export const searchUserController = async (
   input: ISearchUserInput,
 ): Promise<Result<ISearchUserOutput>> => {
-  const useCase = container.get<ISearchUserUseCase>(TYPES.SearchUserUseCase);
+  const useCase = makeSearchUserUseCase();
   return useCase.execute(input);
 };
 
 export const getUserByIdController = async (
   input: IGetUserByIdInput,
 ): Promise<Result<User>> => {
-  const useCase = container.get<IGetUserByIdUseCase>(TYPES.GetUserByIdUseCase);
+  const useCase = makeGetUserByIdUseCase();
   return useCase.execute(input);
 };

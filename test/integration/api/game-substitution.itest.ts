@@ -1,13 +1,11 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { EntryType, MoveType, Side } from "@/entities/game";
 import { Position } from "@/entities/team";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { lineupFor, oid, seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
 const at = "2026-03-01T10:01:00.000Z";
@@ -26,7 +24,7 @@ const rally = (seq: number) => ({
 describe("PUT /api/games/:id/sets/entries with substitutions", () => {
   let seeded: SeededGame;
   let bench: string[];
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
   const substitution = (
     id: string,
     seq: number,

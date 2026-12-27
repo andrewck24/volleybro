@@ -3,8 +3,6 @@ import type { IAuthenticationService } from "@/applications/services/auth/authen
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import type { GameSummary } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IFindGameSummariesInput {
   params: { teamId: string; lastId?: string; limit?: number };
@@ -22,13 +20,10 @@ export interface IFindGameSummariesUseCase {
   ): Promise<IFindGameSummariesOutput | undefined>;
 }
 
-@injectable()
 export class FindGameSummariesUseCase implements IFindGameSummariesUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

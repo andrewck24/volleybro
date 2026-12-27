@@ -3,8 +3,6 @@ import type { IAuthorizationService } from "@/applications/services/auth/authori
 import { ConflictError, NotFoundError, PlayerReason } from "@/entities/errors";
 import type { Player } from "@/entities/player";
 import { PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICancelInvitationInput {
   playerId: string;
@@ -15,12 +13,9 @@ export interface ICancelInvitationUseCase {
   execute(input: ICancelInvitationInput): Promise<Player>;
 }
 
-@injectable()
 export class CancelInvitationUseCase implements ICancelInvitationUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.AuthorizationService)
     private authService: IAuthorizationService,
   ) {}
 

@@ -1,14 +1,12 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import { MoveType, Side, type Game, type Set } from "@/entities/game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { byScore } from "@test/support/fixtures/results";
 import { Types } from "mongoose";
 import { oid } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const games = () => container.get<IGameRepository>(TYPES.GameRepository);
+const games = () => new GameRepositoryImpl();
 
 const rally = (seq: number, home: number, away: number) =>
   createRecordedRally({

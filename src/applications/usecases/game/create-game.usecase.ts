@@ -3,8 +3,6 @@ import type { IAuthenticationService } from "@/applications/services/auth/authen
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import type { Game } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICreateGameInput {
   params: { teamId: string };
@@ -20,13 +18,10 @@ export interface ICreateGameUseCase {
   execute(input: ICreateGameInput): Promise<ICreateGameOutput | undefined>;
 }
 
-@injectable()
 export class CreateGameUseCase implements ICreateGameUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

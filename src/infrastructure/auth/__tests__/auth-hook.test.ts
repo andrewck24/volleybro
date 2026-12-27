@@ -1,24 +1,20 @@
 import { createMockPlayerRepository } from "@test/support/doubles/repositories";
 import { TransientError, CommonReason } from "@/entities/errors";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 
-vi.mock("@/infrastructure/auth/auth", () => ({ auth: { api: {} } }));
+const playerRepository = createMockPlayerRepository();
+
+vi.mock("@/infrastructure/di/usecases", async () => {
+  const { LinkPendingInvitationsUseCase } =
+    await import("@/applications/usecases/user/link-pending-invitations.usecase");
+  return {
+    makeLinkPendingInvitationsUseCase: () =>
+      new LinkPendingInvitationsUseCase(playerRepository),
+  };
+});
 
 describe("handleUserCreated (auth hook)", () => {
-  const playerRepository = createMockPlayerRepository();
-
-  beforeAll(() => {
-    container.snapshot();
-    container.rebind(TYPES.PlayerRepository).toConstantValue(playerRepository);
-  });
-
-  afterAll(() => {
-    container.restore();
-  });
-
   beforeEach(() => {
     vi.resetAllMocks();
   });

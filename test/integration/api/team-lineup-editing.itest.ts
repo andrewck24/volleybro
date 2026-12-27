@@ -1,12 +1,12 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
-import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import { PATCH as saveLineups } from "@/app/api/teams/[teamId]/lineups/route";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { lineupFor, oid } from "../support/seed";
+import {
+  PlayerRepositoryImpl,
+  TeamRepositoryImpl,
+} from "@/infrastructure/db/repositories";
 
 vi.mock("@/infrastructure/auth/auth", () => ({
   auth: {
@@ -15,7 +15,7 @@ vi.mock("@/infrastructure/auth/auth", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
-const repo = () => container.get<ITeamRepository>(TYPES.TeamRepository);
+const repo = () => new TeamRepositoryImpl();
 
 const save = async (teamId: string, lineups: unknown) => {
   const req = new NextRequest(`http://localhost/api/teams/${teamId}/lineups`, {
@@ -40,7 +40,7 @@ describe("PATCH /api/teams/:id/lineups", () => {
       lineups: [],
     });
     teamId = team.id;
-    const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
+    const players = new PlayerRepositoryImpl();
     const roster = await Promise.all([
       players.create({
         teamId,

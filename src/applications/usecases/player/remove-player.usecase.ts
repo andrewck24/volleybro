@@ -12,8 +12,6 @@ import {
   CommonReason,
   PlayerReason,
 } from "@/entities/errors";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IRemovePlayerInput {
   playerId: string;
@@ -24,14 +22,10 @@ export interface IRemovePlayerUseCase {
   execute(input: IRemovePlayerInput): Promise<{ success: boolean }>;
 }
 
-@injectable()
 export class RemovePlayerUseCase implements IRemovePlayerUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.TeamRepository)
     private teamRepository: ITeamRepository,
-    @inject(TYPES.TransactionRunner)
     private transactionRunner: ITransactionRunner,
   ) {}
 
