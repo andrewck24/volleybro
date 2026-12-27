@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGame } from "@/hooks/use-data";
 import type { SetView } from "@/lib/features/game/types";
+import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { RiArrowLeftSLine, RiArrowRightSLine } from "react-icons/ri";
 
@@ -13,15 +14,17 @@ const WHOLE_MATCH = -1;
 export const Stats = ({
   gameId,
   initialSetIndex = WHOLE_MATCH,
+  className,
 }: {
   gameId: string;
   initialSetIndex?: number;
+  className?: string;
 }) => {
   const [setIndex, setSetIndex] = useState(initialSetIndex);
   const { game } = useGame(gameId);
 
   return (
-    <Card className="w-full">
+    <Card className={cn("w-full", className)}>
       <CardHeader>
         <SetPager
           sets={game!.sets}
