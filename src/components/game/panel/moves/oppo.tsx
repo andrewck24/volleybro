@@ -4,7 +4,12 @@ import { Container, MoveButton } from "@/components/game/panel/moves";
 import { useToast } from "@/components/ui/use-toast";
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
-import { EntryType, type EntryIdentity } from "@/entities/game";
+import {
+  EntryType,
+  type EntryIdentity,
+  scoringMoves,
+  type ScoringMove,
+} from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { applyEntry, deriveEntryPhase } from "@/lib/features/game/helpers";
 import { useEntryRecording } from "@/lib/features/game/hooks/use-entry-recording";
@@ -14,7 +19,6 @@ import type {
   RallyView,
 } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { scoringMoves, type ScoringMove } from "@/entities/scoring-moves";
 import { FiMinus, FiPlus } from "react-icons/fi";
 
 export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {

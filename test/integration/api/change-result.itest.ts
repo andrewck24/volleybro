@@ -6,7 +6,7 @@ import {
   setResultExpectation,
   type MatchResultRequest,
   type SetResultRequest,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { useFakeAuth } from "../support/auth";
 import { beforeNextGuardedWrite } from "../support/race";
 import {

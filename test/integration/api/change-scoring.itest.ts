@@ -1,11 +1,11 @@
 import { PUT as changeMatchResult } from "@/app/api/games/[gameId]/result/route";
 import { PUT as changeScoring } from "@/app/api/games/[gameId]/scoring/route";
 import { GameReason } from "@/entities/errors";
-import type { RequestedScoring } from "@/entities/game";
 import {
+  type RequestedScoring,
   matchResultExpectation,
   type NewSetConfirmation,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
 import { addSet, playSets, storedGame } from "../support/recording";

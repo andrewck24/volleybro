@@ -1,7 +1,7 @@
 import {
   DEFAULT_SET_COUNT,
   deriveGameResults,
-  isEndedByHand,
+  isManuallyEnded,
   isMatchOver,
   deriveSetsWon,
   isSameResult,
@@ -9,8 +9,8 @@ import {
   type MatchResult,
   type MatchWinner,
   type SetResult,
+  withDerivedResults,
 } from "@/entities/game";
-import { withDerivedResults } from "@/entities/result-command";
 import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import type { GameView } from "@/lib/features/game/types";
 
@@ -93,7 +93,7 @@ export const WINNER_LABELS: Record<MatchWinner, string> = {
 
 export const resultLabel = (result: SetResult | MatchResult | null) =>
   result
-    ? `${WINNER_LABELS[result.winner]}${isEndedByHand(result) ? "（手動）" : ""}`
+    ? `${WINNER_LABELS[result.winner]}${isManuallyEnded(result) ? "（手動）" : ""}`
     : "進行中";
 
 export const matchStateOf = (game: GameView) => {

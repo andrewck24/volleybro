@@ -1,7 +1,7 @@
 import { GamePanel } from "@/components/game/panel";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { scoringMoves } from "@/entities/game";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";

@@ -14,16 +14,14 @@ import {
 } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
-  isEndedByHand,
+  isManuallyEnded,
   leaderOf,
   type SetWinner,
-} from "@/entities/game";
-import {
   applySetResult,
   setResultExpectation,
   type SetResultExpectation,
   type SetResultRequest,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
@@ -76,10 +74,10 @@ export const SetResultEditor = ({
   const choice = picked ?? saved?.winner ?? (leader === "draw" ? null : leader);
   const isPreview = choice !== null && choice !== saved?.winner;
   const teams = getTeamNames(game);
-  const isHandMarked = !isPreview && isEndedByHand(saved);
+  const isHandMarked = !isPreview && isManuallyEnded(saved);
   const name = `第 ${setIndex + 1} 局`;
   const title = saved ? "本局結果" : "結束本局";
-  const undone = isEndedByHand(saved)
+  const undone = isManuallyEnded(saved)
     ? deriveGameResults(applySetResult(game, setIndex, null)).sets[setIndex]
     : null;
 
@@ -113,7 +111,7 @@ export const SetResultEditor = ({
         <p className="text-subheadline text-muted-foreground">
           {choice === null ? "比分相同，請選擇勝負。" : "已記錄的球都會保留。"}
         </p>
-        {isEndedByHand(saved) && (
+        {isManuallyEnded(saved) && (
           <UndoButton
             label={undone ? "改回依比分判定" : `恢復本局`}
             hint={

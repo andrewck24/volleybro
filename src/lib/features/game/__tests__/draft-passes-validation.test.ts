@@ -1,14 +1,14 @@
-import { EntryType } from "@/entities/game";
+import {
+  EntryType,
+  backRowScoringMoves,
+  opponentErrorMoves,
+  frontRowScoringMoves,
+  scoringMoves,
+} from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { RecordEntriesSchema } from "@/interface/validations/game";
 import { game, rally } from "@test/support/fixtures/editing-game";
 import { makeStore } from "@/lib/redux/store";
-import {
-  backMoves,
-  errorMoves,
-  frontMoves,
-  scoringMoves,
-} from "@/entities/scoring-moves";
 
 const submitted = (store: ReturnType<typeof makeStore>) => {
   const { entryDraft } = store.getState().game.general;
@@ -24,9 +24,9 @@ const submitted = (store: ReturnType<typeof makeStore>) => {
 const passesSchema = (store: ReturnType<typeof makeStore>) =>
   RecordEntriesSchema.safeParse([submitted(store)]).success;
 
-const homeMoves = [...new Set([...frontMoves, ...backMoves])].sort(
-  (a, b) => a.num - b.num,
-);
+const homeMoves = [
+  ...new Set([...frontRowScoringMoves, ...backRowScoringMoves]),
+].sort((a, b) => a.num - b.num);
 
 describe("the draft a recorded rally is submitted as", () => {
   it.each(homeMoves.map((move) => [`${move.text} (num ${move.num})`, move]))(
@@ -47,17 +47,16 @@ describe("the draft a recorded rally is submitted as", () => {
     },
   );
 
-  it.each(errorMoves.map((move) => [`${move.text} (num ${move.num})`, move]))(
-    "passes validation after picking the opponent error %s",
-    (_name, move) => {
-      const store = makeStore();
-      store.dispatch(
-        gameActions.setEntryDraftHomeMove({ mode: "general", move: move }),
-      );
+  it.each(
+    opponentErrorMoves.map((move) => [`${move.text} (num ${move.num})`, move]),
+  )("passes validation after picking the opponent error %s", (_name, move) => {
+    const store = makeStore();
+    store.dispatch(
+      gameActions.setEntryDraftHomeMove({ mode: "general", move: move }),
+    );
 
-      expect(passesSchema(store)).toBe(true);
-    },
-  );
+    expect(passesSchema(store)).toBe(true);
+  });
 
   it("rejects the untouched draft, which is why the panel gates submission", () => {
     expect(passesSchema(makeStore())).toBe(false);

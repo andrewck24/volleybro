@@ -13,7 +13,7 @@ import { ItemGroup } from "@/components/ui/item";
 import {
   deriveGameResults,
   deriveSetsWon,
-  isEndedByHand,
+  isManuallyEnded,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
@@ -75,7 +75,7 @@ export const SetSettings = ({
           label={result ? "本局結果" : "結束本局"}
           value={
             result
-              ? `${WINNER_LABELS[result.winner]} ${home}：${away}${isEndedByHand(result) ? "（手動）" : ""}`
+              ? `${WINNER_LABELS[result.winner]} ${home}：${away}${isManuallyEnded(result) ? "（手動）" : ""}`
               : "提前結束並選擇勝負"
           }
           isDestructive={!result}

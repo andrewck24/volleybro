@@ -7,7 +7,7 @@ import type {
 } from "@/applications/repositories/game.repository.interface";
 import {
   applyMatchResult,
-  applyNewSet,
+  prepareGameForNewSet,
   applySetResult,
   isExpectedMatchResult,
   isExpectedSetResult,
@@ -18,15 +18,6 @@ import {
   setResultExpectation,
   type MatchResultCommand,
   type SetResultCommand,
-} from "@/entities/result-command";
-import {
-  ConflictError,
-  NotFoundError,
-  ValidationError,
-  CommonReason,
-  GameReason,
-} from "@/entities/errors";
-import {
   EntryType,
   type Entry,
   type EntryWrite,
@@ -38,10 +29,17 @@ import {
   assertSetCanBeAdded,
   assertSetCountAllowed,
   deriveGameResults,
-  deriveUnsavedResults,
+  deriveResultChanges,
   planEntryUpserts,
   upsertEntries,
 } from "@/entities/game";
+import {
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+  CommonReason,
+  GameReason,
+} from "@/entities/errors";
 import {
   GameDocument,
   Game as GameModel,
@@ -236,7 +234,7 @@ export class GameRepositoryImpl implements IGameRepository {
         if (!isNewSetConfirmed(game, confirmed))
           throw resultChanged(newSetConfirmation(game));
 
-        const next = applyNewSet(game);
+        const next = prepareGameForNewSet(game);
         const { matchedCount } = await this.model.updateOne(unchanged, {
           $set: {
             [`sets.${setIndex}`]: doc,
@@ -409,7 +407,7 @@ export class GameRepositoryImpl implements IGameRepository {
         const { game, unchanged } = await this.findSnapshot(gameId);
         requireFound(game.sets[setIndex], "set");
 
-        const unsaved = deriveUnsavedResults(game, setIndex);
+        const unsaved = deriveResultChanges(game, setIndex);
         if (!unsaved) return true;
 
         const written = await this.model
