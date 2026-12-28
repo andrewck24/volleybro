@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
 import { test } from "node:test";
 
 async function makeDirectory(t) {
@@ -11,17 +11,17 @@ async function makeDirectory(t) {
   return directory;
 }
 
-function lint(path) {
+function lint(path, cwd = process.cwd()) {
   const { status, stdout, stderr, error } = spawnSync(
     process.execPath,
     [
-      "node_modules/oxlint/bin/oxlint",
+      resolve("node_modules/oxlint/bin/oxlint"),
       "--no-ignore=vcs",
       "--deny-warnings",
       "--format=json",
       path,
     ],
-    { encoding: "utf8" },
+    { cwd, encoding: "utf8" },
   );
   assert.ifError(error);
   assert.equal(status, 1, stderr);
@@ -87,5 +87,47 @@ test("a directive cannot turn off the rule that forbids comments", async (t) => 
     Object.keys(samples)
       .sort()
       .map((name) => [name, "local(no-comments)"]),
+  );
+});
+
+test("production entities reject package imports while retaining their layer boundary", async (t) => {
+  const fixture = await makeDirectory(t);
+  await copyFile(".oxlintrc.json", join(fixture, ".oxlintrc.json"));
+  await mkdir(join(fixture, "scripts"));
+  await copyFile(
+    "scripts/lint-local-plugin.js",
+    join(fixture, "scripts/lint-local-plugin.js"),
+  );
+  const directory = join(fixture, "src", "entities");
+  await mkdir(join(directory, "__tests__"), { recursive: true });
+  const refused = {
+    "package.ts": 'import database from "mongoose";\nexport { database };\n',
+    "scoped.ts": 'export { default } from "@scope/package";\n',
+    "node.ts": 'import { readFile } from "node:fs";\nexport { readFile };\n',
+    "type.ts":
+      'import type { Connection } from "mongoose";\nexport type Probe = Connection;\n',
+    "other-layer.ts": 'export { default } from "@/lib/something";\n',
+    "other-layer-relative.ts": 'export { default } from "../lib/something";\n',
+    "dynamic.ts": 'export const load = () => import("mongoose");\n',
+  };
+  const allowed = {
+    "alias.ts": 'export { MoveType } from "@/entities/game";\n',
+    "relative.ts": 'export { MoveType } from "./game";\n',
+    "package.test.ts": refused["package.ts"],
+    "package.spec.ts": refused["scoped.ts"],
+    "__tests__/package.ts": refused["node.ts"],
+  };
+  for (const [name, source] of Object.entries({ ...refused, ...allowed }))
+    await writeFile(join(directory, name), source);
+
+  const reports = lint("src/entities", fixture).map(({ code, filename }) => [
+    basename(filename),
+    code,
+  ]);
+  assert.deepEqual(
+    reports.sort(),
+    Object.keys(refused)
+      .sort()
+      .map((name) => [name, "eslint(no-restricted-imports)"]),
   );
 });
