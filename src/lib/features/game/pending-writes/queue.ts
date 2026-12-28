@@ -90,6 +90,15 @@ export function createPendingWriteQueue({
 }) {
   const { dispatch } = store;
   const scopes = new Map<string, GameScope>();
+  const acknowledgements = new Map<string, () => void>();
+
+  function watchAcknowledgement(key: string, acknowledged: () => void) {
+    acknowledgements.set(key, acknowledged);
+    return () => {
+      if (acknowledgements.get(key) === acknowledged)
+        acknowledgements.delete(key);
+    };
+  }
 
   let currentRecorder: string | null | undefined;
   let confirmedUserId: string | undefined;
@@ -262,6 +271,7 @@ export function createPendingWriteQueue({
             result.value.entries,
             result.value.setCompletionConfirmed,
           );
+          for (const key of keys) acknowledgements.get(key)?.();
         }
         dispatch(pendingWritesActions.flushSucceeded({ keys }));
       } else if (canSend()) {
@@ -694,6 +704,7 @@ export function createPendingWriteQueue({
     flush,
     retry,
     retrySetCompletion,
+    watchAcknowledgement,
     discard,
     forgetRecorder,
   };

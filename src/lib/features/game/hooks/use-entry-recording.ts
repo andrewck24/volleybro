@@ -1,6 +1,9 @@
 import type { EntryIdentity, InvalidEntryWrite } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import {
+  usePendingWriteQueue,
+  usePendingWritesContext,
+} from "@/hooks/use-pending-writes";
 import type { FlushResult } from "@/lib/features/game/pending-writes/queue";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { writeKey } from "@/lib/features/game/pending-writes";
@@ -46,6 +49,7 @@ export type EditResult<C extends EntryContent> =
 export const useEntryRecording = (gameId: string, setIndex: number) => {
   const { game, error, mutate } = useGame(gameId);
   const { enqueue, flush } = usePendingWritesContext();
+  const queue = usePendingWriteQueue();
   const store = useAppStore();
 
   const stage = <C extends EntryContent>(
@@ -105,12 +109,31 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
   const edit = async <C extends EntryContent>(
     content: C,
     apply: ApplyEntry<C>,
+    onWritten?: () => void,
   ): Promise<EditResult<C>> => {
     const { id, seq } = store.getState().game.editing.entryDraft;
     const result = stage(content, { id, seq }, apply, true);
     if (result.status !== "recorded") return result;
     const key = writeKey(result.entry);
     store.dispatch(gameActions.editWriteStaged(key));
+    let isAcknowledged = false;
+    const unwatch = queue.watchAcknowledgement(key, () => {
+      isAcknowledged = true;
+    });
+    const unsubscribe = store.subscribe(() => {
+      const { game, pendingWrites } = store.getState();
+      if (game.editing.editWriteKey !== key) {
+        unwatch();
+        unsubscribe();
+      } else if (
+        isAcknowledged &&
+        !pendingWrites.pending.some((p) => writeKey(p.entry) === key)
+      ) {
+        unwatch();
+        unsubscribe();
+        onWritten?.();
+      }
+    });
     const isQueued = () =>
       store
         .getState()
@@ -118,7 +141,7 @@ export const useEntryRecording = (gameId: string, setIndex: number) => {
     let flushed: FlushResult = await flush();
     for (let again = 0; again < 2 && flushed.ok && isQueued(); again++)
       flushed = await flush();
-    if (!flushed.ok || isQueued()) {
+    if ((!flushed.ok && !isAcknowledged) || isQueued()) {
       leaveWhenWritten(id, key);
       return {
         status: "failed",

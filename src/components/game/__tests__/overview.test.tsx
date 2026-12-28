@@ -81,13 +81,15 @@ it("saves the format from settings before the first set", async () => {
 });
 
 it.each([
-  { saved: true, nextSetFinished: true },
-  { saved: false, nextSetFinished: true },
-  { saved: true, nextSetFinished: false },
+  { saved: true, nextSetFinished: true, retry: false },
+  { saved: false, nextSetFinished: true, retry: false },
+  { saved: true, nextSetFinished: false, retry: false },
+  { saved: true, nextSetFinished: false, retry: true },
 ])(
-  "keeps confirmation busy until a reopen edit finishes (saved=$saved, next set finished=$nextSetFinished)",
-  async ({ saved, nextSetFinished }) => {
+  "keeps confirmation busy until a reopen edit finishes (saved=$saved, next set finished=$nextSetFinished, retry=$retry)",
+  async ({ saved, nextSetFinished, retry }) => {
     const gate = deferred();
+    const retryGate = deferred();
     const first = {
       ...editingGame.sets[0]!,
       targetScore: 25,
@@ -123,8 +125,11 @@ it.each([
         ? { winner: "home" as const, endedBy: "score" as const }
         : null,
     };
-    const puts = answerEntries(async (put) => {
+    const puts = answerEntries(async (put, attempt) => {
       await gate.promise;
+      if (retry && attempt <= 3)
+        return HttpResponse.json({ code: "UNKNOWN" }, { status: 503 });
+      if (retry) await retryGate.promise;
       return saved
         ? HttpResponse.json({ entries: put.body })
         : HttpResponse.json({ code: "VALIDATION" }, { status: 400 });
@@ -162,13 +167,23 @@ it.each([
     expect(question).toBeVisible();
     expect(push).not.toHaveBeenCalled();
     gate.release();
-    await waitFor(() => expect(question).not.toBeInTheDocument());
-    if (saved) {
+    await waitFor(() => expect(question).not.toBeInTheDocument(), {
+      timeout: 5000,
+    });
+    if (retry) {
+      expect(push).not.toHaveBeenCalled();
+      await waitFor(() => expect(puts).toHaveLength(4), { timeout: 5000 });
+      retryGate.release();
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry"),
+      );
+    } else if (saved) {
       expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");
     } else {
       expect(push).not.toHaveBeenCalled();
       expect(editor).toBeVisible();
     }
-    expect(puts).toHaveLength(1);
+    expect(puts).toHaveLength(retry ? 4 : 1);
   },
+  12000,
 );

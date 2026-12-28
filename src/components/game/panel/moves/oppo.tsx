@@ -17,7 +17,11 @@ import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { scoringMoves, type ScoringMove } from "@/entities/scoring-moves";
 import { FiMinus, FiPlus } from "react-icons/fi";
 
-export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
+export const useSubmitEntryDraft = (
+  gameId: string,
+  mode: GameDraftMode,
+  onWritten?: () => void,
+) => {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const setIndex = useAppSelector((state) => state.game.setIndex);
@@ -48,7 +52,7 @@ export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
       toast({ ...ERROR_MESSAGES.ENTRY_TYPE_CHANGED, variant: "error" });
       return;
     }
-    return edit(content, apply);
+    await edit(content, apply, onWritten);
   };
 };
 
