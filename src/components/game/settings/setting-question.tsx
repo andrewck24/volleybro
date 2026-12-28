@@ -123,6 +123,8 @@ type QuestionProps = {
   action: string;
   cancel: string;
   returnFocusTo?: RefObject<HTMLElement | null>;
+  loading?: boolean;
+  loadingText?: string;
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -133,14 +135,19 @@ const Question = ({
   action,
   cancel,
   returnFocusTo,
+  loading = false,
+  loadingText,
   onConfirm,
   onCancel,
   children,
 }: QuestionProps) => (
   <AlertDialog
     open
-    canCloseWithEscape
-    onOpenChange={(open) => !open && onCancel()}
+    canCloseWithEscape={!loading}
+    onOpenChange={(open, details) => {
+      if (loading) details.cancel();
+      else if (!open) onCancel();
+    }}
   >
     <AlertDialogContent finalFocus={returnFocusTo}>
       <AlertDialogHeader>
@@ -148,8 +155,10 @@ const Question = ({
       </AlertDialogHeader>
       <AlertDialogBody>{children}</AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogCancel>{cancel}</AlertDialogCancel>
-        <Button onClick={onConfirm}>{action}</Button>
+        <AlertDialogCancel disabled={loading}>{cancel}</AlertDialogCancel>
+        <Button loading={loading} loadingText={loadingText} onClick={onConfirm}>
+          {action}
+        </Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

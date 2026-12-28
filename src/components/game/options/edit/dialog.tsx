@@ -5,7 +5,13 @@ import { useEditingGuard } from "@/hooks/use-editing-guard";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useRef } from "react";
 
-export const EntriesEditDialog = ({ gameId }: { gameId: string }) => {
+export const EntriesEditDialog = ({
+  gameId,
+  onReopened,
+}: {
+  gameId: string;
+  onReopened?: () => void;
+}) => {
   const isEditing = useAppSelector((state) =>
     Boolean(state.game.editing.entryDraft.id),
   );
@@ -40,7 +46,11 @@ export const EntriesEditDialog = ({ gameId }: { gameId: string }) => {
         initialFocus={rememberOpener}
         finalFocus={returnFocus}
       >
-        <EntriesEdit gameId={gameId} writing={writing} />
+        <EntriesEdit
+          gameId={gameId}
+          writing={writing}
+          onReopened={onReopened}
+        />
       </DialogContent>
     </Dialog>
   );

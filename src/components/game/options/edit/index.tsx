@@ -12,12 +12,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EntryType, type EntryIdentity } from "@/entities/game";
+import {
+  EntryType,
+  deriveSetPhase,
+  isEndedByHand,
+  type EntryIdentity,
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
   applyEntry,
   describeResultChange,
   getTeamNames,
+  matchStateOf,
   type ResultChange,
 } from "@/lib/features/game/helpers";
 import type { RallyView } from "@/lib/features/game/types";
@@ -27,30 +33,62 @@ import { useState } from "react";
 export const EntriesEdit = ({
   gameId,
   writing,
+  onReopened,
 }: {
   gameId: string;
   writing: boolean;
+  onReopened?: () => void;
 }) => {
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
   const draft = useAppSelector((state) => state.game.editing.entryDraft);
-  const [question, setQuestion] = useState<ResultChange | null>(null);
+  const [question, setQuestion] = useState<{
+    change: ResultChange;
+    reopensSet: boolean;
+    reopensMatch: boolean;
+  } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [cancelCount, setCancelCount] = useState(0);
 
   const askOrSubmit = () => {
-    const change =
-      game && getEntryProgress(draft).submittable
-        ? describeResultChange(
-            game,
-            applyEntry(game, setIndex, {
-              ...(draft as RallyView & EntryIdentity),
-              type: EntryType.RALLY,
-            } as RallyView & EntryIdentity),
-          )
-        : null;
-    if (change) setQuestion(change);
-    else void submitEntryDraft();
+    if (game && getEntryProgress(draft).submittable) {
+      const after = applyEntry(game, setIndex, {
+        ...(draft as RallyView & EntryIdentity),
+        type: EntryType.RALLY,
+      } as RallyView & EntryIdentity);
+      const change = describeResultChange(game, after);
+      if (change) {
+        const before = game.sets[setIndex]!;
+        const set = after.sets[setIndex]!;
+        const reopensSet =
+          (isEndedByHand(game.result) ||
+            !deriveSetPhase(before, before.entries.length).isSetInProgress) &&
+          !isEndedByHand(after.result) &&
+          deriveSetPhase(set, set.entries.length).isSetInProgress;
+        setQuestion({
+          change,
+          reopensSet,
+          reopensMatch:
+            matchStateOf(game).isOver && !matchStateOf(after).isOver,
+        });
+        return;
+      }
+    }
+    void submitEntryDraft();
+  };
+
+  const confirm = async () => {
+    if (!question || submitting || writing) return;
+    setSubmitting(true);
+    try {
+      const result = await submitEntryDraft();
+      if (result?.status === "edited" && question.reopensSet) onReopened?.();
+    } finally {
+      setQuestion(null);
+      setSubmitting(false);
+      setCancelCount((count) => count + 1);
+    }
   };
 
   return (
@@ -73,16 +111,17 @@ export const EntriesEdit = ({
       </div>
       {question && (
         <ResultQuestion
-          change={question}
+          change={question.change}
+          loading={submitting || writing}
+          loadingText={
+            question.reopensSet || question.reopensMatch ? "恢復中" : "儲存中"
+          }
           teams={getTeamNames(game)}
           onCancel={() => {
             setQuestion(null);
             setCancelCount((count) => count + 1);
           }}
-          onConfirm={() => {
-            setQuestion(null);
-            void submitEntryDraft();
-          }}
+          onConfirm={() => void confirm()}
         />
       )}
     </>

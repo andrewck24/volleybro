@@ -48,7 +48,7 @@ export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
       toast({ ...ERROR_MESSAGES.ENTRY_TYPE_CHANGED, variant: "error" });
       return;
     }
-    await edit(content, apply);
+    return edit(content, apply);
   };
 };
 

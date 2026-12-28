@@ -1,10 +1,16 @@
+import { deferred } from "@test/support/gates";
+import {
+  game as editingGame,
+  rally,
+} from "@test/support/fixtures/editing-game";
+import { answerEntries } from "@test/support/msw/entries";
 import {
   createScoredGame,
   createScoredSet,
 } from "@test/support/fixtures/scored-game";
 import { openOverviewPage } from "@test/support/react/open-game-page";
 import { server } from "@test/support/msw/server";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -73,3 +79,96 @@ it("saves the format from settings before the first set", async () => {
   ).toBeVisible();
   expect(writes).toEqual([expect.objectContaining({ requested })]);
 });
+
+it.each([
+  { saved: true, nextSetFinished: true },
+  { saved: false, nextSetFinished: true },
+  { saved: true, nextSetFinished: false },
+])(
+  "keeps confirmation busy until a reopen edit finishes (saved=$saved, next set finished=$nextSetFinished)",
+  async ({ saved, nextSetFinished }) => {
+    const gate = deferred();
+    const first = {
+      ...editingGame.sets[0]!,
+      targetScore: 25,
+      result: { winner: "home" as const, endedBy: "score" as const },
+      entries: [
+        {
+          ...rally,
+          id: "e0",
+          home: { ...rally.home, score: 24 },
+          away: { ...rally.away, score: 20 },
+        },
+        {
+          ...rally,
+          seq: 1,
+          home: { ...rally.home, score: 25 },
+          away: { ...rally.away, score: 20 },
+        },
+      ],
+    };
+    const game = {
+      ...editingGame,
+      info: {
+        ...editingGame.info,
+        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+      },
+      sets: [
+        first,
+        createScoredSet(nextSetFinished ? 25 : 15, 10, {
+          win: nextSetFinished ? true : null,
+        }),
+      ],
+      result: nextSetFinished
+        ? { winner: "home" as const, endedBy: "score" as const }
+        : null,
+    };
+    const puts = answerEntries(async (put) => {
+      await gate.promise;
+      return saved
+        ? HttpResponse.json({ entries: put.body })
+        : HttpResponse.json({ code: "VALIDATION" }, { status: 400 });
+    });
+    const { user } = await openOverviewPage(game as never);
+    push.mockClear();
+    await user.click(screen.getByRole("button", { name: /^第 1 局 獲勝/ }));
+    await user.click(
+      await screen.findByText("25", { selector: "[data-score-badge]" }),
+    );
+    const editor = await screen.findByRole("dialog", { name: "編輯逐球紀錄" });
+    await user.click(
+      within(editor).getByRole("button", { name: "我方得失分紀錄" }),
+    );
+    await user.click(
+      within(editor).getAllByRole("button", { name: "攻擊" })[1]!,
+    );
+    await user.click(
+      within(editor).getAllByRole("button", { name: /^對方/ })[0]!,
+    );
+    await user.click(within(editor).getByTestId("preview-trigger"));
+    const action = nextSetFinished ? "恢復比賽" : "恢復第 1 局";
+    const question = await screen.findByRole("alertdialog", {
+      name: `儲存並${action}？`,
+    });
+    await user.click(within(question).getByRole("button", { name: action }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    const busy = within(question).getByRole("button", { name: "恢復中" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(
+      within(question).getByRole("button", { name: "取消" }),
+    ).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(question).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+    gate.release();
+    await waitFor(() => expect(question).not.toBeInTheDocument());
+    if (saved) {
+      expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");
+    } else {
+      expect(push).not.toHaveBeenCalled();
+      expect(editor).toBeVisible();
+    }
+    expect(puts).toHaveLength(1);
+  },
+);
