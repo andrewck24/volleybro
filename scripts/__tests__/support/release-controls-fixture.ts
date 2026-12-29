@@ -195,7 +195,7 @@ export async function fixture(
       ],
       statuses: [
         {
-          context: "Vercel",
+          context: "Vercel – volleybro",
           creator: { id: 35613825, login: "vercel[bot]", type: "Bot" },
           url: `https://api.github.com/repos/owner/repo/statuses/${head}`,
           state: "success",
