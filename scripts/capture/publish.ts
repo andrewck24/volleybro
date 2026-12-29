@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { escapeHtml, artifactPage } from "../artifact/shell.ts";
 
 export const SIZES = {
   mobile: { width: 390, height: 844 },
@@ -125,16 +126,6 @@ export function imageRefusal(pairs: ScreenPair[]): string | null {
   return null;
 }
 
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-};
-
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character] ?? character);
-
 const dataUri = (png: Buffer) =>
   `data:image/png;base64,${png.toString("base64")}`;
 
@@ -253,24 +244,13 @@ export function comparisonPage(
   commits: { before: string; after: string },
   title: string,
 ) {
-  const heading = escapeHtml(title);
   const short = (commit: string) => escapeHtml(commit.slice(0, 7));
   const revs = { before: short(commits.before), after: short(commits.after) };
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${heading}</title>
-<style>${style()}</style>
-</head>
-<body>
-<article>
-<header>
-<h1>${heading}</h1>
-<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="rev-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="rev-after">after@${revs.after}</span></div>
-</header>
-<div role="toolbar" aria-label="Comparison options">
+  return artifactPage({
+    title,
+    commits,
+    css: style(),
+    content: `<div role="toolbar" aria-label="Comparison options">
 <fieldset>
 <legend>View</legend>
 <label><input type="radio" name="view" id="curtain">Curtain</label>
@@ -283,9 +263,7 @@ export function comparisonPage(
 </fieldset>
 </div>
 ${pairs.map((pair) => renderScreen(pair, revs)).join("\n")}
-</article>
-<script>${SCRIPT}</script>
-</body>
-</html>
-`;
+`,
+    script: SCRIPT,
+  });
 }

@@ -24,7 +24,7 @@
     "verify": "node scripts/verify.ts",
     "verify:all": "node scripts/verify.ts --all",
     "pr:wait": "node scripts/pr-wait.ts",
-    "capture": "node scripts/capture/index.ts",
+    "artifact": "node scripts/artifact/index.ts",
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --deny-warnings --fix .",
     "knip": "knip",
