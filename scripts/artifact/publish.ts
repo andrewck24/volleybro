@@ -78,7 +78,7 @@ function assertPull(number: string, head: string, base?: string) {
     throw new Error("PR head differs from artifact/local HEAD");
   if (base) {
     try {
-      git("cat-file", "-e", `${pull.base.sha}^{commit}`);
+      git("rev-parse", "-q", "--verify", `${pull.base.sha}^{commit}`);
     } catch {
       git(
         "fetch",
