@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
@@ -52,14 +53,17 @@ const pngOfSize = (width: number, height: number, content = "") => {
   return Buffer.concat([header, Buffer.from(content)]);
 };
 
-const sizedShot = (label: string, route: string) =>
-  pngOfSize(780, 1200, shotBytes(label, "sized", route));
+const shortPhone = { width: 390, height: 600 };
+
+const sizedShot = (label: string, route: string, size = shortPhone) =>
+  pngOfSize(size.width * 2, size.height * 2, shotBytes(label, "sized", route));
 
 function publishRuns(
   cwd: string,
   commits: { before: string; after: string },
   routes: string[],
   sizedRoute: string,
+  size = shortPhone,
 ) {
   const out = join(cwd, "out");
   const bin = join(cwd, "bin");
@@ -77,15 +81,12 @@ function publishRuns(
       return { route, images };
     });
     const image = `sized-${label}.png`;
-    writeFileSync(join(out, image), sizedShot(label, sizedRoute));
+    writeFileSync(join(out, image), sizedShot(label, sizedRoute, size));
     writeFileSync(
       join(out, `${label}.json`),
       JSON.stringify({
         commit,
-        screens: [
-          ...screens,
-          { route: sizedRoute, size: { width: 390, height: 600 }, image },
-        ],
+        screens: [...screens, { route: sizedRoute, size, image }],
       }),
     );
   }
@@ -120,13 +121,7 @@ esac
       },
     },
   );
-  assert.equal(status, 0, stderr);
-  return {
-    args: readFileSync(`${request}.args`, "utf8").trim().split(" "),
-    payload: JSON.parse(readFileSync(`${request}.body`, "utf8")) as {
-      body: string;
-    },
-  };
+  return { status, stderr, request };
 }
 
 const publishable = {
@@ -167,12 +162,17 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
 
   git(repo.path, "switch", "--detach", head);
   const routes = ["/home", "/team/1 (connection lost)"];
-  const { args, payload } = publishRuns(
+  const { status, stderr, request } = publishRuns(
     repo.path,
     { before: main, after: head },
     routes,
     "/home (short phone)",
   );
+  assert.equal(status, 0, stderr);
+  const args = readFileSync(`${request}.args`, "utf8").trim().split(" ");
+  const payload = JSON.parse(readFileSync(`${request}.body`, "utf8")) as {
+    body: string;
+  };
   assert.ok(
     args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
   );
@@ -194,6 +194,33 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
   }
   assert.ok(payload.body.includes('alt="After, 390×600: /home (short phone)"'));
 });
+
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  const dimensions = `${size.width}×${size.height}`;
+  test(`capture --publish refuses a ${dimensions} size/image entry`, async () => {
+    using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
+    initRepository(repo.path);
+    const before = await commitFiles(repo.path, { page: "base" }, "base");
+    git(repo.path, "update-ref", "refs/remotes/origin/main", before);
+    const after = await commitFiles(repo.path, { page: "PR" }, "PR");
+    const { status, stderr, request } = publishRuns(
+      repo.path,
+      { before, after },
+      ["/home"],
+      "/home (dark)",
+      size,
+    );
+
+    assert.equal(status, 1, stderr);
+    assert.ok(stderr.includes("screen /home (dark):"));
+    assert.ok(stderr.includes(dimensions));
+    assert.ok(stderr.includes("images.{mobile,desktop}"));
+    assert.equal(existsSync(`${request}.args`), false);
+  });
+}
 
 test("publishing is refused when a run was not recorded", () => {
   assert.match(
@@ -499,8 +526,6 @@ test(
       );
     }),
 );
-
-const shortPhone = { width: 390, height: 600 };
 
 test(
   "a screen with its own size keeps its proportions in both views under either Size switch",

@@ -32,7 +32,7 @@ Consent is explicit, in the conversation or on the issue, for one item or a name
 
 Always ask first, and always run the pre-implementation review, for work that deletes a feature, touches production data, changes authentication, sessions, secrets, permissions or a production gate, spends money, or cannot be undone. Activating a platform or production resource needs its own consent, configuration read-back and recovery verification; production activation comes after G2.
 
-A small fix goes straight to a pull request without G1 when it follows established practice, needs no developer judgement, and is not in the list above; the pull request names the practice. A bug found during other work gets its own pull request, limited to that bug.
+A small fix goes straight to a pull request without G1 when it follows established practice, needs no developer judgment, and is not in the list above; the pull request names the practice. A bug found during other work gets its own pull request, limited to that bug.
 
 ## Intake
 
@@ -48,7 +48,7 @@ A small fix goes straight to a pull request without G1 when it follows establish
 
 Plan again when work outgrows its size.
 
-The spec only records what was agreed. When writing it raises something new, or implementation needs a different scope, behaviour, acceptance criterion or architecture, stop and ask; completed work and evidence stay valid.
+The spec only records what was agreed. When writing it raises something new, or implementation needs a different scope, behavior, acceptance criterion or architecture, stop and ask; completed work and evidence stay valid.
 
 ### Pre-implementation review
 
@@ -57,7 +57,7 @@ One fresh-context agent reads the spec, and the slices when there are any, once 
 ### Size and shape
 
 - Aim for at most 5 slices and 30 changed `src` files; past that, look for a split.
-- Work either changes structure (behaviour stays; existing tests and a dependency-direction check pass) or behaviour, never both.
+- Work either changes structure (behavior stays; existing tests and a dependency-direction check pass) or behavior, never both.
 - One spec whose parts can ship separately is delivered in **shards**: the spec lists them, their order, and which one proves each criterion. Each shard has its own branch, pull request and G2, and no G1 of its own.
 - Every pull request leaves `main` ready to release: it works without a later pull request, and users never meet a half-finished feature. When a release also needs a data script or a setting, the pull request text says what to run and when.
 
@@ -82,12 +82,12 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. An agent that did not write the code checks user-visible behaviour in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
+5. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                        | Action                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, or wrong documentation added by this pull request | Fix                                     |
-| Scope creep  | Behaviour nobody asked for                                                                                                                     | Remove, or list as a deviation for G2   |
+| Scope creep  | Behavior nobody asked for                                                                                                                      | Remove, or list as a deviation for G2   |
 | Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                 | Fix, dismiss or follow up; no new round |
 | Ask          | An unclear security, data or authorization question                                                                                            | Stop and ask the developer              |
 
@@ -97,7 +97,7 @@ The first round covers the whole diff against the verified integration base; a l
 
 | Change since the last reviewed commit                           | Review again                   |
 | --------------------------------------------------------------- | ------------------------------ |
-| New behaviour, redesign or new approach                         | Whole diff, both axes          |
+| New behavior, redesign or new approach                          | Whole diff, both axes          |
 | Other fixes; merging `main` with conflicts or overlapping files | Only that change, both axes    |
 | A fix the review spelled out, or only report text               | None                           |
 | Merging `main` without conflicts or overlapping files           | None; wait for CI on that head |
@@ -117,7 +117,13 @@ The text holds only these and what another rule puts in the pull request, aiming
 
 Details go in pull request artifacts, only when there is something to put there: `assessment` (callers, noticeable differences, exclusions, unchanged knowledge), `verification` (runs, commits, what was not checked), `review` (rounds, findings, dispositions, measurements), `Visual Diff` (every Before and After), `code-tour` (large diffs). They belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data, show no account or invitation, and look at every image first.
 
-A change to a shared component (`src/components/ui/`, `src/components/custom/` or a global token) lists every caller and shows Before and After at 390x844 and 1280x800 for each distinct screen. Run `pnpm capture --label before` on `main` and `--label after` on the branch with the same data, then `pnpm capture --publish <PR>`. Add a screen needing a state to `screens` in `before.json` and `after.json` after capturing: `route`, `images.{mobile,desktop}`, or for another size `route`, `size.{width,height}` in CSS pixels and `image`. Above 8 screens, capture every Storybook variant and the 3 most-used screens, and list the rest as not captured.
+Show Before and After at 390x844 and 1280x800 for every changed screen visible on both mobile and desktop. For a change to a shared component (`src/components/ui/`, `src/components/custom/` or a global token), also list every caller. For shared changes affecting more than 8 screens, capture every Storybook variant and the 3 most-used screens, and list the rest as not captured.
+
+Run `pnpm capture --label before` on `main` and `--label after` on the branch with the same data. In `screens` in each of `before.json` and `after.json`, use one entry per screen with `route` and `images.{mobile,desktop}` so the Visual Diff's Mobile/Desktop switch changes the displayed pair. Add entries for manually captured states in the same format, and include the theme and data in each screen's `route` label.
+
+Use an additional entry with `route`, `size.{width,height}` in CSS pixels and `image` only when a non-standard size is the point of the screenshot, such as a 340 px width. These entries stay visible at their own size under either setting of the switch.
+
+Check each screenshot against [Detail and alignment](DESIGN.md#detail-and-alignment), then run `pnpm capture --publish <PR>`.
 
 When the developer needs to test, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
 

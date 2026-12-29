@@ -91,6 +91,10 @@
               {
                 "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|applications|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories|shared)(?:/|$)",
                 "message": "Entities may only import from their own layer."
+              },
+              {
+                "regex": "^(?:[^@./]|@[^/])",
+                "message": "Entities may not import packages."
               }
             ]
           }

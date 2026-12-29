@@ -46,7 +46,7 @@ When creating an issue, add `needs-triage` if the developer has yet to confirm t
 
 A duplicate is not `wontfix`: it is closed as a duplicate of the issue it repeats.
 
-`ready-for-human` covers judgement calls, external access, design decisions, manual testing and accepting a pull request.
+`ready-for-human` covers judgment calls, external access, design decisions, manual testing and accepting a pull request.
 
 ## Issue format
 

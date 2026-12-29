@@ -27,7 +27,7 @@ SWR's `onError` callback runs outside React component context, which means `useR
 
 **Decision**: In `src/lib/api/api-client.ts`, before throwing `ApiClientError`, check if `res.status === 401` and if `typeof window !== 'undefined'`, then dispatch `new CustomEvent('api:unauthorized')`. The throw still happens immediately after.
 
-**Why**: This decouples 401 signalling from component responsibility. Every caller of `apiClient` — SWR fetcher and mutation handlers alike — gets the event for free without any per-call handling. Server-side calls (if any) are guarded by the `typeof window` check.
+**Why**: This decouples 401 signaling from component responsibility. Every caller of `apiClient` — SWR fetcher and mutation handlers alike — gets the event for free without any per-call handling. Server-side calls (if any) are guarded by the `typeof window` check.
 
 **Alternative rejected**: Per-component `useRouter` + explicit 401 check before `showErrorToast`. Blast radius: 11 components currently, grows with every new mutation. Each new component requires remembering to add the pattern. Violates SRP — UI components should not contain authentication redirect logic.
 
@@ -35,7 +35,7 @@ SWR's `onError` callback runs outside React component context, which means `useR
 
 **Decision**: `src/components/layout/swr-provider.tsx` adds a `useEffect` that registers a `window` event listener for `'api:unauthorized'`. The listener calls `handle401Redirect(router, toast)`. The `SWRConfig` `onError` delegates to `showErrorToast` only (which early-returns for 401 via its existing guard, preventing double-toast).
 
-**Why**: `SWRProvider` already holds `useRouter()` and `useToast()` for the SWR `onError`. Reusing it as the event handler requires no new component or provider. The event listener pattern is the standard browser mechanism for cross-boundary signalling without prop drilling.
+**Why**: `SWRProvider` already holds `useRouter()` and `useToast()` for the SWR `onError`. Reusing it as the event handler requires no new component or provider. The event listener pattern is the standard browser mechanism for cross-boundary signaling without prop drilling.
 
 **Alternative rejected**: Putting the event listener in a separate `AuthProvider`. Adds an extra component layer with no benefit — `SWRProvider` already exists and has the required hooks.
 
@@ -49,7 +49,7 @@ SWR's `onError` callback runs outside React component context, which means `useR
 
 **Decision**: `handle401Redirect(router, toast)` stays exported from `src/lib/api/error-toast.ts`. It is the single place that fires the toast and calls `router.push('/auth/sign-in')`. Only `SWRProvider`'s event listener calls it.
 
-**Why**: Keeps toast + redirect logic co-located with other error display utilities. Single call site means the behaviour is easy to find and modify.
+**Why**: Keeps toast + redirect logic co-located with other error display utilities. Single call site means the behavior is easy to find and modify.
 
 ### Toast fires simultaneously with redirect, no delay
 

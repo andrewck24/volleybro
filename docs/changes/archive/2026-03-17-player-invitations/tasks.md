@@ -7,14 +7,14 @@
 ## 2. Domain Layer — Entity Updates
 
 - [x] 2.1 Write unit tests for Player entity — status constraints (NONE requires no userId/email, INVITED requires exactly one, JOINED requires userId, invalid combos rejected)
-- [x] 2.2 ~~Write unit tests for Profile entity~~ — skipped: Profile is a plain TypeScript type with no runtime logic; `activeTeamId` optionality and `teams` removal are enforced by the type system at compile time, not testable runtime behaviour
+- [x] 2.2 ~~Write unit tests for Profile entity~~ — skipped: Profile is a plain TypeScript type with no runtime logic; `activeTeamId` optionality and `teams` removal are enforced by the type system at compile time, not testable runtime behavior
 - [x] 2.3 Update `PlayerStatus` enum in `src/entities/player.ts` to `NONE` / `INVITED` / `JOINED`, add explicit `status` field, remove `getPlayerStatus()` helper
 - [x] 2.4 Add domain-level validation for status-field constraints
 - [x] 2.5 Update `src/entities/profile.ts` — remove `teams` (joined/inviting arrays), add optional `activeTeamId` field
 
 ## 3. Infrastructure Layer — Schema & Repository Updates
 
-- [x] 3.1 Write unit tests for `linkUserToInvitations` repository method (schema enum validation skipped: Mongoose schema constraints are framework behaviour, not our business logic)
+- [x] 3.1 Write unit tests for `linkUserToInvitations` repository method (schema enum validation skipped: Mongoose schema constraints are framework behavior, not our business logic)
 - [x] 3.2 ~~Write unit tests for Profile Mongoose schema~~ — skipped: schema structure changes are enforced by TypeScript interface at compile time, no runtime logic to test
 - [x] 3.3 Update Player Mongoose schema — add `status` field (enum, required, default NONE), remove virtual `status` computation
 - [x] 3.4 Add `linkUserToInvitations(email: string, userId: string)` to Player repository interface and Mongoose implementation (using `updateMany`)

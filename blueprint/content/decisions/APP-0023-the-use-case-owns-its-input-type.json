@@ -1,39 +1,39 @@
 {
   "schemaVersion": 2,
   "id": "APP-0023",
-  "title": "use case 擁有自己的 input 型別，schema 以 satisfies 反向證明相容",
+  "title": "The use case owns its input type; the schema proves compatibility in reverse with `satisfies`.",
   "capabilities": ["platform/clean-architecture"],
-  "decision": "usecase 自行宣告它實際讀取的欄位（`name` / `number` / `position` / `role` / `email`），刪除那行 import；schema 端加上 `satisfies z.ZodType<ICreatePlayerInput[\"data\"]>`，由型別系統證明 schema 產出的東西餵得進 usecase。相依方向因此是 `interface → application`，往內，合規；且是 `import type`，執行期完全抹除。此模式套用到兩種 schema：對應具名子物件者直接綁（game schema、`CreatePlayerSchema`、`UpdatePlayerInfoSchema`），對應扁平 input 一部分者以 `Pick<>` 綁（`CreateTeamSchema`、`TransferOwnershipSchema`、`ManagePlayerMembershipSchema`）。不適用者分成兩類，是**種類差異而非例外**：`PatchInvitationSchema` 的 `action` 是 route 用來分派到不同 usecase 的依據，不是任何 usecase 的輸入資料（dispatch schema，本來就不該綁）；三個 team usecase 使用位置參數而沒有 input DTO，補齊屬 `api-route-restructure` 的範圍。D1 的檔案搬移與本決策必須同批落地——先搬後補會讓 `create-player.usecase.ts` 短暫持有一條明確的向外相依。",
-  "context": "`create-player.usecase.ts` 以 `import type { CreatePlayerInput } from \"@/lib/validations/player\"` 定義自己的輸入契約，而 `CreatePlayerInput` 是 `z.infer` 出來的請求形狀。這是 application 層唯一的對外相依，Blueprint 的 clean-architecture 頁面明白記著它。它今天之所以看起來無害，是因為 `src/lib/` 沒有層——沒有層就沒有方向，也就沒有東西會指出這是倒置。D1 把 schema 搬到 `src/interface/validations/` 之後，這條相依會從「相依一個雜物袋」變成「application 明確 import interface」，也就是把一個隱形的問題變成可見的問題。單純讓 usecase 自己宣告那五個欄位可以消掉倒置，但會產生第二份宣告，而 schema 與它可能往「schema 改了、usecase 沒跟上」的方向靜默漂移——那正是本 Change 要消滅的東西。",
+  "decision": "The use case declares the fields it actually reads (`name` / `number` / `position` / `role` / `email`) and deletes the import. Add `satisfies z.ZodType<ICreatePlayerInput[\"data\"]>` on the schema side, so the type system proves its output can be passed into the use case. Dependency direction is therefore `interface → application`, inward and compliant; `import type` is erased entirely at runtime. Apply this pattern to schemas corresponding to named subobjects by binding directly (game schemas, `CreatePlayerSchema`, `UpdatePlayerInfoSchema`), and schemas corresponding to part of a flat input via `Pick<>` (`CreateTeamSchema`, `TransferOwnershipSchema`, `ManagePlayerMembershipSchema`). Non-applicable cases fall into two categories, **differences in kind rather than exceptions**: `PatchInvitationSchema`'s `action` determines which use case the route dispatches to, not input data for any use case (a dispatch schema should not be bound); three team use cases use positional parameters and lack input DTOs, whose addition belongs to `api-route-restructure`. D1's file move and this decision must ship together; moving first briefly introduces an explicit outward dependency in `create-player.usecase.ts`.",
+  "context": "`create-player.usecase.ts` defines its input contract with `import type { CreatePlayerInput } from \"@/lib/validations/player\"`, where `CreatePlayerInput` is the request shape derived by `z.infer`. It is the only outward dependency in the application layer, explicitly documented on Blueprint's clean-architecture page. It appears harmless today because `src/lib/` has no layer, so there is no visible direction and nothing identifies the inversion. Once D1 moves schemas to `src/interface/validations/`, this becomes an explicit application-to-interface import instead of a dependency on a miscellaneous bag, making a hidden problem visible. Declaring the five fields in the use case itself removes the inversion but leaves two declarations that can silently drift when a schema changes and the use case does not—exactly what this Change aims to eliminate.",
   "alternatives": [
     {
-      "option": "usecase 自行宣告形狀，schema 不做任何綁定",
-      "reason": "消掉倒置，但留下兩份同形狀的宣告，往「schema 新增欄位、usecase 不知情」的方向會靜默漂移。以一行 `satisfies` 換掉這個唯一的缺點，划算。"
+      "option": "Declare the shape in the use case without binding the schema",
+      "reason": "Removes inversion but leaves two declarations of the same shape that can silently drift when the schema adds fields unknown to the use case. A single `satisfies` line removes that sole drawback."
     },
     {
-      "option": "維持 usecase import schema 的型別，只更新 import 路徑",
-      "reason": "把唯一一條 application 對外相依，從隱形（相依無層的 `src/lib/`）升級為明確（相依 `src/interface/`）。D1 的整個價值是讓層變得可讀，可讀之後第一件被讀出來的事就是一條違規，那不是收穫。"
+      "option": "Keep importing the schema type from the use case, updating only the import path",
+      "reason": "The only outward application dependency changes from implicit (unlayered `src/lib/`) to explicit (`src/interface/`). D1's value is making layers legible; making a violation the first thing visible is not a gain."
     },
     {
-      "option": "讓 usecase 反向 import schema 並以 `z.infer` 推導，但把 schema 移進 application 層",
-      "reason": "schema 描述的是 HTTP 與 JSON 的形狀，是 delivery 機制的知識。把它移進 application 層等於讓內層知道外層的傳輸格式。"
+      "option": "Keep the use case importing the schema and deriving its type with `z.infer`, but move the schema into application",
+      "reason": "The schema describes HTTP and JSON shapes—delivery mechanism knowledge. Moving it into application makes an inner layer know an outer layer's transport format."
     },
     {
-      "option": "為每個 schema 都寫 `satisfies`，包含 dispatch schema 與三個 team usecase",
-      "reason": "dispatch schema 沒有對應的 usecase 輸入可綁，硬綁需要發明一個假的目標型別；三個 team usecase 補 DTO 是改公開簽章，會動到三個 controller 與各自的 route，屬另一張票的形狀。"
+      "option": "Add `satisfies` for every schema, including the dispatch schema and three team use cases",
+      "reason": "Dispatch schemas have no corresponding use-case input; forcing a binding invents a false target type. Adding DTOs to the three team use cases changes public signatures and touches three controllers and their respective routes, which belongs in a separate issue."
     }
   ],
   "consequences": [
-    "application 層對外的相依歸零。",
-    "schema 與 usecase 的輸入契約由編譯器保證相容——實測（zod `^4.4.3`、TypeScript `^6.0.3`）確認 schema 漏欄位或型別不符時 `tsc` 以 TS1360 擋下，約束是活的而非裝飾。",
-    "`satisfies` 檢查的是「schema 的輸出可指派給目標型別」，所以 schema **多**宣告欄位不會被抓。在 D4 的 `.strict()` 之下多出來的欄位會在執行期被拒，usecase 也讀不到，無害。",
-    "三個 team schema 會是唯一沒有 `satisfies` 的 input schema，直到它們的 usecase 補上 DTO。",
-    "`UpdatePlayerRoleSchema` 的 wire 欄位維持 `role`，由 route 映射到 usecase 的 `newRole`——把對外欄位遷就內部參數名是本決策主張的反方向。"
+    "The application layer has zero outward dependencies.",
+    "The compiler guarantees schema/use-case input compatibility: experiments with zod `^4.4.3` and TypeScript `^6.0.3` show `tsc` rejects missing fields or mismatched types with TS1360, so the constraint is active, not decorative.",
+    "`satisfies` tests that the schema's output is assignable to the target type, so it will not detect **additional** schema fields. Under D4's `.strict()`, extra fields are rejected at runtime and are not read by the use case, so they are harmless.",
+    "The three team schemas will remain the only input schemas without `satisfies` until their use cases have DTOs.",
+    "The wire field in `UpdatePlayerRoleSchema` remains `role`, mapped in the route to the use case's `newRole`; adapting an external field to an internal parameter name would reverse this decision's direction."
   ],
   "revisitTriggers": [
-    "三個 team usecase 補上 input DTO：`TeamUpdateSchema` 與 `UpdateLineupsSchema` 隨即加上 `satisfies`，本記錄的例外清單清空。",
-    "出現第二個 delivery mechanism 需要同一組 input：屆時 `satisfies` 的目標仍是 usecase 的 DTO，但可能需要多個 schema 指向同一個目標。",
-    "zod 的型別推導行為改變，使 `satisfies z.ZodType<T>` 不再擋得住漏欄位：約束失效，需要改用執行期測試補上。"
+    "The three team use cases receive input DTOs: immediately add `satisfies` to `TeamUpdateSchema` and `UpdateLineupsSchema`, emptying this record's exception list.",
+    "A second delivery mechanism needs the same input: the `satisfies` target remains the use-case DTO, but multiple schemas may point to it.",
+    "Zod's type-inference behavior changes so `satisfies z.ZodType<T>` no longer prevents missing fields: the constraint is ineffective and must be supplemented by runtime tests."
   ],
   "originChange": "request-schema-boundary"
 }

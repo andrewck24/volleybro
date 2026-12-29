@@ -3,7 +3,7 @@ title: Error handling
 description: What an error response may contain, where the sentence a user reads comes from, and which constraints are checked before a request is sent at all.
 ---
 
-An error is asked about twice. The server answers what happened, and its answer is a constant with no wording in it. The client answers what a person should read, and its answer comes from one catalogue. Nothing the server writes for a developer is ever the thing a user sees.
+An error is asked about twice. The server answers what happened, and its answer is a constant with no wording in it. The client answers what a person should read, and its answer comes from one catalog. Nothing the server writes for a developer is ever the thing a user sees.
 
 ## Current behavior
 
@@ -15,7 +15,7 @@ An error is asked about twice. The server answers what happened, and its answer 
 - The way back comes from the address: a page below a match, a team, settings or notifications offers that parent, and every other page offers home. The page does not ask the server whether the parent of an unknown address exists. An unknown address under a team keeps the team tab's header and the bottom tab bar.
 - A failed read becomes the error page only when the page has nothing to show. A page that has data keeps it, with any unsaved changes, and shows one toast until a read of the same data succeeds. When the data turns out to be deleted or refused, the error page replaces it.
 - A failed read in one section of a page or in a dialog shows an inline alert with a retry. In the team, lineup and player dialogs, data that is missing or refused shows the data-not-found text without a retry. A failure shown on the page is not also toasted, and while an error page, or a dialog saying that its data cannot be found, is visible, another failed read of the same kind (missing, connection or server) raises no toast either; one already raised is closed. A 401 still shows the session-expired toast and redirects to sign-in.
-- Every user-facing error string lives in one catalogue, `src/lib/api/error-messages.ts`, and an error it does not recognise shows a generic message.
+- Every user-facing error string lives in one catalog, `src/lib/api/error-messages.ts`, and an error it does not recognize shows a generic message.
 - A team or player form whose submit fails shows the resolved title and description once, in an alert directly above its submit button, and raises no toast.
 - A malformed ObjectId in a URL path or a request body is refused before any use case runs.
 - A constraint the client can evaluate for itself is not sent. The form's own schema decides what each field says; the server's schema decides whether the request is admissible.
@@ -24,7 +24,7 @@ An error is asked about twice. The server answers what happened, and its answer 
 
 - The error body is a closed set. The guarantee is not that one particular field is absent but that no free-text field may be added under any name.
 - An error page that appears after loading is announced, and only the visible tab may announce it or change the document title.
-- User-facing error copy may appear only in the catalogue's own file, which makes translating this application a change to one file.
+- User-facing error copy may appear only in the catalog's own file, which makes translating this application a change to one file.
 - `reason` is a stable wire constant. It is what the client decides on, so renaming one is a breaking change to the contract, not a refactor.
 - A reason whose action the interface hides still keeps its copy: cached team membership can leave a stale control on screen.
 - `detail` must never become an input to display. There is no field for a fallback path to reach for, which is what makes the leak impossible by construction rather than caught by review.

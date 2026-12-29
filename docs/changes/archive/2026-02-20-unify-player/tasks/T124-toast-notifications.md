@@ -120,7 +120,7 @@ const handleAccept = async (playerId: string) => {
 
 5. **cancelInvitation(playerId)**
    - API: `PATCH /api/players/{playerId}/status` with `{ action: 'cancel' }`
-   - Success: "邀請已取消" (Invitation Cancelled)
+   - Success: "邀請已取消" (Invitation Canceled)
    - Error: "取消失敗" (Cancellation Failed)
 
 ---

@@ -26,7 +26,7 @@
     "The error model changes: whether a set exists is judged by the write condition rather than by an in-memory check after reading."
   ],
   "revisitTriggers": [
-    "A sixth game write path appears and uses update() instead of a positional write, meaning the surviving condition was not honoured.",
+    "A sixth game write path appears and uses update() instead of a positional write, meaning the surviving condition was not honored.",
     "The database evaluation selects a relational store, which invalidates the positional implementation but should leave the interface and use cases untouched; if it does not, the layering was not achieved."
   ],
   "originChange": "game-positional-writes"

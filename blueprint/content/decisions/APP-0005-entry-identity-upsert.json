@@ -12,7 +12,7 @@
     },
     {
       "option": "Index-addressed upsert, writing to a named array position",
-      "reason": "Achieves retry idempotency for a single writer, but reopens the lost-update window: two devices that each believe they are writing the eighth entry overwrite one another and a rally disappears silently. That trades away exactly what game-positional-writes' D2 established as a prerequisite for synchronised recording, and would have to be reversed later."
+      "reason": "Achieves retry idempotency for a single writer, but reopens the lost-update window: two devices that each believe they are writing the eighth entry overwrite one another and a rally disappears silently. That trades away exactly what game-positional-writes' D2 established as a prerequisite for synchronized recording, and would have to be reversed later."
     },
     {
       "option": "One order-bearing identifier such as UUIDv7 or ULID, doing both jobs",
@@ -24,7 +24,7 @@
     },
     {
       "option": "Reuse the Mongoose subdocument `_id` as the identity",
-      "reason": "The identity has to exist before the request is sent, which is what makes a resend recognisable as a resend. A server-generated identifier cannot serve that purpose, and every other `id` in this repository is a server-side projection of a document `_id`, so overloading the same name for a client-generated key would misrepresent where it comes from."
+      "reason": "The identity has to exist before the request is sent, which is what makes a resend recognizable as a resend. A server-generated identifier cannot serve that purpose, and every other `id` in this repository is a server-side projection of a document `_id`, so overloading the same name for a client-generated key would misrepresent where it comes from."
     }
   ],
   "consequences": [
@@ -38,8 +38,8 @@
   ],
   "revisitTriggers": [
     "Post-match editing gains mid-set insertion, which is the first operation that needs renumbering — either a client-computed batch rewrite of the affected sequences, bounded by a set holding roughly sixty entries, or a move to fractional ordering that never renumbers.",
-    "Synchronised recording needs semantic ordering guarantees rather than only no-loss and no-duplication, at which point both the last-write-wins boundary and the possibility of two devices choosing the same sequence become the thing to revisit.",
-    "A future entry write path reaches for the repository's general-purpose update() instead of upsertEntries, meaning game-positional-writes' D2 surviving condition was not honoured.",
+    "Synchronized recording needs semantic ordering guarantees rather than only no-loss and no-duplication, at which point both the last-write-wins boundary and the possibility of two devices choosing the same sequence become the thing to revisit.",
+    "A future entry write path reaches for the repository's general-purpose update() instead of upsertEntries, meaning game-positional-writes' D2 surviving condition was not honored.",
     "The database evaluation selects a relational store, which invalidates the document-specific guard, arrayFilters and $sort implementation but should leave the interface, the identity model and the ordering model untouched."
   ],
   "originChange": "retryable-entry-writes",

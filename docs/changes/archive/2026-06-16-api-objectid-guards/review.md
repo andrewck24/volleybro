@@ -31,7 +31,7 @@ Post-implementation review findings. Status updated as fixes land.
 
 **Root cause**: Both files independently define `const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/` for the same purpose (MongoDB ObjectId format validation). Neither references the other. The regex in `team.ts` is module-private (not exported).
 
-**Risk**: If the ObjectId format check ever needs to change (e.g. to support a different ID scheme), both definitions must be updated in sync. No centralised utility existed before this PR.
+**Risk**: If the ObjectId format check ever needs to change (e.g. to support a different ID scheme), both definitions must be updated in sync. No centralized utility existed before this PR.
 
 **Fix**: Extract `OBJECT_ID_RE` from `guards.ts` as an exported constant and import it in `team.ts`.
 
@@ -41,4 +41,4 @@ Post-implementation review findings. Status updated as fixes land.
 
 - **`/api/users/[userId]/players` missing guard** (REFUTED): Better Auth `userId` is a nanoid string, not a 24-hex-char MongoDB ObjectId. Applying `assertObjectId` would always reject valid authenticated users. No guard is appropriate here.
 - **Error message change** ("Invalid team ID format" → "Invalid teamId format"): No downstream code matches on the detail string; error handlers key on `code`/`reason` only. No client breakage.
-- **`connectToMongoDB` reordering in game routes**: Now called after `assertObjectId` — this is correct fail-fast behaviour, not a regression.
+- **`connectToMongoDB` reordering in game routes**: Now called after `assertObjectId` — this is correct fail-fast behavior, not a regression.

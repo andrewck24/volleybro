@@ -13,7 +13,7 @@ const head = "abc123";
 const open = { state: "OPEN", headRefOid: head, mergeStateStatus: "CLEAN" };
 const passing = [
   { name: "Verify", state: "SUCCESS" },
-  { name: "Vercel", state: "SUCCESS" },
+  { name: "Vercel – volleybro", state: "SUCCESS" },
   { name: "PR metadata", state: "SUCCESS" },
 ];
 
@@ -68,7 +68,7 @@ test("a trailing option without its value is rejected before reading the PR", ()
 });
 
 test("waits while the aggregate Verify check does not exist yet", () => {
-  const checks = [{ name: "Vercel", state: "SUCCESS" }];
+  const checks = [{ name: "Vercel – volleybro", state: "SUCCESS" }];
   const result = assessReadiness({ checks, pr: open, head });
   assert.equal(result.status, "wait");
   assert.match(result.reason, /Verify/);
@@ -108,7 +108,7 @@ test("a merged pull request needs no wait", () => {
 test("a failed Vercel check, a conflict or a closed PR fails closed", () => {
   const vercelFailed = [
     { name: "Verify", state: "SUCCESS" },
-    { name: "Vercel", state: "FAILURE" },
+    { name: "Vercel – volleybro", state: "FAILURE" },
   ];
   assert.equal(
     assessReadiness({ checks: vercelFailed, pr: open, head }).status,
@@ -141,7 +141,12 @@ const metadataCheck = (run: number, state: string) => ({
   workflow: "PR metadata",
   link: `https://github.com/o/r/actions/runs/${run}/job/${run}1`,
 });
-const vercel = { name: "Vercel", state: "SUCCESS", workflow: "", link: "" };
+const vercel = {
+  name: "Vercel – volleybro",
+  state: "SUCCESS",
+  workflow: "",
+  link: "",
+};
 
 test("an older successful Verify cannot satisfy a new CI run without Verify", () => {
   const checks = [
@@ -193,7 +198,7 @@ test("any failed Vercel entry fails whatever order gh lists them in", () => {
   ]) {
     assert.deepEqual(assessReadiness({ checks, pr: open, head }), {
       status: "fail",
-      reason: "Vercel is FAILURE",
+      reason: "Vercel – volleybro is FAILURE",
     });
   }
 });
@@ -223,4 +228,16 @@ test("gh output before the first check is reported reads as no checks", () => {
   assert.deepEqual(parseGhOutput('[{"name":"Verify","state":"PENDING"}]\n'), [
     { name: "Verify", state: "PENDING" },
   ]);
+});
+
+test("old and test-project Vercel checks do not satisfy the required check", () => {
+  for (const name of ["Vercel", "Vercel – volleybro-test"]) {
+    const checks = [
+      ...passing.filter((check) => check.name !== "Vercel – volleybro"),
+      { name, state: "SUCCESS" },
+    ];
+    const result = assessReadiness({ checks, pr: open, head });
+    assert.equal(result.status, "wait", name);
+    assert.match(result.reason, /Vercel – volleybro/);
+  }
 });

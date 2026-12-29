@@ -44,15 +44,15 @@
   ],
   "consequences": [
     "The optimistic advance is only defensible because three things hold together: seq keeps arrival order from deciding array order, the queue retries automatically, and the indicator makes what remains visible. Removing any one of them reopens a real failure.",
-    "SyncIndicator ships all three queue states, but it reports queue state and not connection state — offline detection and multi-device semantics remain with the synchronised-recording work, which extends this indicator rather than replacing it.",
+    "SyncIndicator ships all three queue states, but it reports queue state and not connection state — offline detection and multi-device semantics remain with the synchronized-recording work, which extends this indicator rather than replacing it.",
     "The queue sits in its own slice rather than the game slice: its lifetime differs from per-set draft state, and it is what a later Change persists.",
-    "The queue is in memory only. An app killed while entries are unconfirmed loses them, which is worse than today's behaviour in that one scenario; closing it is scoped to the follow-up that persists the queue.",
+    "The queue is in memory only. An app killed while entries are unconfirmed loses them, which is worse than today's behavior in that one scenario; closing it is scoped to the follow-up that persists the queue.",
     "The update path deliberately does not advance optimistically, so the two paths present failure differently — on the entry row for create, on the card for update.",
     "Making room for SyncIndicator replaces the numeric set score with SetTally — per-side cells filled from the bottom, sized from the match's set count — which brings the Scores component into this Change's scope."
   ],
   "revisitTriggers": [
     "The queue is persisted across app restarts, at which point the residual data-loss risk recorded here is closed and this decision's consequences should be reconciled.",
-    "Connection state arrives with synchronised recording and the indicator gains a second dimension, making the current queue-only semantics worth restating.",
+    "Connection state arrives with synchronized recording and the indicator gains a second dimension, making the current queue-only semantics worth restating.",
     "Backoff intervals prove wrong in the field — too eager to alarm, or too slow to recover — which is a tuning change to the queue rather than a change of shape."
   ],
   "originChange": "retryable-entry-writes"
