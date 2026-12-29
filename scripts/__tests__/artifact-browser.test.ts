@@ -443,6 +443,17 @@ test(
             new Set(alerts.map((alert) => alert.surface.join(","))).size,
             5,
           );
+          const luminance = (channels: number[]) => {
+            const coefficients = [0.2126, 0.7152, 0.0722];
+            return channels.reduce((sum, channel, i) => {
+              const value = channel / 255;
+              const linear =
+                value <= 0.04045
+                  ? value / 12.92
+                  : ((value + 0.055) / 1.055) ** 2.4;
+              return sum + coefficients[i]! * linear;
+            }, 0);
+          };
           for (const alert of alerts) {
             for (const [i, channel] of alert.surface.entries()) {
               assert.ok(
@@ -452,6 +463,14 @@ test(
                 ) <= 1,
               );
             }
+            const foreground = luminance(alert.accent);
+            const background = luminance(alert.surface);
+            assert.ok(
+              (Math.max(foreground, background) + 0.05) /
+                (Math.min(foreground, background) + 0.05) >=
+                4.5,
+              `${alert.variant} alert title/link contrast`,
+            );
             assert.equal(alert.titleColor, alert.borderColor);
             assert.equal(alert.linkColor, alert.borderColor);
             assert.equal(alert.bodyColor, alert.foreground);

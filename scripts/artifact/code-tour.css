@@ -315,7 +315,7 @@ a {
   --annotation-border: #b42318;
 }
 .annotation-warning {
-  --annotation-border: #9a6700;
+  --annotation-border: #966400;
 }
 @media (prefers-color-scheme: dark) {
   .annotation-important {
