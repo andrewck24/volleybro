@@ -21,15 +21,11 @@ function renderFile(entry: TreeEntry) {
   const filename = first
     ? `<a href="#${first.id}">${name}</a>`
     : `<span>${name}</span>`;
-  const others =
-    entry.stops.length > 1
-      ? `<ul class="file-stops">${entry.stops.map((stop) => `<li><a href="#${stop.id}">${escapeHtml(stop.title)}</a></li>`).join("")}</ul>`
-      : "";
   const from =
     entry.oldPath !== entry.path
       ? `<div class="file-origin">from ${escapeHtml(entry.oldPath)}</div>`
       : "";
-  return `<li class="tree-file"><div class="file-line"><div class="file-name">${filename}${from}${others}</div><span class="file-counts">${escapeHtml(entry.counts)}</span><span class="file-status status-${/^[AMDRCT]$/.test(kind) ? kind : "other"}">${escapeHtml(status)}</span></div></li>`;
+  return `<li class="tree-file"><div class="file-line"><div class="file-name">${filename}${from}</div><span class="file-counts">${escapeHtml(entry.counts)}</span><span class="file-status status-${/^[AMDRCT]$/.test(kind) ? kind : "other"}">${escapeHtml(status)}</span></div></li>`;
 }
 
 function renderFolder(node: Folder): string {

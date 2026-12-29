@@ -594,28 +594,56 @@ test(
             await page.locator(".index .tree-folder details[open]").count(),
             2,
           );
-          assert.equal(await page.locator(".index .file-stops a").count(), 2);
-          const stopLinks = await page
-            .locator(".index .file-stops a")
+          assert.equal(await page.locator(".index .file-name > ul").count(), 0);
+          assert.equal(await page.locator(".index .file-stops").count(), 0);
+          const treeLinks = await page
+            .locator(".index .file-name a")
             .evaluateAll((links) =>
               links.map((link) => {
                 const style = getComputedStyle(link);
-                const plainText = getComputedStyle(document.body);
                 return {
+                  title: link.textContent,
+                  href: link.getAttribute("href"),
                   color: style.color,
-                  equivalent: plainText.color,
+                  equivalent: getComputedStyle(document.body).color,
                   underline: style.textDecorationLine,
                   underlineColor: style.textDecorationColor,
                 };
               }),
             );
-          for (const link of stopLinks) {
+          assert.equal(treeLinks.length, 2);
+          assert.deepEqual(
+            Object.fromEntries(
+              treeLinks.map((link) => [link.title, link.href]),
+            ),
+            {
+              "extra.ts": "#chapter-2-stop-1",
+              "sample.ts": "#chapter-1-stop-1",
+            },
+          );
+          for (const link of treeLinks) {
             assert.equal(link.color, link.equivalent);
             assert.equal(link.underline, "underline");
             assert.equal(link.underlineColor, link.color);
             assert.notEqual(link.color, themeAccent);
           }
-          const treeLink = page.locator(".index .file-stops a").first();
+          assert.deepEqual(
+            await page
+              .locator(".tour-contents > details[open] a")
+              .allTextContents(),
+            ["First stop", "Second stop"],
+          );
+          assert.equal(
+            await page
+              .locator(".tour-contents a[href='#chapter-1-stop-2']")
+              .count(),
+            1,
+          );
+          assert.equal(
+            await page.locator(".index a[href='#chapter-1-stop-2']").count(),
+            0,
+          );
+          const treeLink = page.locator(".index .file-name a").first();
           await treeLink.hover();
           assert.equal(
             await treeLink.evaluate(

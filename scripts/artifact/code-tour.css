@@ -99,8 +99,7 @@ a {
   padding: 4px 8px;
   cursor: pointer;
 }
-.tree-branches,
-.file-stops {
+.tree-branches {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -180,8 +179,7 @@ a {
   text-decoration-color: currentColor;
 }
 .file-origin,
-.file-counts,
-.file-stops {
+.file-counts {
   color: var(--fg-muted);
   font-size: 11px;
   overflow-wrap: anywhere;
@@ -189,11 +187,6 @@ a {
 .file-counts {
   flex: 0 0 auto;
   margin-left: auto;
-}
-.file-stops {
-  margin-top: 4px;
-  padding-left: 10px;
-  border-left: 1px solid var(--border);
 }
 @media (prefers-color-scheme: dark) {
   .status-D {
