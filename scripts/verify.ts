@@ -54,6 +54,7 @@ const EVERY_LANE_PATTERNS = [
 const APP_SCRIPTS = new Set([
   "scripts/assert-sw.ts",
   "scripts/generate-icons.ts",
+  "scripts/run-signed-in-e2e.ts",
 ]);
 const INTEGRATION_PATTERNS = [
   /^src\/(entities|shared|applications|infrastructure|interface|lib)\//,
@@ -327,6 +328,7 @@ async function main(): Promise<void> {
     const plan = planLanes(diffAgainst("HEAD^1"), { all: true });
     console.log(`workflow-tests=${plan.workflow.run}`);
     console.log(`blueprint=${plan.blueprint.run}`);
+    console.log(`app=${plan["app-build"].run}`);
     return;
   }
   const options = parseArgs(process.argv.slice(2));

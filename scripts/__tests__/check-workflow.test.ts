@@ -218,6 +218,7 @@ test("accepts each test tier in its own home", async () => {
       "test/integration/persistence/transactions.itest.ts": "",
       "test/integration/support/seed.ts": "",
       "test/e2e/record-a-rally.e2e.ts": "",
+      "test/signed-in/teams.e2e.ts": "",
     }),
     [],
   );

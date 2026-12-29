@@ -30,6 +30,7 @@
     "knip": "knip",
     "test": "vitest run --project backend --project frontend",
     "test:integration": "vitest run --project integration",
+    "test:signed-in": "node scripts/run-signed-in-e2e.ts",
     "test:smoke": "playwright test --grep @smoke",
     "test:workflow": "node --test 'scripts/__tests__/*.test.{js,ts}'",
     "test:watch": "vitest --project backend --project frontend",
