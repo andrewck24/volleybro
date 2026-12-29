@@ -82,7 +82,7 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. When the change alters tests or program behavior, then audit the tests once, as [Test audit](.agents/skills/pre-pr-review/SKILL.md#test-audit) in `pre-pr-review` says. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
+5. When the change alters tests or program behavior, audit the tests once, as [Test audit](.agents/skills/pre-pr-review/SKILL.md#test-audit) in `pre-pr-review` says. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
 6. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                                                                                                                          | Action                                  |
