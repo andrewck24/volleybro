@@ -49,8 +49,6 @@ export {
 export {
   type ScoringMove,
   scoringMoves,
-  frontRowScoringMoves,
-  backRowScoringMoves,
   scoringMovesAtZone,
   opponentErrorMoves,
 } from "./scoring-actions";
