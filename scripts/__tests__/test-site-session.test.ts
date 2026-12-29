@@ -203,7 +203,7 @@ test("the test account's cookie can be opened only with the recipient's key", as
 });
 
 test("anything but one in-date RSA certificate of 3072 bits is refused before the secret is used", async (t) => {
-  const weak = createRecipient("weak", "rsa:2048");
+  const weak = createRecipient("weak", "rsa:3071");
   const pss = createRecipient(
     "pss",
     "rsa-pss",
@@ -423,9 +423,16 @@ test("the job hands out only the encrypted file and exposes the secrets to one s
     assert.ok(!step.run?.includes("${{"), step.run);
   }
   const holders = steps.filter((step) =>
-    JSON.stringify(step).includes("secrets."),
+    /\bsecrets\b/.test(JSON.stringify(step)),
   );
   assert.equal(holders.length, 1);
+  assert.equal(holders[0]!.run, "node scripts/test-site-session.ts");
+  assert.deepEqual(holders[0]!.env, {
+    COMMENT_BODY: "${{ github.event.comment.body }}",
+    TEST_SITE_SESSION_TOKEN: "${{ secrets.TEST_SITE_SESSION_TOKEN }}",
+    TEST_SITE_USER_EMAIL: "${{ secrets.TEST_SITE_USER_EMAIL }}",
+    OUTPUT: "${{ runner.temp }}/test-site-session.der",
+  });
   assert.equal(uploads.length, 1);
   assert.equal(uploads[0]!.with!.path, holders[0]!.env!.OUTPUT);
   assert.equal(uploads[0]!.with!["retention-days"], 1);
