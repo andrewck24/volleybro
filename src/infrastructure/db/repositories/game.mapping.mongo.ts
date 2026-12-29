@@ -5,6 +5,8 @@ import {
   type Game,
   type GameSummary,
   type MatchResult,
+  type Score,
+  type ScoringAction,
   type SetResult,
   type TeamSide,
 } from "@/entities/game";
@@ -31,16 +33,14 @@ type RawTeam = {
   staffs?: RawSnapshot[];
   lineup?: RawLineup;
 } & Record<string, unknown>;
-type RawRallyDetail = {
-  player?: { playerId?: RawRef; zone?: number };
-} & Record<string, unknown>;
+type RawRallyAction = { action: ScoringAction; gamePlayerId?: RawRef };
 type RawEntry = {
   type?: EntryType;
   recordedBy?: RawRef;
   recordedAt?: Date;
   editedBy?: RawRef;
-  home?: RawRallyDetail;
-  away?: RawRallyDetail;
+  home?: RawRallyAction;
+  away?: RawRallyAction;
   players?: { in?: RawRef; out?: RawRef };
 } & Record<string, unknown>;
 export type RawSet = {
@@ -88,16 +88,10 @@ function mapTeamRead(team: RawTeam | undefined) {
   };
 }
 
-function mapRallyDetailRead(detail: RawRallyDetail | undefined) {
-  if (!detail?.player) return detail;
-  return {
-    ...detail,
-    player: {
-      id: detail.player.playerId?.toString() ?? null,
-      zone: detail.player.zone,
-    },
-  };
-}
+const mapRallyActionRead = ({ action, gamePlayerId }: RawRallyAction) => ({
+  action,
+  ...(gamePlayerId && { gamePlayerId: gamePlayerId.toString() }),
+});
 
 function mapRecorderRead(entry: RawEntry) {
   if (!entry?.recordedBy || !entry.recordedAt)
@@ -115,10 +109,11 @@ function mapRecorderRead(entry: RawEntry) {
 function mapEntryRead(raw: RawEntry) {
   const entry = mapRecorderRead(raw);
   if (entry?.type === EntryType.RALLY) {
+    const { home, away, ...rest } = entry;
     return {
-      ...entry,
-      home: mapRallyDetailRead(entry.home),
-      away: mapRallyDetailRead(entry.away),
+      ...rest,
+      ...(home && { home: mapRallyActionRead(home) }),
+      ...(away && { away: mapRallyActionRead(away) }),
     };
   }
   if (entry?.type === EntryType.SUBSTITUTION && entry.players) {
@@ -186,7 +181,7 @@ export type RawSummary = {
   sets?: {
     result?: SetResult | null;
     targetScore?: number;
-    lastRally?: { home: { score: number }; away: { score: number } };
+    lastScore?: Score | null;
   }[];
 };
 
@@ -199,12 +194,7 @@ export function toGameSummary({
 }: RawSummary): GameSummary {
   const result = storedResult ?? null;
   const scored = sets.map((set) => ({
-    lastScore: set.lastRally
-      ? {
-          home: set.lastRally.home.score,
-          away: set.lastRally.away.score,
-        }
-      : null,
+    lastScore: set.lastScore ?? null,
     targetScore: set.targetScore,
     result: set.result ?? null,
   }));
@@ -214,7 +204,7 @@ export function toGameSummary({
     name: teams[side]?.name,
     nickname: teams[side]?.nickname,
     sets: winners.filter((winner) => winner === side).length,
-    scores: sets.map((set) => set.lastRally?.[side].score ?? null),
+    scores: scored.map(({ lastScore }) => lastScore?.[side] ?? null),
   });
 
   return {
@@ -259,33 +249,9 @@ function mapTeamWrite(
   };
 }
 
-function mapRallyDetailWrite(detail: unknown) {
-  const d = detail as
-    | ({ player?: { id?: string | null; zone?: number } } & Record<
-        string,
-        unknown
-      >)
-    | undefined;
-  if (!d?.player) return d;
-  return {
-    ...d,
-    player: {
-      playerId: normalizePlayerReference(d.player.id),
-      zone: d.player.zone,
-    },
-  };
-}
-
 export function mapEntryWrite(
   entry: Record<string, unknown> & { type?: EntryType },
 ) {
-  if (entry?.type === EntryType.RALLY) {
-    return {
-      ...entry,
-      home: mapRallyDetailWrite(entry.home),
-      away: mapRallyDetailWrite(entry.away),
-    };
-  }
   if (entry?.type === EntryType.SUBSTITUTION) {
     const players = entry.players as
       | { in?: string | null; out?: string | null }

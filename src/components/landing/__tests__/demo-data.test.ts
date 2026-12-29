@@ -5,20 +5,13 @@ import {
   diffsAt,
 } from "@/components/landing/demo-data";
 import { entriesOf } from "@/components/landing/demo-entries";
-import { MoveType, scoringMoves } from "@/entities/game";
+import { isAllowedRally } from "@/entities/game";
 import { getTeamsStats } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 
 describe("landing demo set", () => {
-  it("tells the same story as the app's scoring moves", () => {
-    for (const [i, r] of SET_RALLIES.entries()) {
-      const home = scoringMoves[r.homeMoveIndex]!;
-      expect({ i, win: r.homeWon }).toEqual({ i, win: home.win });
-      expect({ i, away: home.outcome.includes(r.awayMoveIndex) }).toEqual({
-        i,
-        away: true,
-      });
-    }
+  it("holds only rallies the app would accept", () => {
+    expect(SET_RALLIES.filter((rally) => !isAllowedRally(rally))).toEqual([]);
   });
 
   it("runs the point differential from 0, oldest rally first", () => {
@@ -37,12 +30,12 @@ describe("landing demo set", () => {
         0,
       );
       return {
-        left: stats.home[MoveType.ATTACK].success,
-        right: stats.away[MoveType.ATTACK].success,
+        left: stats.home.actions["attack-point"],
+        right: stats.away.actions["attack-point"],
       };
     };
 
-    expect([openingScore.homeScore, openingScore.awayScore]).toEqual([7, 5]);
+    expect(openingScore.score).toEqual({ home: 7, away: 5 });
     expect(attackBar(openingEntries)).toEqual({ left: 2, right: 2 });
     expect(attackBar(entriesAfterSend)).toEqual({ left: 3, right: 2 });
   });

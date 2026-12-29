@@ -1,9 +1,4 @@
-import {
-  EntryType,
-  MatchCategory,
-  MoveType,
-  scoringMoves,
-} from "@/entities/game";
+import { EntryType, MatchCategory } from "@/entities/game";
 import {
   CreateGameSchema,
   CreateSetSchema,
@@ -29,9 +24,8 @@ const rally = () => ({
   id: "r1",
   seq: 0,
   at: "2026-03-01T10:00:00.000Z",
-  win: true,
-  home: { score: 1, type: MoveType.ATTACK, num: 0 },
-  away: { score: 0, type: MoveType.ATTACK, num: 0 },
+  home: { action: "attack-point", gamePlayerId: OID },
+  away: { action: "block-fault" },
 });
 
 const lineup = () => ({
@@ -96,30 +90,36 @@ describe("CreateGameSchema", () => {
 });
 
 describe("RecordEntriesSchema", () => {
-  it.each([
-    ["turns the recorder's empty player id into null", "", null],
-    ["leaves a real player id alone", OID, OID],
-  ])("%s", (_label, sent, stored) => {
-    const r = rally();
-    (r.home as Record<string, unknown>).player = { id: sent, zone: 1 };
-    const [parsed] = RecordEntriesSchema.parse([r]);
-    expect(parsed).toMatchObject({ home: { player: { id: stored } } });
+  it.each<[string, Record<string, unknown>]>([
+    [
+      "an empty player id",
+      { home: { action: "attack-point", gamePlayerId: "" } },
+    ],
+    [
+      "a player id that is not an ObjectId",
+      { home: { action: "attack-point", gamePlayerId: "nope" } },
+    ],
+    ["a null side", { away: null }],
+    ["a stored score", { score: { home: 1, away: 0 } }],
+    ["a stored winner", { win: true }],
+  ])("rejects a rally with %s", (_label, overrides) => {
+    expect(() =>
+      RecordEntriesSchema.parse([{ ...rally(), ...overrides }]),
+    ).toThrow();
   });
 
-  it("rejects a player id that is neither empty nor an ObjectId", () => {
-    const r = rally();
-    (r.home as Record<string, unknown>).player = { id: "nope", zone: 1 };
-    expect(() => RecordEntriesSchema.parse([r])).toThrow();
-  });
+  it("takes a rally of one side", () => {
+    const { home: _home, ...opponentFault } = rally();
 
-  it("bounds num by the scoring-moves table", () => {
-    const ok = rally();
-    ok.home.num = scoringMoves.length - 1;
-    expect(() => RecordEntriesSchema.parse([ok])).not.toThrow();
-
-    const over = rally();
-    over.home.num = scoringMoves.length;
-    expect(() => RecordEntriesSchema.parse([over])).toThrow();
+    expect(RecordEntriesSchema.parse([opponentFault])).toEqual([
+      {
+        type: EntryType.RALLY,
+        id: "r1",
+        seq: 0,
+        at: new Date("2026-03-01T10:00:00.000Z"),
+        away: { action: "block-fault" },
+      },
+    ]);
   });
 
   it("rejects a time that is not an ISO 8601 instant", () => {

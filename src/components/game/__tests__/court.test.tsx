@@ -92,9 +92,9 @@ describe("GameCourt", () => {
 
     await userEvent.click(await screen.findByText("3"));
 
-    expect(store.getState().game.general.entryDraft.home.player).toEqual({
+    expect(store.getState().game.general.entryDraft.player).toEqual({
       id: "p3",
-      zone: 3,
+      row: "front",
     });
   });
 
@@ -106,7 +106,7 @@ describe("GameCourt", () => {
 
     await userEvent.click(await screen.findByText("10"));
 
-    expect(store.getState().game.general.entryDraft.home.player?.id).toBe("");
+    expect(store.getState().game.general.entryDraft.player).toBeNull();
   });
 
   it("selects into the editing draft while editing", async () => {
@@ -121,9 +121,9 @@ describe("GameCourt", () => {
 
     await userEvent.click(await screen.findByText("4"));
 
-    expect(store.getState().game.editing.entryDraft.home.player).toEqual({
+    expect(store.getState().game.editing.entryDraft.player).toEqual({
       id: "p4",
-      zone: 4,
+      row: "front",
     });
   });
 });

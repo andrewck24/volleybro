@@ -14,13 +14,14 @@ import {
   usePendingWrites,
   usePendingWritesContext,
 } from "@/hooks/use-pending-writes";
-import { currentLineups, EntryType, MoveType } from "@/entities/game";
+import { currentLineups, EntryType } from "@/entities/game";
 import { PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS } from "@/lib/features/game/pending-writes";
 import { restorePendingWrites } from "@/lib/features/game/pending-writes-persistence";
 import { localStoragePendingWrites } from "@/lib/features/game/pending-writes-storage";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
+import { rallyWonBy } from "@test/support/fixtures/rallies";
 import { deferred } from "@test/support/gates";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
@@ -47,9 +48,7 @@ const entry = (id: string) =>
     type: EntryType.RALLY,
     id,
     seq: 0,
-    win: true,
-    home: {},
-    away: {},
+    ...rallyWonBy("home"),
   }) as PendingEntry["entry"];
 
 const lineup = {
@@ -169,8 +168,6 @@ describe("usePendingWrites", () => {
         {
           ...entry("e1"),
           at: "2026-10-27T01:02:03.000Z",
-          home: { score: 1, type: MoveType.ATTACK, num: 7 },
-          away: { score: 0, type: MoveType.DEFENSE, num: 3 },
         } as PendingEntry["entry"],
         false,
       ),

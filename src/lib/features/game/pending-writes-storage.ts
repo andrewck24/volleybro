@@ -7,7 +7,7 @@ import type {
 } from "@/lib/features/game/types";
 
 const PENDING_WRITES_KEY = "pending-writes";
-export const PENDING_WRITES_VERSION = 2;
+export const PENDING_WRITES_VERSION = 3;
 
 const PROBE_VALUE = "1";
 

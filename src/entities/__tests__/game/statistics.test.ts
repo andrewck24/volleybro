@@ -1,113 +1,123 @@
-import { createDerivableRally as rally } from "@test/support/fixtures/derivable-rally";
-import { EntryType, MoveType, deriveSetStats } from "@/entities/game";
+import { EntryType, type Rally, deriveSetStats } from "@/entities/game";
 
-describe("set derivation", () => {
-  const set = { options: { serve: "home" as const } };
+const set = { options: { serve: "home" as const } };
+const rally = (sides: Rally) => ({ type: EntryType.RALLY, ...sides });
+const attack = (gamePlayerId: string) =>
+  rally({
+    home: { action: "attack-point", gamePlayerId },
+    away: { action: "defense-fault" },
+  });
+const blocked = (gamePlayerId: string) =>
+  rally({
+    home: { action: "attack-fault", gamePlayerId },
+    away: { action: "block-point" },
+  });
 
-  describe("deriveSetStats", () => {
-    it("starts both teams and every effort at zero before a rally", () => {
-      const stats = deriveSetStats([], set);
-      for (const side of [stats.home, stats.away]) {
-        expect(side).toMatchObject({
-          rotation: 0,
-          substitution: 0,
-          timeout: 0,
-          challenge: 0,
-        });
-        for (const move of [
-          MoveType.SERVING,
-          MoveType.BLOCKING,
-          MoveType.ATTACK,
-          MoveType.RECEPTION,
-          MoveType.DEFENSE,
-          MoveType.SETTING,
-          MoveType.UNFORCED,
-        ]) {
-          expect(side[move]).toEqual({ success: 0, error: 0 });
-        }
-      }
-    });
+describe("deriveSetStats", () => {
+  it("starts both teams at zero before a rally", () => {
+    const stats = deriveSetStats([], set);
 
-    it("keeps unplayed efforts at zero for a player after a credited rally", () => {
-      const stats = deriveSetStats([rally(true, 1, 0, "p1")], set);
-      const played = stats.players.p1;
-      expect(played).toBeDefined();
-      for (const move of [
-        MoveType.SERVING,
-        MoveType.BLOCKING,
-        MoveType.RECEPTION,
-        MoveType.DEFENSE,
-        MoveType.SETTING,
-      ] as const) {
-        expect(played?.[move]).toEqual({ success: 0, error: 0 });
-      }
-    });
-
-    it("counts team and player outcomes from the entries alone", () => {
-      const stats = deriveSetStats(
-        [rally(true, 1, 0, "p1"), rally(false, 1, 1, "p1")],
-        set,
-      );
-
-      expect(stats.home[MoveType.ATTACK]).toEqual({ success: 1, error: 1 });
-      expect(stats.away[MoveType.DEFENSE]).toEqual({ success: 1, error: 1 });
-      expect(stats.players["p1"]![MoveType.ATTACK]).toEqual({
-        success: 1,
-        error: 1,
+    for (const side of [stats.home, stats.away])
+      expect(side).toEqual({
+        actions: {
+          "serve-point": 0,
+          "block-point": 0,
+          "attack-point": 0,
+          "serve-fault": 0,
+          "block-fault": 0,
+          "attack-fault": 0,
+          "reception-fault": 0,
+          "defense-fault": 0,
+          "setting-fault": 0,
+          "rotation-fault": 0,
+          penalty: 0,
+        },
+        opponentError: 0,
+        unrecordedFault: 0,
+        rotation: 0,
+        substitution: 0,
+        timeout: 0,
+        challenge: 0,
       });
+    expect(stats.players).toEqual({});
+  });
+
+  it("counts each side's recorded actions, and ours per player", () => {
+    const stats = deriveSetStats(
+      [attack("p1"), blocked("p1"), attack("p2")],
+      set,
+    );
+
+    expect(stats.home.actions).toMatchObject({
+      "attack-point": 2,
+      "attack-fault": 1,
     });
-
-    it("leaves out a rally that names no player", () => {
-      const stats = deriveSetStats([rally(true, 1, 0)], set);
-      expect(Object.keys(stats.players)).toHaveLength(0);
-      expect(stats.home[MoveType.ATTACK].success).toBe(1);
+    expect(stats.away.actions).toMatchObject({
+      "defense-fault": 2,
+      "block-point": 1,
     });
-
-    it("rotates only when the home team wins a rally it did not serve", () => {
-      const stats = deriveSetStats(
-        [rally(true, 1, 0), rally(false, 1, 1), rally(true, 2, 1)],
-        set,
-      );
-      expect(stats.home.rotation).toBe(1);
+    expect(stats.players.p1).toMatchObject({
+      "attack-point": 1,
+      "attack-fault": 1,
+      "serve-point": 0,
     });
+    expect(stats.players.p2).toMatchObject({ "attack-point": 1 });
+    expect(stats.home.opponentError).toBe(0);
+    expect(stats.home.unrecordedFault).toBe(0);
+  });
 
-    it("keeps counting the rest when a rally names no move type", () => {
-      const broken = rally(false, 0, 1, "p1");
-      delete (broken.home as { type?: MoveType }).type;
+  it("gives the winner an opponent error for a fault nobody forced", () => {
+    const stats = deriveSetStats(
+      [
+        rally({ away: { action: "serve-fault" } }),
+        rally({ away: { action: "penalty" } }),
+        rally({ home: { action: "rotation-fault" } }),
+        rally({ home: { action: "setting-fault", gamePlayerId: "p1" } }),
+      ],
+      set,
+    );
 
-      const stats = deriveSetStats([broken, rally(true, 1, 1, "p2")], set);
+    expect(stats.home.opponentError).toBe(2);
+    expect(stats.away.opponentError).toBe(2);
+    expect(stats.home.actions["rotation-fault"]).toBe(1);
+    expect(Object.keys(stats.players)).toEqual(["p1"]);
+  });
 
-      expect(stats.home[MoveType.ATTACK]).toEqual({ success: 1, error: 0 });
-      expect(stats.away[MoveType.DEFENSE]).toEqual({ success: 0, error: 1 });
-      expect(Object.keys(stats.players)).toEqual(["p2"]);
-      expect(stats.home.rotation).toBe(1);
-    });
+  it("counts a point whose fault was not recorded against the side that lost", () => {
+    const stats = deriveSetStats(
+      [
+        rally({ home: { action: "serve-point", gamePlayerId: "p1" } }),
+        rally({ away: { action: "attack-point" } }),
+      ],
+      set,
+    );
 
-    it("treats a move type outside the enum the same way", () => {
-      const broken = rally(false, 0, 1, "p1", 99 as MoveType);
+    expect(stats.away.unrecordedFault).toBe(1);
+    expect(stats.home.unrecordedFault).toBe(1);
+    expect(stats.home.opponentError).toBe(0);
+    expect(stats.away.opponentError).toBe(0);
+  });
 
-      const stats = deriveSetStats([broken, rally(true, 1, 1, "p2")], set);
+  it("rotates only when the home team wins a rally it did not serve", () => {
+    const stats = deriveSetStats(
+      [attack("p1"), blocked("p1"), attack("p1"), attack("p1")],
+      set,
+    );
 
-      expect(stats.home[MoveType.ATTACK]).toEqual({ success: 1, error: 0 });
-      expect(stats.away[MoveType.DEFENSE]).toEqual({ success: 0, error: 1 });
-      expect(Object.keys(stats.players)).toEqual(["p2"]);
-      expect(stats.home.rotation).toBe(1);
-    });
+    expect(stats.home.rotation).toBe(1);
+  });
 
-    it("reports allowances as used counts starting from zero", () => {
-      const stats = deriveSetStats(
-        [
-          { type: EntryType.SUBSTITUTION, team: "home" },
-          { type: EntryType.SUBSTITUTION, team: "away" },
-          { type: EntryType.TIMEOUT, team: "home" },
-        ],
-        set,
-      );
+  it("reports allowances as used counts", () => {
+    const stats = deriveSetStats(
+      [
+        { type: EntryType.SUBSTITUTION, team: "home" },
+        { type: EntryType.SUBSTITUTION, team: "away" },
+        { type: EntryType.TIMEOUT, team: "home" },
+      ],
+      set,
+    );
 
-      expect(stats.home.substitution).toBe(1);
-      expect(stats.away.substitution).toBe(1);
-      expect(stats.home.timeout).toBe(1);
-      expect(stats.away.timeout).toBe(0);
-    });
+    expect(stats.home).toMatchObject({ substitution: 1, timeout: 1 });
+    expect(stats.away).toMatchObject({ substitution: 1, timeout: 0 });
   });
 });

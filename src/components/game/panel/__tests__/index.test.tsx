@@ -1,7 +1,6 @@
 import { GamePanel } from "@/components/game/panel";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/game";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -38,7 +37,7 @@ describe("GamePanel entry progress bar", () => {
     setUpPanel();
 
     const errorButton = await screen.findByRole("button", {
-      name: `對方${scoringMoves[10]!.text}失誤`,
+      name: "對方攔網失誤",
     });
 
     await userEvent.click(errorButton);
@@ -72,9 +71,9 @@ describe("GamePanel step highlight follows the shown moves panel", () => {
         }),
       );
       reduxStore.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });

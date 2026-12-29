@@ -1,36 +1,24 @@
-import { MoveType, deriveSetStats } from "@/entities/game";
-import type {
-  GameView,
-  ITeamsStats,
-  TeamStatsView,
-} from "@/lib/features/game/types";
+import {
+  deriveSetStats,
+  emptyTeamStats,
+  type ScoringAction,
+  type TeamStats,
+} from "@/entities/game";
+import type { GameView, ITeamsStats } from "@/lib/features/game/types";
 
-const MOVE_TYPES = [
-  MoveType.SERVING,
-  MoveType.BLOCKING,
-  MoveType.ATTACK,
-  MoveType.RECEPTION,
-  MoveType.DEFENSE,
-  MoveType.SETTING,
-  MoveType.UNFORCED,
-] as const;
-
-const emptyTeamStats = (): TeamStatsView =>
-  deriveSetStats(undefined, { options: { serve: "home" } }).home;
-
-const addTeamStats = (a: TeamStatsView, b: TeamStatsView): TeamStatsView => {
-  const sum = emptyTeamStats();
-  for (const type of MOVE_TYPES) {
-    sum[type] = {
-      success: a[type].success + b[type].success,
-      error: a[type].error + b[type].error,
-    };
-  }
-  sum.rotation = a.rotation + b.rotation;
-  sum.timeout = a.timeout + b.timeout;
-  sum.substitution = a.substitution + b.substitution;
-  sum.challenge = a.challenge + b.challenge;
-  return sum;
+const addTeamStats = (a: TeamStats, b: TeamStats): TeamStats => {
+  const actions = { ...a.actions };
+  for (const action of Object.keys(actions) as ScoringAction[])
+    actions[action] += b.actions[action];
+  return {
+    actions,
+    opponentError: a.opponentError + b.opponentError,
+    unrecordedFault: a.unrecordedFault + b.unrecordedFault,
+    rotation: a.rotation + b.rotation,
+    timeout: a.timeout + b.timeout,
+    substitution: a.substitution + b.substitution,
+    challenge: a.challenge + b.challenge,
+  };
 };
 
 export const getTeamsStats = (

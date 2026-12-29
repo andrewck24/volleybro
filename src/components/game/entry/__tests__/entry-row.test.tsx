@@ -1,6 +1,10 @@
 import { Entry, EntryRow } from "@/components/game/entry";
-import { EntryType, MoveType } from "@/entities/game";
-import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
+import type { Rally } from "@/entities/game";
+import type { GamePlayerView } from "@/lib/features/game/types";
+import {
+  createRecordedRally,
+  toEntryView,
+} from "@test/support/fixtures/entries";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -8,33 +12,31 @@ import { RiErrorWarningLine } from "react-icons/ri";
 
 const players: GamePlayerView[] = [{ id: "p1", name: "選手一", number: 4 }];
 
-const entry: EntryView = {
-  type: EntryType.RALLY,
-  win: true,
-  home: {
-    score: 1,
-    type: MoveType.SERVING,
-    num: 0,
-    player: { id: "p1", zone: 1 },
-  },
-  away: { score: 0, type: MoveType.SERVING, num: 1 },
-} as unknown as EntryView;
+const entry = toEntryView(
+  createRecordedRally({
+    home: { action: "serve-point", gamePlayerId: "p1" },
+    away: { action: "reception-fault" },
+  }),
+);
+const score = { home: 1, away: 0 };
 
 describe("Entry", () => {
   it("renders nothing without throwing when entry is undefined", () => {
-    const { container } = render(<Entry entry={undefined} players={[]} />);
+    const { container } = render(
+      <Entry entry={undefined} score={score} players={[]} />,
+    );
 
     expect(container).toBeEmptyDOMElement();
   });
 
   it("reserves the trailing icon slot in a plain entry", () => {
-    render(<Entry entry={entry} players={players} />);
+    render(<Entry entry={entry} score={score} players={players} />);
 
     expect(screen.getByTestId("entry-trailing-icon")).toBeEmptyDOMElement();
   });
 
   it("renders no control when it has no click handler", () => {
-    render(<Entry entry={entry} players={players} />);
+    render(<Entry entry={entry} score={score} players={players} />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
@@ -44,7 +46,14 @@ describe("Entry", () => {
     async (key) => {
       const user = userEvent.setup();
       const onClick = vi.fn();
-      render(<Entry entry={entry} players={players} onClick={onClick} />);
+      render(
+        <Entry
+          entry={entry}
+          score={score}
+          players={players}
+          onClick={onClick}
+        />,
+      );
 
       await user.tab();
       expect(screen.getByRole("button")).toHaveFocus();
@@ -56,7 +65,14 @@ describe("Entry", () => {
 
 describe("EntryRow", () => {
   it("exposes stable hooks on rally score badges", () => {
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
 
     expect(
       screen.getByText("1", { selector: "[data-score-badge]" }),
@@ -66,8 +82,58 @@ describe("EntryRow", () => {
     ).toBeInTheDocument();
   });
 
+  it.each<[string, Rally, string, string]>([
+    [
+      "our rotation fault",
+      { home: { action: "rotation-fault" } },
+      "輪轉",
+      "--",
+    ],
+    [
+      "the opponent's rotation fault",
+      { away: { action: "rotation-fault" } },
+      "--",
+      "輪轉",
+    ],
+    [
+      "our own serve fault",
+      { home: { action: "serve-fault", gamePlayerId: "p1" } },
+      "4發球",
+      "--",
+    ],
+    [
+      "our block fault beside the opponent's attack",
+      {
+        home: { action: "block-fault", gamePlayerId: "p1" },
+        away: { action: "attack-point" },
+      },
+      "4攔網",
+      "攻擊",
+    ],
+  ])("shows %s as the two sides recorded it", (_name, rally, ours, theirs) => {
+    render(
+      <EntryRow
+        entry={toEntryView(createRecordedRally(rally))}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
+
+    expect(screen.getByTestId("entry-row").textContent).toContain(
+      `10${ours}${theirs}`,
+    );
+  });
+
   it("starts with collapsed detail state", () => {
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
 
     expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
       "data-open",
@@ -83,7 +149,14 @@ describe("EntryRow", () => {
     "toggles from the keyboard with %s",
     async (key) => {
       const user = userEvent.setup();
-      render(<EntryRow entry={entry} players={players} isLatest={true} />);
+      render(
+        <EntryRow
+          entry={entry}
+          score={score}
+          players={players}
+          isLatest={true}
+        />,
+      );
 
       await user.tab();
       const header = screen.getByRole("button", { expanded: false });
@@ -103,7 +176,14 @@ describe("EntryRow", () => {
 
   it("makes the hidden actions of a collapsed row inert", async () => {
     const user = userEvent.setup();
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
     const panel = screen.getByTestId("entry-row-expanded");
 
     expect(panel).toHaveAttribute("inert");
@@ -117,6 +197,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         isLatest={true}
         onEdit={onEdit}
@@ -140,6 +221,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         isLatest={true}
         interactive={false}
@@ -153,7 +235,14 @@ describe("EntryRow", () => {
 
   it("toggles the inline-expanded accordion content on tap", async () => {
     const user = userEvent.setup();
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
 
     await user.click(screen.getByTestId("entry-row"));
     expect(screen.getByTestId("entry-row-expanded")).toHaveAttribute(
@@ -177,6 +266,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         onEdit={vi.fn()}
         isLatest={true}
@@ -196,6 +286,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         onEdit={vi.fn()}
         isLatest={false}
@@ -211,7 +302,14 @@ describe("EntryRow", () => {
   });
 
   it("shows no failed-write mark or control when the write has not failed", () => {
-    render(<EntryRow entry={entry} players={players} isLatest={true} />);
+    render(
+      <EntryRow
+        entry={entry}
+        score={score}
+        players={players}
+        isLatest={true}
+      />,
+    );
 
     expect(
       screen.queryByRole("img", { name: "送出失敗" }),
@@ -224,6 +322,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         isLatest={true}
         failedAction="retry"
@@ -250,6 +349,7 @@ describe("EntryRow", () => {
       render(
         <EntryRow
           entry={entry}
+          score={score}
           players={players}
           isLatest={true}
           failedAction={failedAction}
@@ -274,6 +374,7 @@ describe("EntryRow", () => {
     render(
       <EntryRow
         entry={entry}
+        score={score}
         players={players}
         isLatest={true}
         onEdit={onEdit}

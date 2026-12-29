@@ -1,3 +1,12 @@
+import {
+  EntryType,
+  runningScores,
+  winnerOf,
+  type FaultAction,
+  type PointAction,
+  type Rally,
+} from "@/entities/game";
+
 export const DEMO_GAME_ID = "demo-game";
 
 export const HOME_TEAM = { id: "demo-home", name: "海豚隊" };
@@ -18,62 +27,68 @@ export const AWAY_PLAYERS = [
   { id: "a2", name: "對手二號", number: 4 },
 ];
 
-export type RallySpec = {
-  player: string;
-  homeMoveIndex: number;
-  awayMoveIndex: number;
-  homeWon: boolean;
-};
+const ourPoint = (
+  gamePlayerId: string,
+  action: PointAction,
+  fault: FaultAction,
+): Rally => ({ home: { action, gamePlayerId }, away: { action: fault } });
 
-const rallySpec = (
-  player: string,
-  homeMoveIndex: number,
-  awayMoveIndex: number,
-  homeWon: boolean,
-) => ({
-  player,
-  homeMoveIndex,
-  awayMoveIndex,
-  homeWon,
+const theirPoint = (
+  gamePlayerId: string,
+  fault: FaultAction,
+  action: PointAction,
+): Rally => ({
+  home: { action: fault, gamePlayerId },
+  away: { action },
 });
 
-const OPENING: RallySpec[] = [
-  rallySpec("p3", 4, 3, true),
-  rallySpec("p2", 5, 11, false),
-  rallySpec("p1", 0, 6, true),
-  rallySpec("p3", 4, 7, true),
-  rallySpec("p5", 1, 9, false),
-  rallySpec("p7", 7, 4, false),
-  rallySpec("p6", 2, 5, true),
-  rallySpec("p4", 9, 1, true),
-  rallySpec("p7", 6, 0, false),
-  rallySpec("p2", 3, 4, false),
-  rallySpec("p5", 13, 7, true),
-  rallySpec("p3", 11, 5, true),
-];
+const ourFault = (gamePlayerId: string, action: FaultAction): Rally => ({
+  home: { action, gamePlayerId },
+});
 
-export const SENT_RALLY: RallySpec = rallySpec("p3", 4, 7, true);
+const theirFault = (action: FaultAction): Rally => ({ away: { action } });
+
+export const SENT_RALLY = {
+  player: "p3",
+  point: "attack-point",
+  fault: "defense-fault",
+} as const;
+
+const OPENING: Rally[] = [
+  ourPoint("p3", "attack-point", "block-fault"),
+  ourFault("p2", "attack-fault"),
+  ourPoint("p1", "serve-point", "reception-fault"),
+  ourPoint("p3", "attack-point", "defense-fault"),
+  ourFault("p5", "serve-fault"),
+  theirPoint("p7", "defense-fault", "attack-point"),
+  ourPoint("p6", "block-point", "attack-fault"),
+  theirFault("serve-fault"),
+  theirPoint("p7", "reception-fault", "serve-point"),
+  theirPoint("p2", "block-fault", "attack-point"),
+  theirFault("defense-fault"),
+  theirFault("attack-fault"),
+];
 
 const TAIL = "LLLWLLWLLLWWWLWWLWLLWWLWWLWLWWLWW";
 const WINS = [
-  rallySpec("p2", 4, 3, true),
-  rallySpec("p6", 2, 5, true),
-  rallySpec("p4", 10, 3, true),
-  rallySpec("p1", 0, 6, true),
-  rallySpec("p5", 4, 7, true),
+  ourPoint("p2", "attack-point", "block-fault"),
+  ourPoint("p6", "block-point", "attack-fault"),
+  theirFault("block-fault"),
+  ourPoint("p1", "serve-point", "reception-fault"),
+  ourPoint("p5", "attack-point", "defense-fault"),
 ];
 const LOSSES = [
-  rallySpec("p7", 6, 0, false),
-  rallySpec("p3", 5, 2, false),
-  rallySpec("p7", 7, 4, false),
-  rallySpec("p2", 1, 9, false),
+  theirPoint("p7", "reception-fault", "serve-point"),
+  theirPoint("p3", "attack-fault", "block-point"),
+  theirPoint("p7", "defense-fault", "attack-point"),
+  ourFault("p2", "serve-fault"),
 ];
 
 let winIndex = 0;
 let lossIndex = 0;
-export const SET_RALLIES: RallySpec[] = [
+export const SET_RALLIES: Rally[] = [
   ...OPENING,
-  SENT_RALLY,
+  ourPoint(SENT_RALLY.player, SENT_RALLY.point, SENT_RALLY.fault),
   ...[...TAIL].map((outcome) =>
     outcome === "W"
       ? WINS[winIndex++ % WINS.length]!
@@ -85,19 +100,16 @@ export const SEED_COUNT = OPENING.length;
 
 export const RALLY_BEAT_MS = 2200;
 
-export const FOLDED_RALLIES = (() => {
-  let home = 0;
-  let away = 0;
-  return SET_RALLIES.map((rally) => {
-    if (rally.homeWon) home++;
-    else away++;
-    return { ...rally, homeScore: home, awayScore: away };
-  });
-})();
+const SCORES = runningScores(
+  SET_RALLIES.map((rally) => ({ type: EntryType.RALLY, ...rally })),
+);
 
-const DIFF_SERIES = [
-  0,
-  ...FOLDED_RALLIES.map((rally) => rally.homeScore - rally.awayScore),
-];
+export const FOLDED_RALLIES = SET_RALLIES.map((rally, i) => ({
+  rally,
+  homeWon: winnerOf(rally) === "home",
+  score: SCORES[i]!,
+}));
+
+const DIFF_SERIES = [0, ...SCORES.map(({ home, away }) => home - away)];
 
 export const diffsAt = (rallies: number) => DIFF_SERIES.slice(0, rallies + 1);

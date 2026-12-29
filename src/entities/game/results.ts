@@ -1,5 +1,5 @@
 import { setsToWin } from "./playing-format";
-import { getPreviousRally } from "./rallies";
+import { getPreviousRally, scoreAt, type Score } from "./rallies";
 import {
   EntryType,
   type DerivableEntry,
@@ -20,8 +20,6 @@ export const isSameResult = (
   b: SetResult | MatchResult | null | undefined,
 ): boolean => a?.winner === b?.winner && a?.endedBy === b?.endedBy;
 
-type Score = { home: number; away: number };
-
 type ScoredSet = {
   lastScore: Score | null;
   targetScore?: number;
@@ -37,8 +35,8 @@ type JudgedSet = {
 const lastScoreOf = (
   entries: readonly DerivableEntry[] | undefined,
 ): Score | null => {
-  const rally = getPreviousRally(entries, entries?.length ?? 0);
-  return rally ? { home: rally.home.score, away: rally.away.score } : null;
+  const end = entries?.length ?? 0;
+  return getPreviousRally(entries, end) ? scoreAt(entries, end) : null;
 };
 
 export const toScoredSet = ({
@@ -195,10 +193,10 @@ export function deriveSetPhase(
       isSetPoint: false,
     };
 
-  const rally = getPreviousRally(set.entries, entryIndex);
-  if (!rally) return { isSetInProgress: true, isSetPoint: false };
+  if (!getPreviousRally(set.entries, entryIndex))
+    return { isSetInProgress: true, isSetPoint: false };
 
-  const score = { home: rally.home.score, away: rally.away.score };
+  const score = scoreAt(set.entries, entryIndex);
   if (winnerAt(score, targetScore))
     return { isSetInProgress: false, isSetPoint: false };
 

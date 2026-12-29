@@ -1,5 +1,5 @@
 import { GameHeader } from "@/components/game/header";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import {
   PendingWritesContext,
   type PendingWritesApi,
@@ -66,11 +66,10 @@ const game: GameView = {
           type: EntryType.RALLY,
           id: "e1",
           seq: 0,
-          win: true,
           recordedBy: "p1",
           recordedAt: "2026-01-01T10:00:00.000Z",
-          home: { score: 6, type: MoveType.ATTACK, num: 4 },
-          away: { score: 3, type: MoveType.DEFENSE, num: 7 },
+          home: { action: "attack-point", gamePlayerId: "p1" },
+          away: { action: "defense-fault" },
         },
       ],
     },
@@ -127,9 +126,8 @@ const pendingRally = {
   id: "pending-1",
   seq: 1,
   at: "2026-10-27T01:02:03.000Z",
-  win: true,
-  home: { score: 7, type: MoveType.ATTACK, num: 4 },
-  away: { score: 3, type: MoveType.DEFENSE, num: 7 },
+  home: { action: "attack-point", gamePlayerId: "p1" },
+  away: { action: "defense-fault" },
 } as const;
 
 const queueRally = () =>

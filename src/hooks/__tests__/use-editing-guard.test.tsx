@@ -3,6 +3,8 @@ import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { Toaster } from "@/components/ui/toaster";
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { exhaustPendingWriteRetries } from "@test/support/pending-writes";
 import { act, renderHook, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
@@ -22,17 +24,8 @@ const enterEditing = (entryId: string) => {
         info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
         sets: [
           {
-            options: { serve: "home" },
-            entries: [
-              {
-                id: entryId,
-                seq: 0,
-                type: "Rally",
-                win: true,
-                home: { score: 1, type: 2, num: 0, player: { id: "p1" } },
-                away: { score: 0 },
-              },
-            ],
+            ...createLineupGame().sets[0]!,
+            entries: [rallyTo(1, 0, entryId)],
           },
         ],
       } as never,

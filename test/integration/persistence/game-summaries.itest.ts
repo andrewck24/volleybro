@@ -1,5 +1,5 @@
-import { MoveType, type Game, type Set } from "@/entities/game";
-import { createRecordedRally } from "@test/support/fixtures/entries";
+import type { Game, Set } from "@/entities/game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { byScore } from "@test/support/fixtures/results";
 import { Types } from "mongoose";
@@ -7,25 +7,6 @@ import { oid } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const games = () => new GameRepositoryImpl();
-
-const rally = (seq: number, home: number, away: number) =>
-  createRecordedRally({
-    id: `rally-${seq}`,
-    seq,
-    win: home > away,
-    home: {
-      score: home,
-      type: MoveType.ATTACK,
-      num: 1,
-      player: { id: null, zone: 1 },
-    },
-    away: {
-      score: away,
-      type: MoveType.ATTACK,
-      num: 1,
-      player: { id: null, zone: 1 },
-    },
-  });
 
 const createGame = (teamId: string, name: string) =>
   games().create({
@@ -79,7 +60,7 @@ describe("game summaries", () => {
       } as unknown as Set);
       await games().upsertEntries(
         ref,
-        [rally(0, 1, 0), rally(1, home, away)].map((entry) => ({
+        ralliesTo(home, away).map((entry) => ({
           entry,
           at: new Date("2026-03-01T10:00:00Z"),
         })),
@@ -117,7 +98,10 @@ describe("game summaries", () => {
     } as unknown as Set);
     await games().upsertEntries(
       ref,
-      [{ entry: rally(0, 12, 8), at: new Date("2026-03-01T10:00:00Z") }],
+      ralliesTo(12, 8).map((entry) => ({
+        entry,
+        at: new Date("2026-03-01T10:00:00Z"),
+      })),
       oid(),
     );
 

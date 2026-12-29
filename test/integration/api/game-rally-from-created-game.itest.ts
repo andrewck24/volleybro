@@ -1,4 +1,4 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { POST as createGame } from "@/app/api/games/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
@@ -96,19 +96,11 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       id: "entry-1",
       seq: 0,
       at: new Date().toISOString(),
-      win: true,
       home: {
-        score: 1,
-        type: MoveType.ATTACK,
-        num: 0,
-        player: { id: enrolledAs(playerIds[0]!), zone: 4 },
+        action: "attack-point",
+        gamePlayerId: enrolledAs(playerIds[0]!),
       },
-      away: {
-        score: 0,
-        type: MoveType.ATTACK,
-        num: 1,
-        player: { id: "", zone: 0 },
-      },
+      away: { action: "block-fault" },
     };
 
     const rallyRes = await callRoute(recordEntries, {

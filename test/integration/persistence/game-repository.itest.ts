@@ -1,9 +1,10 @@
 import { GameReason, NotFoundError, ValidationError } from "@/entities/errors";
-import { MoveType, type Game, type Set, type SetLineup } from "@/entities/game";
+import type { Game, Set, SetLineup } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
 } from "@test/support/fixtures/entries";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { barrier, releaseGates } from "@test/support/gates";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import mongoose from "mongoose";
@@ -26,32 +27,17 @@ const startedSet = (lineup: SetLineup) => {
 const games = () => new GameRepositoryImpl();
 
 const at = new Date("2026-03-01T10:00:00.000Z");
-const rallyAt = (home: number, away: number) =>
-  createRecordedRally({
-    id: "last",
-    seq: 0,
-    win: home > away,
-    home: { score: home, type: MoveType.ATTACK, num: 0 },
-    away: { score: away, type: MoveType.ATTACK, num: 0 },
-  });
-const editAt = new Date("2026-03-01T10:01:00.000Z");
-const record = (
-  gameId: string,
-  setIndex: number,
-  home = 25,
-  away = 20,
-  time = at,
-) =>
+const recordUpTo = (gameId: string, setIndex: number, home = 25, away = 20) =>
   games().upsertEntries(
     { gameId, setIndex },
-    [{ entry: rallyAt(home, away), at: time }],
+    ralliesTo(home, away).map((entry) => ({ entry, at })),
     oid(),
   );
 const seedPlayedSet = async (home?: number, away?: number) => {
   const { gameId, playerIds } = await seedGame();
   const set = startedSet(lineupFor(playerIds));
   await games().addSet({ gameId, setIndex: 0 }, set);
-  await record(gameId, 0, home, away);
+  await recordUpTo(gameId, 0, home, away);
   return { gameId, set };
 };
 const bestOfThree = {
@@ -98,13 +84,8 @@ describe("game reads and writes", () => {
         createRecordedRally({
           id: "rally-1",
           seq: 0,
-          home: {
-            score: 1,
-            type: MoveType.ATTACK,
-            num: 1,
-            player: { id: scorer, zone: 4 },
-          },
-          away: { score: 0, type: MoveType.ATTACK, num: 1 },
+          home: { action: "attack-point", gamePlayerId: scorer },
+          away: { action: "block-fault" },
         }),
         createRecordedSubstitution({
           id: "sub-1",
@@ -122,10 +103,10 @@ describe("game reads and writes", () => {
     ).toEqual(playerIds.slice(0, 6));
     for (const entries of [written.sets[0]!.entries, stored.sets[0]!.entries]) {
       const [rally, substitution] = entries as unknown as [
-        { home: { player: { id: string; zone: number } } },
+        { home: { gamePlayerId: string } },
         { players: { in: string; out: string } },
       ];
-      expect(rally.home.player).toEqual({ id: scorer, zone: 4 });
+      expect(rally.home.gamePlayerId).toBe(scorer);
       expect(substitution.players).toEqual({ in: incoming, out: outgoing });
     }
   });
@@ -154,15 +135,17 @@ describe("game reads and writes", () => {
 
   describe("saving results", () => {
     it("judges the rallies stored when the result is written, not those it first read", async () => {
-      const { gameId } = await seedPlayedSet();
+      const { gameId } = await seedPlayedSet(24, 20);
       await updateRaw(gameId, {
         $set: { "sets.0.result": { winner: "away", endedBy: "score" } },
       });
-      beforeNextGuardedWrite(() => record(gameId, 0, 24, 20, editAt));
+      beforeNextGuardedWrite(() => recordUpTo(gameId, 0, 25, 20));
 
       await games().completeSet({ gameId, setIndex: 0 });
 
-      expect((await games().findById(gameId))!.sets[0]!.result).toBeNull();
+      expect((await games().findById(gameId))!.sets[0]!.result?.winner).toBe(
+        "home",
+      );
     });
 
     it("judges the match by the set count stored when the result is written", async () => {
@@ -180,7 +163,7 @@ describe("game reads and writes", () => {
       const { gameId, set } = await seedPlayedSet();
       beforeNextGuardedWrite(async () => {
         await games().addSet({ gameId, setIndex: 1 }, set);
-        await record(gameId, 1);
+        await recordUpTo(gameId, 1);
         await games().completeSet({ gameId, setIndex: 1 });
       });
 
@@ -192,7 +175,7 @@ describe("game reads and writes", () => {
     it("saves the result of every set whose stored result is out of date", async () => {
       const { gameId, set } = await seedPlayedSet();
       await games().addSet({ gameId, setIndex: 1 }, set);
-      await record(gameId, 1);
+      await recordUpTo(gameId, 1);
 
       await games().completeSet({ gameId, setIndex: 1 });
 
@@ -213,7 +196,7 @@ describe("game reads and writes", () => {
         },
         $unset: { "sets.0.targetScore": "" },
       });
-      await record(gameId, 0, 10, 5, editAt);
+      await recordUpTo(gameId, 0, 26, 20);
 
       await games().completeSet({ gameId, setIndex: 0 });
 
@@ -299,7 +282,7 @@ describe("game reads and writes", () => {
 
     it("judges a rally that lands while the target is being changed", async () => {
       const { gameId } = await seedPlayedSet(20, 10);
-      beforeNextGuardedWrite(() => record(gameId, 0, 21, 10, editAt));
+      beforeNextGuardedWrite(() => recordUpTo(gameId, 0, 21, 10));
 
       await changeTarget(gameId, 25, 21);
 
@@ -307,8 +290,8 @@ describe("game reads and writes", () => {
       expect(stored).toMatchObject({
         targetScore: 21,
         result: { winner: "home" },
-        entries: [{ home: { score: 21 } }],
       });
+      expect(stored!.entries).toHaveLength(31);
     });
 
     it("judges by the new target when it lands between a rally and its result", async () => {
@@ -520,11 +503,8 @@ describe("game reads and writes", () => {
     it("asks again when a rally decides the match first", async () => {
       const { gameId, set } = await seedPlayedSet(25, 20);
       await games().addSet({ gameId, setIndex: 1 }, set);
-      await record(gameId, 1, 24, 20);
-      beforeNextGuardedWrite(
-        () => record(gameId, 1, 25, 20, editAt),
-        "updateOne",
-      );
+      await recordUpTo(gameId, 1, 24, 20);
+      beforeNextGuardedWrite(() => recordUpTo(gameId, 1, 25, 20), "updateOne");
 
       await expect(
         games().addSet({ gameId, setIndex: 2 }, set),

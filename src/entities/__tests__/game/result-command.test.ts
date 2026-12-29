@@ -1,5 +1,5 @@
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import {
-  EntryType,
   applyMatchResult,
   applySetResult,
   isExpectedMatchResult,
@@ -16,24 +16,12 @@ import {
 type TestSet = {
   result?: SetResult | null;
   targetScore?: number;
-  entries: {
-    type: EntryType;
-    win: boolean;
-    home: { score: number; type: number };
-    away: { score: number; type: number };
-  }[];
+  entries: ReturnType<typeof ralliesTo>;
 };
 
 const at = (home: number, away: number, set: Partial<TestSet> = {}) => ({
   targetScore: 25,
-  entries: [
-    {
-      type: EntryType.RALLY,
-      win: home > away,
-      home: { score: home, type: 1 },
-      away: { score: away, type: 1 },
-    },
-  ],
+  entries: ralliesTo(home, away),
   ...set,
 });
 

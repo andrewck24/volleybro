@@ -1,37 +1,15 @@
-import { EntryType, MoveType, scoringMoves } from "@/entities/game";
 import gameReducer, { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
 import { createRecordedRally } from "@test/support/fixtures/entries";
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 
 describe("game-slice setEditingEntryStatus", () => {
   it("loads the target entry's identity onto the editing draft", () => {
+    const [set] = createLineupGame().sets;
     const game = {
       id: "game-1",
-      info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
-      sets: [
-        {
-          options: { serve: "home" },
-          entries: [
-            {
-              type: EntryType.RALLY,
-              id: "entry-1",
-              seq: 0,
-              win: true,
-              home: {
-                score: 1,
-                type: MoveType.ATTACK,
-                num: 1,
-                player: { id: "player-1", zone: 1 },
-              },
-              away: { score: 0, type: MoveType.DEFENSE, num: 1 },
-            },
-          ],
-        },
-      ],
-      teams: {
-        home: { players: [{ id: "player-1", stats: [] }], stats: [] },
-        away: { players: [], stats: [] },
-      },
+      sets: [{ ...set!, entries: [createRecordedRally({ id: "entry-1" })] }],
     } as unknown as GameView;
 
     const initialized = gameReducer(
@@ -96,19 +74,10 @@ describe("game-slice initialize keeps the step the recorder is on", () => {
 });
 
 describe("game-slice initialize discards the unsent draft of another game or set", () => {
-  const setAt = (home: number, away: number) => {
-    const rally = createRecordedRally();
-    return {
-      options: { serve: "home" },
-      entries: [
-        {
-          ...rally,
-          home: { ...rally.home, score: home },
-          away: { ...rally.away, score: away },
-        },
-      ],
-    };
-  };
+  const setAt = (home: number, away: number) => ({
+    ...createLineupGame().sets[0]!,
+    entries: ralliesTo(home, away),
+  });
   const gameOf = (id: string, ...sets: ReturnType<typeof setAt>[]) =>
     ({
       id,
@@ -135,9 +104,9 @@ describe("game-slice initialize discards the unsent draft of another game or set
         id: "player-1",
         zone: 1,
       }),
-      gameActions.setEntryDraftHomeMove({
+      gameActions.setEntryDraftChoice({
         mode: "general",
-        move: scoringMoves[0]!,
+        choice: { side: "home", action: "serve-point" },
       }),
       gameActions.setEntryDraftSubstitution({
         mode: "general",
@@ -145,13 +114,13 @@ describe("game-slice initialize discards the unsent draft of another game or set
       }),
     ].reduce(gameReducer, state);
 
-  const blankDraftAt = (home: number, away: number) => ({
+  const blankDraft = {
     id: "",
     seq: 0,
-    win: null,
-    home: { score: home, type: null, num: null, player: { id: "", zone: 0 } },
-    away: { score: away, type: null, num: null, player: { id: "", zone: 0 } },
-  });
+    player: null,
+    choice: null,
+    cause: null,
+  };
 
   it.each([
     { change: "set", target: game, setIndex: 1, home: 9, away: 7 },
@@ -161,7 +130,8 @@ describe("game-slice initialize discards the unsent draft of another game or set
     ({ target, setIndex, home, away }) => {
       const state = open(withDraft(open(undefined, game, 0)), target, setIndex);
 
-      expect(state.general.entryDraft).toEqual(blankDraftAt(home, away));
+      expect(state.general.entryDraft).toEqual(blankDraft);
+      expect(state.general.status.scores).toEqual({ home, away });
     },
   );
 
@@ -170,7 +140,8 @@ describe("game-slice initialize discards the unsent draft of another game or set
 
     const back = open(away, game, 0);
 
-    expect(back.general.entryDraft).toEqual(blankDraftAt(3, 2));
+    expect(back.general.entryDraft).toEqual(blankDraft);
+    expect(back.general.status.scores).toEqual({ home: 3, away: 2 });
   });
 
   it("keeps the draft when the same set is read again", () => {

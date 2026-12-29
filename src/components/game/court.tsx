@@ -62,7 +62,7 @@ export const GameCourt = ({
           <PlayerCard
             key={index}
             player={player as Parameters<typeof PlayerCard>[0]["player"]}
-            toggled={draft.home.player?.id === player.id}
+            toggled={draft.player?.id === player.id}
             list="liberos"
             zone={-(index + 1)}
             onClick={() => {}}
@@ -78,7 +78,7 @@ export const GameCourt = ({
           <PlayerCard
             key={index}
             player={player as Parameters<typeof PlayerCard>[0]["player"]}
-            toggled={draft.home.player?.id === player.id}
+            toggled={draft.player?.id === player.id}
             list="starting"
             zone={index + 1}
             onClick={() =>

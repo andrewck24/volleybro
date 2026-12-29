@@ -5,39 +5,24 @@ import {
   MatchDivision,
   MatchPhase,
   MIN_TARGET_SCORE,
-  MoveType,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
   type EntryIdentity,
   type EntryRecord,
+  type CourtRow,
   type MatchResult,
+  type RallySides,
+  type Score,
+  type ScoringAction,
   type SetResult,
+  type TeamSide,
+  type TeamStats,
 } from "@/entities/game";
 import type { AppErrorCode } from "@/entities/errors";
 import { Position as TeamPosition } from "@/entities/team";
 import { TeamNicknameSchema } from "@/shared/team-nickname";
 import type { LineupList } from "@/lib/features/team/types";
 import { z } from "zod";
-
-const StatEntryResponseSchema = z.object({
-  success: z.number(),
-  error: z.number(),
-});
-
-const PlayerStatsResponseSchema = z.object({
-  [MoveType.SERVING]: StatEntryResponseSchema,
-  [MoveType.BLOCKING]: StatEntryResponseSchema,
-  [MoveType.ATTACK]: StatEntryResponseSchema,
-  [MoveType.RECEPTION]: StatEntryResponseSchema,
-  [MoveType.DEFENSE]: StatEntryResponseSchema,
-  [MoveType.SETTING]: StatEntryResponseSchema,
-});
-
-const TeamStatsResponseSchema = PlayerStatsResponseSchema.extend({
-  [MoveType.UNFORCED]: StatEntryResponseSchema,
-  rotation: z.number(),
-  timeout: z.number(),
-  substitution: z.number(),
-  challenge: z.number(),
-});
 
 const GamePlayerResponseSchema = z.object({
   id: z.string(),
@@ -111,23 +96,15 @@ const MatchResponseSchema = z.object({
     .optional(),
 });
 
-const RallyPlayerResponseSchema = z.object({
-  id: z.string().nullable(),
-  zone: z.number(),
-});
-
-const RallyDetailResponseSchema = z.object({
-  score: z.number(),
-  type: z.nativeEnum(MoveType),
-  num: z.number(),
-  player: RallyPlayerResponseSchema.optional(),
+const RallyActionResponseSchema = z.object({
+  action: z.enum([...POINT_ACTIONS, ...FAULT_ACTIONS]),
+  gamePlayerId: z.string().optional(),
 });
 
 const RallyResponseSchema = z.object({
-  win: z.boolean(),
-  home: RallyDetailResponseSchema,
-  away: RallyDetailResponseSchema,
-});
+  home: RallyActionResponseSchema.optional(),
+  away: RallyActionResponseSchema.optional(),
+}) satisfies z.ZodType<RallySides>;
 
 const SubstitutionResponseSchema = z.object({
   team: z.enum(["home", "away"]),
@@ -253,8 +230,6 @@ const GameResponseSchema = z.object({
 
 export type MatchView = z.infer<typeof MatchResponseSchema>;
 export type GamePlayerView = z.infer<typeof GamePlayerResponseSchema>;
-export type TeamStatsView = z.infer<typeof TeamStatsResponseSchema>;
-type RallyDetailView = z.infer<typeof RallyDetailResponseSchema>;
 export type RallyView = z.infer<typeof RallyResponseSchema>;
 export type SubstitutionView = z.infer<typeof SubstitutionResponseSchema>;
 type TimeoutView = z.infer<typeof TimeoutResponseSchema>;
@@ -336,10 +311,7 @@ export type LineupListPlayer = {
 };
 
 export type ReduxStatus = {
-  scores: {
-    home: number;
-    away: number;
-  };
+  scores: Score;
   entryIndex: number;
   isServing: boolean;
   isSetInProgress: boolean;
@@ -347,21 +319,20 @@ export type ReduxStatus = {
   panel: "home" | "away" | "substitutes";
 };
 
-type ReduxRallyDetail = Omit<RallyDetailView, "type" | "num"> & {
-  type: RallyDetailView["type"] | null;
-  num: RallyDetailView["num"] | null;
-};
+export type SideAction = { side: TeamSide; action: ScoringAction };
 
-export type ReduxEntryDraft = Omit<RallyView, "win" | "home" | "away"> & {
-  id: string;
-  seq: number;
-  win: RallyView["win"] | null;
-  home: ReduxRallyDetail;
-  away: ReduxRallyDetail;
+export type ReduxEntryDraft = EntryIdentity & {
+  player: { id: string; row?: CourtRow } | null;
+  choice: SideAction | null;
+  cause: SideAction | null;
   substitution?: SubstitutionView;
   timeout?: TimeoutView;
   challenge?: ChallengeView;
 };
+
+export type RallyDraftView = { type: EntryType.RALLY } & EntryIdentity & {
+    [side in TeamSide]?: { action?: ScoringAction; gamePlayerId?: string };
+  };
 
 export type GameDraftMode = "general" | "editing";
 
@@ -460,6 +431,6 @@ export type PendingWritesState = {
 };
 
 export interface ITeamsStats {
-  home: TeamStatsView;
-  away: TeamStatsView;
+  home: TeamStats;
+  away: TeamStats;
 }

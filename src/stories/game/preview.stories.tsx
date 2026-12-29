@@ -1,5 +1,5 @@
 import { PreviewCard } from "@/components/game/preview";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
@@ -10,28 +10,16 @@ const previousEntry: EntryView = {
   type: EntryType.RALLY,
   id: "entry-previous",
   seq: 0,
-  win: true,
-  home: {
-    score: 12,
-    type: MoveType.ATTACK,
-    num: 4,
-    player: { id: "p1", zone: 4 },
-  },
-  away: { score: 10, type: MoveType.DEFENSE, num: 7 },
+  home: { action: "attack-point", gamePlayerId: "p1" },
+  away: { action: "defense-fault" },
 };
 
 const decidedEntry: EntryView = {
   type: EntryType.RALLY,
   id: "entry-decided",
   seq: 1,
-  win: true,
-  home: {
-    score: 13,
-    type: MoveType.ATTACK,
-    num: 4,
-    player: { id: "p1", zone: 4 },
-  },
-  away: { score: 10, type: MoveType.DEFENSE, num: 7 },
+  home: { action: "attack-point", gamePlayerId: "p1" },
+  away: { action: "defense-fault" },
 };
 
 const meta = {
@@ -42,6 +30,8 @@ const meta = {
   args: {
     players,
     previousEntry,
+    previousScore: { home: 12, away: 10 },
+    score: { home: 13, away: 10 },
     onSubmit: fn(),
     onExpand: fn(),
   },

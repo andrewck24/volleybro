@@ -1,12 +1,13 @@
+import type { ScoringAction } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { readSetCompletion } from "@/lib/features/game/set-completion-slice";
 import {
   base,
   createScoredGame,
-  rally,
   createScoredSet,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
@@ -79,6 +80,12 @@ const typeCustom = async (user: User, value: string) => {
 };
 
 beforeEach(() => localStorage.clear());
+
+const correctedAt = (minute: number) => ({
+  ...rallyTo(13, 9),
+  away: { action: "defense-fault" as ScoringAction },
+  editedAt: `2026-12-23T00:0${minute}:00.000Z`,
+});
 
 describe("editing a set's target score", () => {
   it("saves a custom target with the value the editor was opened with and returns to the list", async () => {
@@ -257,7 +264,7 @@ describe("editing a set's target score", () => {
     answerEntries(async () => {
       await answered.promise;
       return HttpResponse.json({
-        entries: [rally(25, 22, "e2", 1)],
+        entries: [rallyTo(25, 22)],
         setCompletionConfirmed: true,
       });
     });
@@ -266,7 +273,7 @@ describe("editing a set's target score", () => {
         pendingWritesActions.enqueued({
           gameId: "game-1",
           setIndex: 0,
-          entry: { ...rally(25, 22, "e2", 1), at: "2026-12-23T00:00:00.000Z" },
+          entry: { ...rallyTo(25, 22), at: "2026-12-23T00:00:00.000Z" },
           isEdit: false,
         } as never),
       );
@@ -287,14 +294,14 @@ describe("editing a set's target score", () => {
     const answered = deferred();
     answerEntries(async () => {
       await answered.promise;
-      return HttpResponse.json({ entries: [rally(21, 10, "e2", 1)] });
+      return HttpResponse.json({ entries: [rallyTo(21, 10)] });
     });
     act(() => {
       store.dispatch(
         pendingWritesActions.enqueued({
           gameId: "game-1",
           setIndex: 0,
-          entry: { ...rally(21, 10, "e2", 1), at: "2026-12-23T00:00:00.000Z" },
+          entry: { ...rallyTo(21, 10), at: "2026-12-23T00:00:00.000Z" },
           isEdit: false,
         } as never),
       );
@@ -315,15 +322,11 @@ describe("editing a set's target score", () => {
   });
 
   it.each([
-    ["a rally", rally(14, 9, "e2", 1), false],
-    [
-      "an edit",
-      { ...rally(14, 9), editedAt: "2026-12-23T00:00:00.000Z" },
-      true,
-    ],
+    ["a rally", rallyTo(14, 9), false, "14"],
+    ["an edit", correctedAt(2), true, "防守"],
   ])(
     "keeps %s written while the change was on its way",
-    async (_label, written, isEdit) => {
+    async (_label, written, isEdit, shown) => {
       const game = createScoredGame(createScoredSet(13, 9));
       const answered = deferred();
       answerTarget(async () => {
@@ -352,34 +355,39 @@ describe("editing a set's target score", () => {
       answered.release();
 
       await waitFor(() => expect(editor()).not.toBeInTheDocument());
-      expect(
-        within(settings()).getByText("第 1 局 · 進行中 14：9"),
-      ).toBeInTheDocument();
+      expect(screen.getByTestId("summary-drawer")).toHaveTextContent(shown);
     },
   );
 
   it("shows the server's rally when its edit is newer than the one on screen", async () => {
-    const editedAt = (minute: number) => `2026-12-23T00:0${minute}:00.000Z`;
-    const withEdit = (home: number, minute: number) => ({
-      ...createScoredSet(home, 9),
-      entries: [{ ...rally(home, 9), editedAt: editedAt(minute) }],
+    const withLast = (last: ReturnType<typeof correctedAt>) => ({
+      ...createScoredSet(13, 9),
+      entries: [...createScoredSet(13, 9).entries.slice(0, -1), last],
     });
     answerTarget(() =>
       HttpResponse.json(
-        withTarget(createScoredGame(withEdit(14, 2) as never), 0, 21, null),
+        withTarget(
+          createScoredGame(withLast(correctedAt(2)) as never),
+          0,
+          21,
+          null,
+        ),
       ),
     );
     const { user } = await openRecordingPage(
-      createScoredGame(withEdit(13, 1) as never),
+      createScoredGame(
+        withLast({
+          ...correctedAt(1),
+          away: { action: "block-fault" },
+        }) as never,
+      ),
     );
     await openEditor(user);
     await typeCustom(user, "21");
     await user.click(done());
 
     await waitFor(() => expect(editor()).not.toBeInTheDocument());
-    expect(
-      within(settings()).getByText("第 1 局 · 進行中 14：9"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("summary-drawer")).toHaveTextContent("防守");
   });
 
   it("names a change of the winner of an older set without a target", async () => {

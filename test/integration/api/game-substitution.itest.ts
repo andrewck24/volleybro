@@ -1,4 +1,4 @@
-import { currentLineups, EntryType, MoveType } from "@/entities/game";
+import { currentLineups, EntryType } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -16,9 +16,7 @@ const rally = (seq: number) => ({
   id: `entry-rally-${seq}`,
   seq,
   at: "2026-03-01T10:00:00.000Z",
-  win: true,
-  home: { score: seq + 1, type: MoveType.ATTACK, num: 0 },
-  away: { score: 0, type: MoveType.ATTACK, num: 0 },
+  away: { action: "attack-fault" },
 });
 
 describe("PUT /api/games/:id/sets/entries with substitutions", () => {

@@ -8,6 +8,7 @@ import {
 } from "@/components/game/preview";
 import { DRAWER_SURFACE_CLASS_NAME } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
+import { runningScores, type Score } from "@/entities/game";
 import { useOtherRecordersEntries } from "@/hooks/use-pending-writes";
 import { useGame, useTeamPlayers } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -39,7 +40,11 @@ export type SummaryDrawerPreview = Omit<PreviewCardProps, "hasPreview"> & {
   entryIndex: number;
 };
 
-export type IndexedEntry = { entry: EntryView; originalIndex: number };
+export type IndexedEntry = {
+  entry: EntryView;
+  score: Score;
+  originalIndex: number;
+};
 
 const selectFailedWrites = createSelector(
   [(s: { pendingWrites: PendingWritesState }) => s.pendingWrites],
@@ -266,7 +271,9 @@ export const SummaryDrawerCard = ({
                   <PreviewCard
                     key={preview.entryIndex}
                     entry={preview.entry}
+                    score={preview.score}
                     previousEntry={preview.previousEntry}
+                    previousScore={preview.previousScore}
                     players={preview.players}
                     isEditing={preview.isEditing}
                     isPulsing={preview.isEditing && !preview.isComplete}
@@ -275,10 +282,11 @@ export const SummaryDrawerCard = ({
                     onExpand={onToggle}
                   />
                 )}
-                {committedToRender.map(({ entry, originalIndex }) => (
+                {committedToRender.map(({ entry, score, originalIndex }) => (
                   <div key={originalIndex} data-testid="summary-drawer-row">
                     <EntryRow
                       entry={entry}
+                      score={score}
                       players={players}
                       isLatest={isLatestEntry(originalIndex, totalEntries)}
                       expanded={openIdx === originalIndex}
@@ -361,8 +369,10 @@ export const SummaryDrawer = ({
   const players = game.teams.home.players;
 
   const recording = preview.hasPreview && preview.isEditing;
+  const scores = runningScores(entries);
   const listEntries = entries.map((entry, originalIndex) => ({
     entry,
+    score: scores[originalIndex]!,
     originalIndex,
   }));
 

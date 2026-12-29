@@ -8,6 +8,10 @@ import { PENDING_WRITE_UNSENT_ATTEMPTS } from "@/lib/features/game/pending-write
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
+import {
+  createRecordedRally,
+  toEntryView,
+} from "@test/support/fixtures/entries";
 import { deferred } from "@test/support/gates";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { act, render, screen, waitFor } from "@testing-library/react";
@@ -21,7 +25,7 @@ import { server } from "@test/support/msw/server";
 import { answerSignedInUser } from "@test/support/msw/user";
 
 const entry = (id: string) =>
-  ({ id, seq: 0, win: true, home: {}, away: {} }) as PendingEntry["entry"];
+  toEntryView(createRecordedRally({ id })) as PendingEntry["entry"];
 
 const PendingWritesTestHarness = ({
   children,

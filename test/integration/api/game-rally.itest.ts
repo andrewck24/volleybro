@@ -1,24 +1,26 @@
-import { EntryType, MoveType } from "@/entities/game";
-import { GameReason } from "@/entities/errors";
+import { EntryType } from "@/entities/game";
+import { CommonReason, GameReason } from "@/entities/errors";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
+import { Types } from "mongoose";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
-import { oid, seedGame, type SeededGame } from "../support/seed";
+import { oid, readRawGame, seedGame, type SeededGame } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const recordedAt = "2026-03-01T10:00:00.000Z";
 const editedAt = "2026-03-01T10:05:00.000Z";
 
+const scorer = oid();
 const rally = {
   type: EntryType.RALLY,
   id: "entry-1",
   seq: 0,
   at: recordedAt,
-  win: true,
-  home: { score: 1, type: MoveType.ATTACK, num: 0 },
-  away: { score: 0, type: MoveType.ATTACK, num: 0 },
+  home: { action: "attack-point", gamePlayerId: scorer },
+  away: { action: "block-fault" },
 };
+const editedFault = { action: "defense-fault" };
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
 
@@ -126,8 +128,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
       const edited = {
         ...rally,
         at: editedAt,
-        home: { ...rally.home, score: 2 },
-        away: { ...rally.away, num: 3 },
+        away: editedFault,
       };
       expect((await sendRally(edited)).status).toBe(200);
 
@@ -136,9 +137,8 @@ describe("PUT /api/games/:id/sets/entries", () => {
         (await repo().findById(seeded.gameId))!.sets[0]!.entries,
       ).toHaveLength(1);
       expect(stored).toMatchObject({
-        win: true,
-        home: { score: 2 },
-        away: { num: 3 },
+        home: { action: "attack-point", gamePlayerId: scorer },
+        away: editedFault,
         recordedBy: recorder,
         editedBy: editor,
       });
@@ -152,7 +152,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
       const edited = {
         ...rally,
         at: editedAt,
-        away: { ...rally.away, num: 3 },
+        away: editedFault,
       };
       await sendRally(edited);
       const before = await storedRally();
@@ -162,16 +162,87 @@ describe("PUT /api/games/:id/sets/entries", () => {
       expect(await storedRally()).toEqual(before);
     });
 
-    it("stores a rally whose side has no player when the request carries a null id", async () => {
+    it("stores only what the rally says, without a key for an absent side or player", async () => {
+      const { home: _home, ...opponentFault } = {
+        ...rally,
+        away: { action: "serve-fault" },
+      };
+
+      expect((await sendRally(opponentFault)).status).toBe(200);
+
+      expect((await readRawGame(seeded.gameId))!.sets[0].entries).toEqual([
+        {
+          type: "Rally",
+          id: "entry-1",
+          seq: 0,
+          away: { action: "serve-fault" },
+          recordedBy: new Types.ObjectId(recorder),
+          recordedAt: new Date(recordedAt),
+        },
+      ]);
+    });
+
+    it("drops the side an edit leaves out", async () => {
+      await sendRally({
+        ...rally,
+        home: { action: "attack-fault", gamePlayerId: scorer },
+        away: { action: "block-point" },
+      });
+
       const response = await sendRally({
         ...rally,
-        away: { ...rally.away, player: { id: null, zone: 0 } },
+        at: editedAt,
+        home: { action: "attack-fault", gamePlayerId: scorer },
+        away: undefined,
       });
 
       expect(response.status).toBe(200);
-      expect(await storedRally()).toMatchObject({
-        away: { player: { id: null } },
-      });
+      const [stored] = (await readRawGame(seeded.gameId))!.sets[0].entries;
+      expect(stored).toHaveProperty("home.action", "attack-fault");
+      expect(stored).not.toHaveProperty("away");
+    });
+
+    it.each([
+      [
+        "a pair no rally can have",
+        {
+          home: { action: "serve-point", gamePlayerId: scorer },
+          away: { action: "block-fault" },
+        },
+        GameReason.RALLY_NOT_ALLOWED,
+      ],
+      [
+        "our action without its player",
+        { home: { action: "attack-point" }, away: undefined },
+        GameReason.RALLY_NOT_ALLOWED,
+      ],
+      [
+        "a rotation fault that names a player",
+        {
+          home: { action: "rotation-fault", gamePlayerId: scorer },
+          away: undefined,
+        },
+        GameReason.RALLY_NOT_ALLOWED,
+      ],
+      [
+        "an action nobody knows",
+        { away: { action: "smash" } },
+        CommonReason.INVALID_INPUT,
+      ],
+      [
+        "the old format",
+        {
+          win: true,
+          home: { score: 1, type: 3, num: 4 },
+          away: { score: 0, type: 5, num: 7 },
+        },
+        CommonReason.INVALID_INPUT,
+      ],
+    ])("refuses %s with a 400 and stores nothing", async (_, sides, reason) => {
+      const response = await sendRally({ ...rally, ...sides });
+
+      expect(response).toMatchObject({ status: 400, json: { reason } });
+      expect((await readRawGame(seeded.gameId))!.sets[0].entries).toEqual([]);
     });
 
     it("refuses an edit that changes which side won with a 400 and leaves the rally as recorded", async () => {
@@ -179,7 +250,12 @@ describe("PUT /api/games/:id/sets/entries", () => {
       useFakeAuth({ playerId: editor });
       const before = await storedRally();
 
-      const response = await sendRally({ ...rally, at: editedAt, win: false });
+      const response = await sendRally({
+        ...rally,
+        at: editedAt,
+        home: { action: "attack-fault", gamePlayerId: scorer },
+        away: undefined,
+      });
 
       expect(response.status).toBe(400);
       expect((response.json as { reason?: string }).reason).toBe(
@@ -194,7 +270,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
       await sendRally({
         ...rally,
         at: editedAt,
-        away: { ...rally.away, num: 3 },
+        away: editedFault,
       });
       const before = await storedRally();
       useFakeAuth({ playerId: recorder });

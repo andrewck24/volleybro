@@ -3,7 +3,6 @@ import {
   MatchCategory,
   MatchDivision,
   MatchPhase,
-  MoveType,
   type Set,
 } from "@/entities/game";
 import {
@@ -127,12 +126,7 @@ function createDefaultSet(): Set {
     targetScore: 25,
     startingLineups,
     options: { serve: "home" },
-    entries: [
-      createRecordedRally({
-        home: { score: 1, type: MoveType.ATTACK, num: 1 },
-        away: { score: 0, type: MoveType.RECEPTION, num: 1 },
-      }),
-    ],
+    entries: [createRecordedRally()],
   };
 }
 

@@ -4,13 +4,13 @@ import {
   isMatchOver,
   deriveSetsWon,
   isSameResult,
+  scoreAt,
   upsertEntries,
   type MatchResult,
   type MatchWinner,
   type SetResult,
   withDerivedResults,
 } from "@/entities/game";
-import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import type { GameView } from "@/lib/features/game/types";
 
 export const withTargetScore = (
@@ -81,7 +81,7 @@ export type ResultChange = {
 
 export const getSetScores = (game: GameView, setIndex: number) => {
   const entries = game.sets[setIndex]?.entries;
-  return getPreviousScores(entries, entries?.length ?? 0);
+  return scoreAt(entries, entries?.length ?? 0);
 };
 
 export const WINNER_LABELS: Record<MatchWinner, string> = {

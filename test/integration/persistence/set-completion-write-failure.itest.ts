@@ -1,4 +1,4 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { useFakeAuth } from "../support/auth";
 import { withFailPoint } from "../support/failpoint";
@@ -30,23 +30,17 @@ describe("a set-result write that fails after the deciding rally is stored", () 
       () =>
         makeRecordEntriesUseCase().execute({
           params: { gameId: seeded.gameId, setIndex: 0 },
-          data: [
-            {
-              type: EntryType.RALLY,
-              id: "deciding",
-              seq: 0,
-              at: new Date(),
-              win: true,
-              home: { score: 25, type: MoveType.ATTACK, num: 0 },
-              away: { score: 20, type: MoveType.ATTACK, num: 0 },
-            },
-          ] as never,
+          data: ralliesTo(25, 20).map((rally) => ({
+            ...rally,
+            at: new Date(),
+          })),
         }),
     );
 
     expect(output.setCompletionConfirmed).toBe(false);
     const game = await new GameRepositoryImpl().findById(seeded.gameId);
-    expect(game!.sets[0]!.entries.map((e) => e.id)).toEqual(["deciding"]);
+    expect(game!.sets[0]!.entries).toHaveLength(45);
+    expect(game!.sets[0]!.entries.at(-1)!.id).toBe("e45");
     expect(game!.sets[0]!.result).toBeNull();
   });
 });

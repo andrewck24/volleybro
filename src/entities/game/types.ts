@@ -45,15 +45,6 @@ type MatchInfo = {
   };
 };
 
-export enum MoveType {
-  SERVING = 1,
-  BLOCKING,
-  ATTACK,
-  RECEPTION,
-  DEFENSE,
-  SETTING,
-  UNFORCED,
-}
 export type GamePlayer = {
   id: string;
   playerId?: string;
@@ -76,20 +67,34 @@ export type GameTeam = {
   lineup?: SetLineup;
 };
 
-type RallyDetail = {
-  score: number;
-  type: MoveType;
-  num: number;
-  player?: {
-    id: string | null;
-    zone: number;
-  };
+export type PointAction = "serve-point" | "block-point" | "attack-point";
+
+export type FaultAction =
+  | "serve-fault"
+  | "block-fault"
+  | "attack-fault"
+  | "reception-fault"
+  | "defense-fault"
+  | "setting-fault"
+  | "rotation-fault"
+  | "penalty";
+
+export type ScoringAction = PointAction | FaultAction;
+
+type RallyAction<A extends ScoringAction> = {
+  action: A;
+  gamePlayerId?: string;
 };
 
-type Rally = {
-  win: boolean;
-  home: RallyDetail;
-  away: RallyDetail;
+export type Rally =
+  | { home: RallyAction<PointAction>; away?: RallyAction<FaultAction> }
+  | { away: RallyAction<FaultAction>; home?: never }
+  | { away: RallyAction<PointAction>; home?: RallyAction<FaultAction> }
+  | { home: RallyAction<FaultAction>; away?: never };
+
+export type RallySides = {
+  home?: RallyAction<ScoringAction>;
+  away?: RallyAction<ScoringAction>;
 };
 
 export type TeamSide = "home" | "away";
@@ -138,6 +143,10 @@ export type EntryContent =
   | TimeoutEntry
   | ChallengeEntry;
 
+export type SubmittedEntry =
+  | ({ type: EntryType.RALLY } & EntryIdentity & RallySides)
+  | Exclude<EntryContent, { type: EntryType.RALLY }>;
+
 export type EntryRecord = {
   recordedBy: string;
   recordedAt: Date;
@@ -147,7 +156,7 @@ export type EntryRecord = {
 
 export type Entry = EntryContent & EntryRecord;
 
-export type EntryWrite = { entry: EntryContent; at: Date };
+export type EntryWrite = { entry: SubmittedEntry; at: Date };
 
 export type SetLineupPlayer = {
   gamePlayerId: string | null;
@@ -254,22 +263,7 @@ export type GameSummary = {
   };
 };
 
-type DerivableDetail = {
-  score: number;
-  type: MoveType;
-  player?: { id?: string | null } | null;
-};
-
-export type DerivableRally = {
-  win: boolean;
-  home: DerivableDetail;
-  away: DerivableDetail;
-};
-
-export type DerivableEntry = {
+export type DerivableEntry = RallySides & {
   type: EntryType;
-  win?: boolean;
-  home?: DerivableDetail;
-  away?: DerivableDetail;
   team?: TeamSide;
 };

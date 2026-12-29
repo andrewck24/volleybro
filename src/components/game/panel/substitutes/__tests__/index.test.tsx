@@ -1,6 +1,6 @@
 import { Substitutes } from "@/components/game/panel/substitutes";
 import { Toaster } from "@/components/ui/toaster";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -185,8 +185,6 @@ describe("Substitutes while editing a substitution", () => {
       createRecordedRally({
         id: "rally-1",
         seq: 6,
-        home: { score: 2, type: MoveType.ATTACK, num: 0 },
-        away: { score: 1, type: MoveType.ATTACK, num: 0 },
       }),
     ),
     sub("sub-2", 7, { in: "p1", out: "p2" }),
@@ -275,7 +273,7 @@ describe("Substitutes while editing a substitution", () => {
     await userEvent.click(screen.getByRole("button", { name: /確認/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "這次修改會讓比分 2:1 時的換人無效",
+      "這次修改會讓比分 1:0 時的換人無效",
     );
     expect(puts).toHaveLength(0);
   });

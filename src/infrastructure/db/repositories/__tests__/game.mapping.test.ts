@@ -1,4 +1,4 @@
-import { MoveType, type Game } from "@/entities/game";
+import type { Game } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
@@ -92,13 +92,8 @@ describe("game document mapping", () => {
           result: null,
           entries: [
             createRecordedRally({
-              home: {
-                score: 1,
-                type: MoveType.ATTACK,
-                num: 1,
-                player: { id: playerHexId, zone: 4 },
-              },
-              away: { score: 0, type: MoveType.ATTACK, num: 1 },
+              home: { action: "attack-point", gamePlayerId: playerHexId },
+              away: { action: "block-fault" },
             }),
             createRecordedSubstitution({
               team: "home",
@@ -116,10 +111,13 @@ describe("game document mapping", () => {
 
     expect(doc.id).toBeUndefined();
     const [rally, substitution] = doc.sets[0]!.entries as [
-      { home: { player: Record<string, unknown> } },
+      { home: Record<string, unknown> },
       { players: { in: string | null; out: string | null } },
     ];
-    expect(rally.home.player).toEqual({ playerId: playerHexId, zone: 4 });
+    expect(rally.home).toEqual({
+      action: "attack-point",
+      gamePlayerId: playerHexId,
+    });
     expect(substitution.players).toEqual({ in: inHexId, out: null });
   });
 

@@ -4,8 +4,8 @@ import type { AppStore } from "@/lib/redux/store";
 import {
   createScoredGame,
   createScoredSet,
-  rally,
 } from "@test/support/fixtures/scored-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
@@ -27,14 +27,14 @@ const ended = createScoredGame({
 });
 
 const entry = (id: string, home: number) => ({
-  ...rally(home, 15, id, 1),
+  ...rallyTo(home, 15, id),
   at: "2026-12-24T00:00:00.000Z",
 });
 
 const stop = (
   store: AppStore,
   {
-    id = "e2",
+    id = "late",
     isEdit = false,
     status = 500,
     reason = "UNKNOWN",
@@ -92,7 +92,7 @@ describe.each([
     server.use(
       http.put("/api/games/game-1/sets/entries", async ({ request }) => {
         sent.push(await request.json());
-        return HttpResponse.json({ entries: [entry("e2", 21)] });
+        return HttpResponse.json({ entries: [entry("late", 21)] });
       }),
     );
     const { user, store } = await open();
@@ -197,7 +197,7 @@ describe("a rally the server refused", () => {
     expect(
       await screen.findByRole("dialog", { name: /編輯逐球紀錄/ }),
     ).toBeVisible();
-    expect(store.getState().game.editing.entryDraft.id).toBe("e2");
+    expect(store.getState().game.editing.entryDraft.id).toBe("late");
 
     act(() => {
       store.dispatch(

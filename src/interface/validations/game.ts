@@ -14,15 +14,11 @@ import {
   type MatchInfoChange,
   MAX_TARGET_SCORE,
   MIN_TARGET_SCORE,
-  MoveType,
-  scoringMoves,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
 } from "@/entities/game";
 import { Position } from "@/entities/team";
-import {
-  nullableObjectId,
-  objectId,
-  rallyPlayerId,
-} from "@/interface/validations/object-id";
+import { nullableObjectId, objectId } from "@/interface/validations/object-id";
 import {
   LineupOptionsSchema,
   LineupSchema,
@@ -281,22 +277,10 @@ export const ChangeMatchResultSchema = z
   })
   .strict() satisfies z.ZodType<IChangeMatchResultInput["data"]>;
 
-const RallyDetailSchema = z
+const RallyActionSchema = z
   .object({
-    score: z.number(),
-    type: z.nativeEnum(MoveType),
-    num: z
-      .number()
-      .int()
-      .min(0)
-      .max(scoringMoves.length - 1),
-    player: z
-      .object({
-        id: rallyPlayerId,
-        zone: z.number().int(),
-      })
-      .strict()
-      .optional(),
+    action: z.enum([...POINT_ACTIONS, ...FAULT_ACTIONS]),
+    gamePlayerId: objectId.optional(),
   })
   .strict();
 
@@ -308,9 +292,8 @@ const RallyEntrySchema = z
     id: z.string().min(1),
     seq: z.number().int(),
     at: actionTime,
-    win: z.boolean(),
-    home: RallyDetailSchema,
-    away: RallyDetailSchema,
+    home: RallyActionSchema.optional(),
+    away: RallyActionSchema.optional(),
   })
   .strict();
 

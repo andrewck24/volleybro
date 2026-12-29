@@ -12,6 +12,7 @@ export {
   lineupAtEntry,
   substituteIdsAtEntry,
   rowOfZone,
+  type CourtRow,
 } from "./lineups";
 export {
   type SetResultRequest,
@@ -51,12 +52,24 @@ export {
   deriveResultChanges,
 } from "./results";
 export {
-  type ScoringMove,
-  scoringMoves,
-  scoringMovesAt,
-  opponentErrorMoves,
+  POINT_ACTIONS,
+  FAULT_ACTIONS,
+  ACTION_TEXT,
+  OPPONENT_FAULTS,
+  isPointAction,
+  faultsBeside,
+  pointsBeside,
+  scoringActionsAt,
 } from "./scoring-actions";
-export { getPreviousRally, isHomeServingAtEntry } from "./rallies";
+export {
+  type Score,
+  isAllowedRally,
+  winnerOf,
+  scoreAfter,
+  runningScores,
+  scoreAt,
+  isHomeServingAtEntry,
+} from "./rallies";
 export {
   MIN_TARGET_SCORE,
   MAX_TARGET_SCORE,
@@ -68,13 +81,17 @@ export {
   isMaxSetsBelowStarted,
   assertMaxSetsAllowed,
 } from "./playing-format";
-export { type TeamStats, deriveSetStats } from "./statistics";
+export { type TeamStats, emptyTeamStats, deriveSetStats } from "./statistics";
 export {
   MatchPhase,
   MatchDivision,
   MatchCategory,
   type PlayingFormat,
-  MoveType,
+  type PointAction,
+  type FaultAction,
+  type ScoringAction,
+  type Rally,
+  type RallySides,
   type TeamSide,
   EntryType,
   type EntryIdentity,
@@ -82,6 +99,7 @@ export {
   type EntryRecord,
   type Entry,
   type EntryWrite,
+  type SubmittedEntry,
   type GamePlayer,
   type SetLineupPlayer,
   type SetLineup,

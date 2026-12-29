@@ -1,4 +1,4 @@
-import { EntryType, type TeamSide, MoveType } from "@/entities/game";
+import { EntryType, type TeamSide } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -7,6 +7,7 @@ import {
   useEntryRecording,
   type ApplyEntry,
 } from "@/lib/features/game/hooks/use-entry-recording";
+import type { RallyView } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
@@ -20,16 +21,11 @@ import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { useSWRConfig } from "swr";
 
-const rallyContent = {
-  type: EntryType.RALLY as const,
-  win: true,
-  home: {
-    score: 1,
-    type: MoveType.SERVING,
-    num: 0,
-    player: { id: "p1", zone: 1 },
-  },
-  away: { score: 0, type: MoveType.SERVING, num: 1 },
+type RallyContent = RallyView & { type: EntryType.RALLY };
+const rallyContent: RallyContent = {
+  type: EntryType.RALLY,
+  home: { action: "attack-point", gamePlayerId: "p1" },
+  away: { action: "block-fault" },
 };
 const recordedRally = { ...rallyContent, id: "e1", seq: 0 };
 
@@ -78,7 +74,7 @@ const swap = (
   players,
 });
 
-const rallyApply: ApplyEntry<typeof rallyContent> = (target, entry) => ({
+const rallyApply: ApplyEntry<RallyContent> = (target, entry) => ({
   game: applyEntry(target, 0, entry),
 });
 
@@ -304,7 +300,10 @@ describe("useEntryRecording.edit", () => {
         }),
       );
     });
-    const edited = { ...rallyContent, away: { ...rallyContent.away, num: 3 } };
+    const edited = {
+      ...rallyContent,
+      away: { action: "defense-fault" as const },
+    };
 
     let outcome!: Awaited<ReturnType<typeof result.current.recording.edit>>;
     let finished!: Promise<void>;
@@ -323,10 +322,12 @@ describe("useEntryRecording.edit", () => {
     expect(created.status).toBe("recorded");
     expect(outcome.status).toBe("edited");
     expect(puts).toHaveLength(2);
-    expect(puts[1]!.body).toMatchObject([{ away: { num: 3 } }]);
+    expect(puts[1]!.body).toMatchObject([
+      { away: { action: "defense-fault" } },
+    ]);
     expect(pending()).toHaveLength(0);
     expect(result.current.game!.sets[0]!.entries[0]).toMatchObject({
-      away: { num: 3 },
+      away: { action: "defense-fault" },
     });
   });
 
@@ -383,9 +384,7 @@ describe("useEntryRecording.edit", () => {
   it("reports the failure, keeps the edit on screen and queued, and resends it unchanged with the time of the edit", async () => {
     const puts = answerEntries(() => HttpResponse.error());
     const { result } = await renderRecording(
-      gameWith([
-        { ...recordedRally, away: { ...recordedRally.away, score: 4 } },
-      ]),
+      gameWith([{ ...recordedRally, away: { action: "defense-fault" } }]),
       { editing: true },
     );
 
@@ -400,7 +399,7 @@ describe("useEntryRecording.edit", () => {
     expect(pending()).toHaveLength(1);
     expect(result.current.game!.sets[0]!.entries[0]).toMatchObject({
       id: "e1",
-      away: { score: 0 },
+      away: { action: "block-fault" },
     });
     const at = (puts[0]!.body as { at: string }[])[0]!.at;
     expect(Date.parse(at)).toBeGreaterThanOrEqual(before);

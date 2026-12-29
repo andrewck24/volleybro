@@ -1,133 +1,74 @@
 import type { CourtRow } from "./lineups";
-import { MoveType } from "./types";
+import type { FaultAction, PointAction, ScoringAction } from "./types";
 
-export type ScoringMove = {
-  num: number;
-  win: boolean;
-  type: MoveType;
-  text: string;
-  outcome: number[];
-};
-
-export const scoringMoves: ScoringMove[] = [
-  {
-    num: 0,
-    win: true,
-    type: MoveType.SERVING,
-    text: "發球",
-    outcome: [6],
-  },
-  {
-    num: 1,
-    win: false,
-    type: MoveType.SERVING,
-    text: "發球",
-    outcome: [9],
-  },
-  {
-    num: 2,
-    win: true,
-    type: MoveType.BLOCKING,
-    text: "攔網",
-    outcome: [5],
-  },
-  {
-    num: 3,
-    win: false,
-    type: MoveType.BLOCKING,
-    text: "攔網",
-    outcome: [4, 10],
-  },
-  {
-    num: 4,
-    win: true,
-    type: MoveType.ATTACK,
-    text: "攻擊",
-    outcome: [3, 7],
-  },
-  {
-    num: 5,
-    win: false,
-    type: MoveType.ATTACK,
-    text: "攻擊",
-    outcome: [2, 11],
-  },
-  {
-    num: 6,
-    win: false,
-    type: MoveType.RECEPTION,
-    text: "接發",
-    outcome: [0, 12],
-  },
-  {
-    num: 7,
-    win: false,
-    type: MoveType.DEFENSE,
-    text: "防守",
-    outcome: [4, 13],
-  },
-  {
-    num: 8,
-    win: false,
-    type: MoveType.SETTING,
-    text: "二傳",
-    outcome: [14],
-  },
-  {
-    num: 9,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "發球",
-    outcome: [1],
-  },
-  {
-    num: 10,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "攔網",
-    outcome: [3],
-  },
-  {
-    num: 11,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "攻擊",
-    outcome: [5],
-  },
-  {
-    num: 12,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "輪轉",
-    outcome: [6],
-  },
-  {
-    num: 13,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "防守",
-    outcome: [7],
-  },
-  {
-    num: 14,
-    win: true,
-    type: MoveType.UNFORCED,
-    text: "二傳",
-    outcome: [8],
-  },
+export const POINT_ACTIONS: readonly PointAction[] = [
+  "serve-point",
+  "block-point",
+  "attack-point",
 ];
 
-const frontRowScoringMoves: ScoringMove[] = scoringMoves.slice(2, 9);
+export const FAULT_ACTIONS: readonly FaultAction[] = [
+  "serve-fault",
+  "block-fault",
+  "attack-fault",
+  "reception-fault",
+  "defense-fault",
+  "setting-fault",
+  "rotation-fault",
+  "penalty",
+];
 
-const backRowScoringMoves: ScoringMove[] = scoringMoves
-  .slice(0, 2)
-  .concat(scoringMoves.slice(4, 9));
+export const ACTION_TEXT: Record<ScoringAction, string> = {
+  "serve-point": "發球",
+  "block-point": "攔網",
+  "attack-point": "攻擊",
+  "serve-fault": "發球",
+  "block-fault": "攔網",
+  "attack-fault": "攻擊",
+  "reception-fault": "接發",
+  "defense-fault": "防守",
+  "setting-fault": "二傳",
+  "rotation-fault": "輪轉",
+  penalty: "判罰",
+};
 
-export const scoringMovesAt = (row: CourtRow): ScoringMove[] =>
-  row === "back" ? backRowScoringMoves : frontRowScoringMoves;
+const FAULTS_BESIDE: Record<PointAction, readonly FaultAction[]> = {
+  "serve-point": ["reception-fault"],
+  "block-point": ["attack-fault"],
+  "attack-point": ["block-fault", "defense-fault"],
+};
 
-export const opponentErrorMoves: ScoringMove[] = [
-  ...scoringMoves.slice(9, 12),
-  ...scoringMoves.slice(13),
-  ...scoringMoves.slice(12, 13),
+export const isPointAction = (
+  action: ScoringAction | undefined,
+): action is PointAction =>
+  (POINT_ACTIONS as readonly (ScoringAction | undefined)[]).includes(action);
+
+export const faultsBeside = (point: PointAction): readonly FaultAction[] =>
+  FAULTS_BESIDE[point];
+
+export const pointsBeside = (fault: ScoringAction): PointAction[] =>
+  POINT_ACTIONS.filter((point) =>
+    (FAULTS_BESIDE[point] as readonly ScoringAction[]).includes(fault),
+  );
+
+const EITHER_ROW: readonly ScoringAction[] = [
+  "attack-point",
+  "attack-fault",
+  "reception-fault",
+  "defense-fault",
+  "setting-fault",
+];
+
+export const scoringActionsAt = (row: CourtRow): readonly ScoringAction[] =>
+  row === "back"
+    ? ["serve-point", "serve-fault", ...EITHER_ROW]
+    : ["block-point", "block-fault", ...EITHER_ROW];
+
+export const OPPONENT_FAULTS: readonly FaultAction[] = [
+  "serve-fault",
+  "block-fault",
+  "attack-fault",
+  "defense-fault",
+  "setting-fault",
+  "rotation-fault",
 ];

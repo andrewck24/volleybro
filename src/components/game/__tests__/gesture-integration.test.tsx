@@ -1,11 +1,12 @@
 import Game from "@/components/game";
 import { GamePanel } from "@/components/game/panel";
-import { EntryType, MoveType, scoringMoves } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
 import { createGame } from "@test/support/fixtures/entities";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import {
@@ -29,15 +30,6 @@ import { deferred } from "@test/support/gates";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
-
-const moveStats = () => ({
-  [MoveType.SERVING]: { success: 0, error: 0 },
-  [MoveType.RECEPTION]: { success: 0, error: 0 },
-  [MoveType.ATTACK]: { success: 0, error: 0 },
-  [MoveType.BLOCKING]: { success: 0, error: 0 },
-  [MoveType.DEFENSE]: { success: 0, error: 0 },
-  [MoveType.SETTING]: { success: 0, error: 0 },
-});
 
 const lineups = {
   home: {
@@ -65,14 +57,8 @@ const makeMockGame = () => ({
           id: "e1",
           seq: 0,
           type: EntryType.RALLY,
-          win: true,
-          home: {
-            score: 1,
-            type: MoveType.SERVING,
-            num: 0,
-            player: { id: "p1", zone: 1 },
-          },
-          away: { score: 0, type: MoveType.SERVING, num: 1 },
+          home: { action: "serve-point", gamePlayerId: "p1" },
+          away: { action: "reception-fault" },
         },
       ],
     },
@@ -81,48 +67,27 @@ const makeMockGame = () => ({
     home: {
       id: "team-1",
       players: [
-        { id: "p1", name: "選手一", number: 4, stats: [moveStats()] },
-        { id: "p2", name: "選手二", number: 7, stats: [moveStats()] },
+        { id: "p1", name: "選手一", number: 4 },
+        { id: "p2", name: "選手二", number: 7 },
         ...[3, 4, 5, 6].map((n) => ({
           id: `p${n}`,
           name: `選手${n}`,
           number: n + 5,
-          stats: [moveStats()],
         })),
       ],
       staffs: [],
-      stats: [
-        {
-          ...moveStats(),
-          [MoveType.UNFORCED]: { success: 0, error: 0 },
-          rotation: 0,
-          timeout: 2,
-          substitution: 6,
-          challenge: 2,
-        },
-      ],
     },
     away: {
       id: "team-2",
       players: [],
       staffs: [],
-      stats: [
-        {
-          ...moveStats(),
-          [MoveType.UNFORCED]: { success: 0, error: 0 },
-          rotation: 0,
-          timeout: 2,
-          substitution: 6,
-          challenge: 2,
-        },
-      ],
     },
   },
 });
 
 const setUpGame = ({ store = makeStore() }: { store?: AppStore } = {}) => {
   const game = makeMockGame();
-  const puts: { home: { player: { id: string } } }[] = [];
+  const puts: { home: { gamePlayerId: string } }[] = [];
   server.use(
     http.get("/api/games/game-1", () => HttpResponse.json(game)),
     http.put("/api/games/game-1/sets/entries", async ({ request }) => {
@@ -167,15 +132,7 @@ describe("Game gesture split, wired through the real composition", () => {
     const set = createGame().sets[0]!;
     const completedSet = {
       ...set,
-      entries: set.entries.map((entry) =>
-        entry.type === EntryType.RALLY
-          ? {
-              ...entry,
-              home: { ...entry.home, score: 25 },
-              away: { ...entry.away, score: 20 },
-            }
-          : entry,
-      ),
+      entries: ralliesTo(25, 20),
     };
     let submittedSetIndex: string | null = null;
     const game = createGame({
@@ -265,9 +222,9 @@ describe("Game gesture split, wired through the real composition", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });
@@ -286,7 +243,7 @@ describe("Game gesture split, wired through the real composition", () => {
     expect(rows[1]).toHaveTextContent("4");
     expect(screen.queryByTestId("preview-card")).not.toBeInTheDocument();
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]!.home.player.id).toBe("p2");
+    expect(puts[0]!.home.gamePlayerId).toBe("p2");
   });
 
   it("in-progress Preview tap with incomplete steps does nothing (no submit, no expand)", async () => {
@@ -354,9 +311,9 @@ describe("Game rally edit started from the summary drawer", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });
@@ -373,7 +330,7 @@ describe("Game rally edit started from the summary drawer", () => {
     const { general, editing } = store.getState().game;
     expect(editing.entryDraft).toMatchObject({
       id: "e1",
-      home: { player: { id: "p1" } },
+      player: { id: "p1" },
     });
     expect(general.entryDraft).toEqual(recordingDraft);
     expect(general.status.panel).toBe("away");
@@ -399,15 +356,17 @@ describe("Game rally edit started from the summary drawer", () => {
       .find((button) => button.getAttribute("data-move-outcome") === "win");
     await user.click(winningAttack!);
 
-    expect(store.getState().game.editing.entryDraft.home.type).toBe(
-      MoveType.ATTACK,
-    );
+    expect(store.getState().game.editing.entryDraft.choice).toEqual({
+      side: "home",
+      action: "attack-point",
+    });
 
     await user.click(dialog.getByRole("button", { name: "對方防守" }));
 
-    expect(store.getState().game.editing.entryDraft.away.type).toBe(
-      MoveType.DEFENSE,
-    );
+    expect(store.getState().game.editing.entryDraft.cause).toEqual({
+      side: "away",
+      action: "defense-fault",
+    });
     expect(store.getState().game.general.entryDraft).toEqual(recordingDraft);
   });
 
@@ -418,9 +377,9 @@ describe("Game rally edit started from the summary drawer", () => {
     await startEditing(user);
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -459,9 +418,9 @@ describe("Game rally edit started from the summary drawer", () => {
     await startEditing(user);
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -479,9 +438,10 @@ describe("Game rally edit started from the summary drawer", () => {
       ).toBe("discard"),
     );
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
-    expect(store.getState().game.editing.entryDraft.home.num).toBe(
-      scoringMoves[4]!.num,
-    );
+    expect(store.getState().game.editing.entryDraft.choice).toEqual({
+      side: "home",
+      action: "attack-point",
+    });
     expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
     expect(store.getState().game.general.entryDraft).toEqual(recordingDraft);
     expect(store.getState().game.general.status.panel).toBe("away");
@@ -571,9 +531,9 @@ describe("Game rally edit started from the summary drawer", () => {
     await user.click(await screen.findByRole("button", { name: "修正" }));
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -637,15 +597,7 @@ describe("Game between sets", () => {
     const set = createGame().sets[0]!;
     const finished = {
       ...set,
-      entries: set.entries.map((entry) =>
-        entry.type === EntryType.RALLY
-          ? {
-              ...entry,
-              home: { ...entry.home, score: 25 },
-              away: { ...entry.away, score: 20 },
-            }
-          : entry,
-      ),
+      entries: ralliesTo(25, 20),
     };
     server.use(
       http.get("/api/games/game-1", () =>
@@ -687,17 +639,18 @@ describe("GamePanel moves gesture", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
       store.dispatch(gameActions.setPanel({ mode: "general", panel: "away" }));
     });
     const move = screen.getByRole("button", { name: "我方攔網失誤" });
-    const awayMoveBeforeSwipe =
-      store.getState().game.general.entryDraft.away.num;
-    expect(awayMoveBeforeSwipe).toBe(scoringMoves[3]!.outcome[0]);
+    const opponentAttack = { side: "away", action: "attack-point" };
+    expect(store.getState().game.general.entryDraft.cause).toEqual(
+      opponentAttack,
+    );
     expect(move).toHaveTextContent("我方攔網失誤");
 
     fireEvent(move, pointerEvent("pointerdown", 100));
@@ -705,8 +658,8 @@ describe("GamePanel moves gesture", () => {
     fireEvent(move, pointerEvent("pointerup", 40));
     fireEvent.click(move);
 
-    expect(store.getState().game.general.entryDraft.away.num).toBe(
-      awayMoveBeforeSwipe,
+    expect(store.getState().game.general.entryDraft.cause).toEqual(
+      opponentAttack,
     );
   });
 });

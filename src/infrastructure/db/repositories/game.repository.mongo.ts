@@ -19,6 +19,8 @@ import {
   type MatchResultCommand,
   type SetResultCommand,
   EntryType,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
   type Entry,
   type EntryWrite,
   type Game,
@@ -70,6 +72,50 @@ const toRawEntry = (entry: Entry) =>
   mapEntryWrite(
     entry as unknown as Record<string, unknown>,
   ) as unknown as RawEntry;
+
+const LAST_SCORE = {
+  $let: {
+    vars: {
+      rallies: {
+        $filter: {
+          input: { $ifNull: ["$$set.entries", []] },
+          as: "entry",
+          cond: { $eq: ["$$entry.type", EntryType.RALLY] },
+        },
+      },
+    },
+    in: {
+      $cond: [
+        { $eq: ["$$rallies", []] },
+        null,
+        {
+          $let: {
+            vars: {
+              home: {
+                $size: {
+                  $filter: {
+                    input: "$$rallies",
+                    as: "rally",
+                    cond: {
+                      $or: [
+                        { $in: ["$$rally.home.action", POINT_ACTIONS] },
+                        { $in: ["$$rally.away.action", FAULT_ACTIONS] },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+            in: {
+              home: "$$home",
+              away: { $subtract: [{ $size: "$$rallies" }, "$$home"] },
+            },
+          },
+        },
+      ],
+    },
+  },
+};
 
 type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
 
@@ -588,18 +634,7 @@ export class GameRepositoryImpl implements IGameRepository {
                   in: {
                     result: "$$set.result",
                     targetScore: "$$set.targetScore",
-                    lastRally: {
-                      $arrayElemAt: [
-                        {
-                          $filter: {
-                            input: "$$set.entries",
-                            as: "entry",
-                            cond: { $eq: ["$$entry.type", EntryType.RALLY] },
-                          },
-                        },
-                        -1,
-                      ],
-                    },
+                    lastScore: LAST_SCORE,
                   },
                 },
               },
@@ -611,8 +646,7 @@ export class GameRepositoryImpl implements IGameRepository {
               info: 1,
               "sets.result": 1,
               "sets.targetScore": 1,
-              "sets.lastRally.home.score": 1,
-              "sets.lastRally.away.score": 1,
+              "sets.lastScore": 1,
               "teams.home._id": 1,
               "teams.home.name": 1,
               "teams.home.nickname": 1,

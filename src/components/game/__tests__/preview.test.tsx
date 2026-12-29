@@ -1,7 +1,7 @@
 import { GamePreview } from "@/components/game/preview";
 import { SummaryDrawer } from "@/components/game/summary-drawer";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
-import { EntryType, MoveType, scoringMoves } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore } from "@/lib/redux/store";
@@ -11,11 +11,14 @@ import { http, HttpResponse } from "msw";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { server } from "@test/support/msw/server";
 import { answerSignedInUser } from "@test/support/msw/user";
 import { deferred } from "@test/support/gates";
 import { exhaustPendingWriteRetries } from "@test/support/pending-writes";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
+
+const { startingLineups } = createLineupGame().sets[0]!;
 
 const mockGame = {
   id: "game-1",
@@ -31,19 +34,14 @@ const mockGame = {
   sets: [
     {
       options: { serve: "home" },
+      startingLineups,
       entries: [
         {
           id: "e1",
           seq: 0,
           type: EntryType.RALLY,
-          win: true,
-          home: {
-            score: 1,
-            type: MoveType.SERVING,
-            num: 0,
-            player: { id: "p1", zone: 1 },
-          },
-          away: { score: 0, type: MoveType.SERVING, num: 1 },
+          home: { action: "serve-point", gamePlayerId: "p1" },
+          away: { action: "reception-fault" },
         },
       ],
     },
@@ -52,7 +50,7 @@ const mockGame = {
 
 const emptyGame = {
   ...mockGame,
-  sets: [{ entries: [], options: { serve: "home" } }],
+  sets: [{ entries: [], options: { serve: "home" }, startingLineups }],
 };
 
 const SEND_LABEL = "送出";
@@ -135,9 +133,9 @@ describe("GamePreview send affordance", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });
@@ -158,9 +156,9 @@ describe("GamePreview submission", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });
@@ -187,8 +185,7 @@ describe("GamePreview submission", () => {
       seq: 1,
       home: {
         ...firstEntry.home,
-        score: 2,
-        player: { id: "p2", zone: 1 },
+        gamePlayerId: "p2",
       },
     };
     const fullGame = {
@@ -232,7 +229,7 @@ describe("GamePreview submission", () => {
       ...firstEntry,
       id: "e2",
       seq: 1,
-      home: { ...firstEntry.home, score: 2, player: { id: "p2", zone: 1 } },
+      home: { ...firstEntry.home, gamePlayerId: "p2" },
     };
     const fullGame = {
       ...mockGame,
@@ -257,7 +254,7 @@ describe("GamePreview submission", () => {
       store.dispatch(gameActions.editWriteStaged("e2"));
       store.dispatch(
         pendingWritesActions.enqueued({
-          entry: { id: "e2", seq: 1, win: true, home: {}, away: {} } as never,
+          entry: { id: "e2", seq: 1 } as never,
           gameId: "game-1",
           setIndex: 0,
         }),
@@ -286,7 +283,7 @@ describe("GamePreview submission", () => {
       ...firstEntry,
       id: "e2",
       seq: 1,
-      home: { ...firstEntry.home, score: 2, player: { id: "p2", zone: 1 } },
+      home: { ...firstEntry.home, gamePlayerId: "p2" },
     };
     const fullGame = {
       ...mockGame,
@@ -356,8 +353,7 @@ describe("GamePreview submission", () => {
       seq: 1,
       home: {
         ...firstEntry.home,
-        score: 2,
-        player: { id: "p2", zone: 1 },
+        gamePlayerId: "p2",
       },
     };
     const game = {
@@ -415,9 +411,9 @@ describe("GamePreview empty-entries guard", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });
@@ -440,7 +436,7 @@ describe("GamePreview empty-entries guard", () => {
 });
 
 describe("GamePreview editing write status", () => {
-  const queuedEntry = { id: "e1", seq: 0, win: true, home: {}, away: {} };
+  const queuedEntry = { id: "e1", seq: 0 };
 
   const setUpEditing = () => {
     const store = makeStore();
@@ -563,15 +559,9 @@ describe("GamePreview editing write status", () => {
         }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
-        }),
-      );
-      store.dispatch(
-        gameActions.setEntryDraftAwayMove({
-          mode: "editing",
-          move: scoringMoves[scoringMoves[4]!.outcome[0]!]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -619,9 +609,9 @@ describe("GamePreview gesture split", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });

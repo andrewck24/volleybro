@@ -1,7 +1,8 @@
 import { PUT as writeEntries } from "@/app/api/games/[gameId]/sets/entries/route";
-import { EntryType, MoveType } from "@/entities/game";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
+import { contentOf } from "@test/support/fixtures/entries";
 import { useFakeAuth } from "../support/auth";
-import { addSet, playSet, recordRally } from "../support/recording";
+import { addSet, playSet, recordUpTo } from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
@@ -41,7 +42,7 @@ describe("set and match completion", () => {
     await playSet(seeded, 0, [24, 20]);
     expect((await repo().findById(seeded.gameId))!.sets[0]!.result).toBeNull();
 
-    await recordRally(seeded, 0, [25, 20], 1);
+    await recordUpTo(seeded, 0, [25, 20]);
     expect(
       (await repo().findById(seeded.gameId))!.sets[0]!.result?.winner,
     ).toBe("home");
@@ -55,16 +56,13 @@ describe("set and match completion", () => {
     const sender = "3".repeat(24);
     const at = new Date("2026-03-01T10:00:00.000Z");
     const editedAt = new Date("2026-03-01T10:01:00.000Z");
-    const entry = {
-      type: EntryType.RALLY as const,
-      id: "deciding",
-      seq: 0,
-      win: true,
-      home: { score: 25, type: MoveType.ATTACK, num: 0 },
-      away: { score: 20, type: MoveType.ATTACK, num: 0 },
-    };
-    await repo().upsertEntries(ref, [{ entry, at }], recorder);
-    const edited = { ...entry, away: { ...entry.away, score: 21 } };
+    const entry = contentOf(rallyTo(25, 20));
+    await repo().upsertEntries(
+      ref,
+      ralliesTo(25, 20).map((rally) => ({ entry: contentOf(rally), at })),
+      recorder,
+    );
+    const edited = { ...entry, away: { action: "defense-fault" as const } };
     await repo().upsertEntries(ref, [{ entry: edited, at: editedAt }], editor);
     expect((await repo().findById(seeded.gameId))!.sets[0]!.result).toBeNull();
 
@@ -81,15 +79,14 @@ describe("set and match completion", () => {
     });
     const set = (await repo().findById(seeded.gameId))!.sets[0]!;
     expect(set.result).toEqual({ winner: "home", endedBy: "score" });
-    expect(set.entries).toMatchObject([
-      {
-        ...edited,
-        recordedBy: recorder,
-        recordedAt: at,
-        editedBy: editor,
-        editedAt,
-      },
-    ]);
+    expect(set.entries).toHaveLength(45);
+    expect(set.entries.at(-1)).toMatchObject({
+      ...edited,
+      recordedBy: recorder,
+      recordedAt: at,
+      editedBy: editor,
+      editedAt,
+    });
 
     const nextEditAt = new Date("2026-03-01T10:02:00.000Z");
     const edit = await callRoute(writeEntries, {
@@ -100,15 +97,13 @@ describe("set and match completion", () => {
     });
     expect(edit.status).toBe(200);
     const afterEdit = (await repo().findById(seeded.gameId))!.sets[0]!;
-    expect(afterEdit.entries).toMatchObject([
-      {
-        ...entry,
-        recordedBy: recorder,
-        recordedAt: at,
-        editedBy: sender,
-        editedAt: nextEditAt,
-      },
-    ]);
+    expect(afterEdit.entries.at(-1)).toMatchObject({
+      ...entry,
+      recordedBy: recorder,
+      recordedAt: at,
+      editedBy: sender,
+      editedAt: nextEditAt,
+    });
   });
 
   it("finishes a set at its own target with a two-point lead", async () => {

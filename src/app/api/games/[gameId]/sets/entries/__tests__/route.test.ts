@@ -4,7 +4,7 @@ import {
 } from "@test/support/http/route-request";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 
 const mockRecordEntriesController =
   vi.fn<(input: unknown) => Promise<unknown>>();
@@ -56,9 +56,8 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
     id: "entry-1",
     seq: 0,
     at: "2026-03-01T10:00:00.000Z",
-    win: true,
-    home: { score: 1, type: MoveType.ATTACK, num: 4 },
-    away: { score: 0, type: MoveType.DEFENSE, num: 7 },
+    home: { action: "attack-point", gamePlayerId: VALID_OBJECT_ID },
+    away: { action: "defense-fault" },
     ...overrides,
   });
 
@@ -128,21 +127,16 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
   });
 
   it.each([
-    ["names no move type", { home: { score: 1, num: 4 } }],
-    [
-      "names a move type outside the enum",
-      { home: { score: 1, type: 99, num: 4 } },
-    ],
-    ["records no win", { win: undefined }],
+    ["names no action", { home: { gamePlayerId: VALID_OBJECT_ID } }],
+    ["names an unknown action", { away: { action: "ace" } }],
     ["carries no time", { at: undefined }],
     [
-      "carries an undeclared field nested in its player",
+      "carries an undeclared field nested in a side",
       {
         home: {
-          score: 1,
-          type: MoveType.ATTACK,
-          num: 4,
-          player: { id: VALID_OBJECT_ID, zone: 4, list: "starting" },
+          action: "attack-point",
+          gamePlayerId: VALID_OBJECT_ID,
+          zone: 4,
         },
       },
     ],

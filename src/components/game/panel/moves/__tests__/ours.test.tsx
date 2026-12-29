@@ -48,10 +48,13 @@ describe("OursMoves while editing a rally the home side won", () => {
       .getAllByRole("button", { name: /攻擊|發球|接發|攔網/ })
       .filter((b) => b.getAttribute("data-move-outcome") === "win");
 
-    fireEvent.click(winMoves[0]!);
+    fireEvent.click(winMoves.find((b) => b.textContent === "攻擊")!);
 
     await waitFor(() =>
-      expect(store.getState().game.editing.entryDraft.win).toBe(true),
+      expect(store.getState().game.editing.entryDraft.choice).toEqual({
+        side: "home",
+        action: "attack-point",
+      }),
     );
     expect(store.getState().game.editing.status.panel).toBe("away");
   });

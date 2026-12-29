@@ -1,7 +1,8 @@
-import { MoveType, type Entry, type SetLineupPlayer } from "@/entities/game";
+import type { Entry, SetLineupPlayer } from "@/entities/game";
 import { Position } from "@/entities/player";
 import { createGame } from "./entities";
 import { createRecordedRally, createRecordedSubstitution } from "./entries";
+import { rallyWonBy } from "./rallies";
 
 type Slot = Partial<SetLineupPlayer>;
 
@@ -29,9 +30,7 @@ export const homeRally = (win: boolean, seq: number) =>
   createRecordedRally({
     id: `e${seq}`,
     seq,
-    win,
-    home: { score: 1, type: MoveType.ATTACK, num: 1 },
-    away: { score: 0, type: MoveType.RECEPTION, num: 1 },
+    ...rallyWonBy(win ? "home" : "away"),
   });
 
 export type Swap = [seq: number, into: string, out: string];

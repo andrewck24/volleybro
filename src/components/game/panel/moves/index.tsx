@@ -5,7 +5,6 @@ import type { useStepSwipe } from "@/components/game/panel/use-step-swipe";
 import { Button } from "@/components/ui/button";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
-import type { ScoringMove } from "@/entities/game";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -22,7 +21,7 @@ export const GameMoves = ({
     (state) => state.game[mode],
   );
 
-  const step = status.panel === "away" ? 2 : draft.home.player?.id ? 1 : 0;
+  const step = status.panel === "away" ? 2 : draft.player ? 1 : 0;
   const [prevStep, setPrevStep] = useState(step);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   if (prevStep !== step) {
@@ -96,25 +95,24 @@ export const MOVE_CELL_CLASS =
   "h-full pr-1 text-[clamp(0.75rem,6.667vw,1.5rem)] leading-7";
 
 export const MoveButton = ({
-  move,
+  isPoint,
   toggled,
   onClick,
   className,
   children,
   ...props
 }: {
-  move: ScoringMove;
+  isPoint: boolean;
   toggled: boolean;
-  onClick: (move: ScoringMove) => void;
+  onClick: () => void;
   className?: string;
   children?: React.ReactNode;
 } & Pick<React.ComponentProps<"button">, "aria-label">) => {
-  const look = moveLook(move.win, toggled);
+  const look = moveLook(isPoint, toggled);
 
   return (
     <Button
-      key={`${move.type}-${move.num}`}
-      data-move-outcome={move.win ? "win" : "loss"}
+      data-move-outcome={isPoint ? "win" : "loss"}
       variant={look.variant}
       size="lg"
       className={cn(
@@ -123,7 +121,7 @@ export const MoveButton = ({
         look.tint,
         className,
       )}
-      onClick={() => onClick(move)}
+      onClick={onClick}
       {...props}
     >
       {children}

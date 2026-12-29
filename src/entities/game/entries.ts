@@ -1,13 +1,15 @@
 import { ValidationError, CommonReason, GameReason } from "@/entities/errors";
-import { getPreviousRally } from "./rallies";
+import { isAllowedRally, scoreAt, winnerOf } from "./rallies";
 import { replayLineups, type LineupEntry } from "./lineups";
 import {
   EntryType,
   type Entry,
+  type EntryContent,
   type EntryIdentity,
   type EntryWrite,
   type DerivableEntry,
   type SetLineups,
+  type SubmittedEntry,
 } from "./types";
 
 export function isSeqChanged(
@@ -28,18 +30,31 @@ function assertEntrySequenceUnchanged(
     );
 }
 
-type EntryKind = { type: EntryType; win?: boolean | null };
+function allowedContent(entry: SubmittedEntry): EntryContent {
+  if (entry.type !== EntryType.RALLY) return entry;
+  const { type, id, seq, ...sides } = entry;
+  if (!isAllowedRally(sides))
+    throw new ValidationError(
+      GameReason.RALLY_NOT_ALLOWED,
+      "The actions of the two sides cannot make up one rally",
+    );
+  return { type, id, seq, ...sides };
+}
 
 function assertEntryTypeAndWinnerUnchanged(
-  existing: EntryKind,
-  incoming: EntryKind,
+  existing: Entry,
+  incoming: EntryContent,
 ) {
   if (existing.type !== incoming.type)
     throw new ValidationError(
       GameReason.ENTRY_TYPE_CHANGED,
       "An entry's type is fixed once it is created",
     );
-  if (existing.type === EntryType.RALLY && existing.win !== incoming.win)
+  if (
+    existing.type === EntryType.RALLY &&
+    incoming.type === EntryType.RALLY &&
+    winnerOf(existing) !== winnerOf(incoming)
+  )
     throw new ValidationError(
       GameReason.ENTRY_WINNER_CHANGED,
       "The side that won a rally is fixed once it is recorded",
@@ -88,10 +103,7 @@ export function upsertEntries<S extends WritableSet>(
   const merged = mergeEntries(set.entries, entries);
   const { firstInvalid } = replayLineups(set.startingLineups, merged);
   if (firstInvalid) {
-    const previous = getPreviousRally(merged, merged.indexOf(firstInvalid));
-    const scoreBefore = previous
-      ? { home: previous.home.score, away: previous.away.score }
-      : { home: 0, away: 0 };
+    const scoreBefore = scoreAt(merged, merged.indexOf(firstInvalid));
     return {
       invalid: { substitutionId: firstInvalid.id, scoreBefore },
       set: { ...set, entries: merged },
@@ -131,30 +143,36 @@ export function planEntryUpserts<
     );
 
   const stored = new Map<string, Entry>(set.entries.map((e) => [e.id, e]));
-  const steps = writes.flatMap(({ entry, at }): EntryUpsertStep[] => {
-    const existing = stored.get(entry.id);
-    if (!existing) {
-      const created: Entry = { ...entry, recordedBy: operator, recordedAt: at };
-      stored.set(entry.id, created);
-      return [{ id: entry.id, created }];
-    }
+  const steps = writes.flatMap(
+    ({ entry: submitted, at }): EntryUpsertStep[] => {
+      const entry = allowedContent(submitted);
+      const existing = stored.get(entry.id);
+      if (!existing) {
+        const created: Entry = {
+          ...entry,
+          recordedBy: operator,
+          recordedAt: at,
+        };
+        stored.set(entry.id, created);
+        return [{ id: entry.id, created }];
+      }
 
-    assertEntrySequenceUnchanged(existing, entry);
-    assertEntryTypeAndWinnerUnchanged(existing, entry);
+      assertEntrySequenceUnchanged(existing, entry);
+      assertEntryTypeAndWinnerUnchanged(existing, entry);
 
-    if (existing.recordedAt?.getTime() === at.getTime()) return [];
+      if (existing.recordedAt?.getTime() === at.getTime()) return [];
 
-    const edited = {
-      ...existing,
-      ...entry,
-      recordedBy: existing.recordedBy,
-      recordedAt: existing.recordedAt,
-      editedBy: operator,
-      editedAt: at,
-    } as Entry;
-    stored.set(entry.id, edited);
-    return [{ id: entry.id, edited }];
-  });
+      const edited: Entry = {
+        ...entry,
+        recordedBy: existing.recordedBy,
+        recordedAt: existing.recordedAt,
+        editedBy: operator,
+        editedAt: at,
+      };
+      stored.set(entry.id, edited);
+      return [{ id: entry.id, edited }];
+    },
+  );
 
   const written = steps.map((s) => ("created" in s ? s.created : s.edited));
   const result = upsertEntries(set, written);

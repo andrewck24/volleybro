@@ -1,26 +1,22 @@
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { EntryProgressBar } from "@/components/game/panel/progress-bar";
-import { MoveType } from "@/entities/game";
 import type { ReduxEntryDraft } from "@/lib/features/game/types";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 
-const draft = (home: Partial<ReduxEntryDraft["home"]>): ReduxEntryDraft => ({
+const draft: ReduxEntryDraft = {
   id: "entry-draft",
   seq: 0,
-  win: null,
-  home: {
-    score: 0,
-    type: null,
-    num: null,
-    player: { id: "p1", zone: 4 },
-    ...home,
-  },
-  away: { score: 0, type: null, num: null },
-});
+  player: { id: "p1", row: "front" },
+  choice: null,
+  cause: null,
+};
 
-const progressArgs = (home: Partial<ReduxEntryDraft["home"]>) => {
-  const { steps, activeStep, reachableSteps } = getEntryProgress(draft(home));
+const progressArgs = (chosen: Partial<ReduxEntryDraft>) => {
+  const { steps, activeStep, reachableSteps } = getEntryProgress({
+    ...draft,
+    ...chosen,
+  });
   return { steps, activeStep, reachableSteps };
 };
 
@@ -45,5 +41,9 @@ type Story = StoryObj<typeof meta>;
 export const HomeStep: Story = {};
 
 export const OpponentErrorCollapsed: Story = {
-  args: progressArgs({ type: MoveType.UNFORCED, num: 0 }),
+  args: progressArgs({
+    player: null,
+    choice: { side: "away", action: "serve-fault" },
+    cause: { side: "away", action: "serve-fault" },
+  }),
 };

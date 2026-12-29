@@ -1,4 +1,3 @@
-import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
 import {
   fromLineupDraft,
   getSetLineup,
@@ -29,6 +28,13 @@ import {
   applyEntry,
   deriveEntryPhase,
 } from "@/lib/features/game/helpers/optimistic/rally.helper";
+import {
+  causesOf,
+  draftOfRally,
+  draftSides,
+  isDraftSubmittable,
+  rallyOfDraft,
+} from "@/lib/features/game/helpers/rally-draft.helper";
 import { applySubstitution } from "@/lib/features/game/helpers/optimistic/substitution.helper";
 
 export {
@@ -36,7 +42,11 @@ export {
   applySubstitution,
   deriveEntryPhase,
   describeResultChange,
-  getPreviousScores,
+  causesOf,
+  draftOfRally,
+  draftSides,
+  isDraftSubmittable,
+  rallyOfDraft,
   getSetScores,
   matchStateOf,
   resultLabel,
