@@ -18,7 +18,7 @@ import {
   isManuallyEnded,
   leaderOf,
   type MatchWinner,
-  type SetWinner,
+  type TeamSide,
   applyMatchResult,
   matchResultExpectation,
   unfinishedSetIndexes,
@@ -52,7 +52,7 @@ export const MatchResultEditor = ({
   const { game, savedGame } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<MatchWinner | null>(null);
-  const [setPicks, setSetPicks] = useState<Record<number, SetWinner>>({});
+  const [setPicks, setSetPicks] = useState<Record<number, TeamSide>>({});
   const [pending, setPending] = useState<{
     requested: MatchResultRequest;
   } | null>(null);
@@ -112,7 +112,7 @@ export const MatchResultEditor = ({
 
   const pinChoice = (
     winner: MatchWinner,
-    sets: { setIndex: number; winner: SetWinner }[],
+    sets: { setIndex: number; winner: TeamSide }[],
   ) => {
     setPicked(winner);
     setSetPicks((picks) => ({
@@ -124,7 +124,7 @@ export const MatchResultEditor = ({
   const keepOwnChoice = (requested: MatchResultRequest) => {
     if (!requested) return request(null);
     const own = requested.sets;
-    const picks: Record<number, SetWinner> = {
+    const picks: Record<number, TeamSide> = {
       ...setPicks,
       ...Object.fromEntries(
         own.map(({ setIndex, winner }) => [setIndex, winner]),

@@ -7,7 +7,7 @@ import {
 } from "@/components/game/settings/info-form";
 import { RosterRow, type RosterDraft } from "@/components/game/new/roster";
 import { SettingsSection } from "@/components/game/settings";
-import { ScoringDraftRow } from "@/components/game/settings/scoring";
+import { FormatDraftRow } from "@/components/game/settings/format";
 import { Button } from "@/components/ui/button";
 import {
   DialogBody,
@@ -160,9 +160,9 @@ export const NewGameForm = ({
                   />
                 </SettingsSection>
                 <SettingsSection title="比賽規則">
-                  <ScoringDraftRow
-                    value={info.scoring}
-                    onChange={(scoring) => updateInfo({ scoring })}
+                  <FormatDraftRow
+                    value={info.format}
+                    onChange={(format) => updateInfo({ format })}
                   />
                 </SettingsSection>
                 <SettingsSection title="比賽資訊 · 選填">

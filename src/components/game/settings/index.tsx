@@ -5,7 +5,7 @@ import {
   TeamNamesRow,
 } from "@/components/game/settings/info-form";
 import { MatchResultEditor } from "@/components/game/settings/match-result";
-import { ScoringRow } from "@/components/game/settings/scoring";
+import { FormatRow } from "@/components/game/settings/format";
 import { SetResultEditor } from "@/components/game/settings/set-result";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
@@ -114,7 +114,7 @@ export const MatchSettings = ({
       </SettingsSection>
       <SettingsSection title="比賽規則">
         <ItemGroup>
-          <ScoringRow game={game} onSaved={onSaved} />
+          <FormatRow game={game} onSaved={onSaved} />
         </ItemGroup>
       </SettingsSection>
       <SettingsSection title="比賽資訊 · 選填">

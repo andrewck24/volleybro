@@ -13,7 +13,7 @@ export const entryWriteDetails = {
   },
   queue: {
     title: "Pending queue",
-    body: "Shows the server's set with the queued entries laid over it, and flushes them to the route. A history the lineup rules refuse keeps the last valid lineup instead of failing the view.",
+    body: "Shows the server's set with the queued entries laid over it, and flushes them to the route. A queued substitution that no longer fits is skipped while the lineup is derived, instead of failing the view.",
   },
   route: {
     title: "Entries route",
@@ -33,7 +33,7 @@ export const entryWriteDetails = {
   },
   up: {
     title: "upsertEntries",
-    body: "Shared by client and server. Overwrites by id, orders by seq, recomputes the Current lineup. Returns the set, or the first refused substitution with the score before it and the merged set with the lineups it already had.",
+    body: "Shared by client and server. Overwrites by id, orders by seq, checks the substitutions. Returns the set with the merged entries, beside the first refused substitution and the score before it when there is one.",
   },
 };
 
@@ -47,16 +47,17 @@ What a batch of entry writes makes of a set is decided by two pure functions in 
 
 ## Current behavior
 
-- `IGameRepository` exposes `upsertEntries` and `completeSet`. `upsertEntries` writes only the set it names. `completeSet` takes no result from its caller: it reads the game, derives the results, and writes every set's result and the match result on condition that the number of sets, every set's version, the match result and the scoring settings are still the ones it read.
+- `IGameRepository` exposes `upsertEntries` and `completeSet`. `upsertEntries` writes only the set it names. `completeSet` takes no result from its caller: it reads the game, derives the results, and writes every set's result and the match result on condition that the number of sets, every set's version, the match result and the playing format are still the ones it read.
 - `changeSetResult` and `changeMatchResult` store a result chosen or undone by hand, with every result that follows, in one update under the same condition. The caller sends the results it was opened with; when they differ, nothing is written and the answer is a 409 `RESULT_CHANGED` whose `current` holds the stored ones. A match ending must also name every unfinished set that has rallies, or nothing is written and the answer is a 409 `UNLISTED_SET`; the screen then reads the game again, keeps the choices and lists the set. A request naming a set that does not exist is invalid, and an ending already stored as requested succeeds. `addSet` writes the new set, and when it must also clear a chosen match result or lift the set limit it does so in the same update.
-- `changeTargetScore` and `changeScoring` store a set's target and the match's scoring settings together with every result that follows, in one update under the same condition, and raise the version of each set it concerns, so an entry write or a result in progress derives again. The caller sends the value it started from. When the stored value differs, nothing is written and the answer is a 409 whose `current` is the stored value; when the stored value already equals the requested one, the command succeeds, so it can be sent again after a lost response.
+- `changeTargetScore` and `changeFormat` store a set's target and the match's playing format together with every result that follows, in one update under the same condition, and raise the version of each set it concerns, so an entry write or a result in progress derives again. The caller sends the value it started from. When the stored value differs, nothing is written and the answer is a 409 whose `current` is the stored value; when the stored value already equals the requested one, the command succeeds, so it can be sent again after a lost response.
 - An entry carries a client-generated identity and a sequence number, both set before it leaves the client. `upsertEntries` takes one or more entries and issues a bulkWrite in which exactly one operation lands per entry: a `$set` through `arrayFilters` matching the identity when it already exists, or a `$push` guarded by `$ne` on that identity when it does not. The `$push` sorts on the sequence, so an entry that arrives late is placed by the order it was recorded in rather than the order it arrived.
-- A batch commits all its entry and lineup writes together. If a version guard misses, the batch aborts and is re-planned against the current set.
+- A batch commits all its entry writes together. If a version guard misses, the batch aborts and is re-planned against the current set.
 - The entries route rejects requests of more than 500 entries before writing, and even a long real set queued entirely offline stays far below that limit at roughly 100 entries.
-- Entry write rules sit in one entities module (APP-0084): `upsertEntries` for client and server, `planEntryUpserts` for the server. The merge and the lineup recomputation are private to it, so a caller cannot skip them. A refused substitution comes back with the merged entries and the set's existing lineups, which is how the pending queue keeps showing entries after another recorder's write invalidates a queued substitution.
+- Entry write rules sit in one entities module (APP-0102): `upsertEntries` for client and server, `planEntryUpserts` for the server. The merge is private to it, so a caller cannot skip its checks. A refused substitution comes back with the merged entries, which is how the pending queue keeps showing entries after another recorder's write invalidates a queued substitution.
 - A write with the original recording time leaves the stored entry and its attribution intact when either the recorder or another member resends it. Missing set results are still derived and stored.
 - An entry reaching the repository without an identity is rejected. `undefined` would reach MongoDB as `null` and the arrayFilters would then match every entry that also lacks one, so a single edit would overwrite all of them.
-- A substitution writes its entry and the lineup it produces in one update, so the two cannot disagree. Its entry carries the players as bare id strings, where rally entries and lineups carry `{ id }` objects.
+- A match player has an id of that match and an optional `playerId` that links it to a team player. Lineups and rallies name a match player as `gamePlayerId`, and a substitution as `players.in` and `players.out`.
+- A set stores its starting lineup and its entries. The current lineup is derived from them on every read, so a substitution writes only its entry.
 - The set result is written after the entry write, retried in the same request three times before the response goes out, and reported separately from the entry write's own outcome. An entry that landed is never discarded because the set result failed.
 - Every write to a stored game reads it first, which separates `GAME_NOT_FOUND` from `SET_NOT_FOUND`, and then writes on condition that what it read is unchanged. An entry write and an edit of a set's options also name the exact set path, because MongoDB pads an out-of-range array index with nulls and writes anyway. A write that loses to a concurrent one is planned again from a new read.
 - Database syntax lives inside `GameRepositoryImpl`. Use case tests mock no database concept, which is what keeps it there.
@@ -67,11 +68,12 @@ What a batch of entry writes makes of a set is decided by two pure functions in 
 - Restoring merges queued writes by entry identity and action time, so a creation and its edit both survive. Sign-out rereads the shared snapshot before counting and sending the recorder’s entries.
 - Whether another attempt is worth making has exactly one home. The flush, the restore and the expiry rule read the same threshold, so none of them can disagree about which failures are worth carrying.
 - Storage that cannot be read or cannot be understood is cleared rather than left to be re-read on every start. The single exception is a snapshot from a newer version, which may belong to a build the user is also running.
-- The Mongoose schema marks a rally's score, move type, move number and win as required, and none of those marks runs. Every entry is written through `bulkWrite`, and Mongoose validates only the `insertOne` and `replaceOne` operations in one — `runValidators` is ignored for the rest. Casting still applies, so a value of the wrong type is refused while a missing one and one outside an enum are not. The marks are a record of which fields a rally cannot do without, not a guard; the guard is in the domain layer.
+- The Mongoose schema marks the action of a rally side as required and lists its values, and neither mark runs on an entry write. Every entry is written through `bulkWrite`, and Mongoose validates only the `insertOne` and `replaceOne` operations in one — `runValidators` is ignored for the rest. Casting still applies, so a value of the wrong type is refused while a missing one and one outside an enum are not. The marks are a record of what a rally cannot do without, not a guard; the guard is in the domain layer.
+- Matches of the earlier format are converted once for each database by a script in `scripts/migrations/`. The app reads only the current format.
 
 ## Constraints
 
-- Nothing may rely on the Mongoose schema to reject an entry. It is the layer that looks like it does and does not, which is how a rally missing the move it recorded reached the database in the first place.
+- Nothing may rely on the Mongoose schema to reject an entry. It is the layer that looks like it does and does not, which is how a rally without its action would reach the database.
 
 - A disagreement between what the recorder sees and what the server holds is the app's to resolve. It never becomes a user action — a confirm dialog, a manual refresh, a choice of which copy is right — unless the app genuinely cannot decide; one interruption during recording loses a rally.
 - The queue is laid over the server's answer by the same identity-and-sequence rule the repository writes by. A queued entry that would change an existing entry's sequence is skipped there, while the server rejects the same write, so what the recorder sees now is what the server will hold once the queue drains.
@@ -82,9 +84,9 @@ What a batch of entry writes makes of a set is decided by two pure functions in 
 - A failed cast may damage only the entry being written. Every entry already recorded in that set stays intact.
 - A successful save is no proof the data will still be there: a browser in private mode, inactivity clearing or eviction can lose it later, and the app cannot detect that.
 - **An unwritable store is tolerated at the call site, never inside the adapter.** The port reports honestly whether data reached the disk; whether that failure is survivable is a policy, and it lives in one line next to the rest of the queue's policy.
-- An entry whose last failure cannot be fixed by sending it again is dropped after seven days. Persisting the queue removed the only exit such an entry had — closing the app — and this restores it. Work that might still land never expires, however long it has waited. A rejected creation is the exception: the rallies after it are held on its correction, and dropping it alone would send them with running scores that counted it, so it stays until corrected.
+- An entry whose last failure cannot be fixed by sending it again is dropped after seven days. Persisting the queue removed the only exit such an entry had — closing the app — and this restores it. Work that might still land never expires, however long it has waited. A rejected creation is the exception: the rallies after it are held on its correction, and their running score counts it, so it stays until corrected.
 - Age is measured from an entry's first failure, not its latest attempt. A flush re-sends every pending entry for its game, so a timestamp that moved with each attempt would measure the recorder's activity instead.
-- Statistics have no writer. The `stats` field remains in the Mongoose schema for a future materialization decision, and any such materialization must be a cache derived from entries — never a second accumulating write path.
+- Statistics are not stored. Storing them later must be a cache derived from entries, never a second accumulating write path.
 
 ## Implemented decisions
 

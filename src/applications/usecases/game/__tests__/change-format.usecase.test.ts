@@ -1,4 +1,4 @@
-import { ChangeScoringUseCase } from "@/applications/usecases/game/change-scoring.usecase";
+import { ChangeFormatUseCase } from "@/applications/usecases/game/change-format.usecase";
 import { AuthorizationError, NotFoundError } from "@/entities/errors";
 import { PlayerRole } from "@/entities/player";
 import { createMockGameRepository } from "@test/support/doubles/repositories";
@@ -13,7 +13,7 @@ const setUp = () => {
   const authentication = createMockAuthenticationService();
   const authorization = createMockAuthorizationService();
   authentication.verifySession.mockResolvedValue(createUser());
-  const useCase = new ChangeScoringUseCase(
+  const useCase = new ChangeFormatUseCase(
     repository,
     authentication,
     authorization,
@@ -24,18 +24,18 @@ const setUp = () => {
 const input = {
   params: { gameId: "game-1" },
   data: {
-    expected: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
-    requested: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+    expected: { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 },
+    requested: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
   },
 };
 
-describe("ChangeScoringUseCase", () => {
+describe("ChangeFormatUseCase", () => {
   it("refuses a game that does not exist", async () => {
     const { repository, useCase } = setUp();
     repository.findById.mockResolvedValue(null);
 
     await expect(useCase.execute(input)).rejects.toBeInstanceOf(NotFoundError);
-    expect(repository.changeScoring).not.toHaveBeenCalled();
+    expect(repository.changeFormat).not.toHaveBeenCalled();
   });
 
   it("writes nothing for someone who may not record in the game's team", async () => {
@@ -54,6 +54,6 @@ describe("ChangeScoringUseCase", () => {
       createUser().id,
       PlayerRole.MEMBER,
     );
-    expect(repository.changeScoring).not.toHaveBeenCalled();
+    expect(repository.changeFormat).not.toHaveBeenCalled();
   });
 });

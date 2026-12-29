@@ -3,7 +3,6 @@ import {
   lineupAtEntry,
   rowOfZone,
   substituteIdsAtEntry,
-  type Game,
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position as TeamPosition, type Lineup } from "@/entities/team";
@@ -11,15 +10,8 @@ import { Position } from "@/entities/player";
 import {
   createLineupGame,
   homeRally,
+  type Swap,
 } from "@test/support/fixtures/lineup-game";
-
-type GamePlayer = NonNullable<Game["teams"]["home"]["players"]>[number];
-
-const player = (id: string | null): GamePlayer => ({
-  id: id as string,
-  name: "P",
-  number: 1,
-});
 
 const lineup = (overrides: Partial<Lineup> = {}): Lineup => ({
   options: { liberoReplaceMode: 0, liberoReplacePosition: TeamPosition.NONE },
@@ -30,7 +22,7 @@ const lineup = (overrides: Partial<Lineup> = {}): Lineup => ({
 });
 
 describe("validateLineupPlayers", () => {
-  const roster = [player("a"), player("b"), player("c")];
+  const roster = ["a", "b", "c"].map((id) => ({ id }));
 
   it("passes when every referenced id is on the roster", () => {
     expect(() =>
@@ -86,16 +78,6 @@ describe("validateLineupPlayers", () => {
       ),
     ).not.toThrow();
   });
-
-  it('never lets the literal "null" reference a null roster id', () => {
-    const rosterWithNullId = [player("a"), player(null)];
-    expect(() =>
-      validateLineupPlayers(
-        lineup({ starting: [{ id: "a" }, { id: "null" }] }),
-        rosterWithNullId,
-      ),
-    ).toThrow(ValidationError);
-  });
 });
 
 const setOf = (options: Parameters<typeof createLineupGame>[0]) =>
@@ -104,7 +86,8 @@ const setOf = (options: Parameters<typeof createLineupGame>[0]) =>
 const rallies = (wins: boolean[]) =>
   wins.map((win, seq) => homeRally(win, seq));
 
-const ids = (players: { id: string | null }[]) => players.map((p) => p.id);
+const ids = (players: { gamePlayerId: string | null }[]) =>
+  players.map((p) => p.gamePlayerId);
 
 const deepFreeze = <T>(value: T): T => {
   if (value && typeof value === "object") {
@@ -130,10 +113,10 @@ describe("lineupAtEntry", () => {
   it("swaps the libero for whoever took over the back-row position", () => {
     const set = setOf({
       liberoReplacePosition: Position.MB,
-      starting: { 4: { id: "s1", sub: { id: "p5", entryIndex: { in: 0 } } } },
+      swaps: [[0, "s1", "p5"]],
     });
 
-    const { starting, liberos } = lineupAtEntry(set, 0, true);
+    const { starting, liberos } = lineupAtEntry(set, 1, true);
 
     expect(ids(starting)).toEqual(["p1", "p2", "p3", "p4", "l1", "p6"]);
     expect(ids(liberos)).toEqual(["s1"]);
@@ -147,26 +130,26 @@ describe("lineupAtEntry", () => {
     expect(ids(starting)).toEqual(["l1", "p2", "p3", "p4", "p5", "p6"]);
   });
 
-  const cameOn = { id: "s1", sub: { id: "p2", entryIndex: { in: 12 } } };
-  const wentBack = {
-    id: "p2",
-    sub: { id: "s1", entryIndex: { in: 11, out: 12 } },
-  };
+  const cameOn: Swap[] = [[12, "s1", "p2"]];
+  const wentBack: Swap[] = [
+    [11, "s1", "p2"],
+    [12, "p2", "s1"],
+  ];
 
   it.each([
     ["the entry where the substitute came on", cameOn, 2, "p2"],
     ["the entry after the substitute came on", cameOn, 3, "s1"],
     ["the entry where the starter came back", wentBack, 2, "s1"],
     ["the entry after the starter came back", wentBack, 3, "p2"],
-  ])("shows who was on court at %s", (_when, slot, entryIndex, playerId) => {
+  ])("shows who was on court at %s", (_when, swaps, entryIndex, playerId) => {
     const set = setOf({
       entries: [10, 11, 12, 13].map((seq) => homeRally(true, seq)),
-      starting: { 1: slot },
+      swaps,
     });
 
     const { starting } = lineupAtEntry(set, entryIndex, true);
 
-    expect(starting[1]!.id).toBe(playerId);
+    expect(starting[1]!.gamePlayerId).toBe(playerId);
   });
 
   it("applies rotation, the libero and later substitutions to an earlier entry without changing the set", () => {
@@ -174,7 +157,7 @@ describe("lineupAtEntry", () => {
       setOf({
         liberoReplacePosition: Position.MB,
         entries: rallies([false, true, true, true]),
-        starting: { 1: { id: "s1", sub: { id: "p2", entryIndex: { in: 3 } } } },
+        swaps: [[3, "s1", "p2"]],
       }),
     );
 
@@ -186,9 +169,7 @@ describe("lineupAtEntry", () => {
 });
 
 describe("substituteIdsAtEntry", () => {
-  const replaced = {
-    1: { id: "s1", sub: { id: "p2", entryIndex: { in: 2 } } },
-  };
+  const replaced: Swap[] = [[2, "s1", "p2"]];
 
   it.each([
     ["while recording, only the starter they replaced", "s1", 4, ["p2"]],
@@ -197,7 +178,7 @@ describe("substituteIdsAtEntry", () => {
   ])("offers a replacement %s", (_when, playerId, entryIndex, expected) => {
     const set = setOf({
       entries: rallies([true, true, true, true]),
-      starting: replaced,
+      swaps: replaced,
     });
 
     expect(substituteIdsAtEntry(set, entryIndex, playerId)).toEqual(expected);
@@ -211,9 +192,10 @@ describe("substituteIdsAtEntry", () => {
     (_when, entryIndex) => {
       const set = setOf({
         entries: rallies([true, true, true, true]),
-        starting: {
-          1: { id: "p2", sub: { id: "s1", entryIndex: { in: 1, out: 2 } } },
-        },
+        swaps: [
+          [1, "s1", "p2"],
+          [2, "p2", "s1"],
+        ],
       });
 
       expect(substituteIdsAtEntry(set, entryIndex, "p2")).toEqual([]);
@@ -221,7 +203,7 @@ describe("substituteIdsAtEntry", () => {
   );
 
   it("offers a starter the bench players who have not been used", () => {
-    const set = setOf({ starting: replaced });
+    const set = setOf({ swaps: replaced });
 
     expect(substituteIdsAtEntry(set, 0, "p1")).toEqual(["s2"]);
   });

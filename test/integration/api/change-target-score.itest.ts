@@ -2,7 +2,7 @@ import { PUT as changeTarget } from "@/app/api/games/[gameId]/sets/target/route"
 import { GameReason } from "@/entities/errors";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
-import { playSets, recordRally, storedGame } from "../support/recording";
+import { playSets, recordUpTo, storedGame } from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 
@@ -73,7 +73,7 @@ describe("PUT /api/games/:id/sets/target", () => {
     await playSets(seeded, [25, 20]);
     await change(0, 25, 26);
 
-    const output = await recordRally(seeded, 0, [26, 20], 1);
+    const output = await recordUpTo(seeded, 0, [26, 20]);
 
     expect(output.setCompletionConfirmed).toBe(true);
     expect((await storedGame(seeded)).sets[0]!.result?.winner).toBe("home");

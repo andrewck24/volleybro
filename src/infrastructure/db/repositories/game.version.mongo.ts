@@ -1,26 +1,17 @@
-export const MAX_ATTEMPTS = 5;
+import type { PlayingFormat } from "@/entities/game";
 
-type StoredScoring = {
-  setCount?: number | null;
-  targetScore?: number | null;
-  decidingSetPoints?: number | null;
-};
+export const MAX_ATTEMPTS = 5;
 
 export type VersionedGame<Id> = {
   _id: Id;
   result?: { winner?: string; endedBy?: string } | null;
-  info?: { scoring?: StoredScoring };
+  info: { format: PlayingFormat };
   sets?: { ver?: number }[];
 };
 
 export const atVer = (path: string, ver: number) => ({
   [`${path}.ver`]: ver ? ver : { $not: { $gt: 0 } },
 });
-
-const storedSetCount = (setCount: number | null | undefined) => {
-  if (setCount === undefined) return { $exists: false };
-  return setCount === null ? { $type: "null" as const } : setCount;
-};
 
 export const unchangedSince = <Id>({
   _id,
@@ -32,9 +23,9 @@ export const unchangedSince = <Id>({
   sets: { $size: sets.length },
   "result.winner": result?.winner ?? null,
   "result.endedBy": result?.endedBy ?? null,
-  "info.scoring.setCount": storedSetCount(info?.scoring?.setCount),
-  "info.scoring.targetScore": info?.scoring?.targetScore ?? null,
-  "info.scoring.decidingSetPoints": info?.scoring?.decidingSetPoints ?? null,
+  "info.format.maxSets": info.format.maxSets ?? { $type: "null" as const },
+  "info.format.targetScore": info.format.targetScore ?? null,
+  "info.format.decidingSetTargetScore": info.format.decidingSetTargetScore,
   ...Object.assign(
     {},
     ...sets.map(({ ver }, i) => atVer(`sets.${i}`, ver ?? 0)),

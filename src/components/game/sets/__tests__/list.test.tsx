@@ -2,6 +2,7 @@ import GameOverview from "@/components/game/overview";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { game, rally } from "@test/support/fixtures/editing-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
 import {
@@ -25,7 +26,7 @@ const finishedGame = {
     {
       ...firstSet!,
       targetScore: 2,
-      entries: [{ ...rally, home: { ...rally.home, score: 2 } }],
+      entries: [rally, rallyTo(2, 0)],
     },
   ],
 };

@@ -7,11 +7,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import {
+  ACTION_TEXT,
   EntryType,
-  opponentErrorMoves,
-  rowOfZone,
-  scoringMovesAt,
-  type ScoringMove,
+  OPPONENT_FAULTS,
+  scoringActionsAt,
+  winnerOf,
+  type ScoringAction,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -37,57 +38,62 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
     mode === "editing"
       ? game?.sets[setIndex]?.entries[status.entryIndex]
       : undefined;
-  const lockedWin =
-    editedEntry?.type === EntryType.RALLY ? editedEntry.win : undefined;
-  const zone = draft.home.player?.zone ?? 0;
-  const oursMoves =
-    zone === 0 ? opponentErrorMoves : scoringMovesAt(rowOfZone(zone));
+  const lockedWinner =
+    editedEntry?.type === EntryType.RALLY ? winnerOf(editedEntry) : undefined;
+  const row = draft.player?.row;
+  const side = row ? "home" : "away";
+  const actions = row ? scoringActionsAt(row) : OPPONENT_FAULTS;
 
-  const onOursClick = (move: ScoringMove) => {
-    if (lockedWin !== undefined && move.win !== lockedWin) {
+  const onOursClick = (action: ScoringAction, isLocked: boolean) => {
+    if (isLocked) {
       toast({ ...ERROR_MESSAGES.ENTRY_WINNER_CHANGED, variant: "error" });
       return;
     }
-    dispatch(gameActions.setEntryDraftHomeMove({ mode, move }));
+    dispatch(
+      gameActions.setEntryDraftChoice({ mode, choice: { side, action } }),
+    );
   };
 
   return (
     <Container
       data-move-grid="home"
-      className={zone === 0 ? "auto-rows-[minmax(44px,1fr)]" : undefined}
+      className={row ? undefined : "auto-rows-[minmax(44px,1fr)]"}
     >
-      {oursMoves.map((move) => {
-        const Icon = move.win ? FiPlus : FiMinus;
+      {actions.map((action) => {
+        const winner = winnerOf({ [side]: { action } });
+        const isPoint = winner === "home";
+        const isLocked = lockedWinner !== undefined && winner !== lockedWinner;
+        const text = ACTION_TEXT[action];
+        const Icon = isPoint ? FiPlus : FiMinus;
         return (
           <MoveButton
-            key={`${move.type}-${move.num}`}
-            move={move}
-            toggled={draft.home.num === move.num}
-            onClick={() => onOursClick(move)}
-            className={cn(
-              zone === 0 && ERROR_CELL_CLASS,
-              lockedWin !== undefined && move.win !== lockedWin && "opacity-50",
-            )}
-            {...(zone === 0 && { "aria-label": `對方${move.text}失誤` })}
+            key={action}
+            isPoint={isPoint}
+            toggled={
+              draft.choice?.side === side && draft.choice.action === action
+            }
+            onClick={() => onOursClick(action, isLocked)}
+            className={cn(!row && ERROR_CELL_CLASS, isLocked && "opacity-50")}
+            {...(!row && { "aria-label": `對方${text}失誤` })}
           >
-            {zone === 0 ? (
+            {!row ? (
               <>
                 <span className="flex flex-col items-start text-left">
                   <span>對方</span>
-                  <span>{move.text}失誤</span>
+                  <span>{text}失誤</span>
                 </span>
                 <Icon className="size-6" />
               </>
             ) : (
               <>
-                {move.text}
+                {text}
                 <Icon />
               </>
             )}
           </MoveButton>
         );
       })}
-      {!!zone && (
+      {row && (
         <Button
           variant="secondary"
           size="lg"

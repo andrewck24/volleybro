@@ -1,9 +1,7 @@
-import { SENT_RALLY } from "@/components/landing/demo-data";
 import { DEMO_GAME_ID } from "@/components/landing/demo-data";
 import { demoGame } from "@/components/landing/demo-game";
 import { RecordDemo } from "@/components/landing/record-demo";
 import { StepsSection } from "@/components/landing/steps-section";
-import { scoringMoves } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
 import { mockIntersectionObserver } from "@test/support/dom/intersection-observer";
@@ -44,7 +42,7 @@ const scrollTo = (step: number) => {
 describe("walkthrough demo", () => {
   it("shows the result of tap N at step N", async () => {
     await mount();
-    const away = scoringMoves[SENT_RALLY.awayMoveIndex]!.text;
+    const away = "防守";
 
     scrollTo(1);
     await waitToSee("我方得失分紀錄");
@@ -60,7 +58,7 @@ describe("walkthrough demo", () => {
   it("reverts each state when scrolling back", async () => {
     await mount();
     scrollTo(3);
-    await waitToSee(scoringMoves[SENT_RALLY.awayMoveIndex]!.text);
+    await waitToSee("防守");
 
     scrollTo(1);
     await waitToSee("我方得失分紀錄");
@@ -107,7 +105,7 @@ describe("walkthrough demo", () => {
     );
 
     scrollTo(3);
-    await waitToSee(scoringMoves[SENT_RALLY.awayMoveIndex]!.text);
+    await waitToSee("防守");
 
     expect(appStore.getState().game).toEqual(userGameState);
     expect(appStore.getState().pendingWrites.pending).toHaveLength(0);

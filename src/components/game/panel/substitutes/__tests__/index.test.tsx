@@ -1,6 +1,6 @@
 import { Substitutes } from "@/components/game/panel/substitutes";
 import { Toaster } from "@/components/ui/toaster";
-import { EntryType, MoveType, Side, upsertEntries } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -23,18 +23,18 @@ import { Provider } from "react-redux";
 const lineups = {
   home: {
     options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-    starting: [{ id: "p1", position: "OH" }],
+    starting: [{ gamePlayerId: "p1", position: "OH" }],
     liberos: [],
     substitutes: [
-      { id: "p2", position: "" },
-      { id: "p3", position: "" },
+      { gamePlayerId: "p2", position: "" },
+      { gamePlayerId: "p3", position: "" },
     ],
   },
 };
 
 const gameWith = (entries: unknown[], startingLineups = lineups) => ({
   id: "game-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
   teams: {
     home: {
       players: [
@@ -48,12 +48,6 @@ const gameWith = (entries: unknown[], startingLineups = lineups) => ({
     {
       options: { serve: "home" },
       startingLineups,
-      lineups: (
-        upsertEntries(
-          { startingLineups, entries: [] } as never,
-          entries as never,
-        ) as { set: { lineups: unknown } }
-      ).set.lineups,
       entries,
     },
   ],
@@ -117,7 +111,7 @@ describe("Substitutes.onSubmit", () => {
     expect(puts[0]!.body).toEqual([
       expect.objectContaining({
         type: EntryType.SUBSTITUTION,
-        team: Side.HOME,
+        team: "home",
         players: { in: "p2", out: "p1" },
       }),
     ]);
@@ -163,7 +157,7 @@ describe("Substitutes.onSubmit", () => {
           type: EntryType.SUBSTITUTION,
           id: "earlier",
           seq: 0,
-          team: Side.HOME,
+          team: "home",
           players: { in: "p2", out: "p1" },
         },
       ]),
@@ -183,9 +177,7 @@ describe("Substitutes.onSubmit", () => {
 
 describe("Substitutes while editing a substitution", () => {
   const sub = (id: string, seq: number, players: { in: string; out: string }) =>
-    toEntryView(
-      createRecordedSubstitution({ id, seq, team: Side.HOME, players }),
-    );
+    toEntryView(createRecordedSubstitution({ id, seq, team: "home", players }));
   const recorded = sub("sub-1", 5, { in: "p2", out: "p1" });
   const swappedBack = [
     recorded,
@@ -193,8 +185,6 @@ describe("Substitutes while editing a substitution", () => {
       createRecordedRally({
         id: "rally-1",
         seq: 6,
-        home: { score: 2, type: MoveType.ATTACK, num: 0 },
-        away: { score: 1, type: MoveType.ATTACK, num: 0 },
       }),
     ),
     sub("sub-2", 7, { in: "p1", out: "p2" }),
@@ -237,7 +227,7 @@ describe("Substitutes while editing a substitution", () => {
         type: EntryType.SUBSTITUTION,
         id: "sub-1",
         seq: 5,
-        team: Side.HOME,
+        team: "home",
         players: { in: "p3", out: "p1" },
       }),
     ]);
@@ -283,7 +273,7 @@ describe("Substitutes while editing a substitution", () => {
     await userEvent.click(screen.getByRole("button", { name: /確認/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "這次修改會讓比分 2:1 時的換人無效",
+      "這次修改會讓比分 1:0 時的換人無效",
     );
     expect(puts).toHaveLength(0);
   });

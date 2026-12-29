@@ -42,7 +42,7 @@ export const SetOptionsPanel = ({
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
   const targetScore =
     draftTargetScore ??
-    newSetTargetScore(game?.info.scoring ?? NEW_PLAYING_FORMAT, setIndex);
+    newSetTargetScore(game?.info.format ?? NEW_PLAYING_FORMAT, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
   const [confirmed, setConfirmed] = useState(
     () => savedGame && newSetConfirmation(savedGame),

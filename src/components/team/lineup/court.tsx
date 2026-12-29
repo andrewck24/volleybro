@@ -10,7 +10,7 @@ import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { RiLoopRightLine } from "react-icons/ri";
 
 interface LineupCourtProps {
-  players: { id: string; name: string; number?: number }[];
+  players: { id: string; name?: string; number?: number }[];
 }
 
 export const LineupCourt = ({ players }: LineupCourtProps) => {

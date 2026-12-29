@@ -1,27 +1,20 @@
-import { MoveType } from "@/entities/game";
 import { Position } from "@/entities/player";
 import { createGame } from "./entities";
 import { createRecordedRally } from "./entries";
 
 export const rally = createRecordedRally({
   id: "e1",
-  win: true,
-  home: {
-    score: 1,
-    type: MoveType.SERVING,
-    num: 0,
-    player: { id: "p1", zone: 1 },
-  },
-  away: { score: 0, type: MoveType.SERVING, num: 1 },
+  home: { action: "serve-point", gamePlayerId: "p1" },
+  away: { action: "reception-fault" },
 });
 
 const base = createGame();
 const [firstSet] = base.sets;
 
-const lineups = {
+const startingLineups = {
   home: {
-    ...firstSet!.lineups.home,
-    starting: [{ id: "p1", position: Position.OH }],
+    ...firstSet!.startingLineups.home,
+    starting: [{ gamePlayerId: "p1", position: Position.OH }],
   },
 };
 
@@ -36,8 +29,7 @@ export const game = createGame({
   sets: [
     {
       ...firstSet!,
-      startingLineups: lineups,
-      lineups,
+      startingLineups,
       entries: [rally],
     },
   ],

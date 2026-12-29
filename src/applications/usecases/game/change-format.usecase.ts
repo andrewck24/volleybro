@@ -1,6 +1,6 @@
 import type {
   IGameRepository,
-  ScoringChange,
+  FormatChange,
 } from "@/applications/repositories/game.repository.interface";
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
@@ -8,23 +8,23 @@ import { NotFoundError, GameReason } from "@/entities/errors";
 import type { Game } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 
-export interface IChangeScoringInput {
+export interface IChangeFormatInput {
   params: { gameId: string };
-  data: ScoringChange;
+  data: FormatChange;
 }
 
-export interface IChangeScoringUseCase {
-  execute(input: IChangeScoringInput): Promise<Game>;
+export interface IChangeFormatUseCase {
+  execute(input: IChangeFormatInput): Promise<Game>;
 }
 
-export class ChangeScoringUseCase implements IChangeScoringUseCase {
+export class ChangeFormatUseCase implements IChangeFormatUseCase {
   constructor(
     private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
     private authorizationService: IAuthorizationService,
   ) {}
 
-  async execute({ params, data }: IChangeScoringInput): Promise<Game> {
+  async execute({ params, data }: IChangeFormatInput): Promise<Game> {
     const user = await this.authenticationService.verifySession();
 
     const game = await this.gameRepository.findById(params.gameId);
@@ -37,6 +37,6 @@ export class ChangeScoringUseCase implements IChangeScoringUseCase {
       PlayerRole.MEMBER,
     );
 
-    return this.gameRepository.changeScoring(params.gameId, data);
+    return this.gameRepository.changeFormat(params.gameId, data);
   }
 }

@@ -16,7 +16,7 @@ export const useSubstitutes = (
   return substituteIdsAtEntry(
     game.sets[setIndex]!,
     entryIndex,
-    entryDraft.home.player?.id,
+    entryDraft.player?.id,
   )
     .map((id) => players.find((p) => p.id === id))
     .filter((s): s is NonNullable<typeof s> => s != null);

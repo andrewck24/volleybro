@@ -42,5 +42,6 @@
     "The first genuine rally domain rule appears (e.g. a back-row player may not record a front-row attack): it belongs in an entity, invalidating this record's statement that entities currently hold zero such rules.",
     "Entities gain branded or nominal types so that `Rally` can only be produced through parsing: the guarantee of type reconstruction extends to the type itself, changing the answer to the first question."
   ],
-  "originChange": "request-schema-boundary"
+  "originChange": "request-schema-boundary",
+  "supersededBy": "APP-0099"
 }

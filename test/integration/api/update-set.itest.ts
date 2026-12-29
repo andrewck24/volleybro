@@ -1,5 +1,6 @@
-import { EntryType, Side } from "@/entities/game";
-import { Position, type Lineup } from "@/entities/team";
+import { EntryType, type SetLineup } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
+import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import {
   POST as createSet,
@@ -45,21 +46,18 @@ describe("PUT /api/games/:id/sets", () => {
     expect(after!.sets[0]!.startingLineups.home.starting[5]!.position).toBe(
       Position.OH,
     );
-    expect(after!.sets[0]!.lineups.home.starting[5]!.position).toBe(
-      Position.OH,
-    );
   });
 
   describe("once a substitution is recorded", () => {
     let benchId: string;
-    let withBench: Lineup;
+    let withBench: SetLineup;
 
     beforeEach(async () => {
       seeded = await seedGame({ playerCount: 7 });
       benchId = seeded.playerIds[6]!;
       withBench = {
         ...lineupFor(seeded.playerIds),
-        substitutes: [{ id: benchId, position: Position.OH }],
+        substitutes: [{ gamePlayerId: benchId, position: Position.OH }],
       };
       await callRoute(createSet, {
         gameId: seeded.gameId,
@@ -77,7 +75,7 @@ describe("PUT /api/games/:id/sets", () => {
             id: "entry-sub-1",
             seq: 0,
             at: "2026-03-01T10:01:00.000Z",
-            team: Side.HOME,
+            team: "home",
             players: { in: benchId, out: seeded.playerIds[0] },
           },
         ],
@@ -85,7 +83,7 @@ describe("PUT /api/games/:id/sets", () => {
       expect(sub.status).toBe(200);
     });
 
-    it("recomputes the current lineup from an edited starting lineup", async () => {
+    it("keeps a recorded substitution valid on an edited starting lineup", async () => {
       const edited = structuredClone(withBench);
       edited.starting[5]!.position = Position.OP;
 
@@ -98,20 +96,26 @@ describe("PUT /api/games/:id/sets", () => {
 
       expect(res.status).toBe(200);
       const [set] = (await repo().findById(seeded.gameId))!.sets;
-      expect(set!.lineups.home.starting[0]).toMatchObject({
-        id: benchId,
-        sub: { id: seeded.playerIds[0], entryIndex: { in: 0 } },
+      expect(currentLineups(set!).home.starting[0]).toMatchObject({
+        gamePlayerId: benchId,
+        sub: { gamePlayerId: seeded.playerIds[0], entryIndex: { in: 0 } },
       });
-      expect(set!.lineups.home.starting[5]!.position).toBe(Position.OP);
+      expect(currentLineups(set!).home.starting[5]!.position).toBe(Position.OP);
     });
 
     it("rejects a starting lineup that invalidates a substitution and changes nothing", async () => {
       const edited = structuredClone(withBench);
-      edited.starting[0] = { id: seeded.playerIds[1]!, position: Position.OH };
-      edited.starting[1] = { id: seeded.playerIds[0]!, position: Position.MB };
-      edited.starting[2] = { id: benchId, position: Position.OP };
+      edited.starting[0] = {
+        gamePlayerId: seeded.playerIds[1]!,
+        position: Position.OH,
+      };
+      edited.starting[1] = {
+        gamePlayerId: seeded.playerIds[0]!,
+        position: Position.MB,
+      };
+      edited.starting[2] = { gamePlayerId: benchId, position: Position.OP };
       edited.substitutes = [
-        { id: seeded.playerIds[2]!, position: Position.OP },
+        { gamePlayerId: seeded.playerIds[2]!, position: Position.OP },
       ];
       const before = (await repo().findById(seeded.gameId))!.sets[0]!;
 
@@ -125,7 +129,6 @@ describe("PUT /api/games/:id/sets", () => {
       expect(res.status).toBe(400);
       const after = (await repo().findById(seeded.gameId))!.sets[0]!;
       expect(after.startingLineups).toEqual(before.startingLineups);
-      expect(after.lineups).toEqual(before.lineups);
     });
   });
 });

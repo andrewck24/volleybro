@@ -1,4 +1,3 @@
-import { DEFAULT_SET_COUNT } from "./playing-format";
 import {
   deriveGameResults,
   hasRallies,
@@ -8,7 +7,7 @@ import {
   deriveScoreBasedSetResult,
   toScoredSet,
 } from "./results";
-import type { MatchResult, MatchWinner, SetResult, SetWinner } from "./types";
+import type { MatchResult, MatchWinner, SetResult, TeamSide } from "./types";
 
 type CommandSet = {
   result?: SetResult | null;
@@ -18,11 +17,11 @@ type CommandSet = {
 
 type CommandGame = {
   result?: MatchResult | null;
-  info: { scoring: { setCount?: number | null } };
+  info: { format: { maxSets: number | null } };
   sets: readonly CommandSet[];
 };
 
-export type SetResultRequest = SetWinner | null;
+export type SetResultRequest = TeamSide | null;
 
 export type SetResultExpectation = {
   set: SetResult | null;
@@ -31,7 +30,7 @@ export type SetResultExpectation = {
 
 export type MatchResultRequest = {
   winner: MatchWinner;
-  sets: { setIndex: number; winner: SetWinner }[];
+  sets: { setIndex: number; winner: TeamSide }[];
 } | null;
 
 export type MatchResultExpectation = {
@@ -72,7 +71,7 @@ const withSet = <G extends CommandGame>(
 
 function createManualSetResult(
   set: CommandSet,
-  winner: SetWinner,
+  winner: TeamSide,
   current: SetResult | null,
 ): SetResult {
   const replaced =
@@ -164,9 +163,9 @@ export function applyMatchResult<G extends CommandGame>(
     });
   }
 
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  const { maxSets } = game.info.format;
   const isMatchKept =
-    isMatchOver(setCount, current.result) &&
+    isMatchOver(maxSets, current.result) &&
     current.result?.winner === requested.winner;
   if (isMatchKept) return next === game ? game : withDerivedResults(next);
 
@@ -219,19 +218,19 @@ export const matchResultExpectation = (
 };
 
 export type NewSetConfirmation = {
-  setCount: number | null;
+  maxSets: number | null;
   result: MatchResult | null;
 };
 
 export const newSetConfirmation = (game: CommandGame): NewSetConfirmation => {
   const { result } = deriveGameResults(game);
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
-  return { setCount, result: isMatchOver(setCount, result) ? result : null };
+  const { maxSets } = game.info.format;
+  return { maxSets, result: isMatchOver(maxSets, result) ? result : null };
 };
 
 export const hasReachedSetLimit = (game: CommandGame): boolean => {
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
-  return setCount !== null && game.sets.length >= setCount;
+  const { maxSets } = game.info.format;
+  return maxSets !== null && game.sets.length >= maxSets;
 };
 
 export function isNewSetConfirmed(
@@ -241,7 +240,7 @@ export function isNewSetConfirmed(
   const current = newSetConfirmation(game);
   if (current.result && !isSameResult(current.result, confirmed?.result))
     return false;
-  return !hasReachedSetLimit(game) || confirmed?.setCount === current.setCount;
+  return !hasReachedSetLimit(game) || confirmed?.maxSets === current.maxSets;
 }
 
 export function prepareGameForNewSet<G extends CommandGame>(game: G): G {
@@ -251,7 +250,7 @@ export function prepareGameForNewSet<G extends CommandGame>(game: G): G {
   return withDerivedResults({
     ...game,
     info: hasReachedSetLimit(game)
-      ? { ...game.info, scoring: { ...game.info.scoring, setCount: null } }
+      ? { ...game.info, format: { ...game.info.format, maxSets: null } }
       : game.info,
     result: null,
     sets: game.sets.map((set) =>

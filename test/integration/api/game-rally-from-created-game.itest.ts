@@ -1,4 +1,4 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { POST as createGame } from "@/app/api/games/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
@@ -10,7 +10,7 @@ import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
-import { lineupFor, oid } from "../support/seed";
+import { teamLineupFor, oid } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
@@ -38,7 +38,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
 
     const added = playerIds[6]!;
     const lineup = {
-      ...withLineupPlayerRemoved(lineupFor(playerIds), "starting", 1),
+      ...withLineupPlayerRemoved(teamLineupFor(playerIds), "starting", 1),
       substitutes: [{ id: added }],
     };
     const gameId = await postGame(
@@ -64,12 +64,20 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
 
     const persisted = await repo().findById(gameId);
     const saved = persisted!.teams.home.lineup!;
-    expect(saved.starting[1]?.id).toBeNull();
-    expect(persisted?.teams.home.players?.map(({ id }) => String(id))).toEqual(
+    const enrolled = persisted!.teams.home.players!;
+    expect(enrolled.map(({ playerId }) => playerId)).toEqual(
       playerIds.slice(0, 7).filter((_, index) => index !== 1),
     );
+    const enrolledAs = (teamPlayerId: string) =>
+      enrolled.find(({ playerId }) => playerId === teamPlayerId)!.id;
+    expect(playerIds).not.toContain(enrolledAs(added));
+    expect(saved.starting.map(({ gamePlayerId }) => gamePlayerId)).toEqual(
+      playerIds
+        .slice(0, 6)
+        .map((id, index) => (index === 1 ? null : enrolledAs(id))),
+    );
     const starting = saved.starting.map((entry, index) =>
-      index === 1 ? { ...entry, id: added } : entry,
+      index === 1 ? { ...entry, gamePlayerId: enrolledAs(added) } : entry,
     );
     const setRes = await callRoute(createSet, {
       gameId,
@@ -88,19 +96,11 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       id: "entry-1",
       seq: 0,
       at: new Date().toISOString(),
-      win: true,
       home: {
-        score: 1,
-        type: MoveType.ATTACK,
-        num: 0,
-        player: { id: playerIds[0], zone: 4 },
+        action: "attack-point",
+        gamePlayerId: enrolledAs(playerIds[0]!),
       },
-      away: {
-        score: 0,
-        type: MoveType.ATTACK,
-        num: 1,
-        player: { id: "", zone: 0 },
-      },
+      away: { action: "block-fault" },
     };
 
     const rallyRes = await callRoute(recordEntries, {
@@ -115,13 +115,13 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
   it.each([
     [
       "25 as the target of a single-set match",
-      { setCount: 1 },
-      { setCount: 1, targetScore: 25, decidingSetPoints: 15 },
+      { maxSets: 1 },
+      { maxSets: 1, targetScore: 25, decidingSetTargetScore: 15 },
     ],
     [
       "the chosen format and targets",
-      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
-      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
+      { maxSets: 5, targetScore: 21, decidingSetTargetScore: 11 },
+      { maxSets: 5, targetScore: 21, decidingSetTargetScore: 11 },
     ],
   ] as const)(
     "stores %s from the new-match form",
@@ -132,7 +132,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       const gameId = await postGame(
         teamId,
         newGameBody({
-          info: { ...defaults, scoring: { ...defaults.scoring, ...chosen } },
+          info: { ...defaults, format: { ...defaults.format, ...chosen } },
           teamId,
           players: playerIds.map((id, i) => ({
             id,
@@ -140,13 +140,13 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
             number: i + 1,
             list: "starting",
           })),
-          lineup: lineupFor(playerIds),
+          lineup: teamLineupFor(playerIds),
         }),
       );
 
-      const { scoring } = (await repo().findById(gameId))!.info;
+      const { format } = (await repo().findById(gameId))!.info;
 
-      expect(scoring).toEqual(stored);
+      expect(format).toEqual(stored);
     },
   );
 });

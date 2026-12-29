@@ -1,10 +1,11 @@
+import { GameOptionsSummary } from "@/components/game/options/summary";
 import {
   SummaryDrawer,
   SummaryDrawerCard,
   type IndexedEntry,
   type SummaryDrawerPreview,
 } from "@/components/game/summary-drawer";
-import { MoveType, type EntryRecord, scoringMoves } from "@/entities/game";
+import type { EntryRecord } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
@@ -16,6 +17,7 @@ import {
   createRecordedRally,
   toEntryView,
 } from "@test/support/fixtures/entries";
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 
@@ -26,7 +28,6 @@ const players: GamePlayerView[] = [
 
 let entryIdSeq = 0;
 const makeEntry = (
-  homeScore: number,
   playerId: string,
   record: Partial<EntryRecord> = {},
 ): EntryView => {
@@ -35,27 +36,28 @@ const makeEntry = (
     createRecordedRally({
       id: `entry-${entryIdSeq}`,
       seq: entryIdSeq,
-      home: {
-        score: homeScore,
-        type: MoveType.SERVING,
-        num: 0,
-        player: { id: playerId, zone: 1 },
-      },
-      away: { score: 0, type: MoveType.SERVING, num: 1 },
+      home: { action: "serve-point", gamePlayerId: playerId },
+      away: { action: "reception-fault" },
       ...record,
     }),
   );
 };
 
-const allEntries = [makeEntry(1, "p1"), makeEntry(2, "p1"), makeEntry(3, "p2")];
+const allEntries = [makeEntry("p1"), makeEntry("p1"), makeEntry("p2")];
 const indexed = (entries: EntryView[]): IndexedEntry[] =>
-  entries.map((entry, originalIndex) => ({ entry, originalIndex }));
+  entries.map((entry, originalIndex) => ({
+    entry,
+    originalIndex,
+    score: { home: originalIndex + 1, away: 0 },
+  }));
 
 const makePreview = (
   overrides: Partial<SummaryDrawerPreview> = {},
 ): SummaryDrawerPreview => ({
   entry: allEntries[2]!,
   previousEntry: allEntries[1],
+  score: { home: 3, away: 0 },
+  previousScore: { home: 2, away: 0 },
   players,
   isEditing: true,
   isComplete: false,
@@ -378,7 +380,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 
   it("shows who recorded an entry and when, in the viewer's local time", async () => {
     const row = await expandRow(
-      makeEntry(1, "p1", {
+      makeEntry("p1", {
         recordedBy: "rec-1",
         recordedAt: new Date(2026, 0, 1, 14, 5),
       }),
@@ -389,7 +391,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
   });
 
   it("closes the row when its recorder line is clicked with a mouse", async () => {
-    const row = await expandRow(makeEntry(1, "p1", { recordedBy: "rec-1" }));
+    const row = await expandRow(makeEntry("p1", { recordedBy: "rec-1" }));
 
     clickFollowingPointerCapture(within(row).getByText(/記錄員甲/));
 
@@ -398,7 +400,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 
   it("adds an editor line when the entry was edited", async () => {
     const row = await expandRow(
-      makeEntry(1, "p1", {
+      makeEntry("p1", {
         recordedBy: "rec-1",
         recordedAt: new Date(2026, 0, 1, 14, 5),
         editedBy: "ed-1",
@@ -412,7 +414,7 @@ describe("SummaryDrawerCard recorder and editor lines", () => {
 
   it("names a recorder who is no longer on the roster as a deleted player", async () => {
     const row = await expandRow(
-      makeEntry(1, "p1", {
+      makeEntry("p1", {
         recordedBy: "gone",
         recordedAt: new Date(2026, 0, 1, 9, 30),
       }),
@@ -536,8 +538,8 @@ describe("SummaryDrawerCard failed-write marking", () => {
 const serverGame = {
   id: "game-1",
   teamId: "team-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
-  sets: [{ options: { serve: "home" }, entries: allEntries }],
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
+  sets: [{ ...createLineupGame().sets[0]!, entries: allEntries }],
   teams: { home: { players } },
 };
 
@@ -571,6 +573,28 @@ const initializedStore = () => {
   });
   return store;
 };
+
+describe("the score of each entry row", () => {
+  it.each([
+    [
+      "the drawer of the recording page, newest first",
+      <SummaryDrawer key="drawer" gameId="game-1" state="expanded" />,
+      ["3", "0", "2", "0", "1", "0"],
+    ],
+    [
+      "the summary of a set, oldest first",
+      <GameOptionsSummary key="summary" gameId="game-1" />,
+      ["1", "0", "2", "0", "3", "0"],
+    ],
+  ])("is the score after that entry in %s", (_name, ui, expected) => {
+    renderDrawer(initializedStore(), ui);
+
+    const badges = screen.getAllByText(/^\d+$/, {
+      selector: "[data-score-badge]",
+    });
+    expect(badges.map((badge) => badge.textContent)).toEqual(expected);
+  });
+});
 
 describe("SummaryDrawer", () => {
   it.each([
@@ -723,9 +747,9 @@ describe("SummaryDrawer", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: { side: "home", action: "block-fault" },
         }),
       );
     });

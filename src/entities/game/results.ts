@@ -1,12 +1,12 @@
-import { setCountOf, setsToWin } from "./playing-format";
-import { getPreviousRally } from "./rallies";
+import { setsToWin } from "./playing-format";
+import { getPreviousRally, scoreAt, type Score } from "./rallies";
 import {
   EntryType,
   type DerivableEntry,
   type MatchResult,
   type MatchWinner,
   type SetResult,
-  type SetWinner,
+  type TeamSide,
 } from "./types";
 
 export const isManuallyEnded = (
@@ -19,8 +19,6 @@ export const isSameResult = (
   a: SetResult | MatchResult | null | undefined,
   b: SetResult | MatchResult | null | undefined,
 ): boolean => a?.winner === b?.winner && a?.endedBy === b?.endedBy;
-
-type Score = { home: number; away: number };
 
 type ScoredSet = {
   lastScore: Score | null;
@@ -37,8 +35,8 @@ type JudgedSet = {
 const lastScoreOf = (
   entries: readonly DerivableEntry[] | undefined,
 ): Score | null => {
-  const rally = getPreviousRally(entries, entries?.length ?? 0);
-  return rally ? { home: rally.home.score, away: rally.away.score } : null;
+  const end = entries?.length ?? 0;
+  return getPreviousRally(entries, end) ? scoreAt(entries, end) : null;
 };
 
 export const toScoredSet = ({
@@ -53,10 +51,7 @@ export const toScoredSet = ({
 
 const WINNING_LEAD = 2;
 
-function winnerAt(
-  { home, away }: Score,
-  targetScore: number,
-): SetWinner | null {
+function winnerAt({ home, away }: Score, targetScore: number): TeamSide | null {
   const isDecided =
     Math.max(home, away) >= targetScore &&
     Math.abs(home - away) >= WINNING_LEAD;
@@ -101,7 +96,7 @@ export const leaderOf = ({ home, away }: Score): MatchWinner =>
   home > away ? "home" : away > home ? "away" : "draw";
 
 function deriveMatchResultFromSetResults(
-  setCount: number | null,
+  maxSets: number | null,
   sets: readonly ScoredSet[],
   results: readonly (SetResult | null)[],
 ): MatchResult | null {
@@ -111,18 +106,18 @@ function deriveMatchResultFromSetResults(
   if (counted.length === 0 || counted.some((i) => !results[i])) return null;
 
   const won = tallySets(results);
-  if (setCount !== null && Math.max(won.home, won.away) < setsToWin(setCount))
+  if (maxSets !== null && Math.max(won.home, won.away) < setsToWin(maxSets))
     return null;
   return { winner: leaderOf(won), endedBy: "score" };
 }
 
 export const isMatchOver = (
-  setCount: number | null,
+  maxSets: number | null,
   result: MatchResult | null | undefined,
-): boolean => isManuallyEnded(result) || (setCount !== null && !!result);
+): boolean => isManuallyEnded(result) || (maxSets !== null && !!result);
 
 type ScoredGame = {
-  setCount: number | null | undefined;
+  maxSets: number | null;
   result?: MatchResult | null;
   sets: readonly ScoredSet[];
 };
@@ -132,13 +127,13 @@ export type GameResults = {
   result: MatchResult | null;
 };
 
-function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
+function judgeGame({ maxSets, result, sets }: ScoredGame): GameResults {
   const results = sets.map(judgeSet);
   return {
     sets: results,
     result: isManuallyEnded(result)
       ? result!
-      : deriveMatchResultFromSetResults(setCountOf(setCount), sets, results),
+      : deriveMatchResultFromSetResults(maxSets, sets, results),
   };
 }
 
@@ -152,7 +147,7 @@ export const isSetEndedEarly = (set: ScoredSet): boolean =>
   isManuallyEnded(set.result) && deriveScoreBasedSetResult(set) === null;
 
 export const isMatchEndedEarly = ({
-  setCount,
+  maxSets,
   result,
   sets,
 }: ScoredGame): boolean =>
@@ -160,19 +155,19 @@ export const isMatchEndedEarly = ({
   (sets.some(isSetEndedEarly) ||
     (isManuallyEnded(result) &&
       deriveMatchResultFromSetResults(
-        setCountOf(setCount),
+        maxSets,
         sets,
         sets.map(deriveScoreBasedSetResult),
       ) === null));
 
 type JudgedGame = {
   result?: MatchResult | null;
-  info: { scoring: { setCount?: number | null } };
+  info: { format: { maxSets: number | null } };
   sets: readonly JudgedSet[];
 };
 
 const toScoredGame = ({ result, info, sets }: JudgedGame): ScoredGame => ({
-  setCount: info.scoring.setCount,
+  maxSets: info.format.maxSets,
   result,
   sets: sets.map(toScoredSet),
 });
@@ -198,10 +193,10 @@ export function deriveSetPhase(
       isSetPoint: false,
     };
 
-  const rally = getPreviousRally(set.entries, entryIndex);
-  if (!rally) return { isSetInProgress: true, isSetPoint: false };
+  if (!getPreviousRally(set.entries, entryIndex))
+    return { isSetInProgress: true, isSetPoint: false };
 
-  const score = { home: rally.home.score, away: rally.away.score };
+  const score = scoreAt(set.entries, entryIndex);
   if (winnerAt(score, targetScore))
     return { isSetInProgress: false, isSetPoint: false };
 

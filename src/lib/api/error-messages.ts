@@ -194,11 +194,15 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "目前無法變更這一球的得分方",
     description: "動作與球員仍可修改，但這一球得分的一方不能更動",
   },
+  RALLY_NOT_ALLOWED: {
+    title: "雙方的動作無法組成一球",
+    description: "請重新選擇球員與雙方的動作",
+  },
   TARGET_SCORE_CHANGED: {
     title: "目標分數剛被變更",
     description: "請確認目前的目標分數後再儲存",
   },
-  SCORING_CHANGED: {
+  FORMAT_CHANGED: {
     title: "賽制剛被變更",
     description: "請確認目前的賽制後再儲存",
   },
@@ -210,7 +214,7 @@ export const ERROR_MESSAGES: Record<CatalogueKey, ErrorMessage> = {
     title: "還有未結束的局",
     description: "請確認列出的每一局勝負後，再按一次完成",
   },
-  SET_COUNT_BELOW_STARTED: {
+  MAX_SETS_BELOW_STARTED: {
     title: "已開始的局數超過這個賽制",
     description: "請選擇局數足夠的賽制",
   },

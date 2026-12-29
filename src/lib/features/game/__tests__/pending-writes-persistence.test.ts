@@ -1,4 +1,4 @@
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import {
   probePendingWritesStorage,
@@ -13,6 +13,7 @@ import {
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { PendingEntry, PersistedQueue } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
+import { rallyWonBy } from "@test/support/fixtures/rallies";
 import { waitFor } from "@testing-library/react";
 
 const entry = (id: string): PendingEntry["entry"] => ({
@@ -20,9 +21,7 @@ const entry = (id: string): PendingEntry["entry"] => ({
   id,
   seq: 0,
   at: "2026-10-27T01:02:03.000Z",
-  win: true,
-  home: { score: 1, type: MoveType.ATTACK, num: 7 },
-  away: { score: 0, type: MoveType.DEFENSE, num: 3 },
+  ...rallyWonBy("home"),
 });
 
 const fakeStorage = () => {
@@ -502,7 +501,7 @@ describe("restorePendingWrites", () => {
     expect(store.getState().pendingWrites.pending).toEqual([]);
   });
 
-  it("drops a queue written before substitutions could be queued", async () => {
+  it("drops a queue an earlier version of the app wrote", async () => {
     let cleared = false;
     const storage: PendingWritesStorage = {
       load: async () => ({
@@ -529,7 +528,7 @@ describe("restorePendingWrites", () => {
       id: "sub-1",
       seq: 3,
       at: "2026-10-27T01:02:03.000Z",
-      team: Side.HOME,
+      team: "home",
       players: { in: "p2", out: "p1" },
     };
     const store = makeStore(stored(null));

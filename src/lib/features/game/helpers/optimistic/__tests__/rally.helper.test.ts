@@ -1,7 +1,9 @@
-import { EntryType, MoveType as M, type EntryIdentity } from "@/entities/game";
+import { EntryType, type EntryIdentity } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { applyEntry, deriveEntryPhase } from "@/lib/features/game/helpers";
 import type { GameView, RallyView } from "@/lib/features/game/types";
+import { contentOf, toEntryView } from "@test/support/fixtures/entries";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
 import { byScore } from "@test/support/fixtures/results";
 
 const record = (
@@ -17,19 +19,8 @@ describe("rally.helper.ts", () => {
   const mockRally: RallyView & EntryIdentity = {
     id: "entry-mock",
     seq: 1,
-    win: true,
-    home: {
-      score: 1,
-      type: M.ATTACK,
-      num: 1,
-      player: { id: "player-1", zone: 1 },
-    },
-    away: {
-      score: 0,
-      type: M.DEFENSE,
-      num: 1,
-      player: { id: "rival-1", zone: 1 },
-    },
+    home: { action: "attack-point", gamePlayerId: "player-1" },
+    away: { action: "defense-fault" },
   };
 
   const createMockGame = (): GameView => ({
@@ -37,10 +28,10 @@ describe("rally.helper.ts", () => {
     result: null,
     teamId: "team-1",
     info: {
-      scoring: {
-        setCount: 5,
+      format: {
+        maxSets: 5,
         targetScore: 25,
-        decidingSetPoints: 15,
+        decidingSetTargetScore: 15,
       },
     },
     sets: [
@@ -54,43 +45,20 @@ describe("rally.helper.ts", () => {
               liberoReplacePosition: Position.NONE,
             },
             starting: [
-              { id: "player-1", position: Position.OH },
-              { id: "player-2", position: Position.MB },
+              { gamePlayerId: "player-1", position: Position.OH },
+              { gamePlayerId: "player-2", position: Position.MB },
             ],
-            liberos: [{ id: "player-7", position: Position.L }],
-            substitutes: [{ id: "player-8", position: Position.OH }],
+            liberos: [{ gamePlayerId: "player-7", position: Position.L }],
+            substitutes: [{ gamePlayerId: "player-8", position: Position.OH }],
           },
           away: {
             options: {
               liberoReplaceMode: 0,
               liberoReplacePosition: Position.NONE,
             },
-            starting: [{ id: "rival-1", position: Position.OH }],
+            starting: [{ gamePlayerId: "rival-1", position: Position.OH }],
             liberos: [],
-            substitutes: [{ id: "rival-2", position: Position.OH }],
-          },
-        },
-        lineups: {
-          home: {
-            options: {
-              liberoReplaceMode: 0,
-              liberoReplacePosition: Position.NONE,
-            },
-            starting: [
-              { id: "player-1", position: Position.OH },
-              { id: "player-2", position: Position.MB },
-            ],
-            liberos: [{ id: "player-7", position: Position.L }],
-            substitutes: [{ id: "player-8", position: Position.OH }],
-          },
-          away: {
-            options: {
-              liberoReplaceMode: 0,
-              liberoReplacePosition: Position.NONE,
-            },
-            starting: [{ id: "rival-1", position: Position.OH }],
-            liberos: [],
-            substitutes: [{ id: "rival-2", position: Position.OH }],
+            substitutes: [{ gamePlayerId: "rival-2", position: Position.OH }],
           },
         },
         entries: [
@@ -98,19 +66,8 @@ describe("rally.helper.ts", () => {
             type: EntryType.RALLY,
             id: "entry-0",
             seq: 0,
-            win: true,
-            home: {
-              score: 0,
-              type: M.SERVING,
-              num: 1,
-              player: { id: "player-1", zone: 1 },
-            },
-            away: {
-              score: 0,
-              type: M.RECEPTION,
-              num: 1,
-              player: { id: "rival-1", zone: 1 },
-            },
+            home: { action: "serve-point", gamePlayerId: "player-1" },
+            away: { action: "reception-fault" },
           },
         ],
         options: { serve: "home" },
@@ -135,15 +92,7 @@ describe("rally.helper.ts", () => {
   const finishedSet = (game: GameView, win: boolean) => ({
     ...game.sets[0]!,
     result: byScore(win),
-    entries: [
-      {
-        type: EntryType.RALLY as const,
-        ...mockRally,
-        win,
-        home: { ...mockRally.home, score: win ? 25 : 20 },
-        away: { ...mockRally.away, score: win ? 20 : 25 },
-      },
-    ],
+    entries: ralliesTo(win ? 25 : 20, win ? 20 : 25).map(toEntryView),
   });
   const newSet = (game: GameView, targetScore: number) => ({
     ...game.sets[0]!,
@@ -186,21 +135,9 @@ describe("rally.helper.ts", () => {
     };
 
     const newRally: RallyView & EntryIdentity = {
+      ...mockRally,
       id: "entry-0",
       seq: 0,
-      win: true,
-      home: {
-        score: 1,
-        type: M.ATTACK,
-        num: 1,
-        player: { id: "player-1", zone: 1 },
-      },
-      away: {
-        score: 0,
-        type: M.DEFENSE,
-        num: 1,
-        player: { id: "rival-1", zone: 1 },
-      },
     };
 
     it("should update existing rally entry with new data", () => {
@@ -225,193 +162,74 @@ describe("rally.helper.ts", () => {
     });
   });
 
-  describe("processGamePhase logic", () => {
-    describe("set completion", () => {
-      it("should mark the set as not completed when scores are below winning threshold", () => {
-        const mockGame = createMockGame();
-        const mockRallyLowScore = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 20 },
-          away: { ...mockRally.away, score: 18 },
-        };
-
-        const result = record(
-          { setIndex: 0, entryIndex: 1 },
-          mockRallyLowScore,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.phase.isSetPoint).toBe(false);
-        expect(result.game.sets[0]!.result).toBeFalsy();
+  describe("the phase and results after the last rally", () => {
+    const recordTo = (
+      [home, away]: [number, number],
+      targetScore = 25,
+      ...earlier: boolean[]
+    ) => {
+      const game = createMockGame();
+      const setIndex = earlier.length;
+      const last = contentOf(rallyTo(home, away));
+      return record({ setIndex, entryIndex: last.seq }, last, {
+        ...game,
+        sets: [
+          ...earlier.map((win) => finishedSet(game, win)),
+          {
+            ...newSet(game, targetScore),
+            entries: ralliesTo(home, away).slice(0, -1).map(toEntryView),
+          },
+        ],
       });
+    };
 
-      it("should mark the set as completed when home team reaches winning score with 2-point lead", () => {
-        const mockGame = createMockGame();
-        const mockRallyHomeWin = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 25 },
-          away: { ...mockRally.away, score: 23 },
-        };
+    it.each<
+      [string, [number, number], number, boolean, boolean, boolean | null]
+    >([
+      ["goes on below the target", [20, 18], 25, true, false, null],
+      ["is at set point", [24, 22], 25, true, true, null],
+      [
+        "is won at the target with two points",
+        [25, 23],
+        25,
+        false,
+        false,
+        true,
+      ],
+      [
+        "is lost at the target with two points",
+        [23, 25],
+        25,
+        false,
+        false,
+        false,
+      ],
+      [
+        "is won at the lower target of a deciding set",
+        [15, 13],
+        15,
+        false,
+        false,
+        true,
+      ],
+    ])(
+      "a set %s",
+      (_name, score, targetScore, isSetInProgress, isSetPoint, win) => {
+        const { phase, game } = recordTo(score, targetScore);
 
-        const result = record(
-          { setIndex: 0, entryIndex: 1 },
-          mockRallyHomeWin,
-          mockGame,
-        );
+        expect(phase).toEqual({ isSetInProgress, isSetPoint });
+        expect(game.sets[0]!.result).toEqual(byScore(win));
+      },
+    );
 
-        expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[0]!.result).toEqual(byScore(true));
-      });
+    it.each<[string, [number, number], number, boolean[], boolean | null]>([
+      ["won 3-0", [25, 20], 25, [true, true], true],
+      ["lost 2-3", [13, 15], 15, [true, false, true, false], false],
+      ["undecided at 2-1", [10, 5], 25, [true, false, true], null],
+    ])("a match is %s", (_name, score, targetScore, earlier, win) => {
+      const { game } = recordTo(score, targetScore, ...earlier);
 
-      it("should mark the set as completed when away team reaches winning score with 2-point lead", () => {
-        const mockGame = createMockGame();
-        const mockRallyAwayWin = {
-          ...mockRally,
-          win: false,
-          home: { ...mockRally.home, score: 23 },
-          away: { ...mockRally.away, score: 25 },
-        };
-
-        const result = record(
-          { setIndex: 0, entryIndex: 1 },
-          mockRallyAwayWin,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[0]!.result).toEqual(byScore(false));
-      });
-
-      it("should detect a set point correctly", () => {
-        const mockGame = createMockGame();
-        const mockRallySetPoint = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 24 },
-          away: { ...mockRally.away, score: 22 },
-        };
-
-        const result = record(
-          { setIndex: 0, entryIndex: 1 },
-          mockRallySetPoint,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.phase.isSetPoint).toBe(true);
-      });
-
-      it("should use different winning score for deciding set", () => {
-        const mockGame = createMockGame();
-        mockGame.sets = [
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, false),
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, false),
-          newSet(mockGame, 15),
-        ];
-
-        const fifthSet = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 15 },
-          away: { ...mockRally.away, score: 13 },
-        };
-
-        const result = record(
-          { setIndex: 4, entryIndex: 0 },
-          fifthSet,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[4]!.result).toEqual(byScore(true));
-      });
-    });
-
-    describe("game completion", () => {
-      it("should mark the game as completed when a team wins majority of sets (3-0)", () => {
-        const mockGame = createMockGame();
-        mockGame.sets = [
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, true),
-          newSet(mockGame, 25),
-        ];
-
-        const thirdSetWin = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 25 },
-          away: { ...mockRally.away, score: 20 },
-        };
-
-        const result = record(
-          { setIndex: 2, entryIndex: 0 },
-          thirdSetWin,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[2]!.result).toEqual(byScore(true));
-        expect(result.game.result).toEqual(byScore(true));
-      });
-
-      it("should mark the game as completed when a team wins majority of sets (2-3)", () => {
-        const mockGame = createMockGame();
-        mockGame.sets = [
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, false),
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, false),
-          newSet(mockGame, 15),
-        ];
-
-        const fifthSetLoss = {
-          ...mockRally,
-          win: false,
-          home: { ...mockRally.home, score: 13 },
-          away: { ...mockRally.away, score: 15 },
-        };
-
-        const result = record(
-          { setIndex: 4, entryIndex: 0 },
-          fifthSetLoss,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(false);
-        expect(result.game.sets[4]!.result).toEqual(byScore(false));
-        expect(result.game.result).toEqual(byScore(false));
-      });
-
-      it("should not mark the game as completed when no team has won majority of sets yet (2-1)", () => {
-        const mockGame = createMockGame();
-        mockGame.sets = [
-          finishedSet(mockGame, true),
-          finishedSet(mockGame, false),
-          finishedSet(mockGame, true),
-          newSet(mockGame, 25),
-        ];
-
-        const fourthSet = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 10 },
-          away: { ...mockRally.away, score: 5 },
-        };
-
-        const result = record(
-          { setIndex: 3, entryIndex: 0 },
-          fourthSet,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.game.result).toBeNull();
-      });
+      expect(game.result).toEqual(byScore(win));
     });
 
     it("keeps the stored results when the set has no target score", () => {
@@ -421,49 +239,18 @@ describe("rally.helper.ts", () => {
         true,
       );
       const stored = { ...mockGame, result: byScore(false), sets: [older] };
-      const edited = {
-        ...mockRally,
-        home: { ...mockRally.home, score: 25, num: 2 },
-        away: { ...mockRally.away, score: 20 },
+      const edited: RallyView & EntryIdentity = {
+        ...contentOf(rallyTo(25, 20)),
+        away: { action: "defense-fault" },
       };
 
-      const { game } = record({ setIndex: 0, entryIndex: 0 }, edited, stored);
+      const { game } = record({ setIndex: 0, entryIndex: 44 }, edited, stored);
 
-      expect(game.sets[0]!.entries[0]).toMatchObject({ home: { num: 2 } });
+      expect(game.sets[0]!.entries[44]).toMatchObject({
+        away: { action: "defense-fault" },
+      });
       expect(game.sets[0]!.result).toEqual(byScore(true));
       expect(game.result).toEqual(byScore(false));
-    });
-
-    describe("when updating rally", () => {
-      it("should recalculate set and game status when rally is updated", () => {
-        const mockGame = createMockGame();
-        const winningRally = {
-          ...mockRally,
-          win: true,
-          home: { ...mockRally.home, score: 25 },
-          away: { ...mockRally.away, score: 23 },
-        };
-
-        mockGame.sets[0]!.entries[0] = {
-          type: EntryType.RALLY,
-          ...winningRally,
-        };
-        mockGame.sets[0]!.result = byScore(true);
-
-        const updatedRally = {
-          ...winningRally,
-          home: { ...winningRally.home, score: 24 },
-        };
-
-        const result = record(
-          { setIndex: 0, entryIndex: 0 },
-          updatedRally,
-          mockGame,
-        );
-
-        expect(result.phase.isSetInProgress).toBe(true);
-        expect(result.game.sets[0]!.result).toBeNull();
-      });
     });
   });
 });

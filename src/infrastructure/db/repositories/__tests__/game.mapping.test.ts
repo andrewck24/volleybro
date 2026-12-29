@@ -1,4 +1,4 @@
-import { MoveType, Side, type Game } from "@/entities/game";
+import type { Game } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
@@ -16,7 +16,7 @@ const inHexId = "64b000000000000000000002";
 const teamHexId = "64b0000000000000000000aa";
 
 describe("game document mapping", () => {
-  it("toGame exposes a snapshot's player id as id, not playerId", () => {
+  it("toGame reads a match player with and without a link to a team player", () => {
     const stored = {
       _id: new Types.ObjectId(),
       teamId: new Types.ObjectId(teamHexId),
@@ -25,10 +25,12 @@ describe("game document mapping", () => {
           name: "Home",
           players: [
             {
+              id: new Types.ObjectId(inHexId),
               playerId: new Types.ObjectId(playerHexId),
               name: "P1",
               number: 1,
             },
+            { id: new Types.ObjectId(teamHexId), number: 2 },
           ],
           staffs: [],
         },
@@ -40,9 +42,10 @@ describe("game document mapping", () => {
     const game = toGame(stored);
 
     expect(game.teamId).toBe(teamHexId);
-    const [snapshot] = game.teams.home.players ?? [];
-    expect(snapshot).toMatchObject({ id: playerHexId, name: "P1" });
-    expect(snapshot).not.toHaveProperty("playerId");
+    expect(game.teams.home.players).toStrictEqual([
+      { id: inHexId, playerId: playerHexId, name: "P1", number: 1 },
+      { id: teamHexId, number: 2 },
+    ]);
   });
 
   it("does not expose a Mongoose subdocument id in the client lineup", () => {
@@ -70,7 +73,7 @@ describe("game document mapping", () => {
     expect(toGame(stored).teams.home.lineup).not.toHaveProperty("_id");
   });
 
-  it("toGameDoc stores client ids as playerId and drops the entity id", () => {
+  it("toGameDoc stores a missing player as null and drops the entity id", () => {
     const domainGame = {
       id: "ignored",
       result: null,
@@ -79,7 +82,7 @@ describe("game document mapping", () => {
         home: {
           id: teamHexId,
           name: "Home",
-          players: [{ id: playerHexId, name: "P1", number: 1 }],
+          players: [],
           staffs: [],
         },
         away: { id: teamHexId, name: "Away", players: [], staffs: [] },
@@ -87,27 +90,13 @@ describe("game document mapping", () => {
       sets: [
         {
           result: null,
-          startingLineups: { home: { starting: [] } },
-          lineups: {
-            home: {
-              options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-              starting: [{ id: playerHexId, position: "OH" }, { id: null }],
-              liberos: [],
-              substitutes: [],
-            },
-          },
           entries: [
             createRecordedRally({
-              home: {
-                score: 1,
-                type: MoveType.ATTACK,
-                num: 1,
-                player: { id: playerHexId, zone: 4 },
-              },
-              away: { score: 0, type: MoveType.ATTACK, num: 1 },
+              home: { action: "attack-point", gamePlayerId: playerHexId },
+              away: { action: "block-fault" },
             }),
             createRecordedSubstitution({
-              team: Side.HOME,
+              team: "home",
               players: { in: inHexId, out: "" },
             }),
           ],
@@ -117,27 +106,18 @@ describe("game document mapping", () => {
 
     const doc = toGameDoc(domainGame) as unknown as {
       id?: string;
-      teams: { home: { players: Record<string, unknown>[] } };
-      sets: {
-        lineups: { home: { starting: Record<string, unknown>[] } };
-        entries: unknown[];
-      }[];
+      sets: { entries: unknown[] }[];
     };
 
     expect(doc.id).toBeUndefined();
-    const [player] = doc.teams.home.players;
-    expect(player).toMatchObject({ playerId: playerHexId, name: "P1" });
-    expect(player).not.toHaveProperty("id");
-
-    const { starting } = doc.sets[0]!.lineups.home;
-    expect(starting[0]!.playerId).toBe(playerHexId);
-    expect(starting[1]!.playerId).toBeNull();
-
     const [rally, substitution] = doc.sets[0]!.entries as [
-      { home: { player: Record<string, unknown> } },
+      { home: Record<string, unknown> },
       { players: { in: string | null; out: string | null } },
     ];
-    expect(rally.home.player).toEqual({ playerId: playerHexId, zone: 4 });
+    expect(rally.home).toEqual({
+      action: "attack-point",
+      gamePlayerId: playerHexId,
+    });
     expect(substitution.players).toEqual({ in: inHexId, out: null });
   });
 

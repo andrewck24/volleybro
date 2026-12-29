@@ -2,7 +2,7 @@ import { Position, type Lineup } from "@/entities/team";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
 import { Types } from "mongoose";
 
-import { lineupFor, oid } from "../support/seed";
+import { teamLineupFor, oid } from "../support/seed";
 import { TeamRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const repo = () => new TeamRepositoryImpl();
@@ -17,12 +17,12 @@ describe("removing a player from a team's lineups", () => {
 
   beforeEach(async () => {
     ids = Array.from({ length: 6 }, oid);
-    const starting = lineupFor(ids).starting;
+    const starting = teamLineupFor(ids).starting;
     starting[1] = { ...starting[1]!, id: removed };
     starting[3] = { ...starting[3]!, sub: { id: removed, entryIndex: {} } };
     const lineup: Lineup = {
-      ...lineupFor(ids),
-      options: { ...lineupFor(ids).options, liberoReplaceMode: 2 },
+      ...teamLineupFor(ids),
+      options: { ...teamLineupFor(ids).options, liberoReplaceMode: 2 },
       starting,
       liberos: [
         { id: removed, position: Position.L },
@@ -88,7 +88,7 @@ describe("removing a player from a lineup stored without a libero mode", () => {
     const team = await repo().create({ name: "Legacy Team", lineups: [] });
     await repo().updateLineups(team.id, [
       {
-        ...lineupFor(Array.from({ length: 6 }, oid)),
+        ...teamLineupFor(Array.from({ length: 6 }, oid)),
         liberos: [
           { id: removed, position: Position.L },
           { id: libero, position: Position.L },
@@ -112,7 +112,7 @@ describe("creating a team with lineups", () => {
     const ids = Array.from({ length: 6 }, oid);
     const team = await repo().create({
       name: "Seeded Team",
-      lineups: [lineupFor(ids)],
+      lineups: [teamLineupFor(ids)],
     });
 
     const [lineup] = (await repo().findById(team.id))!.lineups;
@@ -122,7 +122,7 @@ describe("creating a team with lineups", () => {
   it("stores team lineups without ids", async () => {
     const team = await repo().create({
       name: "Lineup Id Team",
-      lineups: [lineupFor(Array.from({ length: 6 }, oid))],
+      lineups: [teamLineupFor(Array.from({ length: 6 }, oid))],
     });
 
     const stored = await TeamModel.collection.findOne({

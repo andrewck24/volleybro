@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0099",
+  "title": "A rally stores one action for each side, and everything else about it is derived",
+  "capabilities": [
+    "game-recording/rally-recording",
+    "game-recording/persistence",
+    "game-recording/statistics",
+    "platform/clean-architecture"
+  ],
+  "context": "A rally stored a move number, a move type, a running score and a court zone for both sides, and which side won. The same facts were kept several times and could disagree, so a stored rally could contradict itself. Each field was checked alone, and nothing refused two moves that cannot belong to one rally. A malformed move could also stop a whole match from opening.",
+  "decision": "A rally stores at most one action for each side, a point action or a fault action, with the match player who did it on our side. A fault nobody could attribute is left out, never filled in. Every action of ours names its player, except a rotation fault and a penalty, which never name one; an action of the opponent may go without. The winner, the running score, the serve, the rotation, the court zone and the points table are derived from the actions and the current settings of the set. Two layers check a rally, and each asks its own question. The boundary schema restores the types that JSON lost: is this a known action, is this an id. The entities layer holds the volleyball rule, because it stays true whatever the transport and the database are: one table says which point action and which fault action can belong to one rally, and the recording page, the server and the conversion of stored matches all use it. The rule runs inside the entry write rules, before anything is written. Mongoose `required` and `enum` marks on a rally only record what it needs: entries are written through `updateOne` in `bulkWrite`, which casts and does not validate, so an integration test proves that the route refuses such a rally and writes nothing. Reading trusts what the write rules let through and does not check a rally again. Rotation and serve advance for every rally, from its winner.",
+  "alternatives": [
+    {
+      "option": "Keep the move numbers and validate that their fields agree",
+      "reason": "The copies stay, and every new reader has to know which one to trust. A check only finds the contradiction; removing the copies makes it impossible."
+    },
+    {
+      "option": "Fill in the most likely fault of the other side when none was chosen",
+      "reason": "A filled-in value cannot be told apart from one the recorder saw, so statistics would count guesses."
+    },
+    {
+      "option": "Keep the zone of the player",
+      "reason": "It is a copy that goes stale when the first serve or the starting lineup of the set is corrected, and it decides only which actions the edit dialog offers."
+    },
+    {
+      "option": "Use whether a check needs stored state to decide its layer",
+      "reason": "That is a frequent companion of a domain rule and not its definition. The pair of actions needs only a table, and it is still a rule of volleyball."
+    },
+    {
+      "option": "Replace the batched write with one validated update per entry",
+      "reason": "It would make the Mongoose marks work, at the cost of one round trip per rally on the weak connections the batch exists for."
+    },
+    {
+      "option": "Read both the old and the new format",
+      "reason": "Every reader and the database query would carry both forms for good. The stored matches are few and are converted once."
+    }
+  ],
+  "consequences": [
+    "A correction of the first serve or the starting lineup also corrects the zones of the earlier rallies of that set. No score and no statistic depends on the zone.",
+    "Statistics can count rotation faults and points without a recorded fault apart from the rest.",
+    "The match list counts the actions in its database query, so the lists of point and fault actions are passed to the query and never written there a second time.",
+    "A release that stores actions cannot be rolled back to one that reads move numbers.",
+    "A cause that the earlier page filled in by default keeps its value, because the stored data cannot tell it from a chosen one."
+  ],
+  "revisitTriggers": [
+    "A second writer appears that does not go through the entry write rules.",
+    "Mongoose validates `updateOne` inside `bulkWrite`, or the storage enforces required fields itself.",
+    "The opponent's players are recorded as well."
+  ],
+  "originChange": "rally-actions"
+}

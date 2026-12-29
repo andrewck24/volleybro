@@ -11,7 +11,7 @@ import { startOfDay } from "date-fns";
 export const newGameFormDefaults = (homeTeamName = ""): TMatchInfoForm => ({
   name: "",
   teams: { home: { name: homeTeamName }, away: { name: "" } },
-  scoring: NEW_PLAYING_FORMAT,
+  format: NEW_PLAYING_FORMAT,
   location: { city: "", hall: "" },
   time: { date: startOfDay(new Date()), start: "", end: "" },
 });
@@ -87,7 +87,11 @@ export const newGameBody = ({
         id: teamId,
         name: teams.home.name || teamName,
         nickname: teams.home.nickname ?? teamNickname,
-        players: players.map(({ list: _list, ...player }) => player),
+        players: players.map(({ id, name, number }) => ({
+          playerId: id,
+          name,
+          number,
+        })),
         lineup,
       },
       away: teams.away,

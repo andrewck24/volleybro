@@ -1,10 +1,10 @@
-import { MoveType, upsertEntries } from "@/entities/game";
+import type { Entry, SetLineup } from "@/entities/game";
 import { Position } from "@/entities/player";
-import type { LineupPlayer } from "@/entities/team";
 import { createGame } from "./entities";
-import { createRecordedRally } from "./entries";
+import { createRecordedRally, createRecordedSubstitution } from "./entries";
+import { rallyWonBy } from "./rallies";
 
-type Slot = Partial<LineupPlayer>;
+type Slot = Partial<SetLineup["starting"][number]>;
 
 const roster = [
   ...["p1", "p2", "p3", "p4", "p5", "p6"].map((id, i) => ({
@@ -30,15 +30,28 @@ export const homeRally = (win: boolean, seq: number) =>
   createRecordedRally({
     id: `e${seq}`,
     seq,
-    win,
-    home: { score: 1, type: MoveType.ATTACK, num: 1 },
-    away: { score: 0, type: MoveType.RECEPTION, num: 1 },
+    ...rallyWonBy(win ? "home" : "away"),
   });
+
+export type Swap = [seq: number, into: string, out: string];
+
+const withSwaps = (rallies: Entry[], swaps: Swap[]): Entry[] =>
+  [
+    ...rallies.filter(({ seq }) => swaps.every(([at]) => at !== seq)),
+    ...swaps.map(([seq, into, out]) =>
+      createRecordedSubstitution({
+        id: `e${seq}`,
+        seq,
+        players: { in: into, out },
+      }),
+    ),
+  ].sort((a, b) => a.seq - b.seq);
 
 export const createLineupGame = ({
   starting = {},
-  liberos = [{ id: "l1", position: Position.L }],
+  liberos = [{ gamePlayerId: "l1", position: Position.L }],
   entries = [],
+  swaps = [],
   liberoReplacePosition = Position.NONE,
   serve = "home",
   numberless = [],
@@ -46,6 +59,7 @@ export const createLineupGame = ({
   starting?: Record<number, Slot>;
   liberos?: Slot[];
   entries?: ReturnType<typeof homeRally>[];
+  swaps?: Swap[];
   liberoReplacePosition?:
     | Position.NONE
     | Position.OH
@@ -56,16 +70,16 @@ export const createLineupGame = ({
 } = {}) => {
   const base = createGame();
   const [firstSet] = base.sets;
-  const lineups = {
+  const startingLineups = {
     home: {
       options: { liberoReplaceMode: 0 as const, liberoReplacePosition },
       starting: defaultPositions.map((position, i) => ({
-        id: `p${i + 1}`,
+        gamePlayerId: `p${i + 1}`,
         position,
         ...starting[i],
       })) as never,
       liberos: liberos as never,
-      substitutes: [{ id: "s1" }, { id: "s2" }] as never,
+      substitutes: [{ gamePlayerId: "s1" }, { gamePlayerId: "s2" }] as never,
     },
   };
   return createGame({
@@ -84,16 +98,8 @@ export const createLineupGame = ({
       {
         ...firstSet!,
         options: { serve },
-        startingLineups: lineups,
-        lineups: (
-          upsertEntries(
-            { startingLineups: lineups, entries } as never,
-            [],
-          ) as never as {
-            set: { lineups: never };
-          }
-        ).set.lineups,
-        entries,
+        startingLineups,
+        entries: withSwaps(entries, swaps),
       },
     ],
   });

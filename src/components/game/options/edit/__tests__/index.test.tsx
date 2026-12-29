@@ -3,7 +3,6 @@ import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { scoringMoves } from "@/entities/game";
 import { rally } from "@test/support/fixtures/editing-game";
 import { answerEntries } from "@test/support/msw/entries";
 import {
@@ -54,9 +53,9 @@ describe("EntriesEdit close control", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -89,9 +88,9 @@ describe("EntriesEdit rally submission", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -117,12 +116,12 @@ describe("EntriesEdit rally submission", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -133,7 +132,9 @@ describe("EntriesEdit rally submission", () => {
       expect(store.getState().pendingWrites.pending).toHaveLength(0),
     );
     expect(puts).toHaveLength(1);
-    expect(puts[0]!.body).toMatchObject([{ id: "e1", seq: 0 }]);
+    expect(puts[0]!.body).toMatchObject([
+      { id: "e1", seq: 0, home: { gamePlayerId: "p2" } },
+    ]);
   });
 });
 
@@ -152,9 +153,9 @@ describe("EntriesEdit after a write that first fails with a server error", () =>
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -195,9 +196,9 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
         }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: { side: "home", action: "attack-point" },
         }),
       );
     });
@@ -209,9 +210,10 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
     );
 
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
-    expect(store.getState().game.editing.entryDraft.home.num).toBe(
-      scoringMoves[4]!.num,
-    );
+    expect(store.getState().game.editing.entryDraft.choice).toEqual({
+      side: "home",
+      action: "attack-point",
+    });
     expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
 
     await user.click(await screen.findByTestId("preview-trigger"));

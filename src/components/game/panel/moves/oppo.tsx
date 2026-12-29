@@ -1,17 +1,22 @@
 "use client";
-import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Container, MoveButton } from "@/components/game/panel/moves";
 import { useToast } from "@/components/ui/use-toast";
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import {
+  ACTION_TEXT,
   EntryType,
   type EntryIdentity,
-  scoringMoves,
-  type ScoringMove,
+  winnerOf,
 } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { applyEntry, deriveEntryPhase } from "@/lib/features/game/helpers";
+import {
+  applyEntry,
+  causesOf,
+  deriveEntryPhase,
+  draftSides,
+  rallyOfDraft,
+} from "@/lib/features/game/helpers";
 import { useEntryRecording } from "@/lib/features/game/hooks/use-entry-recording";
 import type {
   GameDraftMode,
@@ -33,8 +38,9 @@ export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
   const { record, edit } = useEntryRecording(gameId, setIndex);
 
   return async () => {
-    if (!game?.sets[setIndex] || !getEntryProgress(draft).submittable) return;
-    const content = { ...(draft as RallyView), type: EntryType.RALLY as const };
+    const rally = rallyOfDraft(draft);
+    if (!game?.sets[setIndex] || !rally) return;
+    const content = { type: EntryType.RALLY as const, ...rally };
     const phaseOf = (entry: RallyView & EntryIdentity) =>
       deriveEntryPhase(game, setIndex, entryIndex, entry);
     const apply = (target: GameView, entry: RallyView & EntryIdentity) => ({
@@ -60,25 +66,26 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
   const dispatch = useAppDispatch();
   const { entryDraft: draft } = useAppSelector((state) => state.game[mode]);
 
-  const oppoMoves = scoringMoves.filter((option) =>
-    scoringMoves[draft.home.num ?? -1]?.outcome.includes(option.num),
-  );
-
-  const onOppoClick = (move: ScoringMove) => {
-    dispatch(gameActions.setEntryDraftAwayMove({ mode, move }));
-  };
+  const { choice, cause: chosen } = draft;
+  const isPoint = winnerOf(draftSides(draft)) === "away";
 
   return (
     <Container data-move-grid="away" className="grid-cols-1">
-      {oppoMoves.map((move) => (
+      {(choice ? causesOf(choice) : []).map((cause) => (
         <MoveButton
-          key={`${move.type}-${move.num + 15}`}
-          move={move}
-          toggled={draft.away.num === move.num}
-          onClick={() => onOppoClick(move)}
+          key={`${cause.side}-${cause.action}`}
+          isPoint={isPoint}
+          toggled={
+            chosen?.side === cause.side && chosen.action === cause.action
+          }
+          onClick={() =>
+            dispatch(gameActions.setEntryDraftCause({ mode, cause }))
+          }
         >
-          {move.type === 7 ? `我方${move.text}失誤` : `對方${move.text}`}
-          {move.win ? <FiPlus /> : <FiMinus />}
+          {cause.side === "home"
+            ? `我方${ACTION_TEXT[cause.action]}失誤`
+            : `對方${ACTION_TEXT[cause.action]}`}
+          {isPoint ? <FiPlus /> : <FiMinus />}
         </MoveButton>
       ))}
     </Container>
