@@ -15,7 +15,7 @@ vi.mock("next/navigation", () => ({
 
 it("shows the empty score card, with no statistics or end action", async () => {
   const game = createScoredGame();
-  game.info.scoring.setCount = null;
+  game.info.format.maxSets = null;
   await openOverviewPage(game);
 
   const scoreCard = within(screen.getByRole("region", { name: "比賽比分" }));
@@ -30,7 +30,7 @@ it("shows the empty score card, with no statistics or end action", async () => {
 
 it("opens a live set and places the end action on the score card only for an unlimited match", async () => {
   const game = createScoredGame(createScoredSet(13, 9));
-  game.info.scoring.setCount = null;
+  game.info.format.maxSets = null;
   const { user } = await openOverviewPage(game);
 
   const row = screen.getByRole("button", { name: /第 1 局.*進行中.*13：9/ });
@@ -45,14 +45,14 @@ it("opens a live set and places the end action on the score card only for an unl
 
 it("saves the format from settings before the first set", async () => {
   const game = createScoredGame();
-  const requested = { setCount: 5, targetScore: 25, decidingSetPoints: 15 };
+  const requested = { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 };
   const writes: unknown[] = [];
   server.use(
-    http.put("/api/games/game-1/scoring", async ({ request }) => {
+    http.put("/api/games/game-1/format", async ({ request }) => {
       writes.push(await request.json());
       return HttpResponse.json({
         ...game,
-        info: { ...game.info, scoring: requested },
+        info: { ...game.info, format: requested },
       });
     }),
   );

@@ -5,29 +5,26 @@ export const MIN_TARGET_SCORE = 1;
 export const MAX_TARGET_SCORE = 99;
 
 export const NEW_PLAYING_FORMAT = {
-  setCount: 3,
+  maxSets: 3,
   targetScore: 25,
-  decidingSetPoints: 15,
+  decidingSetTargetScore: 15,
 } as const satisfies PlayingFormat;
 
 export type RequestedPlayingFormat = Required<PlayingFormat>;
 
 export const newSetTargetScore = (
-  scoring: PlayingFormat,
+  format: PlayingFormat,
   setIndex: number,
 ): number =>
-  scoring.setCount !== null &&
-  scoring.setCount > 1 &&
-  setIndex === scoring.setCount - 1
-    ? scoring.decidingSetPoints
-    : (scoring.targetScore ?? NEW_PLAYING_FORMAT.targetScore);
-export const DEFAULT_SET_COUNT = 3;
+  format.maxSets !== null &&
+  format.maxSets > 1 &&
+  setIndex === format.maxSets - 1
+    ? format.decidingSetTargetScore
+    : (format.targetScore ?? NEW_PLAYING_FORMAT.targetScore);
 
-export const setCountOf = (setCount: number | null | undefined) =>
-  setCount === undefined ? DEFAULT_SET_COUNT : setCount;
+export const setsToWin = (maxSets: number): number =>
+  Math.floor(maxSets / 2) + 1;
 
-export const setsToWin = (setCount: number): number =>
-  Math.floor(setCount / 2) + 1;
 export function assertSetCanBeAdded(
   game: { sets: readonly unknown[] },
   setIndex: number,
@@ -39,18 +36,18 @@ export function assertSetCanBeAdded(
     );
 }
 
-export const isSetCountBelowStarted = (
-  setCount: number | null,
+export const isMaxSetsBelowStarted = (
+  maxSets: number | null,
   startedSets: number,
-): boolean => setCount !== null && setCount < startedSets;
+): boolean => maxSets !== null && maxSets < startedSets;
 
-export function assertSetCountAllowed(
-  setCount: number | null,
+export function assertMaxSetsAllowed(
+  maxSets: number | null,
   startedSets: number,
 ) {
-  if (isSetCountBelowStarted(setCount, startedSets))
+  if (isMaxSetsBelowStarted(maxSets, startedSets))
     throw new ValidationError(
-      GameReason.SET_COUNT_BELOW_STARTED,
+      GameReason.MAX_SETS_BELOW_STARTED,
       "More sets have started than the format allows",
     );
 }

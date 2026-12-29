@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0100",
+  "title": "The current lineup is derived on every read and not stored",
+  "capabilities": [
+    "game-recording/rally-recording",
+    "game-recording/persistence"
+  ],
+  "context": "A set stored its starting lineup and also the current lineup, recomputed on every write that could change it. The stored copy existed only to save a small computation on reads, and each write path had to keep the two together.",
+  "decision": "A set stores its starting lineup, written when the set is created and changed only by editing the set, and nothing else about who is on court. The current lineup is computed from the starting lineup by applying the substitutions of the set in seq order, by one pure function in the domain layer that the client and the server share. A substitution is valid only when the outgoing player is on court and the incoming player is on the bench. A write that leaves any substitution invalid is refused whole with a 400, whether it adds or edits a substitution or changes the starting lineup. A substitution mark holds the seq of its entry, not its position in the list. Liberos are not substitutions and are carried over unchanged. When a queued substitution has become invalid through a write of someone else, the client skips it while showing the set and applies the rest.",
+  "alternatives": [
+    {
+      "option": "Keep storing the current lineup",
+      "reason": "It is a second copy of what the entries already say. A set has about a hundred entries at most, so recomputing costs nothing a person can notice."
+    },
+    {
+      "option": "Keep the last valid lineup when a queued substitution does not fit",
+      "reason": "It needs the stored copy this record removes, and it also ignores the later substitutions that still fit."
+    }
+  ],
+  "consequences": [
+    "A set without a starting lineup fails to read.",
+    "The next set is pre-filled from the starting lineup of the previous set, so it does not inherit substitution marks.",
+    "Scoring is not checked against the lineup."
+  ],
+  "revisitTriggers": [
+    "A set grows large enough that recomputing on every read is measurable.",
+    "Timeouts or challenges start to change who is on court."
+  ],
+  "originChange": "rally-actions"
+}

@@ -1,4 +1,3 @@
-import { createDerivableRally as rally } from "@test/support/fixtures/derivable-rally";
 import {
   deriveGameResults,
   deriveResultChanges,
@@ -8,6 +7,7 @@ import {
   isSetEndedEarly,
   toScoredSet,
 } from "@/entities/game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { byScore } from "@test/support/fixtures/results";
 
 type ScoredSet = ReturnType<typeof toScoredSet>;
@@ -25,10 +25,8 @@ describe("set derivation", () => {
     });
 
     it("reports set point at 24 with a lead", () => {
-      for (const entry of [rally(true, 24, 20), rally(false, 20, 24)]) {
-        expect(
-          deriveSetPhase({ targetScore: 25, entries: [entry] }, 1),
-        ).toEqual({
+      for (const entries of [ralliesTo(24, 20), ralliesTo(20, 24)]) {
+        expect(deriveSetPhase({ targetScore: 25, entries }, 44)).toEqual({
           isSetInProgress: true,
           isSetPoint: true,
         });
@@ -37,7 +35,7 @@ describe("set derivation", () => {
 
     it("ends the set at 25 with a two point lead", () => {
       expect(
-        deriveSetPhase({ targetScore: 25, entries: [rally(true, 25, 20)] }, 1),
+        deriveSetPhase({ targetScore: 25, entries: ralliesTo(25, 20) }, 45),
       ).toEqual({
         isSetInProgress: false,
         isSetPoint: false,
@@ -46,7 +44,7 @@ describe("set derivation", () => {
 
     it("keeps a deuce going", () => {
       expect(
-        deriveSetPhase({ targetScore: 25, entries: [rally(true, 25, 24)] }, 1),
+        deriveSetPhase({ targetScore: 25, entries: ralliesTo(25, 24) }, 49),
       ).toEqual({
         isSetInProgress: true,
         isSetPoint: true,
@@ -55,24 +53,24 @@ describe("set derivation", () => {
 
     it("ends the set at a lower target", () => {
       expect(
-        deriveSetPhase({ targetScore: 15, entries: [rally(true, 15, 10)] }, 1)
+        deriveSetPhase({ targetScore: 15, entries: ralliesTo(15, 10) }, 25)
           .isSetInProgress,
       ).toBe(false);
     });
 
     it.each([
-      ["ended after its last rally", byScore(true), 1, false],
+      ["ended after its last rally", byScore(true), 35, false],
       [
         "in progress before its last rally, so it can be edited",
         byScore(true),
         0,
         true,
       ],
-      ["in progress without a stored result", null, 1, true],
+      ["in progress without a stored result", null, 35, true],
     ])(
       "treats a set without a target as %s",
       (_label, result, entryIndex, isSetInProgress) => {
-        const set = { result, entries: [rally(true, 25, 10)] };
+        const set = { result, entries: ralliesTo(25, 10) };
         expect(deriveSetPhase(set, entryIndex)).toEqual({
           isSetInProgress,
           isSetPoint: false,
@@ -82,13 +80,13 @@ describe("set derivation", () => {
   });
 
   it.each([
-    ["closed after its last rally", 1, false],
+    ["closed after its last rally", 20, false],
     ["open at an earlier rally, so that rally can be edited", 0, true],
   ])("treats a set ended by hand as %s", (_label, entryIndex, expected) => {
     const set = {
       targetScore: 25,
       result: { winner: "away" as const, endedBy: "set" as const },
-      entries: [rally(true, 12, 8)],
+      entries: ralliesTo(12, 8),
     };
     expect(deriveSetPhase(set, entryIndex).isSetInProgress).toBe(expected);
   });
@@ -96,14 +94,14 @@ describe("set derivation", () => {
   describe("deriveSetsWon", () => {
     it("counts a finished set for whoever reached target with a two point lead", () => {
       const sets = [
-        { targetScore: 25, entries: [rally(true, 25, 20)] },
-        { targetScore: 25, entries: [rally(false, 10, 25)] },
+        { targetScore: 25, entries: ralliesTo(25, 20) },
+        { targetScore: 25, entries: ralliesTo(10, 25) },
       ];
       expect(deriveSetsWon(sets)).toEqual({ home: 1, away: 1 });
     });
 
     it("does not count a set still in progress", () => {
-      const sets = [{ targetScore: 25, entries: [rally(true, 24, 20)] }];
+      const sets = [{ targetScore: 25, entries: ralliesTo(24, 20) }];
       expect(deriveSetsWon(sets)).toEqual({ home: 0, away: 0 });
     });
 
@@ -114,28 +112,28 @@ describe("set derivation", () => {
 
     it("judges each set by its own target", () => {
       const sets = [
-        { targetScore: 21, entries: [rally(true, 21, 19)] },
-        { targetScore: 25, entries: [rally(true, 21, 19)] },
-        { targetScore: 15, entries: [rally(true, 15, 10)] },
+        { targetScore: 21, entries: ralliesTo(21, 19) },
+        { targetScore: 25, entries: ralliesTo(21, 19) },
+        { targetScore: 15, entries: ralliesTo(15, 10) },
       ];
       expect(deriveSetsWon(sets)).toEqual({ home: 2, away: 0 });
     });
   });
 
   describe("deriveGameResults", () => {
-    const won = { targetScore: 25, entries: [rally(true, 25, 10)] };
-    const lost = { targetScore: 25, entries: [rally(false, 10, 25)] };
-    const open = { targetScore: 25, entries: [rally(true, 1, 0)] };
+    const won = { targetScore: 25, entries: ralliesTo(25, 10) };
+    const lost = { targetScore: 25, entries: ralliesTo(10, 25) };
+    const open = { targetScore: 25, entries: ralliesTo(1, 0) };
     const empty = { targetScore: 25, entries: [] };
     const given = (winner: "home" | "away", endedBy: "set" | "match") => ({
       winner,
       endedBy,
     });
     const gameOf = (
-      setCount: number | null | undefined,
+      maxSets: number | null,
       sets: Parameters<typeof deriveGameResults>[0]["sets"],
       result: Parameters<typeof deriveGameResults>[0]["result"] = null,
-    ) => ({ info: { scoring: { setCount } }, sets, result });
+    ) => ({ info: { format: { maxSets } }, sets, result });
 
     it.each([
       ["without sets", 3, [], null],
@@ -153,7 +151,6 @@ describe("set derivation", () => {
         [won, { ...open, result: given("home", "set") }],
         "home",
       ],
-      ["of a match stored without a set count", undefined, [won, won], "home"],
       ["without a set limit, by the sets won", null, [won, won, lost], "home"],
       ["without a set limit, level", null, [won, lost], "draw"],
       [
@@ -163,8 +160,8 @@ describe("set derivation", () => {
         null,
       ],
       ["without a set limit, before any set counts", null, [empty], null],
-    ])("judges a match %s", (_label, setCount, sets, winner) => {
-      expect(deriveGameResults(gameOf(setCount, sets)).result).toEqual(
+    ])("judges a match %s", (_label, maxSets, sets, winner) => {
+      expect(deriveGameResults(gameOf(maxSets, sets)).result).toEqual(
         winner && { winner, endedBy: "score" },
       );
     });
@@ -187,7 +184,7 @@ describe("set derivation", () => {
     it("needs a two-point lead at and beyond the target", () => {
       const at = (home: number, away: number) => ({
         targetScore: 15,
-        entries: [rally(home > away, home, away)],
+        entries: ralliesTo(home, away),
       });
       expect(
         deriveGameResults(
@@ -205,7 +202,7 @@ describe("set derivation", () => {
     it("keeps the stored result of a set without a target", () => {
       const stored = (result: ReturnType<typeof byScore> | null) => ({
         result,
-        entries: [rally(true, 25, 10)],
+        entries: ralliesTo(25, 10),
       });
       expect(
         deriveGameResults(
@@ -257,8 +254,8 @@ describe("set derivation", () => {
         false,
       ],
       ["played out", 1, byScore(true), [scored(25, 8)], false],
-    ])("reports a match %s", (_label, setCount, result, sets, isEarly) => {
-      expect(isMatchEndedEarly({ setCount, result, sets })).toBe(isEarly);
+    ])("reports a match %s", (_label, maxSets, result, sets, isEarly) => {
+      expect(isMatchEndedEarly({ maxSets, result, sets })).toBe(isEarly);
     });
   });
 
@@ -267,15 +264,15 @@ describe("set derivation", () => {
       const won = {
         result: byScore(true),
         targetScore: 25,
-        entries: [rally(true, 25, 10)],
+        entries: ralliesTo(25, 10),
       };
       const game = {
-        info: { scoring: { setCount: 3 } },
+        info: { format: { maxSets: 3 } },
         result: byScore(true),
         sets: [
           won,
           won,
-          { result: null, targetScore: 25, entries: [rally(true, 1, 0)] },
+          { result: null, targetScore: 25, entries: ralliesTo(1, 0) },
         ],
       };
 

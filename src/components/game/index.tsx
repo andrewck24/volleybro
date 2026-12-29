@@ -100,8 +100,8 @@ const RecordingPage = ({
     (state) => state.game.general.status.panel === "substitutes",
   );
   const isEnteringRally = useAppSelector(({ game: { general } }) => {
-    const { player, type } = general.entryDraft.home;
-    return !!player?.id || type !== null;
+    const { player, choice } = general.entryDraft;
+    return player !== null || choice !== null;
   });
   const statsOpenerRef = useRef<HTMLButtonElement>(null);
   const settingsOpenerRef = useRef<HTMLButtonElement>(null);

@@ -25,7 +25,7 @@ import {
 export const PlayerInfo = ({
   players,
 }: {
-  players: { id: string; name: string; number?: number }[];
+  players: { id: string; name?: string; number?: number }[];
 }) => {
   const dispatch = useAppDispatch();
   const { status, lineups } = useAppSelector((state) => state.lineup);

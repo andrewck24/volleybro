@@ -1,5 +1,5 @@
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import {
-  EntryType,
   applyMatchResult,
   applySetResult,
   isExpectedMatchResult,
@@ -16,24 +16,12 @@ import {
 type TestSet = {
   result?: SetResult | null;
   targetScore?: number;
-  entries: {
-    type: EntryType;
-    win: boolean;
-    home: { score: number; type: number };
-    away: { score: number; type: number };
-  }[];
+  entries: ReturnType<typeof ralliesTo>;
 };
 
 const at = (home: number, away: number, set: Partial<TestSet> = {}) => ({
   targetScore: 25,
-  entries: [
-    {
-      type: EntryType.RALLY,
-      win: home > away,
-      home: { score: home, type: 1 },
-      away: { score: away, type: 1 },
-    },
-  ],
+  entries: ralliesTo(home, away),
   ...set,
 });
 
@@ -41,9 +29,9 @@ const empty: TestSet = { targetScore: 25, entries: [] };
 
 const gameOf = (
   sets: TestSet[],
-  setCount: number | null = 3,
+  maxSets: number | null = 3,
   result: MatchResult | null = null,
-) => ({ info: { scoring: { setCount } }, sets, result });
+) => ({ info: { format: { maxSets } }, sets, result });
 
 const by = <W extends string, E extends string>(winner: W, endedBy: E) => ({
   winner,
@@ -260,13 +248,13 @@ describe("adding a set", () => {
     const full = gameOf([at(12, 8)], 1);
 
     expect(isNewSetConfirmed(full, newSetConfirmation(full))).toBe(true);
-    expect(isNewSetConfirmed(full, { setCount: 3, result: null })).toBe(false);
+    expect(isNewSetConfirmed(full, { maxSets: 3, result: null })).toBe(false);
   });
 
   it("removes the set limit once the added set exceeds the format", () => {
     const next = prepareGameForNewSet(gameOf([at(12, 8)], 1));
 
-    expect(next.info.scoring.setCount).toBeNull();
+    expect(next.info.format.maxSets).toBeNull();
   });
 
   it("clears a chosen match result and keeps its sets as ended", () => {

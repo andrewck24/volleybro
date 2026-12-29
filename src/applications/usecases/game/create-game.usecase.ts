@@ -1,14 +1,15 @@
 import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
-import type { Game } from "@/entities/game";
+import { enrollTeam, type EnrollingTeam, type Game } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
+import { newObjectId } from "@/shared/object-id";
 
 export interface ICreateGameInput {
   params: { teamId: string };
   data: {
     info: Game["info"];
-    teams: Game["teams"];
+    teams: { home: EnrollingTeam; away: EnrollingTeam };
   };
 }
 
@@ -41,7 +42,10 @@ export class CreateGameUseCase implements ICreateGameUseCase {
       result: null,
       teamId: params.teamId,
       info: data.info,
-      teams: { home: { ...data.teams.home }, away: { ...data.teams.away } },
+      teams: {
+        home: enrollTeam(data.teams.home, newObjectId),
+        away: enrollTeam(data.teams.away, newObjectId),
+      },
       sets: [],
     });
 

@@ -2,45 +2,23 @@ import {
   StatsItem,
   TotalStatsItem,
 } from "@/components/game/stats/teams-stats/item";
-import { MoveType } from "@/entities/game";
 import type { ITeamsStats } from "@/lib/features/game/types";
 
 export const Points = ({ stats }: { stats: ITeamsStats }) => {
   return (
     <section className="flex w-full flex-col gap-2">
-      <StatsItem
-        label="ATTACK"
-        type={MoveType.ATTACK}
-        success={true}
-        stats={stats}
-      />
-      <StatsItem
-        label="BLOCK"
-        type={MoveType.BLOCKING}
-        success={true}
-        stats={stats}
-      />
-      <StatsItem
-        label="SERVE"
-        type={MoveType.SERVING}
-        success={true}
-        stats={stats}
-      />
-      <StatsItem
-        label="OPPONENT ERROR"
-        type={MoveType.UNFORCED}
-        success={true}
-        stats={stats}
-      />
+      <StatsItem label="ATTACK" source="attack-point" stats={stats} />
+      <StatsItem label="BLOCK" source="block-point" stats={stats} />
+      <StatsItem label="SERVE" source="serve-point" stats={stats} />
+      <StatsItem label="OPPONENT ERROR" source="opponentError" stats={stats} />
       <TotalStatsItem
         label="TOTAL"
-        types={[
-          MoveType.ATTACK,
-          MoveType.BLOCKING,
-          MoveType.SERVING,
-          MoveType.UNFORCED,
+        sources={[
+          "attack-point",
+          "block-point",
+          "serve-point",
+          "opponentError",
         ]}
-        success={true}
         stats={stats}
       />
     </section>

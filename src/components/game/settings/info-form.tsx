@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { category, division, phase } from "@/lib/constants/match";
-import type { MatchInfoChange } from "@/entities/game";
+import type { MatchInfoChange, TeamSide } from "@/entities/game";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
 import { TEAM_NICKNAME_HINT, TeamNicknameSchema } from "@/shared/team-nickname";
 import { format } from "date-fns";
@@ -59,7 +59,7 @@ const TeamNameBlock = ({
   name,
   nickname,
 }: {
-  side: "home" | "away";
+  side: TeamSide;
   name: string;
   nickname?: string;
 }) => {
@@ -201,7 +201,7 @@ export const TeamNamesRow = ({
   );
 };
 
-type MatchDetails = Omit<TMatchInfoForm, "teams" | "scoring" | "time"> & {
+type MatchDetails = Omit<TMatchInfoForm, "teams" | "format" | "time"> & {
   time?: { date?: Date | string; start?: string; end?: string };
 };
 

@@ -1,64 +1,41 @@
 import { Figures } from "@/components/custom/stats/figures";
-import { MoveType } from "@/entities/game";
+import type { PointAction } from "@/entities/game";
 import type { ITeamsStats } from "@/lib/features/game/types";
+
+export type PointSource = PointAction | "opponentError";
+
+const pointsFrom = (stats: ITeamsStats, sources: readonly PointSource[]) => {
+  const total = ({ actions, opponentError }: ITeamsStats["home"]) =>
+    sources.reduce(
+      (sum, source) =>
+        sum + (source === "opponentError" ? opponentError : actions[source]),
+      0,
+    );
+  return { left: total(stats.home), right: total(stats.away) };
+};
 
 export const StatsItem = ({
   label,
-  type,
-  success,
+  source,
   stats,
 }: {
   label: string;
-  type: MoveType;
-  success: boolean;
+  source: PointSource;
   stats: ITeamsStats;
-}) => {
-  const values = !stats?.home[type]
-    ? { left: 0, right: 0 }
-    : success
-      ? {
-          left: stats.home[type].success,
-          right: stats.away[type].success,
-        }
-      : {
-          left: stats.home[type].error,
-          right: stats.away[type].error,
-        };
-
-  return <Figures label={label} values={values} />;
-};
+}) => <Figures label={label} values={pointsFrom(stats, [source])} />;
 
 export const TotalStatsItem = ({
   label,
-  types,
-  success,
+  sources,
   stats,
 }: {
   label: string;
-  types: MoveType[];
-  success: boolean;
+  sources: readonly PointSource[];
   stats: ITeamsStats;
-}) => {
-  const values = !stats?.home
-    ? { left: 0, right: 0 }
-    : {
-        left: types.reduce((total, type) => {
-          return success
-            ? total + stats.home[type].success
-            : total + stats.home[type].error;
-        }, 0),
-        right: types.reduce((total, type) => {
-          return success
-            ? total + stats.away[type].success
-            : total + stats.away[type].error;
-        }, 0),
-      };
-
-  return (
-    <Figures
-      label={label}
-      values={values}
-      className="font-bold text-primary-text"
-    />
-  );
-};
+}) => (
+  <Figures
+    label={label}
+    values={pointsFrom(stats, sources)}
+    className="font-bold text-primary-text"
+  />
+);

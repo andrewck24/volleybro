@@ -44,5 +44,6 @@
     "Once `scoringMoves` moves down to entities, extend `validateRallyEntry` with cross-field consistency checks.",
     "Once route-level request schemas ship, reconfirm responsibilities: the boundary checks shape, the entity checks meaning, without duplicating either."
   ],
-  "originChange": "rally-entry-validation"
+  "originChange": "rally-entry-validation",
+  "supersededBy": "APP-0099"
 }

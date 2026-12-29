@@ -1,16 +1,16 @@
 import { CommonReason, GameReason } from "@/entities/errors";
 import {
   assertSetCanBeAdded,
-  assertSetCountAllowed,
+  assertMaxSetsAllowed,
   newSetTargetScore,
 } from "@/entities/game";
 
 describe("set derivation", () => {
   describe("newSetTargetScore", () => {
-    const bestOf = (setCount: number) => ({
-      setCount,
+    const bestOf = (maxSets: number) => ({
+      maxSets,
       targetScore: 21,
-      decidingSetPoints: 15,
+      decidingSetTargetScore: 15,
     });
 
     it.each([
@@ -18,14 +18,14 @@ describe("set derivation", () => {
       ["the deciding-set target for the last set", 5, 4, 15],
       ["the match default for a single set", 1, 0, 21],
       ["the match default beyond the set count", 3, 3, 21],
-    ])("uses %s", (_label, setCount, setIndex, target) => {
-      expect(newSetTargetScore(bestOf(setCount), setIndex)).toBe(target);
+    ])("uses %s", (_label, maxSets, setIndex, target) => {
+      expect(newSetTargetScore(bestOf(maxSets), setIndex)).toBe(target);
     });
 
     it("uses 25 for a match that stores no default", () => {
-      expect(newSetTargetScore({ setCount: 3, decidingSetPoints: 15 }, 0)).toBe(
-        25,
-      );
+      expect(
+        newSetTargetScore({ maxSets: 3, decidingSetTargetScore: 15 }, 0),
+      ).toBe(25);
     });
   });
 
@@ -44,15 +44,15 @@ describe("set derivation", () => {
     });
   });
 
-  describe("assertSetCountAllowed", () => {
+  describe("assertMaxSetsAllowed", () => {
     it("allows as many sets as have started", () => {
-      expect(() => assertSetCountAllowed(3, 3)).not.toThrow();
+      expect(() => assertMaxSetsAllowed(3, 3)).not.toThrow();
     });
 
     it("refuses fewer sets than have started", () => {
-      expect(() => assertSetCountAllowed(1, 2)).toThrow(
+      expect(() => assertMaxSetsAllowed(1, 2)).toThrow(
         expect.objectContaining({
-          reason: GameReason.SET_COUNT_BELOW_STARTED,
+          reason: GameReason.MAX_SETS_BELOW_STARTED,
           message: "More sets have started than the format allows",
         }),
       );

@@ -1,32 +1,31 @@
 import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
-  MoveType,
-  Side,
   planEntryUpserts,
   type Entry,
-  type EntryContent,
   type SetLineups,
   upsertEntries,
 } from "@/entities/game";
-import { lineup, onCourt, sub } from "@test/support/fixtures/lineup-writes";
+import type { EntryContent } from "@test/support/fixtures/entries";
+import { rallyWonBy } from "@test/support/fixtures/rallies";
+import {
+  currentLineups,
+  lineup,
+  onCourt,
+  sub,
+} from "@test/support/fixtures/lineup-writes";
 
 const startingLineups: SetLineups = { home: lineup() };
 
-const detail = (score: number) => ({ score, type: MoveType.ATTACK, num: 1 });
-
 const rally = (
   seq: number,
-  home: number,
-  away: number,
-  win = true,
+  winner: "home" | "away" = "home",
+  gamePlayerId?: string,
 ): EntryContent => ({
   type: EntryType.RALLY,
   id: `rally-${seq}`,
   seq,
-  win,
-  home: detail(home),
-  away: detail(away),
+  ...rallyWonBy(winner, gamePlayerId),
 });
 
 const at = new Date("2026-01-01T10:00:00Z");
@@ -43,8 +42,8 @@ const setOf = (...entries: EntryContent[]) => ({
 describe("upsertEntries", () => {
   it("overwrites by id and orders by seq", () => {
     const result = upsertEntries(
-      { startingLineups, entries: [rally(2, 1, 1), rally(1, 0, 1)] },
-      [{ ...rally(2, 5, 1) }, rally(4, 2, 1)],
+      { startingLineups, entries: [rally(2), rally(1, "away")] },
+      [rally(2, "home", "p2"), rally(4)],
     );
     if ("invalid" in result) throw new Error("expected a set");
     expect(result.set.entries.map((e) => [e.id, e.seq])).toEqual([
@@ -52,13 +51,15 @@ describe("upsertEntries", () => {
       ["rally-2", 2],
       ["rally-4", 4],
     ]);
-    expect(result.set.entries[1]).toMatchObject({ home: { score: 5 } });
+    expect(result.set.entries[1]).toMatchObject({
+      home: { gamePlayerId: "p2" },
+    });
   });
 
   it("refuses a write that changes the seq of a stored id", () => {
     expect(() =>
-      upsertEntries(setOf(rally(1, 0, 1)), [
-        stored({ ...rally(1, 0, 1), seq: 3 }),
+      upsertEntries(setOf(rally(1, "away")), [
+        stored({ ...rally(1, "away"), seq: 3 }),
       ]),
     ).toThrow(
       expect.objectContaining({ reason: GameReason.ENTRY_SEQ_CHANGED }),
@@ -67,11 +68,11 @@ describe("upsertEntries", () => {
 
   it("returns the refused substitution with the score before it", () => {
     const result = upsertEntries(
-      { startingLineups, entries: [rally(1, 3, 2)] },
+      { startingLineups, entries: [rally(0, "away"), rally(1)] },
       [sub(2, "z", "x")],
     );
     expect(result).toMatchObject({
-      invalid: { substitutionId: "sub-2", scoreBefore: { home: 3, away: 2 } },
+      invalid: { substitutionId: "sub-2", scoreBefore: { home: 1, away: 1 } },
     });
   });
 
@@ -85,38 +86,30 @@ describe("upsertEntries", () => {
     });
   });
 
-  it("returns the merged entries and the lineups the set already had when refusing", () => {
-    const current = {
-      home: { ...lineup(), starting: lineup().starting.slice().reverse() },
-    };
-    const result = upsertEntries(
-      { startingLineups, lineups: current, entries: [rally(3, 1, 0)] },
-      [sub(2, "z", "x"), rally(1, 0, 1)],
-    );
+  it("returns the merged entries when refusing", () => {
+    const result = upsertEntries({ startingLineups, entries: [rally(3)] }, [
+      sub(2, "z", "x"),
+      rally(1, "away"),
+    ]);
     if (!("invalid" in result)) throw new Error("expected a refusal");
     expect(result.set.entries.map((e) => e.id)).toEqual([
       "rally-1",
       "sub-2",
       "rally-3",
     ]);
-    expect(result.set.lineups).toBe(current);
   });
 });
 
 describe("planEntryUpserts", () => {
   it("creates an unknown id, stamping the recorder and the client's action time", () => {
-    const result = planEntryUpserts(
-      emptySet,
-      [{ entry: rally(1, 1, 0), at }],
-      "p1",
-    );
+    const result = planEntryUpserts(emptySet, [{ entry: rally(1), at }], "p1");
     if ("invalid" in result) throw new Error("expected a set");
-    const created = { ...rally(1, 1, 0), recordedBy: "p1", recordedAt: at };
+    const created = { ...rally(1), recordedBy: "p1", recordedAt: at };
     expect(result.steps).toEqual([{ id: "rally-1", created }]);
     expect(result.set.entries).toEqual([created]);
   });
 
-  it("takes a resend carrying other content as no step and keeps the stored content and lineups", () => {
+  it("takes a resend carrying other content as no step and keeps the stored content", () => {
     const set = setOf(sub(1, "a", "x"));
     const result = planEntryUpserts(
       set,
@@ -126,29 +119,33 @@ describe("planEntryUpserts", () => {
     if ("invalid" in result) throw new Error("expected a set");
     expect(result.steps).toEqual([]);
     expect(result.set.entries).toEqual(set.entries);
-    expect(onCourt(result.set.lineups)).toEqual(["x", "b", "c", "d", "e", "f"]);
+    expect(onCourt(result.set)).toEqual(["x", "b", "c", "d", "e", "f"]);
   });
 
   it("keeps the rally and both attributions when someone else resends the recording", () => {
-    const original = rally(1, 1, 0);
+    const original = rally(1);
     const set = {
       ...emptySet,
       entries: [{ ...original, ...record, editedBy: "p2", editedAt: later }],
     };
-    const result = planEntryUpserts(set, [{ entry: rally(1, 2, 0), at }], "p3");
+    const result = planEntryUpserts(
+      set,
+      [{ entry: rally(1, "home", "p2"), at }],
+      "p3",
+    );
     expect(result.set.entries).toEqual(set.entries);
   });
 
   it("keeps the recorder and stamps the last editor on an edit", () => {
-    const set = setOf(rally(1, 1, 0));
+    const set = setOf(rally(1));
     const result = planEntryUpserts(
       set,
-      [{ entry: rally(1, 2, 0), at: later }],
+      [{ entry: rally(1, "home", "p2"), at: later }],
       "p2",
     );
     if ("invalid" in result) throw new Error("expected a set");
     const edited = {
-      ...rally(1, 2, 0),
+      ...rally(1, "home", "p2"),
       ...record,
       editedBy: "p2",
       editedAt: later,
@@ -160,22 +157,22 @@ describe("planEntryUpserts", () => {
   it.each([
     [
       "an edit",
-      setOf(rally(1, 1, 0)),
-      [{ entry: { ...rally(1, 2, 0), seq: 2 }, at: later }],
+      setOf(rally(1)),
+      [{ entry: { ...rally(1, "home", "p2"), seq: 2 }, at: later }],
       "p2",
     ],
     [
       "a resend of the same recorder and instant",
-      setOf(rally(1, 1, 0)),
-      [{ entry: { ...rally(1, 1, 0), seq: 2 }, at }],
+      setOf(rally(1)),
+      [{ entry: { ...rally(1), seq: 2 }, at }],
       "p1",
     ],
     [
       "an edit after a create in the same batch",
       emptySet,
       [
-        { entry: rally(1, 1, 0), at },
-        { entry: { ...rally(1, 2, 0), seq: 2 }, at: later },
+        { entry: rally(1), at },
+        { entry: { ...rally(1, "home", "p2"), seq: 2 }, at: later },
       ],
       "p1",
     ],
@@ -188,15 +185,15 @@ describe("planEntryUpserts", () => {
   it.each([
     [
       "a stored rally",
-      setOf(rally(1, 1, 0)),
-      [{ entry: rally(1, 1, 0, false), at: later }],
+      setOf(rally(1)),
+      [{ entry: rally(1, "away"), at: later }],
     ],
     [
       "a rally created earlier in the same batch",
       emptySet,
       [
-        { entry: rally(1, 1, 0), at },
-        { entry: rally(1, 1, 0, false), at: later },
+        { entry: rally(1), at },
+        { entry: rally(1, "away"), at: later },
       ],
     ],
   ])("rejects an edit of %s that changes the winner", (_, set, writes) => {
@@ -208,13 +205,13 @@ describe("planEntryUpserts", () => {
   it.each([
     [
       "a stored rally into a substitution",
-      setOf(rally(1, 1, 0)),
+      setOf(rally(1)),
       [{ entry: { ...sub(1, "a", "x"), id: "rally-1" }, at: later }],
     ],
     [
       "a stored substitution into a rally",
       setOf({ ...sub(1, "a", "x") }),
-      [{ entry: { ...rally(1, 1, 0), id: "sub-1" }, at: later }],
+      [{ entry: { ...rally(1), id: "sub-1" }, at: later }],
     ],
   ])("rejects an edit that turns %s", (_, set, writes) => {
     expect(() => planEntryUpserts(set, writes, "p1")).toThrow(
@@ -226,8 +223,8 @@ describe("planEntryUpserts", () => {
     const result = planEntryUpserts(
       emptySet,
       [
-        { entry: rally(1, 1, 0), at },
-        { entry: rally(1, 2, 0), at: later },
+        { entry: rally(1), at },
+        { entry: rally(1, "home", "p2"), at: later },
       ],
       "p1",
     );
@@ -238,16 +235,44 @@ describe("planEntryUpserts", () => {
     ]);
   });
 
+  it("refuses a rally whose two actions cannot belong together", () => {
+    const entry = {
+      ...rally(1),
+      away: { action: "reception-fault" as const },
+    };
+
+    expect(() => planEntryUpserts(emptySet, [{ entry, at }], "p1")).toThrow(
+      expect.objectContaining({ reason: GameReason.RALLY_NOT_ALLOWED }),
+    );
+  });
+
+  it("drops a side the edit no longer names", () => {
+    const ownFault: EntryContent = {
+      type: EntryType.RALLY,
+      id: "rally-1",
+      seq: 1,
+      home: { action: "attack-fault", gamePlayerId: "a" },
+    };
+    const result = planEntryUpserts(
+      setOf({ ...ownFault, away: { action: "block-point" } }),
+      [{ entry: ownFault, at: later }],
+      "p2",
+    );
+
+    if ("invalid" in result) throw new Error("expected a set");
+    expect(result.set.entries[0]).not.toHaveProperty("away");
+  });
+
   it("refuses a starting lineup that invalidates a recorded substitution", () => {
     const changed: SetLineups = {
       home: {
         ...lineup(),
-        starting: lineup().starting.filter((p) => p.id !== "a"),
+        starting: lineup().starting.filter((p) => p.gamePlayerId !== "a"),
       },
     };
     const result = planEntryUpserts(
       { startingLineups: changed, entries: [stored(sub(1, "a", "x"))] },
-      [{ entry: rally(2, 1, 0), at }],
+      [{ entry: rally(2), at }],
       "p1",
     );
     expect(result).toMatchObject({
@@ -256,8 +281,8 @@ describe("planEntryUpserts", () => {
   });
 
   it.each([
-    ["id", { ...rally(1, 1, 0), id: undefined }],
-    ["seq", { ...rally(1, 1, 0), seq: undefined }],
+    ["id", { ...rally(1), id: undefined }],
+    ["seq", { ...rally(1), seq: undefined }],
   ])("rejects a write lacking its %s", (_, entry) => {
     const run = () =>
       planEntryUpserts(
@@ -287,20 +312,20 @@ const write = (...entries: EntryContent[]) =>
 const lineupsOf = (...entries: EntryContent[]) => {
   const result = write(...entries);
   if ("invalid" in result) throw new Error("expected a set");
-  return result.set.lineups;
+  return currentLineups(result.set);
 };
 
-describe("Current lineup recomputation through upsertEntries", () => {
+describe("the current lineup", () => {
   it("marks both players of a substitution with its seq", () => {
     const lineups = lineupsOf(sub(1, "a", "x"));
 
     expect(lineups.home.starting[0]).toMatchObject({
-      id: "x",
-      sub: { id: "a", entryIndex: { in: 1 } },
+      gamePlayerId: "x",
+      sub: { gamePlayerId: "a", entryIndex: { in: 1 } },
     });
     expect(lineups.home.substitutes[0]).toMatchObject({
-      id: "a",
-      sub: { id: "x", entryIndex: { in: 1 } },
+      gamePlayerId: "a",
+      sub: { gamePlayerId: "x", entryIndex: { in: 1 } },
     });
   });
 
@@ -308,8 +333,8 @@ describe("Current lineup recomputation through upsertEntries", () => {
     const lineups = lineupsOf(sub(0, "a", "x"), sub(3, "x", "a"));
 
     expect(lineups.home.starting[0]).toMatchObject({
-      id: "a",
-      sub: { id: "x", entryIndex: { in: 0, out: 3 } },
+      gamePlayerId: "a",
+      sub: { gamePlayerId: "x", entryIndex: { in: 0, out: 3 } },
     });
   });
 
@@ -319,21 +344,26 @@ describe("Current lineup recomputation through upsertEntries", () => {
 
     const edited = upsertEntries(withXOnCourt.set, [sub(0, "a", "y")]);
 
-    expect(edited).toMatchObject({
-      set: {
-        lineups: {
-          home: {
-            starting: ["y", "b", "c", "d", "e", "f"].map((id) => ({ id })),
-          },
-        },
-      },
-    });
+    expect(onCourt(edited.set)).toEqual(["y", "b", "c", "d", "e", "f"]);
   });
 
   it("names the first substitution in seq order that cannot apply", () => {
     const result = write(sub(2, "a", "x"), sub(1, "x", "y"), sub(3, "q", "y"));
 
     expect(result).toMatchObject({ invalid: { substitutionId: "sub-1" } });
+  });
+
+  it("passes over a substitution that does not fit and applies the later ones", () => {
+    const entries = [sub(0, "q", "x"), sub(1, "a", "x"), sub(2, "b", "y")];
+
+    expect(onCourt({ startingLineups: starting, entries })).toEqual([
+      "x",
+      "y",
+      "c",
+      "d",
+      "e",
+      "f",
+    ]);
   });
 
   it("refuses a substitution whose incoming player is already on court", () => {
@@ -343,7 +373,7 @@ describe("Current lineup recomputation through upsertEntries", () => {
   });
 
   it("refuses a substitution on a side that has no lineup", () => {
-    const away = { ...sub(0, "a", "x"), team: Side.AWAY };
+    const away = { ...sub(0, "a", "x"), team: "away" as const };
 
     expect(write(away)).toMatchObject({ invalid: { substitutionId: "sub-0" } });
   });
@@ -352,6 +382,13 @@ describe("Current lineup recomputation through upsertEntries", () => {
     const lineups = lineupsOf(sub(0, "a", "x"));
 
     expect(lineups.home.liberos).toEqual(starting.home.liberos);
-    expect(onCourt(starting)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    expect(onCourt({ startingLineups: starting, entries: [] })).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+    ]);
   });
 });

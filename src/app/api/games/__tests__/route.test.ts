@@ -130,7 +130,7 @@ describe("POST /api/games", () => {
     const createdGame = { id: "game-1" };
     const body = {
       info: {
-        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+        format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
       },
       teams: {
         home: { name: "A", players: [] },
@@ -162,7 +162,7 @@ describe("POST /api/games", () => {
     const consoleSpy = silenceConsoleError();
     const req = routeRequest("http://localhost/api/games?ti=team-1", "POST", {
       info: {
-        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+        format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
       },
       teams: {
         home: { name: "A", players: [] },
@@ -179,18 +179,18 @@ describe("POST /api/games", () => {
   });
 
   it.each([
-    ["an even set count", { setCount: 4 }],
+    ["an even set count", { maxSets: 4 }],
     ["no target score", { targetScore: undefined }],
     ["a target score of 0", { targetScore: 0 }],
     ["a target score of 100", { targetScore: 100 }],
     ["a fractional target score", { targetScore: 21.5 }],
-    ["deciding points of 0", { decidingSetPoints: 0 }],
-    ["deciding points of 100", { decidingSetPoints: 100 }],
+    ["deciding points of 0", { decidingSetTargetScore: 0 }],
+    ["deciding points of 100", { decidingSetTargetScore: 100 }],
   ])("returns 400 for a match format with %s", async (_label, change) => {
     const consoleSpy = silenceConsoleError();
-    const scoring = { setCount: 3, targetScore: 25, decidingSetPoints: 15 };
+    const format = { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 };
     const req = routeRequest("http://localhost/api/games?ti=team-1", "POST", {
-      info: { scoring: { ...scoring, ...change } },
+      info: { format: { ...format, ...change } },
       teams: { home: { name: "A", players: [] }, away: { name: "B" } },
     });
 

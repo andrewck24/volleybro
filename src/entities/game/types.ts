@@ -1,4 +1,4 @@
-import type { Lineup } from "@/entities/team";
+import type { Lineup, LineupPlayer } from "@/entities/team";
 
 export enum MatchPhase {
   NONE,
@@ -21,9 +21,9 @@ export enum MatchCategory {
 }
 
 export type PlayingFormat = {
-  setCount: number | null;
+  maxSets: number | null;
   targetScore?: number;
-  decidingSetPoints: number;
+  decidingSetTargetScore: number;
 };
 
 type MatchInfo = {
@@ -33,7 +33,7 @@ type MatchInfo = {
   phase?: MatchPhase;
   division?: MatchDivision;
   category?: MatchCategory;
-  scoring: PlayingFormat;
+  format: PlayingFormat;
   location?: {
     city?: string;
     hall?: string;
@@ -45,19 +45,11 @@ type MatchInfo = {
   };
 };
 
-export enum MoveType {
-  SERVING = 1,
-  BLOCKING,
-  ATTACK,
-  RECEPTION,
-  DEFENSE,
-  SETTING,
-  UNFORCED,
-}
 export type GamePlayer = {
   id: string;
-  name: string;
+  playerId?: string;
   number: number;
+  name?: string;
 };
 type Staff = {
   id: string;
@@ -66,38 +58,49 @@ type Staff = {
   position: "" | "C" | "AC" | "T" | "M";
 };
 
-type GameTeam = {
+export type GameTeam = {
   id?: string;
   name: string;
   nickname?: string;
   players?: GamePlayer[];
   staffs?: Staff[];
-  lineup?: Lineup;
+  lineup?: SetLineup;
 };
 
-type RallyDetail = {
-  score: number;
-  type: MoveType;
-  num: number;
-  player?: {
-    id: string | null;
-    zone: number;
-  };
+export type PointAction = "serve-point" | "block-point" | "attack-point";
+
+export type FaultAction =
+  | "serve-fault"
+  | "block-fault"
+  | "attack-fault"
+  | "reception-fault"
+  | "defense-fault"
+  | "setting-fault"
+  | "rotation-fault"
+  | "penalty";
+
+export type ScoringAction = PointAction | FaultAction;
+
+type RallyAction<A extends ScoringAction> = {
+  action: A;
+  gamePlayerId?: string;
 };
 
-type Rally = {
-  win: boolean;
-  home: RallyDetail;
-  away: RallyDetail;
+export type Rally =
+  | { home: RallyAction<PointAction>; away?: RallyAction<FaultAction> }
+  | { away: RallyAction<FaultAction>; home?: never }
+  | { away: RallyAction<PointAction>; home?: RallyAction<FaultAction> }
+  | { home: RallyAction<FaultAction>; away?: never };
+
+export type RallySides = {
+  home?: RallyAction<ScoringAction>;
+  away?: RallyAction<ScoringAction>;
 };
 
-export enum Side {
-  HOME = 1,
-  AWAY = 0,
-}
+export type TeamSide = "home" | "away";
 
 type Substitution = {
-  team: Side;
+  team: TeamSide;
   players: {
     in: string;
     out: string;
@@ -105,11 +108,11 @@ type Substitution = {
 };
 
 type Timeout = {
-  team: Side;
+  team: TeamSide;
 };
 
 type Challenge = {
-  team: Side;
+  team: TeamSide;
   challengeType: string;
   success: boolean;
 };
@@ -140,6 +143,10 @@ export type EntryContent =
   | TimeoutEntry
   | ChallengeEntry;
 
+export type SubmittedEntry =
+  | ({ type: EntryType.RALLY } & EntryIdentity & RallySides)
+  | Exclude<EntryContent, { type: EntryType.RALLY }>;
+
 export type EntryRecord = {
   recordedBy: string;
   recordedAt: Date;
@@ -149,20 +156,47 @@ export type EntryRecord = {
 
 export type Entry = EntryContent & EntryRecord;
 
-export type EntryWrite = { entry: EntryContent; at: Date };
+export type EntryWrite = { entry: SubmittedEntry; at: Date };
 
-export type SetLineups = {
-  home: Lineup;
-  away?: Lineup;
+export type SetLineupPlayer = {
+  gamePlayerId: string | null;
+  position?: LineupPlayer["position"];
 };
 
-export type SetWinner = "home" | "away";
-export type MatchWinner = SetWinner | "draw";
+type LineupOf<P> = {
+  options: Lineup["options"];
+  starting: P[];
+  liberos: P[];
+  substitutes: P[];
+};
+
+export type SetLineup = LineupOf<SetLineupPlayer>;
+
+export type SetLineups = {
+  home: SetLineup;
+  away?: SetLineup;
+};
+
+export type CurrentLineupPlayer = SetLineupPlayer & {
+  sub?: {
+    gamePlayerId: string | null;
+    entryIndex: { in?: number; out?: number };
+  };
+};
+
+export type CurrentLineup = LineupOf<CurrentLineupPlayer>;
+
+export type CurrentLineups = {
+  home: CurrentLineup;
+  away?: CurrentLineup;
+};
+
+export type MatchWinner = TeamSide | "draw";
 
 export type SetResult = {
-  winner: SetWinner;
+  winner: TeamSide;
   endedBy: "score" | "set" | "match";
-  replaced?: SetWinner;
+  replaced?: TeamSide;
 };
 
 export type MatchResult = {
@@ -174,9 +208,8 @@ export type Set = {
   result: SetResult | null;
   targetScore?: number;
   startingLineups: SetLineups;
-  lineups: SetLineups;
   options: {
-    serve: "home" | "away";
+    serve: TeamSide;
     time?: {
       start: string;
       end: string;
@@ -230,22 +263,7 @@ export type GameSummary = {
   };
 };
 
-type DerivableDetail = {
-  score: number;
-  type: MoveType;
-  player?: { id?: string | null } | null;
-};
-
-export type DerivableRally = {
-  win: boolean;
-  home: DerivableDetail;
-  away: DerivableDetail;
-};
-
-export type DerivableEntry = {
+export type DerivableEntry = RallySides & {
   type: EntryType;
-  win?: boolean;
-  home?: DerivableDetail;
-  away?: DerivableDetail;
-  team?: Side;
+  team?: TeamSide;
 };

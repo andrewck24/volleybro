@@ -1,4 +1,5 @@
-import { EntryType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import {
   applyFlushedEntries,
   deriveSyncStatus,
@@ -378,9 +379,9 @@ describe("mergePendingEntries", () => {
 describe("queued substitutions", () => {
   const lineup = {
     options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-    starting: [{ id: "p1", position: "OH" }],
+    starting: [{ gamePlayerId: "p1", position: "OH" }],
     liberos: [],
-    substitutes: [{ id: "p2", position: "OH" }],
+    substitutes: [{ gamePlayerId: "p2", position: "OH" }],
   };
   const game = () =>
     ({
@@ -388,7 +389,6 @@ describe("queued substitutions", () => {
       sets: [
         {
           startingLineups: { home: lineup },
-          lineups: { home: lineup },
           entries: [],
         },
       ],
@@ -398,11 +398,12 @@ describe("queued substitutions", () => {
     id: "sub-1",
     seq: 0,
     at: "2026-10-27T01:02:03.000Z",
-    team: Side.HOME,
+    team: "home",
     players,
   });
   const onCourt = (merged: GameView | undefined) =>
-    merged?.sets[0]?.lineups.home.starting.map((p) => p.id);
+    merged &&
+    currentLineups(merged.sets[0]!).home.starting.map((p) => p.gamePlayerId);
 
   it("keeps the confirmed lineup when a queued substitution cannot apply", () => {
     const merged = mergePendingEntries(

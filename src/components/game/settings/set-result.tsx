@@ -16,7 +16,7 @@ import {
   deriveGameResults,
   isManuallyEnded,
   leaderOf,
-  type SetWinner,
+  type TeamSide,
   applySetResult,
   setResultExpectation,
   type SetResultExpectation,
@@ -48,7 +48,7 @@ export const SetResultEditor = ({
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const [picked, setPicked] = useState<SetWinner | null>(null);
+  const [picked, setPicked] = useState<TeamSide | null>(null);
   const [pending, setPending] = useState<{
     requested: SetResultRequest;
   } | null>(null);

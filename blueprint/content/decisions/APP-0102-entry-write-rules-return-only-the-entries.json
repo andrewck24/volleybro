@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0102",
+  "title": "Entry write rules live in one entities module and produce only entries",
+  "capabilities": ["game-recording/persistence", "platform/clean-architecture"],
+  "context": "The entry write rules recomputed the current lineup and returned it to be stored. The current lineup is no longer stored, so a write has nothing but entries to produce.",
+  "decision": "Two functions in entities own the rules and are the only entry write surface. `upsertEntries(set, entries)` is shared by client and server: it overwrites by id, orders by seq and checks the substitutions, and returns the set with the merged entries, or the same set beside the first refused substitution and the score before it. `planEntryUpserts(set, writes, operator)` is server only: it classifies each write as create, creation resend or edit, refuses a rally whose two actions cannot belong together and an edit that changes the type, the seq or the winner, stamps the recorder and the last editor, and calls `upsertEntries`. The merge is private to the module. The recorder is decided only on the server from the session. The Mongo adapter only turns steps into positional writes and guards the version.",
+  "alternatives": [
+    {
+      "option": "Keep the merge exported and let each caller compose it",
+      "reason": "Every new caller repeats the order and the handling of an invalid substitution, and client and server can drift apart."
+    },
+    {
+      "option": "Check the pair of actions in the use case",
+      "reason": "The rule could then be skipped by a caller of the write rules, and it would run before the write is known to be a create or an edit."
+    },
+    {
+      "option": "Predict the recorder on the client",
+      "reason": "The recorder is a fact of the trust boundary; a guess could be shown and then contradicted."
+    }
+  ],
+  "consequences": [
+    "Each caller decides what an invalid result means: the server throws `INVALID_SUBSTITUTION`, the client stops a substitution before the optimistic update, and the pending queue shows the merged entries.",
+    "Create, resend, edit, recorder and refusal rules are proven by entities unit tests without a database; integration tests keep only the behavior of the storage."
+  ],
+  "revisitTriggers": [
+    "A second persistence adapter needs a different write plan.",
+    "The client gains rules the server must not share."
+  ],
+  "originChange": "rally-actions"
+}

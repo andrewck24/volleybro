@@ -6,6 +6,10 @@ import { applyEntry } from "@/lib/features/game/helpers/optimistic/rally.helper"
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { GameView, PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
+import {
+  createRecordedRally,
+  toEntryView,
+} from "@test/support/fixtures/entries";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 
@@ -13,7 +17,7 @@ const serverGame = (seqs: number[]): GameView =>
   ({
     id: "game-1",
     result: null,
-    info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+    info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
     sets: [
       {
         result: null,
@@ -23,7 +27,7 @@ const serverGame = (seqs: number[]): GameView =>
   }) as never;
 
 const entry = (id: string, seq: number) =>
-  ({ id, seq, win: true, home: {}, away: {} }) as PendingEntry["entry"];
+  toEntryView(createRecordedRally({ id, seq })) as PendingEntry["entry"];
 
 let store: AppStore;
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -100,13 +104,7 @@ it("records two rallies without either landing in the cache twice", async () => 
   await waitFor(() => expect(result.current.game).toBeDefined());
 
   const record = async (id: string, entryIndex: number) => {
-    const draft = {
-      id,
-      seq: entryIndex,
-      win: true,
-      home: { score: entryIndex, type: 0, num: 0 },
-      away: { score: 0 },
-    } as never;
+    const draft = entry(id, entryIndex) as never;
     await act(async () => {
       await result.current.mutate((raw) => applyEntry(raw!, 0, draft), {
         revalidate: false,
@@ -150,7 +148,7 @@ it("records onto a cache the server has cut back, without leaving a gap", async 
   const entryIndex = result.current.game!.sets[0]!.entries.length;
   expect(entryIndex).toBe(2);
 
-  const draft = { id: "q2", seq: entryIndex, win: true, home: {}, away: {} };
+  const draft = entry("q2", entryIndex);
   await act(async () => {
     await result.current.mutate((raw) => applyEntry(raw!, 0, draft as never), {
       revalidate: false,

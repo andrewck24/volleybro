@@ -1,5 +1,5 @@
 "use client";
-import { moveLabel } from "@/components/landing/copy";
+import { rallyLabel } from "@/components/landing/copy";
 import { FOLDED_RALLIES } from "@/components/landing/demo-data";
 import { EntryRows } from "@/components/landing/entry-rows";
 import { useRally } from "@/components/landing/rally";
@@ -65,7 +65,7 @@ export const RallyLayer = () => {
   const last =
     recordedRallyCount > 0 ? FOLDED_RALLIES[recordedRallyCount - 1]! : null;
   const spot = rallies > 0 ? spotOf(rallies) : null;
-  const rally = rallies > 0 ? FOLDED_RALLIES[rallies - 1]! : null;
+  const landed = rallies > 0 ? FOLDED_RALLIES[rallies - 1]! : null;
 
   return (
     <div
@@ -77,17 +77,17 @@ export const RallyLayer = () => {
     >
       <div className="landing-net-post flex items-baseline rounded-lg bg-card px-3 py-1.5 text-card-foreground shadow-md">
         <span className="text-xl font-bold tabular-nums lg:text-2xl">
-          {last?.homeScore ?? 0}
+          {last?.score.home ?? 0}
           <span className="px-1.5">:</span>
-          {last?.awayScore ?? 0}
+          {last?.score.away ?? 0}
         </span>
       </div>
 
-      {spot && rally && (
+      {spot && landed && (
         <div
           key={`${setNo}-${rallies}`}
           data-is-live={isLive || undefined}
-          data-lands-on-our-half={!rally.homeWon || undefined}
+          data-lands-on-our-half={!landed.homeWon || undefined}
           className="landing-mark text-court-foreground"
           style={
             {
@@ -104,7 +104,7 @@ export const RallyLayer = () => {
             <span className="landing-mark-ring" />
           </span>
           <span className="landing-mark-label font-bold">
-            {moveLabel(rally.homeMoveIndex, rally.homeWon)}
+            {rallyLabel(landed.rally)}
           </span>
         </div>
       )}

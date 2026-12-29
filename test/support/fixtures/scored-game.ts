@@ -1,18 +1,9 @@
 import type { SetResult } from "@/entities/game";
-import { createRecordedRally } from "./entries";
 import { createLineupGame } from "./lineup-game";
+import { ralliesTo } from "./rallies";
 import { byScore } from "./results";
 
 export const base = createLineupGame();
-
-export const rally = (home: number, away: number, id = "e1", seq = 0) =>
-  createRecordedRally({
-    id,
-    seq,
-    win: home > away,
-    home: { ...createRecordedRally().home, score: home },
-    away: { ...createRecordedRally().away, score: away },
-  });
 
 export const createScoredSet = (
   home: number,
@@ -22,7 +13,7 @@ export const createScoredSet = (
   ...base.sets[0]!,
   targetScore,
   result: byScore(win) as SetResult | null,
-  entries: [rally(home, away)],
+  entries: ralliesTo(home, away),
 });
 
 export const createScoredGame = (

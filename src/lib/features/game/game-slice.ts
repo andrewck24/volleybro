@@ -1,19 +1,26 @@
 import {
   EntryType,
-  Side,
   isHomeServingAtEntry,
   deriveSetPhase,
   isManuallyEnded,
-  scoringMoves,
-  type ScoringMove,
+  lineupAtEntry,
+  rowOfZone,
+  scoreAfter,
+  scoreAt,
+  winnerOf,
 } from "@/entities/game";
-import { getPreviousScores } from "@/lib/features/game/helpers";
+import {
+  causesOf,
+  draftOfRally,
+  draftSides,
+} from "@/lib/features/game/helpers";
 import type {
   GameDraftMode,
   GameView,
   ReduxEntryDraft,
   ReduxGameState,
   ReduxStatus,
+  SideAction,
 } from "@/lib/features/game/types";
 import {
   createSlice,
@@ -30,19 +37,12 @@ const statusState: ReduxStatus = {
   panel: "home",
 };
 
-const rallyDetailState: ReduxEntryDraft["home"] = {
-  score: 0,
-  type: null,
-  num: null,
-  player: { id: "", zone: 0 },
-};
-
 const entryDraftState: ReduxEntryDraft = {
   id: "",
   seq: 0,
-  win: null,
-  home: rallyDetailState,
-  away: rallyDetailState,
+  player: null,
+  choice: null,
+  cause: null,
 };
 
 const initialState: ReduxGameState = {
@@ -69,7 +69,7 @@ const initialize: CaseReducer<
   state.id = game.id;
   state.setIndex = setIndex;
   state.general.status = {
-    scores: getPreviousScores(set?.entries, entryIndex),
+    scores: scoreAt(set?.entries, entryIndex),
     entryIndex,
     isServing,
     isSetInProgress: isSetInProgress && !isManuallyEnded(game.result),
@@ -99,7 +99,7 @@ const setEntryDraftPlayer: CaseReducer<
 > = (state, action) => {
   const { mode, id, zone } = action.payload;
   const draft = state[mode];
-  const isSamePlayer = id === draft.entryDraft.home.player?.id;
+  const isSamePlayer = id === draft.entryDraft.player?.id;
 
   draft.status.panel = "home";
   const { id: entryId, seq } = draft.entryDraft;
@@ -107,54 +107,27 @@ const setEntryDraftPlayer: CaseReducer<
     ...entryDraftState,
     id: entryId,
     seq,
-    home: {
-      ...entryDraftState.home,
-      player: isSamePlayer ? entryDraftState.home.player : { id, zone },
-      score: draft.status.scores.home,
-    },
-    away: {
-      ...entryDraftState.away,
-      score: draft.status.scores.away,
-    },
+    player: isSamePlayer ? null : { id, row: rowOfZone(zone) },
   };
 };
 
-const setEntryDraftHomeMove: CaseReducer<
+const setEntryDraftChoice: CaseReducer<
   ReduxGameState,
-  PayloadAction<{ mode: GameDraftMode; move: ScoringMove }>
+  PayloadAction<{ mode: GameDraftMode; choice: SideAction }>
 > = (state, action) => {
-  const { mode, move } = action.payload;
+  const { mode, choice } = action.payload;
   const draft = state[mode];
-  const { win, type, num, outcome } = move;
-  const { home, away } = draft.status.scores;
-  const [outcomeNum = 0] = outcome;
-
   draft.status.panel = "away";
-  draft.entryDraft.win = win;
-  draft.entryDraft.home = {
-    ...draft.entryDraft.home,
-    score: win ? home + 1 : home,
-    type,
-    num,
-  };
-  draft.entryDraft.away = {
-    ...draft.entryDraft.away,
-    score: win ? away : away + 1,
-    type: scoringMoves[outcomeNum]?.type ?? null,
-    num: outcomeNum,
-  };
+  draft.entryDraft.choice = choice;
+  draft.entryDraft.cause = causesOf(choice)[0] ?? null;
 };
 
-const setEntryDraftAwayMove: CaseReducer<
+const setEntryDraftCause: CaseReducer<
   ReduxGameState,
-  PayloadAction<{ mode: GameDraftMode; move: ScoringMove }>
+  PayloadAction<{ mode: GameDraftMode; cause: SideAction }>
 > = (state, action) => {
-  const {
-    mode,
-    move: { type, num },
-  } = action.payload;
-  const draft = state[mode];
-  draft.entryDraft.away = { ...draft.entryDraft.away, type, num };
+  const { mode, cause } = action.payload;
+  state[mode].entryDraft.cause = cause;
 };
 
 const confirmEntryDraftRally: CaseReducer<
@@ -163,32 +136,20 @@ const confirmEntryDraftRally: CaseReducer<
 > = (state, action) => {
   const { isSetInProgress, isSetPoint } = action.payload;
   const draft = state.general;
-  const { entryIndex } = draft.status;
+  const { entryIndex, scores } = draft.status;
+  const winner = winnerOf(draftSides(draft.entryDraft));
 
   draft.status = {
     ...draft.status,
-    scores: {
-      home: draft.entryDraft.home.score,
-      away: draft.entryDraft.away.score,
-    },
+    scores: scoreAfter(scores, winner),
     entryIndex: entryIndex + 1,
-    isServing: draft.entryDraft.win ?? false,
+    isServing: winner === "home",
     isSetInProgress,
     isSetPoint,
     panel: "home",
   };
 
-  draft.entryDraft = {
-    ...entryDraftState,
-    home: {
-      ...entryDraftState.home,
-      score: draft.status.scores.home,
-    },
-    away: {
-      ...entryDraftState.away,
-      score: draft.status.scores.away,
-    },
-  };
+  draft.entryDraft = entryDraftState;
 };
 
 const setEntryDraftSubstitution: CaseReducer<
@@ -197,12 +158,12 @@ const setEntryDraftSubstitution: CaseReducer<
 > = (state, action) => {
   const { mode, playerId } = action.payload;
   const draft = state[mode];
-  const outPlayer = draft.entryDraft.home.player?.id;
+  const outPlayer = draft.entryDraft.player?.id;
   if (!outPlayer) return;
   draft.entryDraft = {
     ...draft.entryDraft,
     substitution: {
-      team: Side.HOME,
+      team: "home",
       players: { in: playerId, out: outPlayer },
     },
   };
@@ -223,17 +184,7 @@ const confirmEntryDraftSubstitution: CaseReducer<ReduxGameState> = (state) => {
   const draft = state.general;
   draft.status.panel = "home";
   draft.status.entryIndex += 1;
-  draft.entryDraft = {
-    ...entryDraftState,
-    home: {
-      ...entryDraftState.home,
-      score: draft.status.scores.home,
-    },
-    away: {
-      ...entryDraftState.away,
-      score: draft.status.scores.away,
-    },
-  };
+  draft.entryDraft = entryDraftState;
 };
 
 const setPanel: CaseReducer<
@@ -247,17 +198,15 @@ const setPanel: CaseReducer<
 const resetEntryDraft: CaseReducer<ReduxGameState> = (state) => {
   const draft = state.general;
   draft.status.panel = "home";
-  draft.entryDraft = {
-    ...entryDraftState,
-    home: {
-      ...entryDraftState.home,
-      score: draft.status.scores.home,
-    },
-    away: {
-      ...entryDraftState.away,
-      score: draft.status.scores.away,
-    },
-  };
+  draft.entryDraft = entryDraftState;
+};
+
+const rowOfPlayer = (
+  starting: readonly { gamePlayerId: string | null }[],
+  gamePlayerId: string | undefined,
+) => {
+  const index = starting.findIndex((p) => p.gamePlayerId === gamePlayerId);
+  return index === -1 ? undefined : rowOfZone(index + 1);
 };
 
 const setEditingEntryStatus: CaseReducer<
@@ -270,33 +219,30 @@ const setEditingEntryStatus: CaseReducer<
   const entry = set?.entries[entryIndex];
   if (!entry) return;
   const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
+  const isServing = isHomeServingAtEntry(set, entryIndex);
 
   state.editing.editWriteKey = null;
   state.editing.entryDraft = {
+    ...entryDraftState,
     id: entry.id,
     seq: entry.seq,
-    win: entry.type === EntryType.RALLY ? entry.win : null,
-    home:
-      entry.type === EntryType.RALLY
-        ? entry.home
-        : entry.type === EntryType.SUBSTITUTION
-          ? {
-              ...rallyDetailState,
-              player: { id: entry.players.out, zone: 0 },
-            }
-          : rallyDetailState,
-    away: entry.type === EntryType.RALLY ? entry.away : rallyDetailState,
-    ...(entry.type === EntryType.SUBSTITUTION
-      ? { substitution: entry }
-      : entry.type === EntryType.TIMEOUT
-        ? { timeout: entry }
-        : entry.type === EntryType.CHALLENGE
-          ? { challenge: entry }
-          : {}),
+    ...(entry.type === EntryType.RALLY
+      ? draftOfRally(
+          entry,
+          rowOfPlayer(
+            lineupAtEntry(set, entryIndex, isServing).starting,
+            entry.home?.gamePlayerId,
+          ),
+        )
+      : entry.type === EntryType.SUBSTITUTION
+        ? { player: { id: entry.players.out }, substitution: entry }
+        : entry.type === EntryType.TIMEOUT
+          ? { timeout: entry }
+          : { challenge: entry }),
   };
   state.editing.status = {
-    isServing: isHomeServingAtEntry(set, entryIndex),
-    scores: getPreviousScores(set?.entries, entryIndex),
+    isServing,
+    scores: scoreAt(set.entries, entryIndex),
     entryIndex,
     isSetInProgress,
     isSetPoint: isSetPoint,
@@ -312,8 +258,8 @@ const gameSlice = createSlice({
     closeEntryEdit,
     editWriteStaged,
     setEntryDraftPlayer,
-    setEntryDraftHomeMove,
-    setEntryDraftAwayMove,
+    setEntryDraftChoice,
+    setEntryDraftCause,
     confirmEntryDraftRally,
     setEntryDraftSubstitution,
     resetEntryDraftSubstitution,

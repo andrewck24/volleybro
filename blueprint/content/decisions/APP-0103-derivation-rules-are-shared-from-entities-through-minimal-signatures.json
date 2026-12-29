@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0103",
+  "title": "Derivation rules are shared from entities through minimal structural signatures",
+  "capabilities": ["platform/clean-architecture", "game-recording/statistics"],
+  "context": "Client and server derive the same facts of a match: the winner of a rally, the score, the serve, the lineup, the results and the statistics. The earlier record left the query of the previous scores to the frontend, because the scores were stored. They are derived now, so they are a rule of the domain like the others.",
+  "decision": "Everything derived from the entries of a set lives in `src/entities/game/` as pure functions and is imported through its one entrance, by the frontend, the application layer and the repositories alike. Each function declares only the minimal structure it reads, so the domain entry and the view of an API response both satisfy it and neither caller adopts the shape of the other. Two conditions keep this sound: a signature must not ask for `Entry[]` or `Game` when it reads less, and entities must not import server-only modules. Which lineup a form is seeded with is a concern of the interface and stays in the frontend.",
+  "alternatives": [
+    {
+      "option": "Duplicate the rules, one implementation for each side",
+      "reason": "Two implementations drift, and the drift only shows when a person sees a wrong score."
+    },
+    {
+      "option": "Let the frontend count the score for its rows",
+      "reason": "It would be a second copy of who won a rally, the one fact every other figure depends on."
+    }
+  ],
+  "consequences": [
+    "Entities stays free of external dependencies and safe to include in a frontend bundle.",
+    "Statistics are derived when the data or the selected scope changes, not on every render."
+  ],
+  "revisitTriggers": [
+    "Entities acquires a server-only dependency.",
+    "A signature is widened to ask for a whole domain object that it does not read."
+  ],
+  "originChange": "rally-actions"
+}

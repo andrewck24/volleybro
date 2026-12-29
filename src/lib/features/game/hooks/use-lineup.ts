@@ -17,13 +17,13 @@ export const useLineup = (
 
   const { players } = game.teams.home;
   const toView = ({
-    id,
+    gamePlayerId,
     position,
     sub,
   }: ReturnType<typeof lineupAtEntry>["starting"][number]) => {
-    const substitute = players.find((p) => p.id === sub?.id);
+    const substitute = players.find((p) => p.id === sub?.gamePlayerId);
     return {
-      ...players.find((p) => p.id === id),
+      ...players.find((p) => p.id === gamePlayerId),
       position,
       sub: {
         id: substitute?.id ?? null,

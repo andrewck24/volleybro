@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0101",
+  "title": "A match player has an id of that match, and the link to a team player is separate",
+  "capabilities": ["game-recording/persistence", "platform/clean-architecture"],
+  "context": "A match player was identified by the id of the team player it was copied from. Lineups, rallies and substitutions of a match therefore pointed at the team roster, and a match player without a team player could not be named at all.",
+  "decision": "A match player has its own `id`, unique within the match, and an optional `playerId` that links it to a team player. Everything inside a match names a match player by that id: the lineup slots as `gamePlayerId`, the rally actions as `gamePlayerId`, and the substitutions as `players.in` and `players.out`. That a player named in a lineup belongs to the match is a rule of the entities layer, not of the boundary. An empty lineup slot is stored as `{ gamePlayerId: null, position }`. A lineup template of a team keeps the nullable `playerId` of the team player. Repositories stay the only place that translates between stored ObjectIds and the id strings of the domain, Zod, Redux and React. Matches stored before keep their ids: the same value becomes both the id and the link.",
+  "alternatives": [
+    {
+      "option": "Keep the id of the team player as the identity",
+      "reason": "A match player who is not on the roster, or who is on two rosters, has no identity, and unlinking a player would break the records of the match."
+    },
+    {
+      "option": "Use the position in the list of players",
+      "reason": "It changes when a player is added or removed, and every rally would have to follow."
+    }
+  ],
+  "consequences": [
+    "Only the link says which team player a match player is. Code must not read the id as one, even though both are equal in converted matches.",
+    "The lineup of a match and the lineup template of a team have separate Mongoose schemas."
+  ],
+  "revisitTriggers": [
+    "The players of the opponent are recorded.",
+    "A match player can be linked to another team player afterwards."
+  ],
+  "originChange": "rally-actions"
+}

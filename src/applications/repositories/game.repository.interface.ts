@@ -6,10 +6,10 @@ import {
   type MatchInfoChange,
   type RequestedPlayingFormat,
   type Set,
+  type SetLineup,
   type MatchResultCommand,
   type SetResultCommand,
 } from "@/entities/game";
-import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
   gameId: string;
@@ -21,7 +21,7 @@ export interface SettingChange<Value, Expected = Value | null> {
   requested: Value;
 }
 
-export type ScoringChange = SettingChange<
+export type FormatChange = SettingChange<
   RequestedPlayingFormat,
   Omit<RequestedPlayingFormat, "targetScore"> & { targetScore: number | null }
 >;
@@ -37,7 +37,7 @@ export interface IGameRepository {
   addSet(ref: EntryRef, set: Set, options?: AddSetOptions): Promise<Game>;
   updateSet(
     ref: EntryRef,
-    changes: { options: Set["options"]; lineup?: Lineup },
+    changes: { options: Set["options"]; lineup?: SetLineup },
   ): Promise<Game>;
   upsertEntries(
     ref: EntryRef,
@@ -54,7 +54,7 @@ export interface IGameRepository {
     teamId: string,
     change: MatchInfoChange,
   ): Promise<Game>;
-  changeScoring(gameId: string, change: ScoringChange): Promise<Game>;
+  changeFormat(gameId: string, change: FormatChange): Promise<Game>;
   changeSetResult(ref: EntryRef, command: SetResultCommand): Promise<Game>;
   changeMatchResult(gameId: string, command: MatchResultCommand): Promise<Game>;
   findGameSummaries(

@@ -7,45 +7,41 @@ import {
   SettingRow,
   type EditorControls,
 } from "@/components/game/settings/setting-row";
-import { isSetCountBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
+import { isMaxSetsBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
-  formatOf,
+  matchFormatOf,
   MATCH_FORMATS,
-  useScoringDraft,
-  type ChosenScoring,
-} from "@/hooks/use-scoring-draft";
+  useFormatDraft,
+  type ChosenFormat,
+} from "@/hooks/use-format-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
-import {
-  scoringOf,
-  withScoring,
-  type Scoring,
-} from "@/lib/features/game/helpers";
+import { formatOf, withFormat, type Format } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useRef } from "react";
 
 const LABEL = "賽制";
 const DESCRIPTION = "這場比賽的局數與新一局的目標分數";
 
-const describe = (scoring: Scoring) => {
-  const { setCount, targetScore, decidingSetPoints } = scoring;
+const describe = (format: Format) => {
+  const { maxSets, targetScore, decidingSetTargetScore } = format;
   return [
-    formatOf(scoring)?.name ?? `${setCount} 局`,
+    matchFormatOf(format)?.name ?? `${maxSets} 局`,
     `每局 ${targetScore ?? NEW_PLAYING_FORMAT.targetScore} 分`,
-    ...(setCount !== null && setCount > 1
-      ? [`決勝局 ${decidingSetPoints} 分`]
+    ...(maxSets !== null && maxSets > 1
+      ? [`決勝局 ${decidingSetTargetScore} 分`]
       : []),
   ].join(" · ");
 };
 
-const ScoringFields = ({
+const FormatFields = ({
   startedSets,
-  draft: { setCount, setSetCount, target, deciding },
+  draft: { maxSets, setMaxSets, target, deciding },
 }: {
   startedSets: number;
-  draft: ReturnType<typeof useScoringDraft>;
+  draft: ReturnType<typeof useFormatDraft>;
 }) => {
-  const chosen = formatOf({ setCount });
+  const chosen = matchFormatOf({ maxSets });
 
   return (
     <>
@@ -55,11 +51,11 @@ const ScoringFields = ({
             key={format.name}
             isChosen={format === chosen}
             disabledReason={
-              isSetCountBelowStarted(format.setCount, startedSets)
+              isMaxSetsBelowStarted(format.maxSets, startedSets)
                 ? `已開始第 ${startedSets} 局`
                 : undefined
             }
-            onClick={() => setSetCount(format.setCount)}
+            onClick={() => setMaxSets(format.maxSets)}
           >
             {format.name}
           </Choice>
@@ -69,7 +65,7 @@ const ScoringFields = ({
       <FieldTitle>每局目標分數</FieldTitle>
       <PointsField label="每局目標分數" points={target} />
       {startedSets > 0 && <Hint>只影響之後新增的局。</Hint>}
-      {chosen && chosen.setCount !== 1 && chosen.setCount !== null && (
+      {chosen && chosen.maxSets !== 1 && chosen.maxSets !== null && (
         <>
           <FieldTitle>決勝局目標分數</FieldTitle>
           <PointsField label="決勝局目標分數" points={deciding} />
@@ -87,19 +83,19 @@ const Hint = ({ children }: { children?: string }) => (
   <p className="text-subheadline text-muted-foreground">{children}</p>
 );
 
-export const ScoringDraftRow = ({
+export const FormatDraftRow = ({
   value,
   onChange,
 }: {
-  value: ChosenScoring;
-  onChange: (value: ChosenScoring) => void;
+  value: ChosenFormat;
+  onChange: (value: ChosenFormat) => void;
 }) => (
   <SettingRow label={LABEL} value={describe(value)} fitVisibleViewport>
     {({ close }) => (
       <DraftEditor
         value={value}
-        onDone={(scoring) => {
-          onChange(scoring);
+        onDone={(format) => {
+          onChange(format);
           close();
         }}
       />
@@ -111,10 +107,10 @@ const DraftEditor = ({
   value,
   onDone,
 }: {
-  value: ChosenScoring;
-  onDone: (value: ChosenScoring) => void;
+  value: ChosenFormat;
+  onDone: (value: ChosenFormat) => void;
 }) => {
-  const draft = useScoringDraft(value);
+  const draft = useFormatDraft(value);
 
   return (
     <SettingEditor
@@ -123,23 +119,23 @@ const DraftEditor = ({
       isValid={draft.value !== null}
       onSubmit={() => onDone(draft.value!)}
     >
-      <ScoringFields startedSets={0} draft={draft} />
+      <FormatFields startedSets={0} draft={draft} />
     </SettingEditor>
   );
 };
 
-export const ScoringRow = ({
+export const FormatRow = ({
   game,
   onSaved,
 }: {
   game: GameView;
   onSaved: () => void;
 }) => (
-  <SettingRow label={LABEL} value={describe(scoringOf(game))}>
+  <SettingRow label={LABEL} value={describe(formatOf(game))}>
     {(controls) => (
       <SavedEditor
         gameId={game.id}
-        stored={scoringOf(game)}
+        stored={formatOf(game)}
         controls={controls}
         onSaved={onSaved}
       />
@@ -154,19 +150,19 @@ const SavedEditor = ({
   onSaved,
 }: {
   gameId: string;
-  stored: Scoring;
+  stored: Format;
   controls: EditorControls;
   onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
-  const draft = useScoringDraft(stored);
-  const change = useSettingChange<Scoring>({
+  const draft = useFormatDraft(stored);
+  const change = useSettingChange<Format>({
     gameId,
-    url: `/api/games/${gameId}/scoring`,
+    url: `/api/games/${gameId}/format`,
     stored,
-    conflictReason: "SCORING_CHANGED",
-    apply: withScoring,
+    conflictReason: "FORMAT_CHANGED",
+    apply: withFormat,
     onSavingChange: setIsSaving,
     onSaved: () => {
       close();
@@ -183,7 +179,7 @@ const SavedEditor = ({
       submitRef={submitRef}
       onSubmit={() => change.submit(draft.value!)}
     >
-      <ScoringFields startedSets={game?.sets.length ?? 0} draft={draft} />
+      <FormatFields startedSets={game?.sets.length ?? 0} draft={draft} />
       <SettingQuestion
         setting={LABEL}
         game={game}

@@ -4,9 +4,9 @@ import {
   base,
   createScoredGame,
   createScoredSet,
-  rally,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import { openRecordingPage } from "@test/support/react/open-game-page";
@@ -68,7 +68,7 @@ describe("the recording page's score area and settings button", () => {
           setIndex: 1,
           userId: FIXTURE_RECORDER_ID,
           entry: {
-            ...rally(4, 2, "pending", 1),
+            ...rallyTo(4, 2, "pending"),
             at: "2026-01-01T10:00:00.000Z",
           },
         }),
@@ -175,8 +175,8 @@ describe("the tip about the score area", () => {
     await user.click(number!);
 
     expect(screen.queryByText(TIP)).not.toBeInTheDocument();
-    expect(store.getState().game.general.entryDraft.home.player?.id).toBe(
-      base.sets[0]!.lineups.home.starting[0]!.id,
+    expect(store.getState().game.general.entryDraft.player?.id).toBe(
+      base.sets[0]!.startingLineups.home.starting[0]!.gamePlayerId,
     );
     unmount();
 

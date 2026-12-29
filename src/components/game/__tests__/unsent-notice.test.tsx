@@ -4,8 +4,8 @@ import type { AppStore } from "@/lib/redux/store";
 import {
   createScoredGame,
   createScoredSet,
-  rally,
 } from "@test/support/fixtures/scored-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
@@ -27,21 +27,23 @@ const ended = createScoredGame({
 });
 
 const entry = (id: string, home: number) => ({
-  ...rally(home, 15, id, 1),
+  ...rallyTo(home, 15, id),
   at: "2026-12-24T00:00:00.000Z",
 });
 
 const stop = (
   store: AppStore,
   {
-    id = "e2",
+    id = "late",
     isEdit = false,
     status = 500,
+    reason = "UNKNOWN",
     retryable = false,
   }: {
     id?: string;
     isEdit?: boolean;
     status?: number;
+    reason?: string;
     retryable?: boolean;
   } = {},
 ) =>
@@ -60,7 +62,7 @@ const stop = (
         retryable,
         lastError: {
           code: status === 500 ? "TRANSIENT" : "VALIDATION",
-          reason: "UNKNOWN",
+          reason,
           status,
         } as never,
       }),
@@ -90,7 +92,7 @@ describe.each([
     server.use(
       http.put("/api/games/game-1/sets/entries", async ({ request }) => {
         sent.push(await request.json());
-        return HttpResponse.json({ entries: [entry("e2", 21)] });
+        return HttpResponse.json({ entries: [entry("late", 21)] });
       }),
     );
     const { user, store } = await open();
@@ -149,6 +151,23 @@ describe("a notice already due when it appears", () => {
   });
 });
 
+describe("a substitution the server refused", () => {
+  it("says why and offers to drop the edit", async () => {
+    const { store } = await openRecordingPage(ended);
+    stop(store, {
+      isEdit: true,
+      status: 400,
+      reason: "INVALID_SUBSTITUTION",
+    });
+
+    expect(await screen.findByText(title)).toBeVisible();
+    expect(
+      screen.getByText("換人與目前陣容不符，請捨棄這筆修改。"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "捨棄" })).toBeVisible();
+  });
+});
+
 describe("a rally the server refused", () => {
   it("links to the set's records from between sets", async () => {
     const { store } = await openRecordingPage(ended);
@@ -178,7 +197,7 @@ describe("a rally the server refused", () => {
     expect(
       await screen.findByRole("dialog", { name: /編輯逐球紀錄/ }),
     ).toBeVisible();
-    expect(store.getState().game.editing.entryDraft.id).toBe("e2");
+    expect(store.getState().game.editing.entryDraft.id).toBe("late");
 
     act(() => {
       store.dispatch(

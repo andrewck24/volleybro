@@ -1,6 +1,7 @@
 "use client";
 import { Entry } from "@/components/game/entry";
 import { Separator } from "@/components/ui/separator";
+import { runningScores } from "@/entities/game";
 import { useOtherRecordersEntries } from "@/hooks/use-pending-writes";
 import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -19,6 +20,7 @@ export const GameOptionsSummary = ({
   const otherRecordersEntries = useOtherRecordersEntries(gameId, setIndex);
   const set = game!.sets[setIndex];
   const { players } = game!.teams.home;
+  const scores = runningScores(set?.entries ?? []);
 
   const handleEntryClick = (entryIndex: number) => {
     dispatch(gameActions.setEditingEntryStatus({ game: game!, entryIndex }));
@@ -31,6 +33,7 @@ export const GameOptionsSummary = ({
         <Entry
           key={entryIndex}
           entry={entry}
+          score={scores[entryIndex]!}
           players={players}
           onClick={
             interactive && !otherRecordersEntries.has(entry.id)

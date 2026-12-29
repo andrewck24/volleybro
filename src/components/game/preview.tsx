@@ -1,9 +1,9 @@
 "use client";
 import { Entry } from "@/components/game/entry";
-import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { Spinner } from "@/components/ui/spinner";
-import { EntryType } from "@/entities/game";
+import { EntryType, scoreAfter, winnerOf, type Score } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { draftSides, isDraftSubmittable } from "@/lib/features/game/helpers";
 import {
   isPendingWrite,
   unscheduledWrite,
@@ -12,6 +12,7 @@ import type {
   EntryView,
   GamePlayerView,
   GameDraftMode,
+  RallyDraftView,
 } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
@@ -20,8 +21,10 @@ import { RiSendPlaneLine } from "react-icons/ri";
 
 export type PreviewCardProps = {
   hasPreview: true;
-  entry?: EntryView;
+  entry?: EntryView | RallyDraftView;
+  score: Score;
   previousEntry?: EntryView;
+  previousScore: Score;
   players: GamePlayerView[];
   isEditing?: boolean;
   isComplete?: boolean;
@@ -38,7 +41,9 @@ type PreviewCardComponentProps = Omit<PreviewCardProps, "hasPreview"> & {
 
 export const PreviewCard = ({
   entry,
+  score,
   previousEntry,
+  previousScore,
   players,
   isEditing,
   isPulsing,
@@ -73,8 +78,8 @@ export const PreviewCard = ({
     if (!isEditing && !hasFailedWrite) onExpand?.();
   };
 
-  const shownEntry =
-    frozen && !writing && !hasFailedWrite ? (previousEntry ?? entry) : entry;
+  const isPreviousShown =
+    frozen && !writing && !hasFailedWrite && previousEntry !== undefined;
 
   return (
     <div
@@ -89,7 +94,8 @@ export const PreviewCard = ({
         className={cn(isPulsing && !frozen && "animate-pulse duration-1000")}
       >
         <Entry
-          entry={shownEntry}
+          entry={isPreviousShown ? previousEntry : entry}
+          score={isPreviousShown ? previousScore : score}
           players={players}
           className={cn(
             "transition-colors duration-500",
@@ -122,7 +128,7 @@ export const useEntryDraftPreview = (gameId: string, mode: GameDraftMode) => {
   const setIndex = useAppSelector((state) => state.game.setIndex);
   const {
     entryDraft: draft,
-    status: { isSetInProgress, entryIndex },
+    status: { isSetInProgress, entryIndex, scores },
   } = useAppSelector((state) => state.game[mode]);
 
   if (!game || !isSetInProgress) return { hasPreview: false as const };
@@ -130,50 +136,39 @@ export const useEntryDraftPreview = (gameId: string, mode: GameDraftMode) => {
   const { players } = game.teams.home;
   const previousEntry =
     entryIndex > 0 ? game.sets[setIndex]?.entries[entryIndex - 1] : undefined;
-  const isEditing = Boolean(draft.home.player?.id) || Boolean(draft.home.type);
-
-  const draftRallyEntry = isEditing
-    ? ({
-        type: EntryType.RALLY,
-        win: draft.win ?? false,
-        home: {
-          score: draft.home.score,
-          type: draft.home.type,
-          num: draft.home.num ?? 0,
-          ...(draft.home.player ? { player: draft.home.player } : {}),
-        },
-        away: {
-          score: draft.away.score,
-          type: draft.away.type,
-          num: draft.away.num ?? 0,
-          ...(draft.away.player ? { player: draft.away.player } : {}),
-        },
-      } as unknown as EntryView)
-    : null;
+  const isEditing = draft.player !== null || draft.choice !== null;
 
   const identity = { id: draft.id, seq: draft.seq };
-  const draftEntry: EntryView | undefined = draft.substitution
+  const sides = draftSides(draft);
+  const draftRally: RallyDraftView = {
+    type: EntryType.RALLY,
+    ...identity,
+    ...(draft.player && { home: { gamePlayerId: draft.player.id } }),
+    ...sides,
+  };
+  const draftEntry: EntryView | RallyDraftView | undefined = draft.substitution
     ? { type: EntryType.SUBSTITUTION, ...identity, ...draft.substitution }
     : draft.timeout
       ? { type: EntryType.TIMEOUT, ...identity, ...draft.timeout }
       : draft.challenge
         ? { type: EntryType.CHALLENGE, ...identity, ...draft.challenge }
-        : (draftRallyEntry ?? previousEntry);
+        : isEditing
+          ? draftRally
+          : previousEntry;
 
   const entry = isEditing || entryIndex === 0 ? draftEntry : previousEntry;
 
   if (!entry) return { hasPreview: false as const };
 
-  const { submittable } = getEntryProgress(draft);
-  const isComplete = submittable === true;
-
   return {
     hasPreview: true as const,
     entry,
+    score: draft.choice ? scoreAfter(scores, winnerOf(sides)) : scores,
     previousEntry,
+    previousScore: scores,
     players,
     isEditing,
-    isComplete,
+    isComplete: isDraftSubmittable(draft),
     entryIndex,
   };
 };
@@ -197,8 +192,16 @@ export const GamePreview = ({
   );
   const preview = useEntryDraftPreview(gameId, mode);
   if (!preview.hasPreview) return null;
-  const { entry, previousEntry, players, isEditing, isComplete, entryIndex } =
-    preview;
+  const {
+    entry,
+    score,
+    previousEntry,
+    previousScore,
+    players,
+    isEditing,
+    isComplete,
+    entryIndex,
+  } = preview;
 
   const writing = isPendingWrite(pendingWrites, editWriteKey);
   const hasFailedWrite =
@@ -208,7 +211,9 @@ export const GamePreview = ({
     <PreviewCard
       key={entryIndex}
       entry={entry}
+      score={score}
       previousEntry={previousEntry}
+      previousScore={previousScore}
       players={players}
       isEditing={isEditing}
       isPulsing={isEditing && !isComplete}

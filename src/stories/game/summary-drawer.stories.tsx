@@ -2,7 +2,7 @@ import {
   SummaryDrawerCard,
   type IndexedEntry,
 } from "@/components/game/summary-drawer";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
@@ -17,44 +17,28 @@ const rawEntries: EntryView[] = [
     type: EntryType.RALLY,
     id: "entry-0",
     seq: 0,
-    win: true,
     recordedBy: "p1",
     recordedAt: new Date(2026, 0, 1, 14, 5).toISOString(),
-    home: {
-      score: 1,
-      type: MoveType.SERVING,
-      num: 0,
-      player: { id: "p1", zone: 1 },
-    },
-    away: { score: 0, type: MoveType.SERVING, num: 1 },
+    home: { action: "serve-point", gamePlayerId: "p1" },
+    away: { action: "reception-fault" },
   },
   {
     type: EntryType.RALLY,
     id: "entry-1",
     seq: 1,
-    win: false,
     recordedBy: "p1",
     recordedAt: new Date(2026, 0, 1, 14, 6).toISOString(),
     editedBy: "gone",
     editedAt: new Date(2026, 0, 1, 14, 9).toISOString(),
-    home: {
-      score: 1,
-      type: MoveType.DEFENSE,
-      num: 5,
-      player: { id: "p2", zone: 4 },
-    },
-    away: {
-      score: 1,
-      type: MoveType.ATTACK,
-      num: 4,
-      player: { id: "p2", zone: 4 },
-    },
+    home: { action: "defense-fault", gamePlayerId: "p2" },
+    away: { action: "attack-point" },
   },
 ];
 
 const entries: IndexedEntry[] = rawEntries.map((entry, originalIndex) => ({
   entry,
   originalIndex,
+  score: { home: 1, away: originalIndex },
 }));
 
 const meta = {

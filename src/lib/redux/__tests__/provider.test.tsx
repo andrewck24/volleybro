@@ -1,5 +1,5 @@
 import { writeKey } from "@/lib/features/game/pending-writes";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type {
   PendingEntry,
@@ -8,6 +8,7 @@ import type {
 } from "@/lib/features/game/types";
 import { ReduxProvider } from "@/lib/redux/provider";
 import { makeStore } from "@/lib/redux/store";
+import { rallyWonBy } from "@test/support/fixtures/rallies";
 import { render, screen, waitFor } from "@testing-library/react";
 import { useSelector } from "react-redux";
 
@@ -16,9 +17,7 @@ const entry = (id: string): PendingEntry["entry"] => ({
   id,
   seq: 0,
   at: "2026-10-27T01:02:03.000Z",
-  win: true,
-  home: { score: 1, type: MoveType.ATTACK, num: 7 },
-  away: { score: 0, type: MoveType.DEFENSE, num: 3 },
+  ...rallyWonBy("home"),
 });
 
 const enqueue = (id: string) =>

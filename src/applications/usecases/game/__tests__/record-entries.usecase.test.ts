@@ -3,7 +3,8 @@ import {
   createPlayer,
   createUser,
 } from "@test/support/fixtures/entities";
-import { createRecordedRally } from "@test/support/fixtures/entries";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
+import { contentOf } from "@test/support/fixtures/entries";
 import {
   createMockAuthenticationService,
   createMockAuthorizationService,
@@ -11,16 +12,8 @@ import {
 import { createMockGameRepository } from "@test/support/doubles/repositories";
 import { RecordEntriesUseCase } from "@/applications/usecases/game/record-entries.usecase";
 import { AuthReason, GameReason, NotFoundError } from "@/entities/errors";
-import {
-  EntryType,
-  MoveType,
-  type Entry,
-  type Game,
-  type EntryContent,
-} from "@/entities/game";
+import type { Entry, Game } from "@/entities/game";
 import { beforeEach, describe, expect, it } from "vitest";
-
-type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
 let mockAuthService: ReturnType<typeof createMockAuthenticationService>;
@@ -28,28 +21,13 @@ let mockAuthzService: ReturnType<typeof createMockAuthorizationService>;
 
 const at = new Date("2026-03-01T10:00:00.000Z");
 
-const newRally: RallyEntry & { at: Date } = {
-  type: EntryType.RALLY,
-  id: "entry-1",
+const submitted = (rally: ReturnType<typeof rallyTo>) => ({
+  ...contentOf(rally),
   at,
-  seq: 1,
-  win: true,
-  home: { score: 2, type: MoveType.ATTACK, num: 1 },
-  away: { score: 0, type: MoveType.RECEPTION, num: 1 },
-};
+});
 
-const decidingRally: RallyEntry & { at: Date } = {
-  type: EntryType.RALLY,
-  id: "entry-25",
-  at,
-  seq: 24,
-  win: true,
-  home: { score: 25, type: MoveType.ATTACK, num: 1 },
-  away: { score: 20, type: MoveType.RECEPTION, num: 1 },
-};
-
-const contentOf = <T extends { at: Date }>({ at: _at, ...content }: T) =>
-  content;
+const firstRally = rallyTo(1, 0);
+const newRally = submitted(firstRally);
 
 const writtenTo = (game: Game, entries: Entry[]): Game => ({
   ...game,
@@ -77,7 +55,7 @@ describe("RecordEntriesUseCase", () => {
     await expect(
       useCase().execute({
         params: { gameId: "game-1", setIndex: 0 },
-        data: [{} as unknown as RallyEntry & { at: Date }],
+        data: [newRally],
       }),
     ).rejects.toBeInstanceOf(NotFoundError);
   });
@@ -101,7 +79,7 @@ describe("RecordEntriesUseCase", () => {
   it("upserts one or more rallies as entries and returns them without a set completion", async () => {
     const operator = createPlayer({ id: "player-9" });
     mockAuthzService.verifyTeamRole.mockResolvedValue(operator);
-    const entries = [createRecordedRally(newRally)];
+    const entries = [firstRally];
     const game = createGame({ result: null });
     game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
@@ -116,7 +94,7 @@ describe("RecordEntriesUseCase", () => {
 
     expect(mockGameRepository.upsertEntries).toHaveBeenCalledWith(
       { gameId: "game-1", setIndex: 0 },
-      [{ entry: contentOf(newRally), at }],
+      [{ entry: contentOf(firstRally), at }],
       "player-9",
     );
     expect(result).toEqual({ entries });
@@ -159,7 +137,7 @@ describe("RecordEntriesUseCase", () => {
   });
 
   it("reports the set result as confirmed once completeSet succeeds", async () => {
-    const entries = [createRecordedRally(decidingRally)];
+    const entries = ralliesTo(25, 20);
     const game = createGame();
     game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
@@ -170,7 +148,7 @@ describe("RecordEntriesUseCase", () => {
 
     const result = await useCase().execute({
       params: { gameId: "game-1", setIndex: 0 },
-      data: [decidingRally],
+      data: [submitted(rallyTo(25, 20))],
     });
 
     expect(mockGameRepository.completeSet).toHaveBeenCalled();
@@ -178,7 +156,7 @@ describe("RecordEntriesUseCase", () => {
   });
 
   it("still returns the persisted entries when completeSet fails, marked unconfirmed", async () => {
-    const entries = [createRecordedRally(decidingRally)];
+    const entries = ralliesTo(25, 20);
     const game = createGame();
     game.sets[0]!.result = null;
     mockGameRepository.findById.mockResolvedValue(game);
@@ -189,7 +167,7 @@ describe("RecordEntriesUseCase", () => {
 
     const result = await useCase().execute({
       params: { gameId: "game-1", setIndex: 0 },
-      data: [decidingRally],
+      data: [submitted(rallyTo(25, 20))],
     });
 
     expect(result).toEqual({ entries, setCompletionConfirmed: false });
@@ -198,12 +176,7 @@ describe("RecordEntriesUseCase", () => {
   it("judges the set by the target stored when the entry was written", async () => {
     const readBefore = createGame();
     readBefore.sets[0]!.result = null;
-    const rally = {
-      ...decidingRally,
-      home: { ...decidingRally.home, score: 21 },
-      away: { ...decidingRally.away, score: 19 },
-    };
-    const entries = [createRecordedRally(rally)];
+    const entries = ralliesTo(21, 19);
     const readAfter = writtenTo(readBefore, entries);
     readAfter.sets[0]!.targetScore = 21;
     mockGameRepository.findById.mockResolvedValue(readBefore);
@@ -211,7 +184,7 @@ describe("RecordEntriesUseCase", () => {
 
     const result = await useCase().execute({
       params: { gameId: "game-1", setIndex: 0 },
-      data: [rally],
+      data: [submitted(rallyTo(21, 19))],
     });
 
     expect(result).toEqual({ entries, setCompletionConfirmed: true });
@@ -222,9 +195,9 @@ describe("RecordEntriesUseCase", () => {
     const unsaved = {
       ...game.sets[0]!,
       result: null,
-      entries: [createRecordedRally(decidingRally)],
+      entries: ralliesTo(25, 20),
     };
-    const entries = [createRecordedRally(newRally)];
+    const entries = [firstRally];
     const current = { ...game.sets[0]!, result: null, entries };
     mockGameRepository.findById.mockResolvedValue(game);
     mockGameRepository.upsertEntries.mockResolvedValue({

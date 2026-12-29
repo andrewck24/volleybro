@@ -2,7 +2,7 @@ import type {
   EntryRef,
   AddSetOptions,
   IGameRepository,
-  ScoringChange,
+  FormatChange,
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
@@ -19,6 +19,8 @@ import {
   type MatchResultCommand,
   type SetResultCommand,
   EntryType,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
   type Entry,
   type EntryWrite,
   type Game,
@@ -26,8 +28,9 @@ import {
   type GameSummary,
   type MatchInfoChange,
   type Set,
+  type SetLineup,
   assertSetCanBeAdded,
-  assertSetCountAllowed,
+  assertMaxSetsAllowed,
   deriveGameResults,
   deriveResultChanges,
   planEntryUpserts,
@@ -50,7 +53,6 @@ import {
   toGameDoc,
   mapSetRead,
   toGameSummary,
-  toLineupWrite,
   type RawGame,
   type RawSummary,
   type RawSet,
@@ -62,7 +64,6 @@ import {
   type VersionedGame,
 } from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
-import { type Lineup } from "@/entities/team";
 import { OBJECT_ID_RE } from "@/shared/object-id";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 
@@ -71,6 +72,50 @@ const toRawEntry = (entry: Entry) =>
   mapEntryWrite(
     entry as unknown as Record<string, unknown>,
   ) as unknown as RawEntry;
+
+const LAST_SCORE = {
+  $let: {
+    vars: {
+      rallies: {
+        $filter: {
+          input: { $ifNull: ["$$set.entries", []] },
+          as: "entry",
+          cond: { $eq: ["$$entry.type", EntryType.RALLY] },
+        },
+      },
+    },
+    in: {
+      $cond: [
+        { $eq: ["$$rallies", []] },
+        null,
+        {
+          $let: {
+            vars: {
+              home: {
+                $size: {
+                  $filter: {
+                    input: "$$rallies",
+                    as: "rally",
+                    cond: {
+                      $or: [
+                        { $in: ["$$rally.home.action", POINT_ACTIONS] },
+                        { $in: ["$$rally.away.action", FAULT_ACTIONS] },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+            in: {
+              home: "$$home",
+              away: { $subtract: [{ $size: "$$rallies" }, "$$home"] },
+            },
+          },
+        },
+      ],
+    },
+  },
+};
 
 type RawSnapshot = VersionedGame<mongoose.Types.ObjectId>;
 
@@ -97,23 +142,13 @@ const resultWrites = ({ sets, result }: GameResults) => ({
   ),
 });
 
-const isSameScoring = (
-  a: ScoringChange["expected"],
-  b: ScoringChange["expected"],
+const isSameFormat = (
+  a: FormatChange["expected"],
+  b: FormatChange["expected"],
 ) =>
-  a.setCount === b.setCount &&
+  a.maxSets === b.maxSets &&
   a.targetScore === b.targetScore &&
-  a.decidingSetPoints === b.decidingSetPoints;
-
-const lineupWrites = (path: string, lineups: Set["lineups"]) =>
-  Object.fromEntries(
-    Object.entries(lineups)
-      .filter(([, lineup]) => lineup)
-      .map(([side, lineup]) => [
-        `${path}.lineups.${side}`,
-        toLineupWrite(lineup as unknown as Parameters<typeof toLineupWrite>[0]),
-      ]),
-  );
+  a.decidingSetTargetScore === b.decidingSetTargetScore;
 
 const fromDocument = (doc: GameDocument): Game =>
   toGame(doc.toObject() as RawGame);
@@ -239,7 +274,7 @@ export class GameRepositoryImpl implements IGameRepository {
           $set: {
             [`sets.${setIndex}`]: doc,
             ...(next !== game && {
-              "info.scoring.setCount": next.info.scoring.setCount,
+              "info.format.maxSets": next.info.format.maxSets,
               ...resultWrites(deriveGameResults(next)),
             }),
           },
@@ -261,7 +296,7 @@ export class GameRepositoryImpl implements IGameRepository {
 
   async updateSet(
     ref: EntryRef,
-    { options, lineup }: { options: Set["options"]; lineup?: Lineup },
+    { options, lineup }: { options: Set["options"]; lineup?: SetLineup },
   ): Promise<Game> {
     const path = `sets.${ref.setIndex}`;
     try {
@@ -284,9 +319,7 @@ export class GameRepositoryImpl implements IGameRepository {
               GameReason.INVALID_SUBSTITUTION,
               "The starting lineup invalidates a recorded substitution",
             );
-          Object.assign(set, lineupWrites(path, result.set.lineups), {
-            [`${path}.startingLineups.home`]: toLineupWrite(lineup),
-          });
+          set[`${path}.startingLineups.home`] = lineup;
         }
         const result = await this.model.updateOne(
           {
@@ -336,9 +369,7 @@ export class GameRepositoryImpl implements IGameRepository {
             ? { id: step.id, created: toRawEntry(step.created) }
             : { id: step.id, edited: toRawEntry(step.edited) },
         );
-        const lineupSet = lineupWrites(path, planned.set.lineups);
 
-        const last = plan.length - 1;
         const ops = plan.map((step, i): AnyBulkWriteOperation<GameDocument> => {
           const filter = { ...guard, ...atVer(path, ver + i) };
           const bump = { [`${path}.ver`]: 1 };
@@ -357,7 +388,6 @@ export class GameRepositoryImpl implements IGameRepository {
                       },
                     },
                     $inc: bump,
-                    ...(i === last && { $set: lineupSet }),
                   },
                 },
               }
@@ -367,7 +397,6 @@ export class GameRepositoryImpl implements IGameRepository {
                   update: {
                     $set: {
                       [`${path}.entries.$[e]`]: step.edited,
-                      ...(i === last && lineupSet),
                     },
                     $inc: bump,
                   },
@@ -489,34 +518,36 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
-  async changeScoring(
+  async changeFormat(
     gameId: string,
-    { expected, requested }: ScoringChange,
+    { expected, requested }: FormatChange,
   ): Promise<Game> {
     try {
       return await this.changeSettings(gameId, (game) => {
-        const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+        const { maxSets, targetScore, decidingSetTargetScore } =
+          game.info.format;
         const current = {
-          setCount,
+          maxSets,
           targetScore: targetScore ?? null,
-          decidingSetPoints,
+          decidingSetTargetScore,
         };
-        if (isSameScoring(current, requested)) return null;
-        if (!isSameScoring(current, expected))
+        if (isSameFormat(current, requested)) return null;
+        if (!isSameFormat(current, expected))
           throw new ConflictError(
-            GameReason.SCORING_CHANGED,
-            "The scoring settings are no longer the expected ones",
+            GameReason.FORMAT_CHANGED,
+            "The playing format is no longer the expected one",
             undefined,
             current,
           );
-        assertSetCountAllowed(requested.setCount, game.sets.length);
+        assertMaxSetsAllowed(requested.maxSets, game.sets.length);
 
         return {
-          game: { ...game, info: { ...game.info, scoring: requested } },
+          game: { ...game, info: { ...game.info, format: requested } },
           values: {
-            "info.scoring.setCount": requested.setCount,
-            "info.scoring.targetScore": requested.targetScore,
-            "info.scoring.decidingSetPoints": requested.decidingSetPoints,
+            "info.format.maxSets": requested.maxSets,
+            "info.format.targetScore": requested.targetScore,
+            "info.format.decidingSetTargetScore":
+              requested.decidingSetTargetScore,
           },
           setIndexes: [...game.sets.keys()],
         };
@@ -603,18 +634,7 @@ export class GameRepositoryImpl implements IGameRepository {
                   in: {
                     result: "$$set.result",
                     targetScore: "$$set.targetScore",
-                    lastRally: {
-                      $arrayElemAt: [
-                        {
-                          $filter: {
-                            input: "$$set.entries",
-                            as: "entry",
-                            cond: { $eq: ["$$entry.type", EntryType.RALLY] },
-                          },
-                        },
-                        -1,
-                      ],
-                    },
+                    lastScore: LAST_SCORE,
                   },
                 },
               },
@@ -626,8 +646,7 @@ export class GameRepositoryImpl implements IGameRepository {
               info: 1,
               "sets.result": 1,
               "sets.targetScore": 1,
-              "sets.lastRally.home.score": 1,
-              "sets.lastRally.away.score": 1,
+              "sets.lastScore": 1,
               "teams.home._id": 1,
               "teams.home.name": 1,
               "teams.home.nickname": 1,

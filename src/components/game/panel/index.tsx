@@ -25,14 +25,13 @@ export const GamePanel = ({
   );
   const { steps, reachableSteps } = getEntryProgress(draft);
 
-  const isOpponentError = steps.length === 2;
-  const playerComplete = Boolean(draft.home.player?.id);
+  const isWithoutOurPlayer = steps.length === 2;
   const lastStep = steps.length - 1;
-  const activeStep = isOpponentError
+  const activeStep = isWithoutOurPlayer
     ? status.panel === "away"
       ? 1
       : 0
-    : !playerComplete
+    : !draft.player
       ? 0
       : status.panel === "away"
         ? 2
