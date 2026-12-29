@@ -27,7 +27,7 @@
     "Field-contract drift between client and server is surfaced on the first request rather than silently discarded indefinitely.",
     "The behavior of 6 existing routes changes: extra fields previously accepted and stripped now return 400. Each needs a test feeding it a real client payload to prove existing flows are not broken.",
     "`test/integration/game-rally-from-created-game.itest.ts` must be updated: its `newGameBody()` comment says \"The exact body `NewGameForm.createGame` sends\" and it contains all three payload shapes this decision removes. It already pins the real client payload, so update it rather than creating a new test.",
-    "The POST cases in `src/app/api/games/__tests__/route.test.ts` send `info: { title: \"Game 1\" }` (`title` is not a `Match` field) and `teams: {}`, both of which return 400 under `.strict()` and need updating.",
+    "The POST cases in `src/app/api/games/__tests__/route.test.ts` send `info: { title: \"Game 1\" }` (`title` is not a `MatchInfo` field) and `teams: {}`, both of which return 400 under `.strict()` and need updating.",
     "When the client adds fields, the schema must be updated in tandem or the request will be rejected. This coupling is intentional: in a single repo releasing client and server together, early detection is preferable to silent drift.",
     "Fields such as `MatchInfo.time.date`, with type `Date` and an ISO string on the wire, use validation before transformation, not coercion. The schema can therefore declare `Date` without a cast, and will not turn `\"\"` into a date."
   ],
