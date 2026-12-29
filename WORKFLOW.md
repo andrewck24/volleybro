@@ -82,7 +82,7 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. When the change alters tests or program behavior, one reviewer in fresh context then runs `test-audit` once, as [its adapter](docs/agents/test-audit.md#at-the-pre-pr-gate) says, and only reports. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
+5. When the change alters tests or program behavior, one reviewer in fresh context then runs `test-audit` once, as [its adapter](docs/agents/test-audit.md#at-the-pre-pr-gate) says. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
 6. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                                  | Action                                  |
@@ -101,11 +101,11 @@ The first round covers the whole diff against the verified integration base; a l
 | New behavior, redesign or new approach                          | Whole diff, both axes          |
 | Other fixes; merging `main` with conflicts or overlapping files | Only that change, both axes    |
 | A fix the review spelled out, or only report text               | None                           |
-| Fixes for the test audit that touch only tests                  | None, and no second audit      |
+| Fixes for the test audit that touch only tests                  | None                           |
 | A fix for a program error the test audit found                  | Only that fix, both axes       |
 | Merging `main` without conflicts or overlapping files           | None; wait for CI on that head |
 
-A reviewer may widen the scope; the author may not narrow it.
+A reviewer may widen the scope; the author may not narrow it. The test-audit rows override the other rows.
 
 ## Pull request and G2
 
