@@ -40,7 +40,7 @@ const run = (commit: string, ...screens: string[]): CaptureRun => ({
 const images = (mobile: Buffer, desktop = mobile) => ({ mobile, desktop });
 
 const captureCli = fileURLToPath(
-  new URL("../capture/index.ts", import.meta.url),
+  new URL("../artifact/index.ts", import.meta.url),
 );
 
 const shotBytes = (label: string, size: string, route: string) =>
@@ -111,7 +111,7 @@ esac
   chmodSync(join(bin, "gh"), 0o755);
   const { status, stderr } = spawnSync(
     process.execPath,
-    [captureCli, "--publish=5", `--out=${out}`],
+    [captureCli, "visual-diff", "publish", "5", `--out=${out}`],
     {
       cwd,
       encoding: "utf8",

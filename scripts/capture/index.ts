@@ -30,9 +30,9 @@ import {
 } from "./publish.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
-const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
+const HELP = `Usage: pnpm artifact visual-diff capture <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-       pnpm capture --publish <PR> [--out <dir>=.scratch/capture]
+       pnpm artifact visual-diff publish <PR> [--out <dir>=.scratch/capture]
 --publish puts the before and after runs in --out on the open PR as one artifact;
 it does not capture, build or sign in.
 Capturing needs CAPTURE_MONGODB_URI in .env.local with ${CAPTURE_DB_PERMISSIONS}.
@@ -49,8 +49,9 @@ const READY_REQUEST_TIMEOUT_MS = 2_000;
 const ARTIFACT_NAME = "Visual Diff";
 const cleanups: (() => unknown)[] = [];
 
-function readOptions() {
+function readOptions(args: string[]) {
   return parseArgs({
+    args,
     strict: true,
     options: {
       label: { type: "string" },
@@ -340,13 +341,15 @@ async function capture(opts: Options) {
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
-try {
-  const opts = readOptions();
-  if (opts.help) console.log(HELP);
-  else if (opts.publish !== undefined) publish(opts.publish, opts.out);
-  else await capture(opts);
-} catch (error) {
-  console.error(withoutCookieLines((error as Error).message));
-  process.exitCode = 1;
+export async function visualDiff(args: string[]) {
+  try {
+    const opts = readOptions(args);
+    if (opts.help) console.log(HELP);
+    else if (opts.publish !== undefined) publish(opts.publish, opts.out);
+    else await capture(opts);
+  } catch (error) {
+    console.error(withoutCookieLines((error as Error).message));
+    process.exitCode = 1;
+  }
+  for (const cleanup of cleanups.reverse()) await cleanup();
 }
-for (const cleanup of cleanups.reverse()) await cleanup();
