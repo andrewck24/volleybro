@@ -7,10 +7,7 @@ import { visualDiff } from "../capture/index.ts";
 const [kind, action, value, ...flags] = process.argv.slice(2);
 const isHelp = (arg?: string) => arg === "--help" || arg === "-h";
 
-if (
-  kind === "code-tour" &&
-  (isHelp(action) || (action === "build" && isHelp(value)))
-) {
+if (kind === "code-tour" && (isHelp(action) || isHelp(value))) {
   console.log(CODE_TOUR_HELP);
 } else if (
   kind === "visual-diff" &&

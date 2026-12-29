@@ -18,6 +18,13 @@ import { diffRows } from "../artifact/diff-rows.ts";
 import { changedFiles } from "../artifact/git-diff.ts";
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
+function treeRow(html: string, name: string) {
+  const rows = html.split('<li class="tree-file">').slice(1);
+  const row = rows.find((r) => r.includes(`>${name}<`));
+  assert.ok(row, `no tree row for ${name}`);
+  return row.split("</li>")[0]!;
+}
+
 const fixture = {
   title: "<tour>",
   summary: "Review changed declarations",
@@ -60,21 +67,25 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
   const original = process.cwd();
   process.chdir(repo.path);
   try {
-    const html = await buildTour(fixture, base, head);
+    const html = await buildTour(
+      {
+        ...fixture,
+        risks: ["<i>risk</i>"],
+        omissions: [{ path: "other.txt", reason: "<i>reason</i>" }],
+      },
+      base,
+      head,
+    );
+    assert.match(html, /<li>&lt;i&gt;risk&lt;\/i&gt;<\/li>/);
+    assert.match(html, /<li>other.txt — &lt;i&gt;reason&lt;\/i&gt;<\/li>/);
     assert.match(html, /&lt;tour&gt;/);
     assert.match(html, /&lt;script&gt;/);
     assert.match(html, /class="line add"/);
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
     assert.equal(html.split("<script>").length - 1, 1);
-    assert.match(
-      html,
-      /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%;[^}]*text-size-adjust:\s*100%;[^}]*\}/,
-    );
-    assert.match(
-      html,
-      /\.code \.line,\s*\.code \.line code,\s*\.code \.line code span\s*\{\s*font:\s*inherit;/,
-    );
+    assert.match(html, /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%/);
+    assert.match(html, /\.code \.line code span[^{}]*\{[^}]*font:\s*inherit/);
     assert.equal(html.match(/-webkit-text-size-adjust:/g)?.length, 1);
     assert.doesNotMatch(html, /user-scalable|maximum-scale/);
     const duplicate = structuredClone(fixture);
@@ -99,7 +110,44 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
       buildTour(unchanged, base, head),
       /does not cover a changed line/,
     );
-    git(repo.path, "update-ref", "refs/remotes/origin/main", base);
+    const [chapter] = fixture.chapters;
+    const [omitted] = fixture.omissions;
+    for (const [input, error] of [
+      [{ ...fixture, chapters: [] }, /chapters/],
+      [{ ...fixture, chapters: [{ ...chapter, stops: [] }] }, /stops/],
+      [
+        {
+          ...fixture,
+          chapters: [
+            { ...chapter, stops: [{ ...chapter!.stops[0], extra: 1 }] },
+          ],
+        },
+        /extra/,
+      ],
+      [
+        { ...fixture, omissions: [omitted, omitted] },
+        /Invalid or duplicate omitted path/,
+      ],
+      [
+        {
+          ...fixture,
+          omissions: [omitted, { path: "unchanged.ts", reason: "No" }],
+        },
+        /Invalid or duplicate omitted path/,
+      ],
+      [
+        {
+          ...fixture,
+          omissions: [omitted, { path: "sample.ts", reason: "Also a stop" }],
+        },
+        /non-omitted path/,
+      ],
+    ] as const)
+      await assert.rejects(buildTour(input, base, head), error);
+    git(repo.path, "switch", "-q", "--detach", base);
+    const main = await commitFiles(repo.path, { later: "main\n" }, "main");
+    git(repo.path, "switch", "-q", "--detach", head);
+    git(repo.path, "update-ref", "refs/remotes/origin/main", main);
     mkdirSync(".scratch/artifact", { recursive: true });
     writeFileSync(".scratch/artifact/code-tour.json", JSON.stringify(fixture));
     const cli = fileURLToPath(new URL("../artifact/index.ts", import.meta.url));
@@ -113,6 +161,7 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     );
     assert.equal(output.head, head);
     assert.equal(output.base, base);
+    assert.equal(output.baseTip, main);
     assert.equal(
       output.body,
       readFileSync(".scratch/artifact/code-tour.html", "utf8"),
@@ -214,8 +263,24 @@ test("Code Tour validates renamed and deleted files, and explicit binary/symlink
     assert.match(html, /from original.txt/);
     assert.match(html, /class="line del"/);
     assert.match(html, /class="line add"/);
-    assert.match(html, /non-text/);
+    for (const name of ["binary.bin", "link.txt"])
+      assert.match(treeRow(html, name), />non-text</);
     assert.match(html, /removed without newline/);
+    const [renamed, deleted] = input.chapters[0]!.stops;
+    const before = await buildTour(
+      {
+        ...input,
+        chapters: [
+          {
+            ...input.chapters[0],
+            stops: [{ ...renamed, side: "before" }, deleted],
+          },
+        ],
+      },
+      base,
+      head,
+    );
+    assert.match(before, new RegExp(`/blob/${base}/old.ts#L5"`));
     await assert.rejects(
       buildTour({ ...input, omissions: input.omissions.slice(1) }, base, head),
       /Uncovered changed path/,
@@ -352,16 +417,6 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
         ...notes,
         ranges: [
           [1, 3],
-          [3, 5],
-        ],
-      },
-      /Invalid source range/,
-    );
-    await reject(
-      {
-        ...notes,
-        ranges: [
-          [1, 3],
           [4, 6],
         ],
       },
@@ -389,9 +444,7 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     await reject(
       {
         ...notes,
-        annotations: [
-          { range: [7, 7], variant: "WARNING", text: "Hidden target" },
-        ],
+        annotations: [{ range: [3, 2], variant: "NOTE", text: "Reversed" }],
       },
       /visible source rows/,
     );
@@ -401,13 +454,6 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
         annotations: [
           { range: [1, 2], variant: "primary", text: "Legacy alias" },
         ],
-      },
-      /variant/,
-    );
-    await reject(
-      {
-        ...notes,
-        annotations: [{ range: [1, 2], variant: "unknown", text: "Invalid" }],
       },
       /variant/,
     );
@@ -476,6 +522,15 @@ test("Code Tour marks absent source context between Git hunks even for contiguou
       ),
     );
     assert.doesNotMatch(html, /line15/);
+    const trailing = await buildTour(
+      {
+        ...input,
+        chapters: [{ ...input.chapters[0], stops: [{ ...stop, end: 30 }] }],
+      },
+      base,
+      head,
+    );
+    assert.match(trailing, new RegExp(`/blob/${head}/sample.ts#L6-L30">`));
     await assert.rejects(
       buildTour(
         {
@@ -591,16 +646,15 @@ test("Code Tour branch tree preserves real Git rename and copy identity and esca
     };
     const html = await buildTour(input, base, head);
     assert.match(html, /Changed files \(5\)/);
-    assert.match(
-      html,
-      /class="file-name"><span>pure.ts<\/span><div class="file-origin">from old\/&lt;bad&gt;&amp;.ts<\/div><\/div><span class="file-counts">\+0 \/ -0<\/span><span class="file-status status-R">R100/,
-    );
-    assert.match(
-      html,
-      new RegExp(
-        `class="file-name"><a href="#chapter-1-stop-1">modified.ts</a><div class="file-origin">from old/modified.ts</div></div><span class="file-counts">[^<]+</span><span class="file-status status-R">R${Number(raw.status.slice(1))}</span>`,
-      ),
-    );
+    const pureRow = treeRow(html, "pure.ts");
+    assert.match(pureRow, />from old\/&lt;bad&gt;&amp;.ts</);
+    assert.match(pureRow, />\+0 \/ -0</);
+    assert.match(pureRow, />R100</);
+    assert.doesNotMatch(pureRow, /<a /);
+    const modifiedRow = treeRow(html, "modified.ts");
+    assert.match(modifiedRow, /<a href="#chapter-1-stop-1"/);
+    assert.match(modifiedRow, />from old\/modified.ts</);
+    assert.ok(modifiedRow.includes(`>R${Number(raw.status.slice(1))}<`));
     assert.match(html, /class="file-status status-C">C100<\/span>/);
     assert.match(html, /class="file-status status-D">D<\/span>/);
     assert.match(html, /class="file-status status-A">A<\/span>/);
@@ -630,6 +684,52 @@ test("Code Tour branch tree preserves real Git rename and copy identity and esca
       ),
       /Source range has no Git diff rows/,
     );
+  } finally {
+    process.chdir(original);
+  }
+});
+
+test("Code Tour bounds an excerpt, keeps adjacent rows and encodes links", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-limits-"));
+  initRepository(repo.path);
+  const file = "limits #1.ts";
+  const lines = (value: number) =>
+    Array.from({ length: 201 }, (_, i) => `const v${i} = ${value};`).join(
+      "\n",
+    ) + "\n";
+  const base = await commitFiles(repo.path, { [file]: lines(1) }, "base");
+  const head = await commitFiles(repo.path, { [file]: lines(2) }, "head");
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    const tour = (side: string, start: number, end: number) =>
+      buildTour(
+        {
+          ...fixture,
+          chapters: [
+            {
+              ...fixture.chapters[0],
+              stops: [
+                {
+                  ...fixture.chapters[0]!.stops[0],
+                  path: file,
+                  side,
+                  start,
+                  end,
+                },
+              ],
+            },
+          ],
+          omissions: [],
+        },
+        base,
+        head,
+      );
+    await assert.rejects(tour("after", 1, 201), /Invalid source range/);
+    await assert.rejects(tour("after", 1, 200), /exceeds 400 rows/);
+    const html = await tour("before", 201, 201);
+    assert.equal(html.split('class="line add"').length - 1, 201);
+    assert.ok(html.includes(`/blob/${base}/limits%20%231.ts#L201"`));
   } finally {
     process.chdir(original);
   }

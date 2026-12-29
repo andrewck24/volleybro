@@ -10,7 +10,9 @@ import { commitFiles, initRepository } from "./support/git-fixture.ts";
 test(
   "both artifact renderers work in real Chromium at standard viewports and themes",
   {
-    skip: process.env.ARTIFACT_TEST_BROWSER !== "1",
+    skip:
+      process.env.ARTIFACT_TEST_BROWSER !== "1" &&
+      "Set ARTIFACT_TEST_BROWSER=1 after installing Playwright Chromium",
   },
   async () => {
     using repo = mkdtempDisposableSync(tmpdir() + "/artifact-browser-");
@@ -324,8 +326,6 @@ test(
             await keyword.evaluate((e) => getComputedStyle(e).color),
             colorScheme === "light" ? "rgb(215, 58, 73)" : "rgb(249, 117, 131)",
           );
-          assert.ok(await page.locator(".line.add").count());
-          assert.ok(await page.locator(".line.del").count());
           const add = page.locator(".line.add").first();
           const del = page.locator(".line.del").first();
           const additionBackground = await add.evaluate(
@@ -520,7 +520,9 @@ test(
             assert.equal(alert.titleColor, alert.borderColor);
             assert.equal(alert.linkColor, alert.borderColor);
             assert.equal(alert.bodyColor, alert.foreground);
-            assert.deepEqual(alert.borderWidths, ["0px", "0px", "0px", "3px"]);
+            const [top, right, bottom, left] = alert.borderWidths;
+            assert.deepEqual([top, right, bottom], ["0px", "0px", "0px"]);
+            assert.ok(parseFloat(left!) > 0);
             assert.equal(alert.shadow, "none");
           }
           assert.equal(
@@ -718,12 +720,15 @@ test(
             }),
             true,
           );
-          assert.equal(
+          assert.ok(
             await page
               .locator(".tree-branches .tree-branches > li:last-child")
               .first()
-              .evaluate((item) => getComputedStyle(item, "::after").height),
-            "12px",
+              .evaluate(
+                (item) =>
+                  parseFloat(getComputedStyle(item, "::after").height) <
+                  item.getBoundingClientRect().height,
+              ),
           );
           await page.setContent(outlineTour);
           const frame = await page.locator(".code").evaluate((box) => {

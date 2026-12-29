@@ -8,6 +8,8 @@ import {
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
+  renameSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,6 +73,7 @@ async function publishRuns(
   routes: string[],
   sizedRoute: string,
   size = shortPhone,
+  tamper?: (out: string) => void,
 ) {
   const out = join(cwd, "out");
   const bin = join(cwd, "bin");
@@ -107,6 +110,7 @@ async function publishRuns(
       }),
     );
   }
+  tamper?.(out);
   const request = join(cwd, "request");
   writeFileSync(
     `${request}.pull`,
@@ -159,7 +163,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
   initRepository(repo.path);
   const base = await commitFiles(repo.path, { page: "base" }, "base");
   const head = await commitFiles(repo.path, { page: "PR" }, "PR");
-  git(repo.path, "switch", "--detach", base);
+  git(repo.path, "switch", "-q", "--detach", base);
   const main = await commitFiles(repo.path, { page: "main" }, "new main");
   git(repo.path, "update-ref", "refs/remotes/origin/main", main);
   const after = { ...publishable.after, commit: head };
@@ -183,7 +187,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     process.chdir(original);
   }
 
-  git(repo.path, "switch", "--detach", head);
+  git(repo.path, "switch", "-q", "--detach", head);
   const routes = ["/home", "/team/1 (connection lost)"];
   const { status, stderr, request } = await publishRuns(
     repo.path,
@@ -212,7 +216,11 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
           dimensions.height,
           shotBytes(label, size, route),
         );
-        assert.ok(payload.body.includes(bytes.toString("base64")));
+        const tag = payload.body
+          .split(bytes.toString("base64"))[1]
+          ?.split(">")[0];
+        const side = label === "before" ? "Before" : "After";
+        assert.ok(tag?.includes(`alt="${side}, ${size}: ${route}"`));
       }
     }
   }
@@ -250,6 +258,49 @@ for (const size of [
   });
 }
 
+test("capture --publish sends nothing for a damaged or outside retained file", async () => {
+  const outside = (out: string, name: string) => {
+    const kept = join(out, "..", name);
+    renameSync(join(out, name), kept);
+    symlinkSync(kept, join(out, name));
+  };
+  for (const [tamper, error] of [
+    [
+      (out: string) => writeFileSync(join(out, "0-mobile-after.png"), "x"),
+      /invalid after PNG/,
+    ],
+    [(out: string) => outside(out, "0-mobile-after.png"), /escapes/],
+    [(out: string) => outside(out, "after.json"), /escapes/],
+    [
+      (out: string) => {
+        for (const label of ["before", "after"]) {
+          const file = join(out, `${label}.json`);
+          const run = JSON.parse(readFileSync(file, "utf8"));
+          writeFileSync(file, JSON.stringify({ ...run, screens: [] }));
+        }
+      },
+      /Invalid capture run metadata/,
+    ],
+  ] as const) {
+    using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
+    initRepository(repo.path);
+    const before = await commitFiles(repo.path, { page: "base" }, "base");
+    git(repo.path, "update-ref", "refs/remotes/origin/main", before);
+    const after = await commitFiles(repo.path, { page: "PR" }, "PR");
+    const { status, stderr, request } = await publishRuns(
+      repo.path,
+      { before, after },
+      ["/home"],
+      "/home (short phone)",
+      shortPhone,
+      tamper,
+    );
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, error);
+    assert.equal(existsSync(`${request}.args`), false);
+  }
+});
+
 test("publishing is refused when a run was not recorded", () => {
   assert.match(
     publishRefusal({ ...publishable, before: null }) ?? "",
@@ -279,7 +330,7 @@ const sized = (commit: string, width: number, height: number): CaptureRun => ({
   screens: [{ route: "/home", size: { width, height }, image: "home.png" }],
 });
 
-test("publishing is refused when a screen's before and after sizes differ, naming the screen", async () => {
+test("publishing is refused when a screen's before and after sizes differ, naming the screen", () => {
   for (const [before, after] of [
     [sized("base", 390, 600), sized("head", 390, 700)],
     [run("base", "/home"), sized("head", 390, 600)],
@@ -311,6 +362,13 @@ test("publishing is refused when an image is not the shape of its screen's size,
   const tall = await pngOfSize(780, 1688);
   const pair = { route: "/home", size, before: fits, after: fits };
   assert.equal(await imageRefusal([pair]), null);
+  const damaged = Buffer.from(fits);
+  const idat = damaged.indexOf("IDAT");
+  damaged.fill(0, idat + 4, idat + 4 + damaged.readUInt32BE(idat - 4));
+  assert.match(
+    (await imageRefusal([{ ...pair, after: damaged }])) ?? "",
+    /invalid after PNG/,
+  );
   assert.match(
     (await imageRefusal([{ ...pair, before: fits.subarray(0, 24) }])) ?? "",
     /invalid before PNG/,
