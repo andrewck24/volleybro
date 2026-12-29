@@ -1,7 +1,6 @@
 name: Test site session
 run-name: Test site session ${{ github.event.comment.id }}
 
-# A comment of the repository owner hands the test account's session to the holder of the certificate's private key (docs/release-runbook.md).
 on:
   issue_comment:
     types: [created]

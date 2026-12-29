@@ -351,6 +351,9 @@ const workflow = parse(
 );
 const { handover } = workflow.jobs;
 const steps: Step[] = handover.steps;
+const uploads = steps.filter((step) =>
+  step.uses?.startsWith("actions/upload-artifact"),
+);
 
 const ownerComment = {
   ref: "refs/heads/main",
@@ -404,10 +407,7 @@ test("only the owner's command comment on the handover issue starts it", () => {
 test("each comment gets its own findable run that no other comment cancels", () => {
   const id = "${{ github.event.comment.id }}";
   assert.ok(workflow["run-name"].includes(id));
-  const upload = steps.find((step) =>
-    step.uses?.startsWith("actions/upload-artifact"),
-  );
-  assert.ok(String(upload?.with?.name).includes(id));
+  assert.ok(String(uploads[0]?.with?.name).includes(id));
   assert.equal(workflow.concurrency, undefined);
   assert.equal(handover.concurrency, undefined);
 });
@@ -426,9 +426,6 @@ test("the job hands out only the encrypted file and exposes the secrets to one s
     JSON.stringify(step).includes("secrets."),
   );
   assert.equal(holders.length, 1);
-  const uploads = steps.filter((step) =>
-    step.uses?.startsWith("actions/upload-artifact"),
-  );
   assert.equal(uploads.length, 1);
   assert.equal(uploads[0]!.with!.path, holders[0]!.env!.OUTPUT);
   assert.equal(uploads[0]!.with!["retention-days"], 1);

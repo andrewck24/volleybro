@@ -56,9 +56,9 @@ A cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the 
 Create or replace the secrets:
 
 1. Before the first secret or comment, create the `test-site-session` environment and limit its deployment branches to `main`. GitHub creates a missing environment without any protection when a run first names it.
-2. Sign in to the test site as the test account in a clean browser profile. Copy the value of the `__Secure-better-auth.session_token` cookie only, still URL-encoded as the browser shows it, then close the profile without signing out, which would end the session.
-3. Run `gh secret set TEST_SITE_SESSION_TOKEN --env test-site-session` and `gh secret set TEST_SITE_USER_EMAIL --env test-site-session` (the account's address), and paste each value at the prompt. Both are environment secrets: a variable is not masked in the public logs.
-4. When this replaces a session that still works, revoke the old one.
+2. When replacing a session that still works, revoke it first, as described below: the stored value cannot be read back afterwards.
+3. Sign in to the test site as the test account in a clean browser profile. Copy the value of the `__Secure-better-auth.session_token` cookie only, still URL-encoded as the browser shows it, then close the profile without signing out, which would end the session.
+4. Run `gh secret set TEST_SITE_SESSION_TOKEN --env test-site-session` and `gh secret set TEST_SITE_USER_EMAIL --env test-site-session` (the account's address), and paste each value at the prompt. Both are environment secrets: a variable is not masked in the public logs.
 
 To revoke the session, delete it as in the first step of [Revoking a leaked smoke session](#revoking-a-leaked-smoke-session), but in the `test` database. A browser that holds the cached session cookie can look signed in for 5 more minutes.
 
