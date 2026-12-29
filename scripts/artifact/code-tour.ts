@@ -7,16 +7,117 @@ import { artifactPage, escapeHtml } from "./shell.ts";
 import { changedFiles, comparison } from "./git-diff.ts";
 
 const text = z.string().trim().min(1);
+const lineNumber = z.number().int().positive().safe();
+const rangeSchema = z.tuple([lineNumber, lineNumber]);
+const annotationSchema = z
+  .object({
+    range: rangeSchema,
+    variant: z.enum(["primary", "destructive", "secondary", "warning"]),
+    outline: z.boolean().optional(),
+    text,
+  })
+  .strict();
 const stopSchema = z
   .object({
     title: text,
     detail: text,
     path: text,
     side: z.enum(["before", "after"]),
-    start: z.number().int().positive(),
-    end: z.number().int().positive(),
+    start: lineNumber.optional(),
+    end: lineNumber.optional(),
+    ranges: z.array(rangeSchema).min(2).optional(),
+    annotations: z.array(annotationSchema).optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (stop) =>
+      stop.ranges
+        ? stop.start === undefined && stop.end === undefined
+        : stop.start !== undefined && stop.end !== undefined,
+    "Supply either start/end or non-contiguous ranges",
+  );
+
+type Range = z.infer<typeof rangeSchema>;
+type Stop = z.infer<typeof stopSchema>;
+type Row = ReturnType<typeof comparison>["rows"][number];
+
+function rangeLabel([start, end]: Range) {
+  return start === end ? `L${start}` : `L${start}–L${end}`;
+}
+
+function sourceRanges(stop: Stop, length: number) {
+  const ranges: Range[] = stop.ranges ?? [[stop.start!, stop.end!]];
+  let previous = 0;
+  let total = 0;
+  for (const [start, end] of ranges) {
+    if (end < start || end > length || (previous && start <= previous + 1))
+      throw new Error(`Invalid source range: ${stop.path}`);
+    total += end - start + 1;
+    previous = end;
+  }
+  if (total > 200) throw new Error(`Invalid source range: ${stop.path}`);
+  return ranges;
+}
+
+function excerptIndices(rows: Row[], side: Stop["side"], ranges: Range[]) {
+  const selected = new Set<number>();
+  let hasChanged = false;
+  for (const [start, end] of ranges) {
+    const matching = rows.flatMap((row, index) => {
+      const n = row[side];
+      return n !== undefined && n >= start && n <= end ? [index] : [];
+    });
+    if (!matching.length) throw new Error("Source range has no Git diff rows");
+    hasChanged ||= matching.some((index) => rows[index]!.kind !== "context");
+    let first = matching[0]!;
+    let last = matching.at(-1)!;
+    while (
+      first > 0 &&
+      rows[first - 1]!.hunk === rows[first]!.hunk &&
+      rows[first - 1]![side] === undefined
+    )
+      first--;
+    while (
+      last + 1 < rows.length &&
+      rows[last + 1]!.hunk === rows[last]!.hunk &&
+      rows[last + 1]![side] === undefined
+    )
+      last++;
+    for (let index = first; index <= last; index++) selected.add(index);
+  }
+  if (selected.size > 400) throw new Error("Diff excerpt exceeds 400 rows");
+  if (!hasChanged) throw new Error("Stop does not cover a changed line");
+  return selected;
+}
+
+function annotationTargets(stop: Stop, rows: Row[], selected: Set<number>) {
+  const outline = new Map<
+    number,
+    z.infer<typeof annotationSchema>["variant"]
+  >();
+  const notes = new Map<number, z.infer<typeof annotationSchema>[]>();
+  const refs = new Map<number, number[]>();
+  for (const [i, annotation] of (stop.annotations ?? []).entries()) {
+    const [start, end] = annotation.range;
+    const indices = [...selected].filter((index) => {
+      const n = rows[index]![stop.side];
+      return n !== undefined && n >= start && n <= end;
+    });
+    if (end < start || indices.length !== end - start + 1)
+      throw new Error("Annotation must target visible source rows");
+    for (const index of indices) {
+      if (annotation.outline) {
+        if (outline.has(index))
+          throw new Error("Overlapping annotation outlines");
+        outline.set(index, annotation.variant);
+      }
+      refs.set(index, [...(refs.get(index) ?? []), i]);
+    }
+    const last = indices.at(-1)!;
+    notes.set(last, [...(notes.get(last) ?? []), annotation]);
+  }
+  return { outline, notes, refs };
+}
 
 const tourSchema = z
   .object({
@@ -82,9 +183,9 @@ async function highlight(source: string, path: string) {
   );
 }
 
-function link(commit: string, path: string, line: number) {
+function link(commit: string, path: string, [start, end]: Range) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  return `https://github.com/andrewck24/volleybro/blob/${commit}/${encoded}#L${line}`;
+  return `https://github.com/andrewck24/volleybro/blob/${commit}/${encoded}#L${start}${start === end ? "" : `-L${end}`}`;
 }
 
 const css = readFileSync(new URL("./code-tour.css", import.meta.url), "utf8");
@@ -121,35 +222,19 @@ export async function buildTour(input: unknown, base: string, head: string) {
     let stops = "";
     for (const [j, stop] of chapter.stops.entries()) {
       const id = `${chapterId}-stop-${j + 1}`;
-      const reference = JSON.stringify([
-        stop.path,
-        stop.side,
-        stop.start,
-        stop.end,
-      ]);
-      if (references.has(reference))
-        throw new Error("Duplicate Code Tour stop reference");
-      references.add(reference);
       const entry = changes.get(stop.path);
       if (!entry || omissions.has(stop.path))
         throw new Error("Stop must reference a changed, non-omitted path");
       const change = getComparison(stop.path);
       const source = change[stop.side];
-      if (
-        !source ||
-        stop.end < stop.start ||
-        stop.end > source.lines.length ||
-        stop.end - stop.start >= 200
-      )
-        throw new Error(`Invalid source range: ${stop.path}`);
-      const matching = change.rows
-        .map((row, index) => ({ row, index }))
-        .filter(({ row }) => {
-          const n = row[stop.side];
-          return n !== undefined && n >= stop.start && n <= stop.end;
-        });
-      if (!matching.some(({ row }) => row.kind !== "context"))
-        throw new Error(`Stop does not cover a changed line: ${stop.path}`);
+      if (!source) throw new Error(`Invalid source range: ${stop.path}`);
+      const ranges = sourceRanges(stop, source.lines.length);
+      const reference = JSON.stringify([stop.path, stop.side, ranges]);
+      if (references.has(reference))
+        throw new Error("Duplicate Code Tour stop reference");
+      references.add(reference);
+      const selected = excerptIndices(change.rows, stop.side, ranges);
+      const annotations = annotationTargets(stop, change.rows, selected);
       coverage.add(stop.path);
       const beforeTokens = change.before
         ? await highlight(change.before.source, entry.oldPath)
@@ -157,38 +242,75 @@ export async function buildTour(input: unknown, base: string, head: string) {
       const afterTokens = change.after
         ? await highlight(change.after.source, entry.path)
         : [];
-      let first = matching[0]!.index;
-      let last = matching.at(-1)!.index;
-      while (
-        first > 0 &&
-        change.rows[first - 1]!.hunk === change.rows[first]!.hunk &&
-        change.rows[first - 1]![stop.side] === undefined
-      )
-        first--;
-      while (
-        last + 1 < change.rows.length &&
-        change.rows[last + 1]!.hunk === change.rows[last]!.hunk &&
-        change.rows[last + 1]![stop.side] === undefined
-      )
-        last++;
-      if (last - first >= 400) throw new Error("Diff excerpt exceeds 400 rows");
-      const rows = change.rows
-        .slice(first, last + 1)
-        .map((row) => {
-          const side = row.kind === "del" ? "before" : "after";
-          const n = row[side]!;
-          const original = change[side]?.lines[n - 1];
-          if (original !== row.text)
-            throw new Error("Diff row disagrees with original Git source");
-          const token =
-            (side === "before" ? beforeTokens : afterTokens)[n - 1] ??
-            escapeHtml(original);
-          return `<div class="line ${row.kind}"><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
-        })
-        .join("");
       const sourcePath = stop.side === "before" ? entry.oldPath : entry.path;
+      const sourceCommit = stop.side === "before" ? base : head;
+      const sourceLink = (range: Range) =>
+        link(sourceCommit, sourcePath, range);
+      const indices = [...selected].sort((a, b) => a - b);
+      const omission = (range: Range, hidden: Row[]) => {
+        const count = range[1] - range[0] + 1;
+        const additions = hidden.filter((row) => row.kind === "add").length;
+        const deletions = hidden.filter((row) => row.kind === "del").length;
+        return `<div class="code-omission"><a href="${sourceLink(range)}">${rangeLabel(range)}</a> · ${count} ${stop.side} source line${count === 1 ? "" : "s"} omitted · +${additions} / −${deletions} hidden diff rows</div>`;
+      };
+      const outerStart = ranges[0]![0];
+      const outerEnd = ranges.at(-1)![1];
+      let previousLine = outerStart - 1;
+      let previousIndex = indices[0]! - 1;
+      const markers = new Map<number, string>();
+      for (const [position, index] of indices.entries()) {
+        const row = change.rows[index]!;
+        const line = row[stop.side];
+        if (line === undefined) continue;
+        if (line > previousLine + 1) {
+          const hidden = change.rows
+            .slice(previousIndex + 1, index)
+            .filter((_, i) => !selected.has(previousIndex + 1 + i));
+          let markerPosition = position;
+          while (markerPosition > 0) {
+            const prior = change.rows[indices[markerPosition - 1]!]!;
+            if (prior[stop.side] !== undefined || prior.hunk !== row.hunk)
+              break;
+            markerPosition--;
+          }
+          markers.set(
+            indices[markerPosition]!,
+            omission([previousLine + 1, line - 1], hidden),
+          );
+        }
+        previousLine = line;
+        previousIndex = index;
+      }
+      let rows = "";
+      for (const index of indices) {
+        rows += markers.get(index) ?? "";
+        const row = change.rows[index]!;
+        const side = row.kind === "del" ? "before" : "after";
+        const n = row[side]!;
+        const original = change[side]?.lines[n - 1];
+        if (original !== row.text)
+          throw new Error("Diff row disagrees with original Git source");
+        const token =
+          (side === "before" ? beforeTokens : afterTokens)[n - 1] ??
+          escapeHtml(original);
+        const outline = annotations.outline.get(index);
+        const refs = annotations.refs.get(index);
+        const noteId = (i: number) => `${id}-annotation-${i + 1}`;
+        rows += `<div class="line ${row.kind}${outline ? ` annotation-outline annotation-${outline}` : ""}"${refs ? ` aria-describedby="${refs.map(noteId).join(" ")}"` : ""}><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
+        for (const note of annotations.notes.get(index) ?? []) {
+          const i = stop.annotations!.indexOf(note);
+          rows += `<aside id="${noteId(i)}" class="code-annotation annotation-${note.variant}" aria-label="Code annotation"><strong>${note.variant}</strong> · <a href="${sourceLink(note.range)}">${rangeLabel(note.range)}</a><div>${escapeHtml(note.text)}</div></aside>`;
+        }
+      }
+      if (previousLine < outerEnd)
+        rows += omission([previousLine + 1, outerEnd], []);
+      const sourceLinks = ranges
+        .map(
+          (range) => `<a href="${sourceLink(range)}">${rangeLabel(range)}</a>`,
+        )
+        .join(", ");
       nav += `<a class="sub" href="#${id}">${escapeHtml(stop.title)}</a>`;
-      stops += `<section class="stop" id="${id}"><h3>${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.detail)}</p><a href="${link(stop.side === "before" ? base : head, sourcePath, stop.start)}">${escapeHtml(sourcePath)}:${stop.start}–${stop.end}</a><div class="code" tabindex="0" role="region" aria-label="Diff excerpt">${rows}</div></section>`;
+      stops += `<section class="stop" id="${id}"><h3>${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.detail)}</p><span>${escapeHtml(sourcePath)} · ${stop.side} · ${sourceLinks}</span><div class="code" tabindex="0" role="region" aria-label="Diff excerpt">${rows}</div></section>`;
     }
     chapters += `<section id="${chapterId}"><h2>${escapeHtml(chapter.title)}</h2><p>${escapeHtml(chapter.intro)}</p>${stops}</section>`;
   }

@@ -208,3 +208,276 @@ test("Code Tour validates renamed and deleted files, and explicit binary/symlink
     process.chdir(original);
   }
 });
+
+test("Code Tour renders non-contiguous source, exact omissions and scoped annotations", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-notes-"));
+  initRepository(repo.path);
+  const lines = Array.from({ length: 14 }, (_, i) => `const line${i + 1} = 1;`);
+  lines[6] = "const hiddenBefore = 1;";
+  const changed = [...lines];
+  changed[1] = "const line2 = 2;";
+  changed[6] = "const hiddenAfter = 2;";
+  changed[11] = "const line12 = 2;";
+  const base = await commitFiles(
+    repo.path,
+    { "sample.ts": lines.join("\n") + "\n" },
+    "base",
+  );
+  const head = await commitFiles(
+    repo.path,
+    { "sample.ts": changed.join("\n") + "\n" },
+    "head",
+  );
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    const {
+      start: _start,
+      end: _end,
+      ...stop
+    } = fixture.chapters[0]!.stops[0]!;
+    const notes = {
+      ...stop,
+      ranges: [
+        [1, 3],
+        [11, 13],
+      ],
+      annotations: [
+        {
+          range: [1, 2],
+          variant: "primary",
+          outline: true,
+          text: "<script>primary</script>",
+        },
+        {
+          range: [2, 2],
+          variant: "secondary",
+          outline: false,
+          text: "Secondary",
+        },
+        {
+          range: [11, 11],
+          variant: "destructive",
+          outline: true,
+          text: "Destructive",
+        },
+        { range: [12, 13], variant: "warning", text: "Warning" },
+      ],
+    };
+    const input = {
+      ...fixture,
+      chapters: [{ title: "Notes", intro: "Review", stops: [notes] }],
+      omissions: [],
+    };
+    const html = await buildTour(input, base, head);
+    assert.match(
+      html,
+      new RegExp(
+        `/blob/${head}/sample.ts#L4-L10">L4–L10</a> · 7 after source lines omitted · \\+1 / −1 hidden diff rows`,
+      ),
+    );
+    assert.match(html, new RegExp(`/blob/${head}/sample.ts#L1-L2">L1–L2</a>`));
+    assert.match(html, new RegExp(`/blob/${head}/sample.ts#L11">L11</a>`));
+    assert.doesNotMatch(html, /hiddenBefore|hiddenAfter/);
+    assert.match(html, /&lt;script&gt;primary&lt;\/script&gt;/);
+    assert.doesNotMatch(html, /<script>/);
+    assert.equal((html.match(/<aside id=/g) ?? []).length, 4);
+    assert.equal(
+      (
+        html.match(
+          /class="line [^"]*annotation-outline annotation-primary"/g,
+        ) ?? []
+      ).length,
+      2,
+    );
+    assert.equal(
+      (
+        html.match(
+          /class="line [^"]*annotation-outline annotation-destructive"/g,
+        ) ?? []
+      ).length,
+      1,
+    );
+    assert.doesNotMatch(
+      html,
+      /class="line [^"]*annotation-outline annotation-(?:secondary|warning)"/,
+    );
+    assert.match(
+      html,
+      /aria-describedby="chapter-1-stop-1-annotation-1 chapter-1-stop-1-annotation-2"/,
+    );
+    assert.match(html, /<code><span[^>]*>const<\/span>.*line12/);
+    const reject = (stop: unknown, error: RegExp) =>
+      assert.rejects(
+        buildTour(
+          {
+            ...input,
+            chapters: [{ ...input.chapters[0], stops: [stop] }],
+          },
+          base,
+          head,
+        ),
+        error,
+      );
+    await reject({ ...notes, start: 1, end: 3 }, /either start\/end/);
+    await reject(
+      {
+        ...notes,
+        ranges: [
+          [11, 13],
+          [1, 3],
+        ],
+      },
+      /Invalid source range/,
+    );
+    await reject(
+      {
+        ...notes,
+        ranges: [
+          [1, 3],
+          [3, 5],
+        ],
+      },
+      /Invalid source range/,
+    );
+    await reject(
+      {
+        ...notes,
+        ranges: [
+          [1, 3],
+          [4, 6],
+        ],
+      },
+      /Invalid source range/,
+    );
+    await reject(
+      {
+        ...notes,
+        ranges: [
+          [1, 3],
+          [11, 15],
+        ],
+      },
+      /Invalid source range/,
+    );
+    await reject(
+      {
+        ...notes,
+        annotations: [
+          { range: [2, 11], variant: "primary", text: "Hidden target" },
+        ],
+      },
+      /visible source rows/,
+    );
+    await reject(
+      {
+        ...notes,
+        annotations: [
+          { range: [7, 7], variant: "warning", text: "Hidden target" },
+        ],
+      },
+      /visible source rows/,
+    );
+    await reject(
+      {
+        ...notes,
+        annotations: [{ range: [1, 2], variant: "unknown", text: "Invalid" }],
+      },
+      /variant/,
+    );
+    await reject(
+      {
+        ...notes,
+        annotations: [
+          { range: [1, 2], variant: "primary", outline: true, text: "A" },
+          { range: [2, 2], variant: "warning", outline: true, text: "B" },
+        ],
+      },
+      /Overlapping annotation outlines/,
+    );
+    const before = await buildTour(
+      {
+        ...input,
+        chapters: [
+          { ...input.chapters[0], stops: [{ ...notes, side: "before" }] },
+        ],
+      },
+      base,
+      head,
+    );
+    assert.match(
+      before,
+      new RegExp(
+        `/blob/${base}/sample.ts#L4-L10">L4–L10</a> · 7 before source lines omitted`,
+      ),
+    );
+  } finally {
+    process.chdir(original);
+  }
+});
+
+test("Code Tour marks absent source context between Git hunks even for contiguous input", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-gap-"));
+  initRepository(repo.path);
+  const lines = Array.from({ length: 50 }, (_, i) => `const line${i + 1} = 1;`);
+  const changed = [...lines];
+  changed[1] = "const line2 = 2;";
+  changed[39] = "const line40 = 2;";
+  const base = await commitFiles(
+    repo.path,
+    { "sample.ts": lines.join("\n") + "\n" },
+    "base",
+  );
+  const head = await commitFiles(
+    repo.path,
+    { "sample.ts": changed.join("\n") + "\n" },
+    "head",
+  );
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    const stop = { ...fixture.chapters[0]!.stops[0]!, start: 1, end: 40 };
+    const input = {
+      ...fixture,
+      chapters: [{ title: "Gap", intro: "Review", stops: [stop] }],
+      omissions: [],
+    };
+    const html = await buildTour(input, base, head);
+    assert.match(
+      html,
+      new RegExp(
+        `/blob/${head}/sample.ts#L6-L36">L6–L36</a> · 31 after source lines omitted · \\+0 / −0 hidden diff rows`,
+      ),
+    );
+    assert.doesNotMatch(html, /line15/);
+    await assert.rejects(
+      buildTour(
+        {
+          ...input,
+          chapters: [
+            {
+              ...input.chapters[0],
+              stops: [
+                {
+                  ...stop,
+                  annotations: [
+                    {
+                      range: [15, 15],
+                      variant: "primary",
+                      text: "Absent context",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        base,
+        head,
+      ),
+      /visible source rows/,
+    );
+  } finally {
+    process.chdir(original);
+  }
+});

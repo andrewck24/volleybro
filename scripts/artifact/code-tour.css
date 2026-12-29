@@ -104,3 +104,60 @@ nav .sub {
     grid-template-columns: 2.5em 2.5em 1em max-content;
   }
 }
+
+.code-annotation,
+.code-omission {
+  position: sticky;
+  left: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.code-annotation {
+  color: var(--fg);
+  background: var(--annotation-bg);
+  border-left: 3px solid var(--annotation-border);
+}
+.code-annotation a {
+  color: inherit;
+}
+.annotation-primary {
+  --annotation-bg: var(--accent-bg);
+  --annotation-border: var(--accent-fg);
+}
+.annotation-secondary {
+  --annotation-bg: var(--surface-inset);
+  --annotation-border: var(--fg-muted);
+}
+.annotation-destructive {
+  --annotation-bg: var(--deletion);
+  --annotation-border: #b42318;
+}
+.annotation-warning {
+  --annotation-bg: #fff8c5;
+  --annotation-border: #9a6700;
+}
+@media (prefers-color-scheme: dark) {
+  .annotation-destructive {
+    --annotation-border: #ff7b72;
+  }
+  .annotation-warning {
+    --annotation-bg: #341f00;
+    --annotation-border: #d29922;
+  }
+}
+.code .annotation-outline {
+  outline: 1px solid var(--annotation-border);
+  outline-offset: -1px;
+}
+.code-omission {
+  color: var(--fg-muted);
+  background: var(--surface-subtle);
+  border-block: 1px dashed var(--border);
+}

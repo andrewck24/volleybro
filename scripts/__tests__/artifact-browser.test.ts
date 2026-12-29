@@ -31,6 +31,7 @@ test(
     const original = process.cwd();
     process.chdir(repo.path);
     let tour: string;
+    let annotatedTour: string;
     try {
       tour = await buildTour(
         {
@@ -50,6 +51,55 @@ test(
                   side: "after",
                   start: 1,
                   end: 3,
+                },
+              ],
+            },
+          ],
+        },
+        base,
+        head,
+      );
+      annotatedTour = await buildTour(
+        {
+          title: "Annotated artifact",
+          summary: "Review notes",
+          risks: [],
+          omissions: [],
+          chapters: [
+            {
+              title: "Changes",
+              intro: "Review",
+              stops: [
+                {
+                  title: "Source",
+                  detail: "Selected diff rows",
+                  path: "sample.ts",
+                  side: "after",
+                  ranges: [
+                    [1, 1],
+                    [3, 3],
+                  ],
+                  annotations: [
+                    {
+                      range: [1, 1],
+                      variant: "primary",
+                      outline: true,
+                      text: "<Primary>",
+                    },
+                    { range: [1, 1], variant: "secondary", text: "Secondary" },
+                    {
+                      range: [3, 3],
+                      variant: "warning",
+                      outline: true,
+                      text: "Warning",
+                    },
+                    {
+                      range: [3, 3],
+                      variant: "destructive",
+                      outline: false,
+                      text: "Destructive",
+                    },
+                  ],
                 },
               ],
             },
@@ -186,10 +236,82 @@ test(
           assert.ok(await page.locator(".line.del").count());
           const add = page.locator(".line.add").first();
           const del = page.locator(".line.del").first();
+          const additionBackground = await add.evaluate(
+            (e) => getComputedStyle(e).backgroundColor,
+          );
           assert.notEqual(
-            await add.evaluate((e) => getComputedStyle(e).backgroundColor),
+            additionBackground,
             await del.evaluate((e) => getComputedStyle(e).backgroundColor),
           );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
+          await page.setContent(annotatedTour);
+          assert.equal(await page.locator(".line").count(), 4);
+          assert.equal(await page.locator(".code-annotation").count(), 4);
+          assert.equal(await page.locator(".code-omission").count(), 1);
+          assert.equal(
+            await page
+              .locator(".code-omission")
+              .evaluate((marker) =>
+                marker.nextElementSibling?.classList.contains("del"),
+              ),
+            true,
+          );
+          assert.equal(await page.locator(".annotation-outline").count(), 2);
+          assert.equal(
+            await page.locator(".line.add.annotation-outline").count(),
+            2,
+          );
+          assert.equal(
+            await page.locator(".line.del.annotation-outline").count(),
+            0,
+          );
+          assert.equal(
+            await page
+              .locator(".code-annotation.annotation-primary")
+              .textContent(),
+            "primary · L1<Primary>",
+          );
+          assert.match(
+            (await page.locator(".code-omission").textContent()) ?? "",
+            /L2 · 1 after source line omitted · \+0 \/ −0 hidden diff rows/,
+          );
+          assert.equal(
+            await page.locator(".code-omission a").getAttribute("href"),
+            `https://github.com/andrewck24/volleybro/blob/${head}/sample.ts#L2`,
+          );
+          const annotated = page
+            .locator(".line.add.annotation-outline")
+            .first();
+          assert.equal(
+            await annotated.evaluate(
+              (row) => getComputedStyle(row).outlineStyle,
+            ),
+            "solid",
+          );
+          assert.equal(
+            await annotated.evaluate(
+              (row) => getComputedStyle(row).backgroundColor,
+            ),
+            additionBackground,
+          );
+          const notesFit = await page.locator(".code").evaluate((box) => {
+            box.scrollLeft = 100;
+            const bounds = box.getBoundingClientRect();
+            return [
+              ...box.querySelectorAll(".code-annotation, .code-omission"),
+            ].every((row) => {
+              const rect = row.getBoundingClientRect();
+              return (
+                rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
+              );
+            });
+          });
+          assert.equal(notesFit, true);
           assert.equal(
             await page.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,
