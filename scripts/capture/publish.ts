@@ -55,6 +55,18 @@ function sizeRefusal(before: CaptureRun, after: CaptureRun) {
     if (!isUsableSize(previous) || !isUsableSize(size)) {
       return `screen ${route}: size.width and size.height must be positive integers`;
     }
+    for (const custom of [previous, size]) {
+      if (
+        custom &&
+        SIZE_NAMES.some(
+          (name) =>
+            SIZES[name].width === custom.width &&
+            SIZES[name].height === custom.height,
+        )
+      ) {
+        return `screen ${route}: ${dimensions(custom)} is a standard size. Use images.{mobile,desktop}.`;
+      }
+    }
     if (describeSize(previous) !== describeSize(size)) {
       return `screen ${route}: before is at ${describeSize(previous)}, after at ${describeSize(size)}: give both the same size`;
     }

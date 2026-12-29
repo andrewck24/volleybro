@@ -392,6 +392,13 @@ Prefer Item composition for scannable data rows and for tappable list rows such 
 
 Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, outline and outline-destructive Buttons muted/40, ghost-destructive muted/30; active NavLink uses muted/60. Keyboard focus is one rule everywhere: a solid 2px `ring-ring` on `focus-visible`, never on pointer focus; fields, menu items and rows (Item and entry rows) draw it inset, so no scroll container can clip it, and primary-filled controls (default and segmented Buttons, SegmentedPicker items) offset it by 2px so it never merges with their fill. A box that clips its content leaves such a control at least 4px on each clipped side; where the layout has no padding there, add it and cancel it with an equal negative margin, so nothing moves. Where focusing a control could scroll it flush with the edge of a scroll box, that box also sets a 4px scroll padding. A selected Item adds a 2px `primary-foreground` line inside its ring for the same reason. A failed entry row hides its red ring while it has keyboard focus; the error icon and its label stay. Over the coral court, where `ring` falls below 3:1, the stats carousel dots use `court-foreground` instead, and the button in the `foreground`-filled score tip uses `background`. Inputs keep error feedback; never remove keyboard focus to avoid a ring. Navigation keeps active and inactive states distinguishable. SwiftUI correspondence: input focus, validation feedback and selection state.
 
+### Detail and alignment
+
+- Align an icon with the text beside it. When the text wraps, center the icon on the first line, for example in a dialog title of two lines.
+- Loading and state changes do not shift the layout. Reserve the space of what appears later, for example a fixed-width slot for a row's error icon. An alert or a form message is new content and may move what follows it.
+- A floating component, such as a [Popover](#surfaces-and-stacking) or a tooltip, lies over the content and never changes its layout.
+- Use a component from `src/components/ui/` first, then add the one from shadcn/ui, before writing one by hand, so that components are written the same way. For example, use the [Button](#buttons-and-controls) for a dialog action.
+
 ## Do's and Don'ts
 
 Follow Apple HIG for hierarchy, feedback and accessibility when applying these rules. VolleyBro's token and delivery choices remain project-specific. Web animation restrictions concern custom PWA implementation only; native implementations follow their platform guidance.
