@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempDisposableSync,
@@ -13,7 +12,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +27,7 @@ import {
   type ScreenPair,
 } from "../capture/publish.ts";
 
+import { fakeGh } from "./support/fake-gh.ts";
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const run = (commit: string, ...screens: string[]): CaptureRun => ({
@@ -76,9 +76,7 @@ async function publishRuns(
   tamper?: (out: string) => void,
 ) {
   const out = join(cwd, "out");
-  const bin = join(cwd, "bin");
   mkdirSync(out);
-  mkdirSync(bin);
   for (const [label, commit] of Object.entries(commits)) {
     const screens = await Promise.all(
       routes.map(async (route, index) => {
@@ -111,9 +109,9 @@ async function publishRuns(
     );
   }
   tamper?.(out);
-  const request = join(cwd, "request");
+  const gh = fakeGh(cwd, { name: "Visual Diff", number: 7 });
   writeFileSync(
-    `${request}.pull`,
+    gh.pull,
     JSON.stringify({
       state: "open",
       title: 'fix(nav): keep <menu> & "tabs"',
@@ -125,17 +123,6 @@ async function publishRuns(
       },
     }),
   );
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh
-case "$*" in
-  *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body"; node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1])); console.log(JSON.stringify({...p,number:7,name:"Visual Diff"}))' "${request}.body" ;;
-  *artifacts/7*) node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1])); console.log(JSON.stringify({artifact:{...p,number:7,name:"Visual Diff"}}))' "${request}.body" ;;
-  *) cat "${request}.pull" ;;
-esac
-`,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
   const { status, stderr } = spawnSync(
     process.execPath,
     [captureCli, "visual-diff", "publish", "5", `--out=${out}`],
@@ -144,11 +131,11 @@ esac
       encoding: "utf8",
       env: {
         ...process.env,
-        PATH: `${bin}${delimiter}${process.env.PATH}`,
+        ...gh.env,
       },
     },
   );
-  return { status, stderr, request };
+  return { status, stderr, gh };
 }
 
 const publishable = {
@@ -189,15 +176,15 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
 
   git(repo.path, "switch", "-q", "--detach", head);
   const routes = ["/home", "/team/1 (connection lost)"];
-  const { status, stderr, request } = await publishRuns(
+  const { status, stderr, gh } = await publishRuns(
     repo.path,
     { before: main, after: head },
     routes,
     "/home (short phone)",
   );
   assert.equal(status, 0, stderr);
-  const args = readFileSync(`${request}.args`, "utf8").trim().split(" ");
-  const payload = JSON.parse(readFileSync(`${request}.body`, "utf8")) as {
+  const args = readFileSync(gh.args, "utf8").trim().split(" ");
+  const payload = JSON.parse(readFileSync(gh.request, "utf8")) as {
     body: string;
   };
   assert.ok(
@@ -236,13 +223,13 @@ for (const size of [
   { width: 1280, height: 800 },
 ]) {
   const dimensions = `${size.width}×${size.height}`;
-  test(`capture --publish refuses a ${dimensions} size/image entry`, async () => {
+  test(`visual-diff publish refuses a ${dimensions} size/image entry`, async () => {
     using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
     initRepository(repo.path);
     const before = await commitFiles(repo.path, { page: "base" }, "base");
     git(repo.path, "update-ref", "refs/remotes/origin/main", before);
     const after = await commitFiles(repo.path, { page: "PR" }, "PR");
-    const { status, stderr, request } = await publishRuns(
+    const { status, stderr, gh } = await publishRuns(
       repo.path,
       { before, after },
       ["/home"],
@@ -254,11 +241,11 @@ for (const size of [
     assert.ok(stderr.includes("screen /home (dark):"));
     assert.ok(stderr.includes(dimensions));
     assert.ok(stderr.includes("images.{mobile,desktop}"));
-    assert.equal(existsSync(`${request}.args`), false);
+    assert.equal(existsSync(gh.args), false);
   });
 }
 
-test("capture --publish sends nothing for a damaged or outside retained file", async () => {
+test("visual-diff publish sends nothing for a damaged or outside retained file", async () => {
   const outside = (out: string, name: string) => {
     const kept = join(out, "..", name);
     renameSync(join(out, name), kept);
@@ -287,7 +274,7 @@ test("capture --publish sends nothing for a damaged or outside retained file", a
     const before = await commitFiles(repo.path, { page: "base" }, "base");
     git(repo.path, "update-ref", "refs/remotes/origin/main", before);
     const after = await commitFiles(repo.path, { page: "PR" }, "PR");
-    const { status, stderr, request } = await publishRuns(
+    const { status, stderr, gh } = await publishRuns(
       repo.path,
       { before, after },
       ["/home"],
@@ -297,7 +284,7 @@ test("capture --publish sends nothing for a damaged or outside retained file", a
     );
     assert.equal(status, 1, stderr);
     assert.match(stderr, error);
-    assert.equal(existsSync(`${request}.args`), false);
+    assert.equal(existsSync(gh.args), false);
   }
 });
 

@@ -1,41 +1,27 @@
-import { parseArgs } from "node:util";
 import { buildCodeTour } from "./code-tour-build.ts";
 import { CODE_TOUR_HELP } from "./code-tour.ts";
 import { publishCodeTour } from "./publish.ts";
-import { visualDiff } from "../capture/index.ts";
+import {
+  captureVisualDiff,
+  publishVisualDiff,
+  VISUAL_DIFF_HELP,
+} from "../capture/index.ts";
 
 const [kind, action, value, ...flags] = process.argv.slice(2);
 const isHelp = (arg?: string) => arg === "--help" || arg === "-h";
 
 if (kind === "code-tour" && (isHelp(action) || isHelp(value))) {
   console.log(CODE_TOUR_HELP);
+} else if (kind === "visual-diff" && [action, value, ...flags].some(isHelp)) {
+  console.log(VISUAL_DIFF_HELP);
 } else if (
   kind === "visual-diff" &&
   action === "capture" &&
   (value === "before" || value === "after")
 ) {
-  parseArgs({
-    args: flags,
-    options: {
-      game: { type: "string" },
-      screen: { type: "string", multiple: true },
-      set: { type: "string" },
-      out: { type: "string" },
-      "storage-state": { type: "string" },
-      help: { type: "boolean", short: "h" },
-    },
-    strict: true,
-    allowPositionals: false,
-  });
-  await visualDiff(["--label", value, ...flags]);
+  await captureVisualDiff(value, flags);
 } else if (kind === "visual-diff" && action === "publish" && value) {
-  parseArgs({
-    args: flags,
-    options: { out: { type: "string" } },
-    strict: true,
-    allowPositionals: false,
-  });
-  await visualDiff(["--publish", value, ...flags]);
+  await publishVisualDiff(value, flags);
 } else if (kind === "code-tour" && action === "build" && !value) {
   try {
     await buildCodeTour(

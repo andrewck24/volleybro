@@ -4,6 +4,7 @@ export const git = (...args: string[]) =>
   execFileSync("git", ["--literal-pathspecs", ...args], {
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
   });
 
 type Entry = { status: string; path: string; oldPath: string };

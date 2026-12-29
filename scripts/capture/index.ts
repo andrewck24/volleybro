@@ -36,10 +36,10 @@ import {
 } from "./publish.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
-const HELP = `Usage: pnpm artifact visual-diff capture <before|after> --game <id> --screen <path>...
+export const VISUAL_DIFF_HELP = `Usage: pnpm artifact visual-diff capture <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
        pnpm artifact visual-diff publish <PR> [--out <dir>=.scratch/capture]
---publish puts the before and after runs in --out on the open PR as one artifact;
+publish puts the before and after runs in --out on the open PR as one artifact;
 it does not capture, build or sign in.
 Capturing needs CAPTURE_MONGODB_URI in .env.local with ${CAPTURE_DB_PERMISSIONS}.
 Saved sessions expire after 7 days without renewal.
@@ -53,28 +53,38 @@ const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
 const ARTIFACT_NAME = "Visual Diff";
+const DEFAULT_OUT = ".scratch/capture";
+const DEFAULT_STORAGE_STATE = join(
+  homedir(),
+  ".config/volleybro/storage-state.json",
+);
 const cleanups: (() => unknown)[] = [];
 
-function readOptions(args: string[]) {
-  return parseArgs({
+function readCaptureOptions(label: "before" | "after", args: string[]) {
+  const { values } = parseArgs({
     args,
     strict: true,
     options: {
-      label: { type: "string" },
       game: { type: "string" },
       screen: { type: "string", multiple: true },
       set: { type: "string", default: "0" },
-      out: { type: "string", default: ".scratch/capture" },
-      publish: { type: "string" },
+      out: { type: "string", default: DEFAULT_OUT },
       "storage-state": {
         type: "string",
-        default: join(homedir(), ".config/volleybro/storage-state.json"),
+        default: DEFAULT_STORAGE_STATE,
       },
-      help: { type: "boolean", short: "h", default: false },
     },
-  }).values;
+  });
+  return { ...values, label };
 }
-type Options = ReturnType<typeof readOptions>;
+
+const readPublishOptions = (args: string[]) =>
+  parseArgs({
+    args,
+    strict: true,
+    options: { out: { type: "string", default: DEFAULT_OUT } },
+  }).values;
+type Options = ReturnType<typeof readCaptureOptions>;
 
 function freePort(): Promise<number> {
   return new Promise((done, fail) => {
@@ -189,7 +199,7 @@ function assertCleanTree() {
 
 async function publish(number: string, out: string) {
   if (!/^[1-9]\d*$/.test(number)) {
-    throw new Error("--publish takes a PR number\n\n" + HELP);
+    throw new Error("publish takes a PR number\n\n" + VISUAL_DIFF_HELP);
   }
   const outDir = resolve(out);
   const pull = readPull(number);
@@ -242,11 +252,10 @@ async function publish(number: string, out: string) {
 
 async function capture(opts: Options) {
   const setIndex = Number(opts.set);
-  if (opts.label !== "before" && opts.label !== "after") {
-    throw new Error("--label must be before or after\n\n" + HELP);
-  }
   if (!opts.game || !opts.screen?.length) {
-    throw new Error("--game and at least one --screen are required\n\n" + HELP);
+    throw new Error(
+      "--game and at least one --screen are required\n\n" + VISUAL_DIFF_HELP,
+    );
   }
   if (!opts.screen.every((screen) => screen.startsWith("/"))) {
     throw new Error("every --screen must start with /");
@@ -337,15 +346,18 @@ async function capture(opts: Options) {
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
-export async function visualDiff(args: string[]) {
+async function runCommand(command: () => Promise<void>) {
   try {
-    const opts = readOptions(args);
-    if (opts.help) console.log(HELP);
-    else if (opts.publish !== undefined) await publish(opts.publish, opts.out);
-    else await capture(opts);
+    await command();
   } catch (error) {
     console.error(withoutCookieLines((error as Error).message));
     process.exitCode = 1;
   }
   for (const cleanup of cleanups.reverse()) await cleanup();
 }
+
+export const captureVisualDiff = (label: "before" | "after", args: string[]) =>
+  runCommand(() => capture(readCaptureOptions(label, args)));
+
+export const publishVisualDiff = (number: string, args: string[]) =>
+  runCommand(() => publish(number, readPublishOptions(args).out));

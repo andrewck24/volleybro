@@ -3,19 +3,21 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { z } from "zod";
 
-const repository = "andrewck24/volleybro";
+import { git } from "./git-diff.ts";
+
+export const REPOSITORY = "andrewck24/volleybro";
 const commit = z.string().regex(/^[a-f0-9]{40}$/);
 const pullSchema = z.object({
   state: z.literal("open"),
   title: z.string(),
   head: z.object({
     sha: commit,
-    repo: z.object({ full_name: z.literal(repository) }),
+    repo: z.object({ full_name: z.literal(REPOSITORY) }),
   }),
   base: z.object({
     sha: commit,
     ref: z.literal("main"),
-    repo: z.object({ full_name: z.literal(repository) }),
+    repo: z.object({ full_name: z.literal(REPOSITORY) }),
   }),
 });
 const artifactSchema = z.object({
@@ -26,18 +28,11 @@ const artifactSchema = z.object({
   body: z.string(),
 });
 
-const git = (...args: string[]) =>
-  execFileSync("git", args, {
-    encoding: "utf8",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
-
-export const localHead = () => git("rev-parse", "HEAD");
+export const localHead = () => git("rev-parse", "HEAD").trim();
 
 function endpoint(number: string) {
   if (!/^[1-9]\d*$/.test(number)) throw new Error("Expected a PR number");
-  return `repos/${repository}/pulls/${number}`;
+  return `repos/${REPOSITORY}/pulls/${number}`;
 }
 
 function gh(args: string[], input?: string): unknown {
@@ -46,7 +41,7 @@ function gh(args: string[], input?: string): unknown {
       encoding: "utf8",
       input,
       maxBuffer: 64 * 1024 * 1024,
-      stdio: ["pipe", "pipe", "ignore"],
+      stdio: ["pipe", "pipe", "inherit"],
     }),
   );
 }
@@ -88,11 +83,11 @@ function assertPull(number: string, head: string, base?: string) {
       git(
         "fetch",
         "--no-tags",
-        "https://github.com/andrewck24/volleybro.git",
+        `https://github.com/${REPOSITORY}.git`,
         pull.base.sha,
       );
     }
-    if (git("merge-base", pull.base.sha, head) !== base)
+    if (git("merge-base", pull.base.sha, head).trim() !== base)
       throw new Error("PR comparison differs from artifact base");
   }
   return pull;
@@ -148,7 +143,9 @@ export function publishCodeTour(number: string, directory: string) {
         retainedFile(directory, "code-tour-output.json").toString("utf8"),
       ),
     );
-  if (git("merge-base", artifact.baseTip, artifact.head) !== artifact.base)
+  if (
+    git("merge-base", artifact.baseTip, artifact.head).trim() !== artifact.base
+  )
     throw new Error("Artifact build base differs from Git comparison");
   publishArtifact(
     number,

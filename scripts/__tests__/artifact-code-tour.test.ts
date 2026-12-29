@@ -84,10 +84,6 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
     assert.equal(html.split("<script>").length - 1, 1);
-    assert.match(html, /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%/);
-    assert.match(html, /\.code \.line code span[^{}]*\{[^}]*font:\s*inherit/);
-    assert.equal(html.match(/-webkit-text-size-adjust:/g)?.length, 1);
-    assert.doesNotMatch(html, /user-scalable|maximum-scale/);
     const duplicate = structuredClone(fixture);
     duplicate.chapters[0]!.stops.push({ ...duplicate.chapters[0]!.stops[0]! });
     await assert.rejects(
@@ -181,6 +177,29 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     );
     assert.equal(help.status, 0, help.stderr);
     assert.match(help.stdout, /omissions\[\]/);
+  } finally {
+    process.chdir(original);
+  }
+});
+
+test("code rows keep one font size on long lines: no iOS autosizing or zoom lock, spans inherit the font", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-font-"));
+  initRepository(repo.path);
+  const file = { path: "other.txt", reason: "Separate" };
+  const base = await commitFiles(repo.path, { "sample.ts": "a\n" }, "base");
+  const head = await commitFiles(
+    repo.path,
+    { "sample.ts": "a\nb\nc\n", [file.path]: "new\n" },
+    "head",
+  );
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    const html = await buildTour({ ...fixture, omissions: [file] }, base, head);
+    assert.match(html, /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%/);
+    assert.match(html, /\.code \.line code span[^{}]*\{[^}]*font:\s*inherit/);
+    assert.equal(html.match(/-webkit-text-size-adjust:/g)?.length, 1);
+    assert.doesNotMatch(html, /user-scalable|maximum-scale/);
   } finally {
     process.chdir(original);
   }

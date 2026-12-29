@@ -15,6 +15,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { retainedFile } from "../artifact/publish.ts";
+import { fakeGh } from "./support/fake-gh.ts";
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 test("artifact files must stay within their output directory", () => {
@@ -42,9 +43,9 @@ test("Code Tour publishing sends the retained output only to the exact PR and ve
   const base = await commitFiles(repo.path, { page: "before" }, "base");
   const head = await commitFiles(repo.path, { page: "after" }, "head");
   const out = join(repo.path, ".scratch/artifact");
-  const bin = join(repo.path, "bin");
   mkdirSync(out, { recursive: true });
-  mkdirSync(bin);
+  const gh = fakeGh(repo.path, { name: "code-tour", number: 1 });
+  const { pull, moved, request } = gh;
   const retained = {
     base,
     baseTip: base,
@@ -53,9 +54,6 @@ test("Code Tour publishing sends the retained output only to the exact PR and ve
   };
   const output = join(out, "code-tour-output.json");
   writeFileSync(output, JSON.stringify(retained));
-  const pull = join(repo.path, "pull.json");
-  const moved = join(repo.path, "moved.json");
-  const request = join(repo.path, "request.json");
   const repoInfo = { full_name: "andrewck24/volleybro" };
   const valid = {
     state: "open",
@@ -64,17 +62,6 @@ test("Code Tour publishing sends the retained output only to the exact PR and ve
     base: { sha: base, ref: "main", repo: repoInfo },
   };
   writeFileSync(pull, JSON.stringify(valid));
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh
-reply() { node -e 'const [file,key,wrap]=process.argv.slice(1);const p={...JSON.parse(require("fs").readFileSync(file)),number:1,name:"code-tour"};const bad={body:"wrong",name:"other",number:2,commit_oid:"0".repeat(40)};if(key)p[key]=bad[key];console.log(JSON.stringify(wrap?{artifact:p}:p))' "${request}" "$1" "$2"; }
-case "$*" in
-  *PUT*) cat > "${request}"; if [ -f "${moved}" ]; then cp "${moved}" "${pull}"; fi; reply "$BAD_WRITE" ;;
-  *artifacts/1*) reply "$BAD_READBACK" wrap ;;
-  *) cat "${pull}" ;;
-esac`,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
   const cli = fileURLToPath(new URL("../artifact/index.ts", import.meta.url));
   const invoke = (env: Record<string, string> = {}, ...extra: string[]) =>
     spawnSync(process.execPath, [cli, "code-tour", "publish", "9", ...extra], {
@@ -82,7 +69,7 @@ esac`,
       encoding: "utf8",
       env: {
         ...process.env,
-        PATH: `${bin}${delimiter}${process.env.PATH}`,
+        ...gh.env,
         ...env,
       },
     });

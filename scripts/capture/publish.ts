@@ -87,8 +87,8 @@ export function publishRefusal({
   localHead: string;
   pull: PullState;
 }): string | null {
-  if (!before) return "no recorded before run: capture with --label before";
-  if (!after) return "no recorded after run: capture with --label after";
+  if (!before) return "no recorded before run: run visual-diff capture before";
+  if (!after) return "no recorded after run: run visual-diff capture after";
   if (routesOf(before) !== routesOf(after)) {
     return "the before and after screen lists differ: capture both with the same --screen list";
   }

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { bundledLanguages, codeToTokens } from "shiki";
 import { z } from "zod";
+import { REPOSITORY } from "./publish.ts";
 import { artifactPage, escapeHtml } from "./shell.ts";
 
 import { changedFiles, comparison } from "./git-diff.ts";
@@ -17,7 +18,8 @@ export const CODE_TOUR_HELP = `Usage: pnpm artifact code-tour build
 build reads .scratch/artifact/code-tour.json, derives the comparison from Git
 (merge-base of origin/main and HEAD; fetch first) and writes code-tour.html and
 code-tour-output.json beside it. publish uploads that output to the open PR
-whose head is local HEAD; it never builds.
+whose head is local HEAD; it never builds. It verifies the PR, head and
+comparison base, then reads the artifact back.
 
 Input (JSON; no other keys; every string non-empty):
   title, summary
@@ -36,7 +38,8 @@ Input (JSON; no other keys; every string non-empty):
   omissions[]         { path, reason }; may be empty
 
 Source ranges:
-  - Each range includes Git diff rows, and each stop covers a changed line.
+  - Each range includes Git diff rows, and each stop covers a changed line
+    on its side. Binary files and symlinks take no stops; omit them.
   - A stop selects at most 200 source lines and shows at most 400 diff rows.
   - No two stops have the same path, side and ranges.
   - Gaps show the omitted range and counts with a permalink, not the source.
@@ -236,7 +239,7 @@ async function highlight(source: string, path: string) {
 
 function link(commit: string, path: string, [start, end]: Range) {
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  return `https://github.com/andrewck24/volleybro/blob/${commit}/${encoded}#L${start}${start === end ? "" : `-L${end}`}`;
+  return `https://github.com/${REPOSITORY}/blob/${commit}/${encoded}#L${start}${start === end ? "" : `-L${end}`}`;
 }
 
 const css = readFileSync(new URL("./code-tour.css", import.meta.url), "utf8");
@@ -379,10 +382,10 @@ export async function buildTour(input: unknown, base: string, head: string) {
   const index = renderFileTree(
     entries.map((entry) => {
       const change = getComparison(entry.path);
-      const nonText =
+      const isNonText =
         (!change.before && entry.status[0] !== "A") ||
         (!change.after && entry.status[0] !== "D");
-      const counts = nonText
+      const counts = isNonText
         ? "non-text"
         : `+${change.rows.filter((row) => row.kind === "add").length} / -${change.rows.filter((row) => row.kind === "del").length}`;
       return { ...entry, counts, stops: fileStops.get(entry.path) ?? [] };
