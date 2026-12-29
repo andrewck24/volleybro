@@ -4,7 +4,11 @@ export {
   upsertEntries,
   planEntryUpserts,
 } from "./entries";
-export { validateLineupPlayers } from "./lineups";
+export {
+  validateLineupPlayers,
+  lineupAtEntry,
+  substituteIdsAtEntry,
+} from "./lineups";
 export {
   type SetResultRequest,
   type SetResultExpectation,
@@ -47,6 +51,7 @@ export {
   scoringMoves,
   frontRowScoringMoves,
   backRowScoringMoves,
+  scoringMovesAtZone,
   opponentErrorMoves,
 } from "./scoring-actions";
 export { getPreviousRally, isHomeServingAtEntry } from "./rallies";

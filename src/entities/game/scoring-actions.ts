@@ -122,6 +122,9 @@ export const backRowScoringMoves: ScoringMove[] = scoringMoves
   .slice(0, 2)
   .concat(scoringMoves.slice(4, 9));
 
+export const scoringMovesAtZone = (zone: number): ScoringMove[] =>
+  zone === 1 || zone >= 5 ? backRowScoringMoves : frontRowScoringMoves;
+
 export const opponentErrorMoves: ScoringMove[] = [
   ...scoringMoves.slice(9, 12),
   ...scoringMoves.slice(13),

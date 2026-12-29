@@ -1,6 +1,13 @@
 import { ValidationError, GameReason } from "@/entities/errors";
 import type { Lineup, LineupPlayer } from "@/entities/team";
-import { EntryType, Side, type GamePlayer, type SetLineups } from "./types";
+import { deriveSetStats } from "./statistics";
+import {
+  EntryType,
+  Side,
+  type DerivableEntry,
+  type GamePlayer,
+  type SetLineups,
+} from "./types";
 
 export function validateLineupPlayers(
   lineup: Lineup,
@@ -94,4 +101,155 @@ export function recomputeLineups<T extends LineupEntry>(
   }
 
   return { lineups };
+}
+
+type SetAtEntry = {
+  options: { serve: "home" | "away" };
+  entries: readonly (DerivableEntry & { seq: number })[];
+  lineups: SetLineups;
+};
+
+type CourtPlayer = Pick<LineupPlayer, "id" | "position"> & {
+  sub?: { id: string | null; entryIndex?: { in?: number; out?: number } };
+};
+
+const COURT_POSITIONS = 6;
+
+const seqAt = (entries: SetAtEntry["entries"], index: number) =>
+  entries[index]?.seq ?? index;
+
+function rotate(
+  starting: CourtPlayer[],
+  set: SetAtEntry,
+  entries: SetAtEntry["entries"],
+): CourtPlayer[] {
+  const { rotation } = deriveSetStats(entries, set).home;
+  const turns = rotation % COURT_POSITIONS;
+  return [...starting.slice(turns), ...starting.slice(0, turns)];
+}
+
+function recordedCourt(set: SetAtEntry) {
+  const { starting, liberos } = structuredClone(set.lineups.home);
+  return { starting: rotate(starting, set, set.entries), liberos };
+}
+
+function editedCourt(set: SetAtEntry, entryIndex: number) {
+  const seq = seqAt(set.entries, entryIndex);
+  const { starting, liberos } = structuredClone(set.lineups.home);
+
+  const playerThen = ({ id, position, sub }: LineupPlayer): CourtPlayer => {
+    const enteredAt = sub?.entryIndex?.in;
+    const leftAt = sub?.entryIndex?.out;
+    const hasEntered = (enteredAt ?? Infinity) < seq;
+    const isCurrentSubstitute = enteredAt !== undefined && leftAt === undefined;
+    const wasSubstitute = hasEntered && (leftAt ?? Infinity) >= seq;
+    const isAsStored = isCurrentSubstitute === wasSubstitute;
+    const onCourt = isAsStored ? id : (sub?.id ?? null);
+    const offCourt = isAsStored ? (sub?.id ?? null) : id;
+
+    return {
+      id: onCourt,
+      position,
+      sub: {
+        id: hasEntered ? offCourt : null,
+        entryIndex: sub?.entryIndex,
+      },
+    };
+  };
+
+  return {
+    starting: rotate(
+      starting.map(playerThen),
+      set,
+      set.entries.slice(0, entryIndex),
+    ),
+    liberos: liberos.map(playerThen),
+  };
+}
+
+export function lineupAtEntry(
+  set: SetAtEntry,
+  entryIndex: number,
+  isServing: boolean,
+): { starting: CourtPlayer[]; liberos: CourtPlayer[] } {
+  const { starting, liberos } =
+    entryIndex === set.entries.length
+      ? recordedCourt(set)
+      : editedCourt(set, entryIndex);
+
+  const replacedAt = starting.findIndex(
+    (player, index) =>
+      player.position === set.lineups.home.options.liberoReplacePosition &&
+      ((index === 0 && !isServing) || index >= 4),
+  );
+  const libero = liberos[0];
+  const replaced = starting[replacedAt];
+  if (!libero || !replaced) return { starting, liberos };
+
+  return {
+    starting: starting.map((p, i) => (i === replacedAt ? libero : p)),
+    liberos: [replaced, ...liberos.slice(1)],
+  };
+}
+
+const usedPlayerIds = (starting: LineupPlayer[]) =>
+  new Set([
+    ...starting.map((p) => p.id),
+    ...starting.map((p) => p.sub?.id).filter(Boolean),
+  ]);
+
+function benchIds({ starting, substitutes }: Lineup) {
+  const used = usedPlayerIds(starting);
+  return substitutes.map((p) => p.id).filter((id) => !used.has(id));
+}
+
+function substituteIdsWhileRecording(
+  lineup: Lineup,
+  playerId: string | null | undefined,
+) {
+  const player = lineup.starting.find((p) => p.id === playerId);
+
+  if (player?.sub?.entryIndex?.out !== undefined) return [];
+  if (player?.sub?.entryIndex?.in !== undefined) return [player.sub.id];
+
+  return benchIds(lineup);
+}
+
+function substituteIdsWhileEditing(
+  lineup: Lineup,
+  playerId: string | null | undefined,
+  seq: number,
+) {
+  const player =
+    lineup.starting.find((p) => p.id === playerId) ||
+    lineup.starting.find((p) => p.sub?.id === playerId);
+
+  if (!player) return [];
+
+  const { sub } = player;
+
+  if ((sub?.entryIndex?.out ?? Infinity) < seq) return [];
+
+  if ((sub?.entryIndex?.in ?? Infinity) < seq)
+    return [sub?.entryIndex?.out !== undefined ? player.id : sub?.id];
+
+  const available = benchIds(lineup);
+  if (sub?.entryIndex?.in !== undefined)
+    available.push(sub.entryIndex.out !== undefined ? sub.id : player.id);
+
+  return available;
+}
+
+export function substituteIdsAtEntry(
+  set: SetAtEntry,
+  entryIndex: number,
+  playerId: string | null | undefined,
+): (string | null | undefined)[] {
+  return entryIndex === set.entries.length
+    ? substituteIdsWhileRecording(set.lineups.home, playerId)
+    : substituteIdsWhileEditing(
+        set.lineups.home,
+        playerId,
+        seqAt(set.entries, entryIndex),
+      );
 }

@@ -1,0 +1,108 @@
+import {
+  lineupAtEntry,
+  scoringMovesAtZone,
+  substituteIdsAtEntry,
+} from "@/entities/game";
+import { Position } from "@/entities/player";
+import {
+  createLineupGame,
+  homeRally,
+} from "@test/support/fixtures/lineup-game";
+
+const setOf = (options: Parameters<typeof createLineupGame>[0]) =>
+  createLineupGame(options).sets[0]!;
+
+const rallies = (wins: boolean[]) =>
+  wins.map((win, seq) => homeRally(win, seq));
+
+const ids = (players: { id: string | null }[]) => players.map((p) => p.id);
+
+const deepFreeze = <T>(value: T): T => {
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+const sevenSideOuts = rallies(
+  Array.from({ length: 13 }, (_, i) => i % 2 === 0),
+);
+
+describe("lineupAtEntry", () => {
+  it("keeps rotating after the starters have gone all the way round", () => {
+    const set = setOf({ serve: "away", entries: sevenSideOuts });
+
+    const { starting } = lineupAtEntry(set, set.entries.length, true);
+
+    expect(ids(starting)).toEqual(["p2", "p3", "p4", "p5", "p6", "p1"]);
+  });
+
+  it("swaps the libero for whoever took over the back-row position", () => {
+    const set = setOf({
+      liberoReplacePosition: Position.MB,
+      starting: { 4: { id: "s1", sub: { id: "p5", entryIndex: { in: 0 } } } },
+    });
+
+    const { starting, liberos } = lineupAtEntry(set, 0, true);
+
+    expect(ids(starting)).toEqual(["p1", "p2", "p3", "p4", "l1", "p6"]);
+    expect(ids(liberos)).toEqual(["s1"]);
+  });
+
+  it("applies rotation, the libero and later substitutions to an earlier entry without changing the set", () => {
+    const set = deepFreeze(
+      setOf({
+        liberoReplacePosition: Position.MB,
+        entries: rallies([false, true, true, true]),
+        starting: { 1: { id: "s1", sub: { id: "p2", entryIndex: { in: 3 } } } },
+      }),
+    );
+
+    const { starting, liberos } = lineupAtEntry(set, 2, true);
+
+    expect(ids(starting)).toEqual(["p2", "p3", "p4", "p5", "p6", "l1"]);
+    expect(ids(liberos)).toEqual(["p1"]);
+  });
+});
+
+describe("substituteIdsAtEntry", () => {
+  const replaced = {
+    1: { id: "s1", sub: { id: "p2", entryIndex: { in: 2 } } },
+  };
+
+  it.each([
+    ["while recording, only the starter they replaced", "s1", 4, ["p2"]],
+    ["before they came on, the bench and themselves", "s1", 1, ["s2", "s1"]],
+    ["after they came on, only the starter", "s1", 3, ["p2"]],
+  ])("offers a replacement %s", (_when, playerId, entryIndex, expected) => {
+    const set = setOf({
+      entries: rallies([true, true, true, true]),
+      starting: replaced,
+    });
+
+    expect(substituteIdsAtEntry(set, entryIndex, playerId)).toEqual(expected);
+  });
+
+  it("offers a starter the bench players who have not been used", () => {
+    const set = setOf({ starting: replaced });
+
+    expect(substituteIdsAtEntry(set, 0, "p1")).toEqual(["s2"]);
+  });
+});
+
+describe("scoringMovesAtZone", () => {
+  const frontRow = [2, 3, 4, 5, 6, 7, 8];
+  const backRow = [0, 1, 4, 5, 6, 7, 8];
+
+  it.each([
+    [1, backRow],
+    [2, frontRow],
+    [3, frontRow],
+    [4, frontRow],
+    [5, backRow],
+    [6, backRow],
+  ])("offers the moves of the row that zone %i is in", (zone, expected) => {
+    expect(scoringMovesAtZone(zone).map((move) => move.num)).toEqual(expected);
+  });
+});
