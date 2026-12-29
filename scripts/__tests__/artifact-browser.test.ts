@@ -341,6 +341,52 @@ test(
             ),
             true,
           );
+          const fileNameColors = await page
+            .locator(".index")
+            .evaluate((index) => {
+              const linked = getComputedStyle(
+                index.querySelector(".file-name > a")!,
+              );
+              const unlinked = getComputedStyle(
+                index.querySelector(".file-name > span")!,
+              );
+              return {
+                linked: linked.color,
+                unlinked: unlinked.color,
+                underline: linked.textDecorationLine,
+                underlineColor: linked.textDecorationColor,
+                unlinkedDecoration: unlinked.textDecorationLine,
+                statusModified: getComputedStyle(
+                  index.querySelector(".status-M")!,
+                ).color,
+                statusAdded: getComputedStyle(index.querySelector(".status-A")!)
+                  .color,
+                foreground: getComputedStyle(document.body).color,
+                counts: getComputedStyle(index.querySelector(".file-counts")!)
+                  .color,
+                tocColor: getComputedStyle(
+                  document.querySelector(".tour-contents a")!,
+                ).color,
+                sourceColor: getComputedStyle(
+                  document.querySelector(".stop > span a")!,
+                ).color,
+              };
+            });
+          assert.equal(fileNameColors.linked, fileNameColors.unlinked);
+          assert.equal(fileNameColors.linked, fileNameColors.foreground);
+          assert.notEqual(fileNameColors.counts, fileNameColors.foreground);
+          assert.equal(fileNameColors.underline, "underline");
+          assert.equal(fileNameColors.underlineColor, fileNameColors.linked);
+          assert.equal(fileNameColors.unlinkedDecoration, "none");
+          const themeAccent =
+            colorScheme === "light" ? "rgb(9, 105, 218)" : "rgb(88, 166, 255)";
+          const themeSuccess =
+            colorScheme === "light" ? "rgb(26, 127, 55)" : "rgb(63, 185, 80)";
+          assert.equal(fileNameColors.statusModified, themeAccent);
+          assert.equal(fileNameColors.statusAdded, themeSuccess);
+          assert.equal(fileNameColors.tocColor, themeAccent);
+          assert.equal(fileNameColors.sourceColor, themeAccent);
+          assert.notEqual(fileNameColors.linked, themeAccent);
           await page.setContent(annotatedTour);
           assert.equal(await page.locator(".line").count(), 4);
           assert.equal(await page.locator(".code-annotation").count(), 5);
@@ -549,6 +595,47 @@ test(
             2,
           );
           assert.equal(await page.locator(".index .file-stops a").count(), 2);
+          const stopLinks = await page
+            .locator(".index .file-stops a")
+            .evaluateAll((links) =>
+              links.map((link) => {
+                const style = getComputedStyle(link);
+                const plainText = getComputedStyle(document.body);
+                return {
+                  color: style.color,
+                  equivalent: plainText.color,
+                  underline: style.textDecorationLine,
+                  underlineColor: style.textDecorationColor,
+                };
+              }),
+            );
+          for (const link of stopLinks) {
+            assert.equal(link.color, link.equivalent);
+            assert.equal(link.underline, "underline");
+            assert.equal(link.underlineColor, link.color);
+            assert.notEqual(link.color, themeAccent);
+          }
+          const treeLink = page.locator(".index .file-stops a").first();
+          await treeLink.hover();
+          assert.equal(
+            await treeLink.evaluate(
+              (link) => getComputedStyle(link).textDecorationLine,
+            ),
+            "underline",
+          );
+          await page.keyboard.press("Tab");
+          await treeLink.focus();
+          assert.equal(
+            await treeLink.evaluate((link) => link.matches(":focus-visible")),
+            true,
+          );
+          assert.notEqual(
+            await treeLink.evaluate(
+              (link) => getComputedStyle(link).outlineStyle,
+            ),
+            "none",
+          );
+
           assert.equal(
             await page.locator(".tour-contents > details").count(),
             2,
