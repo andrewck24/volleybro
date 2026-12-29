@@ -54,9 +54,9 @@ const entry = (id: string) =>
 
 const lineup = {
   options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-  starting: [{ id: "p1", position: "OH" }],
+  starting: [{ gamePlayerId: "p1", position: "OH" }],
   liberos: [],
-  substitutes: [{ id: "p2", position: "OH" }],
+  substitutes: [{ gamePlayerId: "p2", position: "OH" }],
 };
 const emptySet = () => ({
   result: null,

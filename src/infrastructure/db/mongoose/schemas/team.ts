@@ -38,7 +38,7 @@ export interface LineupDocument extends Document {
   }[];
 }
 
-const entryIndexSchema = new Schema(
+export const entryIndexSchema = new Schema(
   {
     in: { type: Number },
     out: { type: Number },
@@ -54,7 +54,7 @@ const subSchema = new Schema(
   { _id: false },
 );
 
-const lineupOptionsSchema = new Schema(
+export const lineupOptionsSchema = new Schema(
   {
     liberoReplaceMode: { type: Number, enum: [0, 1, 2], default: 0 },
     liberoReplacePosition: {

@@ -10,7 +10,7 @@ import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
-import { lineupFor, oid } from "../support/seed";
+import { teamLineupFor, oid } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
@@ -38,7 +38,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
 
     const added = playerIds[6]!;
     const lineup = {
-      ...withLineupPlayerRemoved(lineupFor(playerIds), "starting", 1),
+      ...withLineupPlayerRemoved(teamLineupFor(playerIds), "starting", 1),
       substitutes: [{ id: added }],
     };
     const gameId = await postGame(
@@ -64,12 +64,20 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
 
     const persisted = await repo().findById(gameId);
     const saved = persisted!.teams.home.lineup!;
-    expect(saved.starting[1]?.id).toBeNull();
-    expect(persisted?.teams.home.players?.map(({ id }) => String(id))).toEqual(
+    const enrolled = persisted!.teams.home.players!;
+    expect(enrolled.map(({ playerId }) => playerId)).toEqual(
       playerIds.slice(0, 7).filter((_, index) => index !== 1),
     );
+    const enrolledAs = (teamPlayerId: string) =>
+      enrolled.find(({ playerId }) => playerId === teamPlayerId)!.id;
+    expect(playerIds).not.toContain(enrolledAs(added));
+    expect(saved.starting.map(({ gamePlayerId }) => gamePlayerId)).toEqual(
+      playerIds
+        .slice(0, 6)
+        .map((id, index) => (index === 1 ? null : enrolledAs(id))),
+    );
     const starting = saved.starting.map((entry, index) =>
-      index === 1 ? { ...entry, id: added } : entry,
+      index === 1 ? { ...entry, gamePlayerId: enrolledAs(added) } : entry,
     );
     const setRes = await callRoute(createSet, {
       gameId,
@@ -93,7 +101,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
         score: 1,
         type: MoveType.ATTACK,
         num: 0,
-        player: { id: playerIds[0], zone: 4 },
+        player: { id: enrolledAs(playerIds[0]!), zone: 4 },
       },
       away: {
         score: 0,
@@ -140,7 +148,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
             number: i + 1,
             list: "starting",
           })),
-          lineup: lineupFor(playerIds),
+          lineup: teamLineupFor(playerIds),
         }),
       );
 

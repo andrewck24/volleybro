@@ -4,7 +4,7 @@ import { CreateSetSchema } from "@/interface/validations/game";
 import { UpdateLineupsSchema } from "@/interface/validations/team";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
-import { lineupFor, oid, seedGame } from "../support/seed";
+import { teamLineupFor, oid, seedGame } from "../support/seed";
 import {
   GameRepositoryImpl,
   TeamRepositoryImpl,
@@ -18,7 +18,7 @@ describe("the lineup a read hands back", () => {
     const repo = new TeamRepositoryImpl();
     const team = await repo.create({
       name: "Round Trip",
-      lineups: [lineupFor(Array.from({ length: 6 }, oid))],
+      lineups: [teamLineupFor(Array.from({ length: 6 }, oid))],
     } as Parameters<ITeamRepository["create"]>[0]);
 
     const read = await repo.findById(team.id);

@@ -383,7 +383,7 @@ describe("ActionButton / NewGameForm creation failure", () => {
           home: {
             id: "team-1",
             lineup: secondLineup,
-            players: [{ id: "p1", name: "選手一", number: 4 }],
+            players: [{ playerId: "p1", name: "選手一", number: 4 }],
           },
         },
       }),
@@ -476,8 +476,8 @@ describe("editing the roster for this match", () => {
         teams: {
           home: {
             players: [
-              { id: "p3", name: "選手 3", number: 3 },
-              { id: "p5", name: "選手 5", number: 5 },
+              { playerId: "p3", name: "選手 3", number: 3 },
+              { playerId: "p5", name: "選手 5", number: 5 },
             ],
             lineup: {
               options: { liberoReplaceMode: 1, liberoReplacePosition: "MB" },

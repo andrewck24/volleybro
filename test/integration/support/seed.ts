@@ -1,6 +1,5 @@
-import type { Game } from "@/entities/game";
-import { Position } from "@/entities/team";
-import type { Lineup } from "@/entities/team";
+import type { Game, GamePlayer, SetLineup } from "@/entities/game";
+import { Position, type Lineup } from "@/entities/team";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
@@ -17,51 +16,65 @@ const emptyTeam = (
   staffs: [],
 });
 
-export const lineupFor = (playerIds: string[]): Lineup => ({
-  options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
-  starting: playerIds.slice(0, 6).map((id, i) => ({
-    id,
-    position: [
-      Position.OH,
-      Position.MB,
-      Position.OP,
-      Position.OH,
-      Position.MB,
-      Position.S,
-    ][i],
-  })),
+const POSITIONS = [
+  Position.OH,
+  Position.MB,
+  Position.OP,
+  Position.OH,
+  Position.MB,
+  Position.S,
+];
+
+const starters = (playerIds: string[]) =>
+  playerIds.slice(0, 6).map((id, i) => ({ id, position: POSITIONS[i] }));
+
+const emptyLineup = {
+  options: {
+    liberoReplaceMode: 0 as const,
+    liberoReplacePosition: Position.NONE as const,
+  },
   liberos: [],
   substitutes: [],
+};
+
+export const teamLineupFor = (playerIds: string[]): Lineup => ({
+  ...emptyLineup,
+  starting: starters(playerIds),
+});
+
+export const lineupFor = (gamePlayerIds: string[]): SetLineup => ({
+  ...emptyLineup,
+  starting: starters(gamePlayerIds).map(({ id, position }) => ({
+    gamePlayerId: id,
+    position,
+  })),
 });
 
 export interface SeededGame {
   gameId: string;
   teamId: string;
   playerIds: string[];
-  lineup: Lineup;
+  lineup: SetLineup;
 }
 
 export const seedGame = async ({
-  includeNullIdPlayer = false,
+  includeUnlinkedPlayer = false,
   playerCount = 6,
 }: {
-  includeNullIdPlayer?: boolean;
+  includeUnlinkedPlayer?: boolean;
   playerCount?: number;
 } = {}): Promise<SeededGame> => {
   const repo = new GameRepositoryImpl();
   const teamId = oid();
   const playerIds = Array.from({ length: playerCount }, oid);
-  const players = playerIds.map((id, i) => ({
+  const players: GamePlayer[] = playerIds.map((id, i) => ({
     id,
+    playerId: id,
     name: `Player ${i + 1}`,
     number: i + 1,
   }));
-  if (includeNullIdPlayer) {
-    players.push({
-      id: null as unknown as string,
-      name: "Unlinked",
-      number: 99,
-    });
+  if (includeUnlinkedPlayer) {
+    players.push({ id: oid(), name: "Unlinked", number: 99 });
   }
 
   const game = await repo.create({

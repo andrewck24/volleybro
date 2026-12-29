@@ -1,5 +1,9 @@
 import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
-import { getSetLineup } from "@/lib/features/game/helpers/queries/set-lineup.helper";
+import {
+  fromLineupDraft,
+  getSetLineup,
+  toLineupDraft,
+} from "@/lib/features/game/helpers/queries/set-lineup.helper";
 import { getSetOptions } from "@/lib/features/game/helpers/queries/set-options.helper";
 import {
   getTeamNames,
@@ -37,7 +41,9 @@ export {
   matchStateOf,
   resultLabel,
   WINNER_LABELS,
+  fromLineupDraft,
   getSetLineup,
+  toLineupDraft,
   getSetOptions,
   getTeamNames,
   getTeamsStats,

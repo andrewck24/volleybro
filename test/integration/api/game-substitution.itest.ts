@@ -48,7 +48,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
   const storedSet = async () =>
     (await repo().findById(seeded.gameId))!.sets[0]!;
   const onCourt = async () =>
-    (await storedSet()).lineups.home.starting.map((p) => p.id);
+    (await storedSet()).lineups.home.starting.map((p) => p.gamePlayerId);
 
   beforeEach(async () => {
     useFakeAuth();
@@ -61,7 +61,10 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
       body: {
         lineup: {
           ...lineupFor(seeded.playerIds),
-          substitutes: bench.map((id) => ({ id, position: Position.OH })),
+          substitutes: bench.map((id) => ({
+            gamePlayerId: id,
+            position: Position.OH,
+          })),
         },
         options,
         targetScore: 25,
@@ -117,12 +120,12 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
       EntryType.SUBSTITUTION,
     ]);
     expect(set.lineups.home.starting[0]).toMatchObject({
-      id: bench[0],
-      sub: { id: seeded.playerIds[0], entryIndex: { in: 1 } },
+      gamePlayerId: bench[0],
+      sub: { gamePlayerId: seeded.playerIds[0], entryIndex: { in: 1 } },
     });
     expect(set.lineups.home.starting[1]).toMatchObject({
-      id: bench[1],
-      sub: { id: seeded.playerIds[1], entryIndex: { in: 3 } },
+      gamePlayerId: bench[1],
+      sub: { gamePlayerId: seeded.playerIds[1], entryIndex: { in: 3 } },
     });
   });
 

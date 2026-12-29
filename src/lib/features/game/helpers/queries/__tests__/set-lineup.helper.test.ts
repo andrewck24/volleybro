@@ -1,21 +1,21 @@
 import { Position } from "@/entities/team";
 import { getSetLineup } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
-import type { LineupView } from "@/lib/features/team/types";
+import type { SetLineup } from "@/entities/game";
 
-const makeLineup = (marker: string): LineupView => ({
+const makeLineup = (marker: string): SetLineup => ({
   options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
-  starting: [{ id: marker }],
+  starting: [{ gamePlayerId: marker }],
   liberos: [],
   substitutes: [],
 });
 
 const makeGame = (
   sets: {
-    startingLineups: { home: LineupView };
-    lineups?: { home: LineupView };
+    startingLineups: { home: SetLineup };
+    lineups?: { home: SetLineup };
   }[],
-  teamLineup?: LineupView,
+  teamLineup?: SetLineup,
 ): GameView =>
   ({
     sets,

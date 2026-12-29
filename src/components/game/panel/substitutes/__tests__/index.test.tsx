@@ -23,11 +23,11 @@ import { Provider } from "react-redux";
 const lineups = {
   home: {
     options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-    starting: [{ id: "p1", position: "OH" }],
+    starting: [{ gamePlayerId: "p1", position: "OH" }],
     liberos: [],
     substitutes: [
-      { id: "p2", position: "" },
-      { id: "p3", position: "" },
+      { gamePlayerId: "p2", position: "" },
+      { gamePlayerId: "p3", position: "" },
     ],
   },
 };

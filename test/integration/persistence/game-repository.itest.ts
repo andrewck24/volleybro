@@ -1,5 +1,5 @@
 import { GameReason, NotFoundError, ValidationError } from "@/entities/errors";
-import { MoveType, type Game, type Set } from "@/entities/game";
+import { MoveType, type Game, type Set, type SetLineup } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
@@ -7,12 +7,12 @@ import {
 import { barrier, releaseGates } from "@test/support/gates";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import mongoose from "mongoose";
-import { Position, type Lineup } from "@/entities/team";
+import { Position } from "@/entities/team";
 import { beforeNextGuardedWrite } from "../support/race";
 import { lineupFor, oid, readRawGame, seedGame } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const startedSet = (lineup: Lineup) => {
+const startedSet = (lineup: SetLineup) => {
   const lineups = { home: lineup, away: { ...lineup, starting: [] } };
   return {
     result: null,
@@ -89,7 +89,7 @@ describe("game reads and writes", () => {
     const incoming = playerIds[6]!;
     const set = startedSet({
       ...lineupFor(playerIds),
-      substitutes: [{ id: incoming, position: Position.OH }],
+      substitutes: [{ gamePlayerId: incoming, position: Position.OH }],
     });
 
     const added = await games().addSet({ gameId, setIndex: 0 }, set);
@@ -118,9 +118,9 @@ describe("game reads and writes", () => {
     );
     const stored = (await games().findById(gameId))!;
 
-    expect(added.sets[0]!.lineups.home.starting.map((s) => s.id)).toEqual(
-      playerIds.slice(0, 6),
-    );
+    expect(
+      added.sets[0]!.lineups.home.starting.map((s) => s.gamePlayerId),
+    ).toEqual(playerIds.slice(0, 6));
     for (const entries of [written.sets[0]!.entries, stored.sets[0]!.entries]) {
       const [rally, substitution] = entries as unknown as [
         { home: { player: { id: string; zone: number } } },

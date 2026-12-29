@@ -378,9 +378,9 @@ describe("mergePendingEntries", () => {
 describe("queued substitutions", () => {
   const lineup = {
     options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-    starting: [{ id: "p1", position: "OH" }],
+    starting: [{ gamePlayerId: "p1", position: "OH" }],
     liberos: [],
-    substitutes: [{ id: "p2", position: "OH" }],
+    substitutes: [{ gamePlayerId: "p2", position: "OH" }],
   };
   const game = () =>
     ({
@@ -402,7 +402,7 @@ describe("queued substitutions", () => {
     players,
   });
   const onCourt = (merged: GameView | undefined) =>
-    merged?.sets[0]?.lineups.home.starting.map((p) => p.id);
+    merged?.sets[0]?.lineups.home.starting.map((p) => p.gamePlayerId);
 
   it("keeps the confirmed lineup when a queued substitution cannot apply", () => {
     const merged = mergePendingEntries(

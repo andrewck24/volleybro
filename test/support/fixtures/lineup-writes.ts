@@ -1,14 +1,19 @@
-import { EntryType, type EntryContent, type SetLineups } from "@/entities/game";
-import { Position, type Lineup } from "@/entities/team";
+import {
+  EntryType,
+  type EntryContent,
+  type SetLineup,
+  type SetLineups,
+} from "@/entities/game";
+import { Position } from "@/entities/team";
 
-export const lineup = (): Lineup => ({
+export const lineup = (): SetLineup => ({
   options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
   starting: ["a", "b", "c", "d", "e", "f"].map((id) => ({
-    id,
+    gamePlayerId: id,
     position: Position.OH,
   })),
-  liberos: [{ id: "l", position: Position.L }],
-  substitutes: [{ id: "x" }, { id: "y" }],
+  liberos: [{ gamePlayerId: "l", position: Position.L }],
+  substitutes: [{ gamePlayerId: "x" }, { gamePlayerId: "y" }],
 });
 
 export const sub = (seq: number, out: string, into: string): EntryContent => ({
@@ -19,4 +24,5 @@ export const sub = (seq: number, out: string, into: string): EntryContent => ({
   players: { in: into, out },
 });
 
-export const onCourt = (l: SetLineups) => l.home.starting.map((p) => p.id);
+export const onCourt = (l: SetLineups) =>
+  l.home.starting.map((p) => p.gamePlayerId);

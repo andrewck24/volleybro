@@ -12,9 +12,9 @@ import type { Types } from "mongoose";
 
 type RawRef = Types.ObjectId | null | undefined;
 type RawLineupPlayer = {
-  playerId?: RawRef;
+  gamePlayerId?: RawRef;
   position?: string;
-  sub?: { playerId?: RawRef; entryIndex?: { in?: number; out?: number } };
+  sub?: { gamePlayerId?: RawRef; entryIndex?: { in?: number; out?: number } };
 };
 type RawLineup = {
   options?: unknown;
@@ -23,8 +23,12 @@ type RawLineup = {
   substitutes?: RawLineupPlayer[];
 };
 type RawSnapshot = { playerId?: RawRef } & Record<string, unknown>;
+type RawPlayer = { id: Types.ObjectId; playerId?: RawRef } & Record<
+  string,
+  unknown
+>;
 type RawTeam = {
-  players?: RawSnapshot[];
+  players?: RawPlayer[];
   staffs?: RawSnapshot[];
   lineup?: RawLineup;
 } & Record<string, unknown>;
@@ -50,11 +54,11 @@ export type RawSet = {
 
 function mapLineupPlayerRead(p: RawLineupPlayer) {
   return {
-    id: p?.playerId?.toString() ?? null,
+    gamePlayerId: p?.gamePlayerId?.toString() ?? null,
     position: p?.position,
     sub: p?.sub
       ? {
-          id: p.sub.playerId?.toString() ?? null,
+          gamePlayerId: p.sub.gamePlayerId?.toString() ?? null,
           entryIndex: p.sub.entryIndex ?? {},
         }
       : undefined,
@@ -76,11 +80,17 @@ function mapSnapshotRead(snapshot: RawSnapshot) {
   return { ...rest, id: playerId?.toString() ?? null };
 }
 
+const mapPlayerRead = ({ id, playerId, ...rest }: RawPlayer) => ({
+  ...rest,
+  id: id.toString(),
+  ...(playerId && { playerId: playerId.toString() }),
+});
+
 function mapTeamRead(team: RawTeam | undefined) {
   if (!team) return team;
   return {
     ...team,
-    players: (team.players ?? []).map((p) => mapSnapshotRead(p)),
+    players: (team.players ?? []).map(mapPlayerRead),
     staffs: (team.staffs ?? []).map((s) => mapSnapshotRead(s)),
     lineup: team.lineup ? toLineupRead(team.lineup) : team.lineup,
   };
@@ -238,43 +248,6 @@ function normalizePlayerReference(id: string | null | undefined) {
   return id || null;
 }
 
-function mapLineupPlayerWrite(p: {
-  id?: string | null;
-  position?: string;
-  sub?: { id?: string; entryIndex?: { in?: number; out?: number } };
-}) {
-  return {
-    playerId: normalizePlayerReference(p?.id),
-    position: p?.position,
-    sub: p?.sub
-      ? {
-          playerId: normalizePlayerReference(p.sub.id),
-          entryIndex: p.sub.entryIndex,
-        }
-      : undefined,
-  };
-}
-
-export function toLineupWrite<
-  T extends {
-    starting?: unknown[];
-    liberos?: unknown[];
-    substitutes?: unknown[];
-  },
->(lineup: T | undefined) {
-  if (!lineup) return lineup;
-  const map = (arr: unknown[] | undefined) =>
-    (arr ?? []).map((p) =>
-      mapLineupPlayerWrite(p as Parameters<typeof mapLineupPlayerWrite>[0]),
-    );
-  return {
-    ...lineup,
-    starting: map(lineup.starting),
-    liberos: map(lineup.liberos),
-    substitutes: map(lineup.substitutes),
-  };
-}
-
 function mapSnapshotWrite(
   snapshot: { id?: string | null } & Record<string, unknown>,
 ) {
@@ -287,24 +260,16 @@ function mapTeamWrite(
     | (Record<string, unknown> & {
         players?: unknown[];
         staffs?: unknown[];
-        lineup?: {
-          starting?: unknown[];
-          liberos?: unknown[];
-          substitutes?: unknown[];
-        };
       })
     | undefined,
 ) {
   if (!team) return team;
   return {
     ...team,
-    players: (team.players ?? []).map((p) =>
-      mapSnapshotWrite(p as { id?: string | null } & Record<string, unknown>),
-    ),
+    players: team.players ?? [],
     staffs: (team.staffs ?? []).map((s) =>
       mapSnapshotWrite(s as { id?: string | null } & Record<string, unknown>),
     ),
-    lineup: team.lineup ? toLineupWrite(team.lineup) : team.lineup,
   };
 }
 
@@ -351,32 +316,13 @@ export function mapEntryWrite(
   return entry;
 }
 
-type RawLineupsWrite = {
-  home?: { starting?: unknown[] };
-  away?: { starting?: unknown[] };
-};
-
-function mapLineupsWrite(lineups: RawLineupsWrite | undefined) {
-  if (!lineups) return lineups;
-  return {
-    home: toLineupWrite(lineups.home as Parameters<typeof toLineupWrite>[0]),
-    away: lineups.away
-      ? toLineupWrite(lineups.away as Parameters<typeof toLineupWrite>[0])
-      : lineups.away,
-  };
-}
-
 function mapSetWrite(
   set: Record<string, unknown> & {
-    startingLineups?: RawLineupsWrite;
-    lineups?: RawLineupsWrite;
     entries?: unknown[];
   },
 ) {
   return {
     ...set,
-    startingLineups: mapLineupsWrite(set.startingLineups),
-    lineups: mapLineupsWrite(set.lineups),
     entries: (set.entries ?? []).map((e) =>
       mapEntryWrite(e as Record<string, unknown> & { type?: EntryType }),
     ),

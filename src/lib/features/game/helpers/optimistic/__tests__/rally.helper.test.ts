@@ -54,20 +54,20 @@ describe("rally.helper.ts", () => {
               liberoReplacePosition: Position.NONE,
             },
             starting: [
-              { id: "player-1", position: Position.OH },
-              { id: "player-2", position: Position.MB },
+              { gamePlayerId: "player-1", position: Position.OH },
+              { gamePlayerId: "player-2", position: Position.MB },
             ],
-            liberos: [{ id: "player-7", position: Position.L }],
-            substitutes: [{ id: "player-8", position: Position.OH }],
+            liberos: [{ gamePlayerId: "player-7", position: Position.L }],
+            substitutes: [{ gamePlayerId: "player-8", position: Position.OH }],
           },
           away: {
             options: {
               liberoReplaceMode: 0,
               liberoReplacePosition: Position.NONE,
             },
-            starting: [{ id: "rival-1", position: Position.OH }],
+            starting: [{ gamePlayerId: "rival-1", position: Position.OH }],
             liberos: [],
-            substitutes: [{ id: "rival-2", position: Position.OH }],
+            substitutes: [{ gamePlayerId: "rival-2", position: Position.OH }],
           },
         },
         lineups: {
@@ -77,20 +77,20 @@ describe("rally.helper.ts", () => {
               liberoReplacePosition: Position.NONE,
             },
             starting: [
-              { id: "player-1", position: Position.OH },
-              { id: "player-2", position: Position.MB },
+              { gamePlayerId: "player-1", position: Position.OH },
+              { gamePlayerId: "player-2", position: Position.MB },
             ],
-            liberos: [{ id: "player-7", position: Position.L }],
-            substitutes: [{ id: "player-8", position: Position.OH }],
+            liberos: [{ gamePlayerId: "player-7", position: Position.L }],
+            substitutes: [{ gamePlayerId: "player-8", position: Position.OH }],
           },
           away: {
             options: {
               liberoReplaceMode: 0,
               liberoReplacePosition: Position.NONE,
             },
-            starting: [{ id: "rival-1", position: Position.OH }],
+            starting: [{ gamePlayerId: "rival-1", position: Position.OH }],
             liberos: [],
-            substitutes: [{ id: "rival-2", position: Position.OH }],
+            substitutes: [{ gamePlayerId: "rival-2", position: Position.OH }],
           },
         },
         entries: [

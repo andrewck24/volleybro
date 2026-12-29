@@ -1,39 +1,47 @@
 import { ValidationError, GameReason } from "@/entities/errors";
-import type { Lineup, LineupPlayer } from "@/entities/team";
+import type { Lineup } from "@/entities/team";
 import { deriveSetStats } from "./statistics";
 import {
   EntryType,
+  type CurrentLineup,
+  type CurrentLineupPlayer,
+  type CurrentLineups,
   type DerivableEntry,
-  type GamePlayer,
+  type SetLineup,
+  type SetLineupPlayer,
   type SetLineups,
   type TeamSide,
 } from "./types";
 
-export function validateLineupPlayers(
-  lineup: Lineup,
-  roster: readonly Pick<GamePlayer, "id">[],
-): void {
-  const rosterIds = new Set(
-    roster
-      .filter((player) => player.id != null)
-      .map((player) => String(player.id)),
+type Roster = readonly { id: string }[];
+
+function assertOnRoster(ids: readonly (string | null)[], roster: Roster) {
+  const rosterIds = new Set(roster.map(({ id }) => id));
+  if (ids.some((id) => id !== null && !rosterIds.has(id)))
+    throw new ValidationError(
+      GameReason.STALE_LINEUP,
+      "Lineup references a player not on the team roster",
+    );
+}
+
+const playersOf = <P>(lineup: {
+  starting: P[];
+  liberos: P[];
+  substitutes: P[];
+}): P[] => [...lineup.starting, ...lineup.liberos, ...lineup.substitutes];
+
+export const validateLineupPlayers = (lineup: Lineup, roster: Roster) =>
+  assertOnRoster(
+    playersOf(lineup).flatMap(({ id, sub }) => [id, sub?.id ?? null]),
+    roster,
   );
 
-  const referencedIds = [
-    ...lineup.starting,
-    ...lineup.liberos,
-    ...lineup.substitutes,
-  ].flatMap((entry) => [entry.id, entry.sub?.id ?? null]);
+export const validateSetLineupPlayers = (lineup: SetLineup, roster: Roster) =>
+  assertOnRoster(
+    playersOf(lineup).map(({ gamePlayerId }) => gamePlayerId),
+    roster,
+  );
 
-  for (const id of referencedIds) {
-    if (id != null && !rosterIds.has(String(id))) {
-      throw new ValidationError(
-        GameReason.STALE_LINEUP,
-        "Lineup references a player not on the team roster",
-      );
-    }
-  }
-}
 export type LineupEntry = {
   type: EntryType;
   seq: number;
@@ -42,31 +50,35 @@ export type LineupEntry = {
 };
 
 type LineupRecomputation<T extends LineupEntry> = {
-  lineups: SetLineups;
+  lineups: CurrentLineups;
   firstInvalid?: T;
 };
 
 function applySubstitution(
-  lineup: Lineup | undefined,
+  lineup: CurrentLineup | undefined,
   players: { in: string; out: string },
   seq: number,
-): Lineup | null {
-  const starterAt = lineup?.starting.findIndex((p) => p.id === players.out);
-  const benchAt = lineup?.substitutes.findIndex((p) => p.id === players.in);
+): CurrentLineup | null {
+  const starterAt = lineup?.starting.findIndex(
+    (p) => p.gamePlayerId === players.out,
+  );
+  const benchAt = lineup?.substitutes.findIndex(
+    (p) => p.gamePlayerId === players.in,
+  );
   if (!lineup || starterAt === undefined || benchAt === undefined) return null;
   const starter = lineup.starting[starterAt];
   const bench = lineup.substitutes[benchAt];
   if (!starter || !bench) return null;
 
   const swapped = (
-    player: LineupPlayer,
-    id: string,
+    player: CurrentLineupPlayer,
+    gamePlayerId: string,
     other: string,
-  ): LineupPlayer => ({
+  ): CurrentLineupPlayer => ({
     ...player,
-    id,
+    gamePlayerId,
     sub: {
-      id: other,
+      gamePlayerId: other,
       entryIndex:
         player.sub?.entryIndex.in !== undefined
           ? { ...player.sub.entryIndex, out: seq }
@@ -89,7 +101,7 @@ export function recomputeLineups<T extends LineupEntry>(
   startingLineups: SetLineups,
   entries: readonly T[],
 ): LineupRecomputation<T> {
-  let lineups = startingLineups;
+  let lineups: CurrentLineups = startingLineups;
 
   for (const entry of [...entries].sort((a, b) => a.seq - b.seq)) {
     if (entry.type !== EntryType.SUBSTITUTION || !entry.players) continue;
@@ -106,11 +118,14 @@ export function recomputeLineups<T extends LineupEntry>(
 type SetAtEntry = {
   options: { serve: TeamSide };
   entries: readonly (DerivableEntry & { seq: number })[];
-  lineups: SetLineups;
+  lineups: CurrentLineups;
 };
 
-type CourtPlayer = Pick<LineupPlayer, "id" | "position"> & {
-  sub?: { id: string | null; entryIndex?: { in?: number; out?: number } };
+type CourtPlayer = SetLineupPlayer & {
+  sub?: {
+    gamePlayerId: string | null;
+    entryIndex?: { in?: number; out?: number };
+  };
 };
 
 const COURT_POSITIONS = 6;
@@ -142,21 +157,25 @@ function editedCourt(set: SetAtEntry, entryIndex: number) {
   const seq = seqAt(set.entries, entryIndex);
   const { starting, liberos } = structuredClone(set.lineups.home);
 
-  const playerThen = ({ id, position, sub }: LineupPlayer): CourtPlayer => {
+  const playerThen = ({
+    gamePlayerId,
+    position,
+    sub,
+  }: CurrentLineupPlayer): CourtPlayer => {
     const enteredAt = sub?.entryIndex?.in;
     const leftAt = sub?.entryIndex?.out;
     const hasEntered = (enteredAt ?? Infinity) < seq;
     const isCurrentSubstitute = enteredAt !== undefined && leftAt === undefined;
     const isSubstituteThen = hasEntered && (leftAt ?? Infinity) >= seq;
     const isAsStored = isCurrentSubstitute === isSubstituteThen;
-    const onCourt = isAsStored ? id : (sub?.id ?? null);
-    const offCourt = isAsStored ? (sub?.id ?? null) : id;
+    const onCourt = isAsStored ? gamePlayerId : (sub?.gamePlayerId ?? null);
+    const offCourt = isAsStored ? (sub?.gamePlayerId ?? null) : gamePlayerId;
 
     return {
-      id: onCourt,
+      gamePlayerId: onCourt,
       position,
       sub: {
-        id: hasEntered ? offCourt : null,
+        gamePlayerId: hasEntered ? offCourt : null,
         entryIndex: sub?.entryIndex,
       },
     };
@@ -197,37 +216,38 @@ export function lineupAtEntry(
   };
 }
 
-const usedPlayerIds = (starting: LineupPlayer[]) =>
+const usedPlayerIds = (starting: CurrentLineupPlayer[]) =>
   new Set([
-    ...starting.map((p) => p.id),
-    ...starting.map((p) => p.sub?.id).filter(Boolean),
+    ...starting.map((p) => p.gamePlayerId),
+    ...starting.map((p) => p.sub?.gamePlayerId).filter(Boolean),
   ]);
 
-function benchIds({ starting, substitutes }: Lineup) {
+function benchIds({ starting, substitutes }: CurrentLineup) {
   const used = usedPlayerIds(starting);
-  return substitutes.map((p) => p.id).filter((id) => !used.has(id));
+  return substitutes.map((p) => p.gamePlayerId).filter((id) => !used.has(id));
 }
 
 function substituteIdsWhileRecording(
-  lineup: Lineup,
+  lineup: CurrentLineup,
   playerId: string | null | undefined,
 ) {
-  const player = lineup.starting.find((p) => p.id === playerId);
+  const player = lineup.starting.find((p) => p.gamePlayerId === playerId);
 
   if (player?.sub?.entryIndex?.out !== undefined) return [];
-  if (player?.sub?.entryIndex?.in !== undefined) return [player.sub.id];
+  if (player?.sub?.entryIndex?.in !== undefined)
+    return [player.sub.gamePlayerId];
 
   return benchIds(lineup);
 }
 
 function substituteIdsWhileEditing(
-  lineup: Lineup,
+  lineup: CurrentLineup,
   playerId: string | null | undefined,
   seq: number,
 ) {
   const player =
-    lineup.starting.find((p) => p.id === playerId) ||
-    lineup.starting.find((p) => p.sub?.id === playerId);
+    lineup.starting.find((p) => p.gamePlayerId === playerId) ||
+    lineup.starting.find((p) => p.sub?.gamePlayerId === playerId);
 
   if (!player) return [];
 
@@ -236,11 +256,17 @@ function substituteIdsWhileEditing(
   if ((sub?.entryIndex?.out ?? Infinity) < seq) return [];
 
   if ((sub?.entryIndex?.in ?? Infinity) < seq)
-    return [sub?.entryIndex?.out !== undefined ? player.id : sub?.id];
+    return [
+      sub?.entryIndex?.out !== undefined
+        ? player.gamePlayerId
+        : sub?.gamePlayerId,
+    ];
 
   const available = benchIds(lineup);
   if (sub?.entryIndex?.in !== undefined)
-    available.push(sub.entryIndex.out !== undefined ? sub.id : player.id);
+    available.push(
+      sub.entryIndex.out !== undefined ? sub.gamePlayerId : player.gamePlayerId,
+    );
 
   return available;
 }
@@ -248,7 +274,7 @@ function substituteIdsWhileEditing(
 export function substituteIdsAtEntry(
   set: {
     entries: readonly { seq: number }[];
-    lineups: SetLineups;
+    lineups: CurrentLineups;
   },
   entryIndex: number,
   playerId: string | null | undefined,

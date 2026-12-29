@@ -32,7 +32,7 @@ import { newSetConfirmation, type NewSetConfirmation } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
-import { withKnownEntries } from "@/lib/features/game/helpers";
+import { fromLineupDraft, withKnownEntries } from "@/lib/features/game/helpers";
 import {
   newSetQuestion,
   type NewSetQuestion,
@@ -92,7 +92,7 @@ export const Options = ({
           method: isNewSet ? "POST" : "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            lineup: lineups[0],
+            lineup: lineups[0] && fromLineupDraft(lineups[0]),
             options: data,
             ...(isNewSet && {
               targetScore: newSetTargetScore,

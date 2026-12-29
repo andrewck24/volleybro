@@ -1,10 +1,9 @@
-import { MoveType, upsertEntries } from "@/entities/game";
+import { MoveType, type CurrentLineup, upsertEntries } from "@/entities/game";
 import { Position } from "@/entities/player";
-import type { LineupPlayer } from "@/entities/team";
 import { createGame } from "./entities";
 import { createRecordedRally } from "./entries";
 
-type Slot = Partial<LineupPlayer>;
+type Slot = Partial<CurrentLineup["starting"][number]>;
 
 const roster = [
   ...["p1", "p2", "p3", "p4", "p5", "p6"].map((id, i) => ({
@@ -37,7 +36,7 @@ export const homeRally = (win: boolean, seq: number) =>
 
 export const createLineupGame = ({
   starting = {},
-  liberos = [{ id: "l1", position: Position.L }],
+  liberos = [{ gamePlayerId: "l1", position: Position.L }],
   entries = [],
   liberoReplacePosition = Position.NONE,
   serve = "home",
@@ -60,12 +59,12 @@ export const createLineupGame = ({
     home: {
       options: { liberoReplaceMode: 0 as const, liberoReplacePosition },
       starting: defaultPositions.map((position, i) => ({
-        id: `p${i + 1}`,
+        gamePlayerId: `p${i + 1}`,
         position,
         ...starting[i],
       })) as never,
       liberos: liberos as never,
-      substitutes: [{ id: "s1" }, { id: "s2" }] as never,
+      substitutes: [{ gamePlayerId: "s1" }, { gamePlayerId: "s2" }] as never,
     },
   };
   return createGame({

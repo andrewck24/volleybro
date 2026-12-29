@@ -1,4 +1,4 @@
-import type { Lineup } from "@/entities/team";
+import type { Lineup, LineupPlayer } from "@/entities/team";
 
 export enum MatchPhase {
   NONE,
@@ -56,8 +56,9 @@ export enum MoveType {
 }
 export type GamePlayer = {
   id: string;
-  name: string;
+  playerId?: string;
   number: number;
+  name?: string;
 };
 type Staff = {
   id: string;
@@ -66,13 +67,13 @@ type Staff = {
   position: "" | "C" | "AC" | "T" | "M";
 };
 
-type GameTeam = {
+export type GameTeam = {
   id?: string;
   name: string;
   nickname?: string;
   players?: GamePlayer[];
   staffs?: Staff[];
-  lineup?: Lineup;
+  lineup?: SetLineup;
 };
 
 type RallyDetail = {
@@ -148,9 +149,37 @@ export type Entry = EntryContent & EntryRecord;
 
 export type EntryWrite = { entry: EntryContent; at: Date };
 
+export type SetLineupPlayer = {
+  gamePlayerId: string | null;
+  position?: LineupPlayer["position"];
+};
+
+type LineupOf<P> = {
+  options: Lineup["options"];
+  starting: P[];
+  liberos: P[];
+  substitutes: P[];
+};
+
+export type SetLineup = LineupOf<SetLineupPlayer>;
+
 export type SetLineups = {
-  home: Lineup;
-  away?: Lineup;
+  home: SetLineup;
+  away?: SetLineup;
+};
+
+export type CurrentLineupPlayer = SetLineupPlayer & {
+  sub?: {
+    gamePlayerId: string | null;
+    entryIndex: { in?: number; out?: number };
+  };
+};
+
+export type CurrentLineup = LineupOf<CurrentLineupPlayer>;
+
+export type CurrentLineups = {
+  home: CurrentLineup;
+  away?: CurrentLineup;
 };
 
 export type MatchWinner = TeamSide | "draw";
@@ -170,7 +199,7 @@ export type Set = {
   result: SetResult | null;
   targetScore?: number;
   startingLineups: SetLineups;
-  lineups: SetLineups;
+  lineups: CurrentLineups;
   options: {
     serve: TeamSide;
     time?: {

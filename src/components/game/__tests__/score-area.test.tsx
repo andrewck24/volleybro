@@ -176,7 +176,7 @@ describe("the tip about the score area", () => {
 
     expect(screen.queryByText(TIP)).not.toBeInTheDocument();
     expect(store.getState().game.general.entryDraft.home.player?.id).toBe(
-      base.sets[0]!.lineups.home.starting[0]!.id,
+      base.sets[0]!.lineups.home.starting[0]!.gamePlayerId,
     );
     unmount();
 

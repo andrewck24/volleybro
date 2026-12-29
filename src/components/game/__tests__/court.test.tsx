@@ -22,7 +22,7 @@ describe("GameCourt", () => {
   it("marks a starter's replacement with a badge showing their number", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: { 1: { sub: { id: "s1", entryIndex: { in: 1 } } } },
+      starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1 } } } },
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
 
@@ -33,7 +33,9 @@ describe("GameCourt", () => {
   it("drops the badge once the replacement has gone off again", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: { 1: { sub: { id: "s1", entryIndex: { in: 1, out: 2 } } } },
+      starting: {
+        1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1, out: 2 } } },
+      },
     });
     const { gameLoaded } = renderGame(
       <GameCourt gameId="game-1" mode="general" />,
@@ -49,9 +51,9 @@ describe("GameCourt", () => {
     const game = createLineupGame({
       liberos: [
         {
-          id: "l1",
+          gamePlayerId: "l1",
           position: Position.L,
-          sub: { id: "s2", entryIndex: { in: 1 } },
+          sub: { gamePlayerId: "s2", entryIndex: { in: 1 } },
         },
       ],
     });
@@ -64,7 +66,7 @@ describe("GameCourt", () => {
   it("shows 0 on the badge of a replacement who has no shirt number", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: { 1: { sub: { id: "s1", entryIndex: { in: 1 } } } },
+      starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1 } } } },
       numberless: ["s1"],
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
@@ -77,9 +79,9 @@ describe("GameCourt", () => {
     const game = createLineupGame({
       liberos: [
         {
-          id: "l1",
+          gamePlayerId: "l1",
           position: Position.L,
-          sub: { id: "s2", entryIndex: { in: 1 } },
+          sub: { gamePlayerId: "s2", entryIndex: { in: 1 } },
         },
       ],
       numberless: ["s2"],

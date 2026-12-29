@@ -26,6 +26,7 @@ import {
   type GameSummary,
   type MatchInfoChange,
   type Set,
+  type SetLineup,
   assertSetCanBeAdded,
   assertMaxSetsAllowed,
   deriveGameResults,
@@ -50,7 +51,6 @@ import {
   toGameDoc,
   mapSetRead,
   toGameSummary,
-  toLineupWrite,
   type RawGame,
   type RawSummary,
   type RawSet,
@@ -62,7 +62,6 @@ import {
   type VersionedGame,
 } from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
-import { type Lineup } from "@/entities/team";
 import { OBJECT_ID_RE } from "@/shared/object-id";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 
@@ -109,10 +108,7 @@ const lineupWrites = (path: string, lineups: Set["lineups"]) =>
   Object.fromEntries(
     Object.entries(lineups)
       .filter(([, lineup]) => lineup)
-      .map(([side, lineup]) => [
-        `${path}.lineups.${side}`,
-        toLineupWrite(lineup as unknown as Parameters<typeof toLineupWrite>[0]),
-      ]),
+      .map(([side, lineup]) => [`${path}.lineups.${side}`, lineup]),
   );
 
 const fromDocument = (doc: GameDocument): Game =>
@@ -261,7 +257,7 @@ export class GameRepositoryImpl implements IGameRepository {
 
   async updateSet(
     ref: EntryRef,
-    { options, lineup }: { options: Set["options"]; lineup?: Lineup },
+    { options, lineup }: { options: Set["options"]; lineup?: SetLineup },
   ): Promise<Game> {
     const path = `sets.${ref.setIndex}`;
     try {
@@ -285,7 +281,7 @@ export class GameRepositoryImpl implements IGameRepository {
               "The starting lineup invalidates a recorded substitution",
             );
           Object.assign(set, lineupWrites(path, result.set.lineups), {
-            [`${path}.startingLineups.home`]: toLineupWrite(lineup),
+            [`${path}.startingLineups.home`]: lineup,
           });
         }
         const result = await this.model.updateOne(

@@ -5,12 +5,16 @@ import {
   MatchPhase,
   MoveType,
   type MatchResult,
+  type CurrentLineups,
+  type SetLineup,
+  type SetLineups,
   type SetResult,
   type TeamSide,
 } from "@/entities/game";
+import { Position } from "@/entities/team";
 import {
-  lineupSchema,
-  type LineupDocument,
+  entryIndexSchema,
+  lineupOptionsSchema,
 } from "@/infrastructure/db/mongoose/schemas/team";
 import {
   Schema,
@@ -137,19 +141,17 @@ const playerStatsSchema = new Schema<PlayerStatsDocument>(
 );
 
 interface PlayerDocument extends Document {
-  playerId: Types.ObjectId | null;
-  name: string;
+  id: Types.ObjectId;
+  playerId?: Types.ObjectId;
+  name?: string;
   number: number;
   stats: PlayerStatsDocument[];
 }
 
 const playerSchema = new Schema<PlayerDocument>(
   {
-    playerId: {
-      type: Schema.Types.ObjectId,
-      ref: "Player",
-      default: null,
-    },
+    id: { type: Schema.Types.ObjectId, required: true },
+    playerId: { type: Schema.Types.ObjectId, ref: "Player" },
     name: { type: String },
     number: { type: Number },
     stats: [{ type: playerStatsSchema }],
@@ -215,6 +217,44 @@ const teamStatsSchema = new Schema<TeamStatsDocument>(
   { _id: false },
 );
 
+const setLineupPlayer = {
+  gamePlayerId: { type: Schema.Types.ObjectId, default: null },
+  position: { type: String, enum: Position },
+};
+
+const lineupSchemaOf = (player: Schema) =>
+  new Schema(
+    {
+      options: { type: lineupOptionsSchema },
+      starting: [{ type: player }],
+      liberos: [{ type: player }],
+      substitutes: [{ type: player }],
+    },
+    { _id: false },
+  );
+
+const setLineupSchema = lineupSchemaOf(
+  new Schema(setLineupPlayer, { _id: false }),
+);
+
+const currentLineupSchema = lineupSchemaOf(
+  new Schema(
+    {
+      ...setLineupPlayer,
+      sub: {
+        type: new Schema(
+          {
+            gamePlayerId: { type: Schema.Types.ObjectId, default: null },
+            entryIndex: { type: entryIndexSchema },
+          },
+          { _id: false },
+        ),
+      },
+    },
+    { _id: false },
+  ),
+);
+
 interface TeamDocument extends Document {
   _id: Types.ObjectId;
   name: string;
@@ -222,7 +262,7 @@ interface TeamDocument extends Document {
   players: PlayerDocument[];
   staffs: StaffDocument[];
   stats: TeamStatsDocument[];
-  lineup: { [key: number]: Types.ObjectId };
+  lineup?: SetLineup;
 }
 
 const teamSchema = new Schema<TeamDocument>({
@@ -235,7 +275,7 @@ const teamSchema = new Schema<TeamDocument>({
   players: [{ type: playerSchema }],
   staffs: [{ type: staffSchema }],
   stats: [{ type: teamStatsSchema }],
-  lineup: { type: lineupSchema },
+  lineup: { type: setLineupSchema },
 });
 
 interface RallyDetailDocument extends Document {
@@ -284,8 +324,8 @@ const substitutionSchema = new Schema(
       enum: ["home", "away"],
     },
     players: {
-      in: { type: Schema.Types.ObjectId, ref: "Player" },
-      out: { type: Schema.Types.ObjectId, ref: "Player" },
+      in: { type: Schema.Types.ObjectId },
+      out: { type: Schema.Types.ObjectId },
     },
   },
   { _id: false },
@@ -360,14 +400,8 @@ const matchResultSchema = new Schema(
 interface SetDocument extends Document {
   result?: SetResult | null;
   targetScore?: number;
-  startingLineups: {
-    home: LineupDocument;
-    away: LineupDocument;
-  };
-  lineups: {
-    home: LineupDocument;
-    away: LineupDocument;
-  };
+  startingLineups: SetLineups;
+  lineups: CurrentLineups;
   options: {
     serve: TeamSide;
     time: {
@@ -383,12 +417,12 @@ const setSchema = new Schema<SetDocument>({
   result: { type: setResultSchema, default: undefined },
   targetScore: { type: Number, required: true },
   startingLineups: {
-    home: { type: lineupSchema },
-    away: { type: lineupSchema },
+    home: { type: setLineupSchema },
+    away: { type: setLineupSchema },
   },
   lineups: {
-    home: { type: lineupSchema },
-    away: { type: lineupSchema },
+    home: { type: currentLineupSchema },
+    away: { type: currentLineupSchema },
   },
   options: {
     serve: { type: String, enum: ["home", "away"] },
@@ -412,8 +446,8 @@ export interface GameDocument extends Document {
   teamId: Types.ObjectId;
   info: MatchDocument;
   teams: {
-    home: LineupDocument;
-    away: LineupDocument;
+    home: TeamDocument;
+    away: TeamDocument;
   };
   sets: SetDocument[];
 }

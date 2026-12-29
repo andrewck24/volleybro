@@ -21,7 +21,7 @@ const [firstSet] = base.sets;
 const lineups = {
   home: {
     ...firstSet!.lineups.home,
-    starting: [{ id: "p1", position: Position.OH }],
+    starting: [{ gamePlayerId: "p1", position: Position.OH }],
   },
 };
 

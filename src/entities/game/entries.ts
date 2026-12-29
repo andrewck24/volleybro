@@ -6,6 +6,7 @@ import {
   type Entry,
   type EntryIdentity,
   type EntryWrite,
+  type CurrentLineups,
   type DerivableEntry,
   type SetLineups,
 } from "./types";
@@ -80,7 +81,7 @@ export function upsertEntries<S extends WritableSet>(
   set: S,
   entries: readonly S["entries"][number][],
 ):
-  | { set: S & { entries: S["entries"][number][]; lineups: SetLineups } }
+  | { set: S & { entries: S["entries"][number][]; lineups: CurrentLineups } }
   | {
       invalid: InvalidEntryWrite;
       set: S & { entries: S["entries"][number][] };
@@ -115,7 +116,7 @@ export function planEntryUpserts<
   operator: string,
 ):
   | {
-      set: S & { entries: Entry[]; lineups: SetLineups };
+      set: S & { entries: Entry[]; lineups: CurrentLineups };
       steps: EntryUpsertStep[];
     }
   | {

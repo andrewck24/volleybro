@@ -1,3 +1,4 @@
+import { fromLineupDraft } from "@/lib/features/game/helpers";
 import {
   CreateGameSchema,
   CreateSetSchema,
@@ -110,8 +111,13 @@ describe("what the set-options form submits", () => {
     expect(SetOptionsFormSchema.safeParse(options).success).toBe(true);
 
     expect(
-      CreateSetSchema.safeParse(asSent({ lineup, options, targetScore: 25 }))
-        .success,
+      CreateSetSchema.safeParse(
+        asSent({
+          lineup: fromLineupDraft(lineup),
+          options,
+          targetScore: 25,
+        }),
+      ).success,
     ).toBe(true);
   });
 

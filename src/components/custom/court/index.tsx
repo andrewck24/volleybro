@@ -5,7 +5,7 @@ import { RiRepeat2Line } from "react-icons/ri";
 
 type CardPlayer = {
   id: string;
-  name: string;
+  name?: string;
   number?: number;
   position: string;
 };

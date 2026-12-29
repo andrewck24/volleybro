@@ -4,8 +4,10 @@ export {
   upsertEntries,
   planEntryUpserts,
 } from "./entries";
+export { type EnrollingTeam, enrollTeam } from "./enrollment";
 export {
   validateLineupPlayers,
+  validateSetLineupPlayers,
   lineupAtEntry,
   substituteIdsAtEntry,
   rowOfZone,
@@ -79,7 +81,11 @@ export {
   type EntryRecord,
   type Entry,
   type EntryWrite,
+  type GamePlayer,
+  type SetLineup,
   type SetLineups,
+  type CurrentLineup,
+  type CurrentLineups,
   type MatchWinner,
   type SetResult,
   type MatchResult,

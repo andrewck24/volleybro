@@ -87,7 +87,11 @@ export const newGameBody = ({
         id: teamId,
         name: teams.home.name || teamName,
         nickname: teams.home.nickname ?? teamNickname,
-        players: players.map(({ list: _list, ...player }) => player),
+        players: players.map(({ id, name, number }) => ({
+          playerId: id,
+          name,
+          number,
+        })),
         lineup,
       },
       away: teams.away,

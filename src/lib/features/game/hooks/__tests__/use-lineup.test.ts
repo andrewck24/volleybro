@@ -79,7 +79,7 @@ describe("useLineup", () => {
 
     it("shows the substitute beside the starter they replaced", async () => {
       const game = createLineupGame({
-        starting: { 1: { sub: { id: "s1", entryIndex: { in: 0 } } } },
+        starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 0 } } } },
       });
       const { result } = renderLineup(game);
       await loaded(result);
@@ -94,9 +94,9 @@ describe("useLineup", () => {
       const game = createLineupGame({
         liberos: [
           {
-            id: "l1",
+            gamePlayerId: "l1",
             position: Position.L,
-            sub: { id: "s2", entryIndex: { in: 0 } },
+            sub: { gamePlayerId: "s2", entryIndex: { in: 0 } },
           },
         ],
       });
@@ -232,7 +232,10 @@ describe("useLineup", () => {
       const game = createLineupGame({
         entries: rallies,
         starting: {
-          1: { id: "s1", sub: { id: "p2", entryIndex: { in: 2 } } },
+          1: {
+            gamePlayerId: "s1",
+            sub: { gamePlayerId: "p2", entryIndex: { in: 2 } },
+          },
         },
       });
       const { result } = renderLineup(game, { editingEntryIndex: 1 });
@@ -248,7 +251,10 @@ describe("useLineup", () => {
       const game = createLineupGame({
         entries: rallies,
         starting: {
-          1: { id: "s1", sub: { id: "p2", entryIndex: { in: 2 } } },
+          1: {
+            gamePlayerId: "s1",
+            sub: { gamePlayerId: "p2", entryIndex: { in: 2 } },
+          },
         },
       });
       const { result } = renderLineup(game, { editingEntryIndex: 3 });
@@ -263,7 +269,10 @@ describe("useLineup", () => {
     const swappedBack = createLineupGame({
       entries: [0, 1, 2, 3, 4, 5].map((seq) => homeRally(true, seq)),
       starting: {
-        1: { id: "p2", sub: { id: "s1", entryIndex: { in: 2, out: 4 } } },
+        1: {
+          gamePlayerId: "p2",
+          sub: { gamePlayerId: "s1", entryIndex: { in: 2, out: 4 } },
+        },
       },
     });
 
@@ -291,7 +300,10 @@ describe("useLineup", () => {
       const game = createLineupGame({
         entries: [10, 11, 12, 13, 14, 15].map((seq) => homeRally(true, seq)),
         starting: {
-          1: { id: "p2", sub: { id: "s1", entryIndex: { in: 11, out: 13 } } },
+          1: {
+            gamePlayerId: "p2",
+            sub: { gamePlayerId: "s1", entryIndex: { in: 11, out: 13 } },
+          },
         },
       });
       const { result } = renderLineup(game, { editingEntryIndex: 2 });

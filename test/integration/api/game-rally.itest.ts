@@ -27,7 +27,7 @@ describe("PUT /api/games/:id/sets/entries", () => {
 
   beforeEach(async () => {
     useFakeAuth();
-    seeded = await seedGame({ includeNullIdPlayer: true });
+    seeded = await seedGame({ includeUnlinkedPlayer: true });
   });
 
   const repo = () => new GameRepositoryImpl();

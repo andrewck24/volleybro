@@ -13,7 +13,10 @@ import type { GameView } from "@/lib/features/game/types";
 
 const side = (name: string, id: string) => ({ id, name, staffs: [] });
 
-const lineupPlayer = (id: string, position: Position) => ({ id, position });
+const lineupPlayer = (gamePlayerId: string, position: Position) => ({
+  gamePlayerId,
+  position,
+});
 
 const startingLineups = {
   home: {

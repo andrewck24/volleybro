@@ -241,7 +241,7 @@ describe("planEntryUpserts", () => {
     const changed: SetLineups = {
       home: {
         ...lineup(),
-        starting: lineup().starting.filter((p) => p.id !== "a"),
+        starting: lineup().starting.filter((p) => p.gamePlayerId !== "a"),
       },
     };
     const result = planEntryUpserts(
@@ -294,12 +294,12 @@ describe("Current lineup recomputation through upsertEntries", () => {
     const lineups = lineupsOf(sub(1, "a", "x"));
 
     expect(lineups.home.starting[0]).toMatchObject({
-      id: "x",
-      sub: { id: "a", entryIndex: { in: 1 } },
+      gamePlayerId: "x",
+      sub: { gamePlayerId: "a", entryIndex: { in: 1 } },
     });
     expect(lineups.home.substitutes[0]).toMatchObject({
-      id: "a",
-      sub: { id: "x", entryIndex: { in: 1 } },
+      gamePlayerId: "a",
+      sub: { gamePlayerId: "x", entryIndex: { in: 1 } },
     });
   });
 
@@ -307,8 +307,8 @@ describe("Current lineup recomputation through upsertEntries", () => {
     const lineups = lineupsOf(sub(0, "a", "x"), sub(3, "x", "a"));
 
     expect(lineups.home.starting[0]).toMatchObject({
-      id: "a",
-      sub: { id: "x", entryIndex: { in: 0, out: 3 } },
+      gamePlayerId: "a",
+      sub: { gamePlayerId: "x", entryIndex: { in: 0, out: 3 } },
     });
   });
 
@@ -322,7 +322,9 @@ describe("Current lineup recomputation through upsertEntries", () => {
       set: {
         lineups: {
           home: {
-            starting: ["y", "b", "c", "d", "e", "f"].map((id) => ({ id })),
+            starting: ["y", "b", "c", "d", "e", "f"].map((id) => ({
+              gamePlayerId: id,
+            })),
           },
         },
       },

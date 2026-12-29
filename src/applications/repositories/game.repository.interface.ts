@@ -6,10 +6,10 @@ import {
   type MatchInfoChange,
   type RequestedPlayingFormat,
   type Set,
+  type SetLineup,
   type MatchResultCommand,
   type SetResultCommand,
 } from "@/entities/game";
-import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
   gameId: string;
@@ -37,7 +37,7 @@ export interface IGameRepository {
   addSet(ref: EntryRef, set: Set, options?: AddSetOptions): Promise<Game>;
   updateSet(
     ref: EntryRef,
-    changes: { options: Set["options"]; lineup?: Lineup },
+    changes: { options: Set["options"]; lineup?: SetLineup },
   ): Promise<Game>;
   upsertEntries(
     ref: EntryRef,

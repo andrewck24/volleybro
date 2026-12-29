@@ -135,7 +135,7 @@ describe("RecordEntriesSchema", () => {
 describe("CreateSetSchema", () => {
   it("rejects an empty string where a lineup player id belongs", () => {
     const body = {
-      lineup: { ...lineup(), starting: [{ id: "" }] },
+      lineup: { ...lineup(), starting: [{ gamePlayerId: "" }] },
       options: { serve: "home" as const },
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();
@@ -143,7 +143,7 @@ describe("CreateSetSchema", () => {
 
   it("rejects an undeclared field nested inside a lineup player", () => {
     const body = {
-      lineup: { ...lineup(), starting: [{ id: OID, extra: true }] },
+      lineup: { ...lineup(), starting: [{ gamePlayerId: OID, extra: true }] },
       options: { serve: "home" as const },
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();

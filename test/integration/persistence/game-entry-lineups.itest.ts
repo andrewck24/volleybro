@@ -42,7 +42,7 @@ describe("the lineup a set stores with its entries", () => {
   const storedSet = async () =>
     (await repo().findById(seeded.gameId))!.sets[0]!;
   const onCourt = async () =>
-    (await storedSet()).lineups.home.starting.map((p) => p.id);
+    (await storedSet()).lineups.home.starting.map((p) => p.gamePlayerId);
 
   afterEach(() => vi.restoreAllMocks());
 
@@ -57,7 +57,10 @@ describe("the lineup a set stores with its entries", () => {
       body: {
         lineup: {
           ...lineupFor(seeded.playerIds),
-          substitutes: benchIds.map((id) => ({ id, position: Position.OH })),
+          substitutes: benchIds.map((id) => ({
+            gamePlayerId: id,
+            position: Position.OH,
+          })),
         },
         options,
         targetScore: 25,

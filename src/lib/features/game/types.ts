@@ -41,7 +41,8 @@ const TeamStatsResponseSchema = PlayerStatsResponseSchema.extend({
 
 const GamePlayerResponseSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  playerId: z.string().optional(),
+  name: z.string().optional(),
   number: z.number(),
 });
 
@@ -52,12 +53,15 @@ const StaffResponseSchema = z.object({
   position: z.enum(["", "C", "AC", "T", "M"]),
 });
 
-const LineupPlayerResponseSchema = z.object({
-  id: z.string().nullable(),
+const SetLineupPlayerResponseSchema = z.object({
+  gamePlayerId: z.string().nullable(),
   position: z.nativeEnum(TeamPosition).optional(),
+});
+
+const CurrentLineupPlayerResponseSchema = SetLineupPlayerResponseSchema.extend({
   sub: z
     .object({
-      id: z.string().nullable(),
+      gamePlayerId: z.string().nullable(),
       entryIndex: z.object({
         in: z.number().optional(),
         out: z.number().optional(),
@@ -66,19 +70,28 @@ const LineupPlayerResponseSchema = z.object({
     .optional(),
 });
 
-const LineupResponseSchema = z.object({
-  options: z.object({
-    liberoReplaceMode: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-    liberoReplacePosition: z.enum([
-      TeamPosition.NONE,
-      TeamPosition.OH,
-      TeamPosition.MB,
-      TeamPosition.OP,
-    ]),
-  }),
-  starting: z.array(LineupPlayerResponseSchema),
-  liberos: z.array(LineupPlayerResponseSchema),
-  substitutes: z.array(LineupPlayerResponseSchema),
+const LineupOptionsResponseSchema = z.object({
+  liberoReplaceMode: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  liberoReplacePosition: z.enum([
+    TeamPosition.NONE,
+    TeamPosition.OH,
+    TeamPosition.MB,
+    TeamPosition.OP,
+  ]),
+});
+
+const SetLineupResponseSchema = z.object({
+  options: LineupOptionsResponseSchema,
+  starting: z.array(SetLineupPlayerResponseSchema),
+  liberos: z.array(SetLineupPlayerResponseSchema),
+  substitutes: z.array(SetLineupPlayerResponseSchema),
+});
+
+const CurrentLineupResponseSchema = z.object({
+  options: LineupOptionsResponseSchema,
+  starting: z.array(CurrentLineupPlayerResponseSchema),
+  liberos: z.array(CurrentLineupPlayerResponseSchema),
+  substitutes: z.array(CurrentLineupPlayerResponseSchema),
 });
 
 const GameTeamResponseSchema = z.object({
@@ -87,7 +100,7 @@ const GameTeamResponseSchema = z.object({
   nickname: z.string().optional(),
   players: z.array(GamePlayerResponseSchema),
   staffs: z.array(StaffResponseSchema),
-  lineup: LineupResponseSchema.optional(),
+  lineup: SetLineupResponseSchema.optional(),
 });
 
 const MatchResponseSchema = z.object({
@@ -211,12 +224,12 @@ const SetResponseSchema = z.object({
   result: SetResultResponseSchema.nullable(),
   targetScore: z.number().optional(),
   startingLineups: z.object({
-    home: LineupResponseSchema,
-    away: LineupResponseSchema.optional(),
+    home: SetLineupResponseSchema,
+    away: SetLineupResponseSchema.optional(),
   }),
   lineups: z.object({
-    home: LineupResponseSchema,
-    away: LineupResponseSchema.optional(),
+    home: CurrentLineupResponseSchema,
+    away: CurrentLineupResponseSchema.optional(),
   }),
   options: z.object({
     serve: z.enum(["home", "away"]),

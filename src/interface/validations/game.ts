@@ -17,16 +17,40 @@ import {
   MoveType,
   scoringMoves,
 } from "@/entities/game";
-import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
-import { LineupSchema } from "@/interface/validations/team";
+import { Position } from "@/entities/team";
+import {
+  nullableObjectId,
+  objectId,
+  rallyPlayerId,
+} from "@/interface/validations/object-id";
+import {
+  LineupOptionsSchema,
+  LineupSchema,
+} from "@/interface/validations/team";
 import { TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 
-const GamePlayerSchema = z
+const EnrollingPlayerSchema = z
   .object({
-    id: objectId,
-    name: z.string().min(1),
+    playerId: objectId.optional(),
+    name: z.string().min(1).optional(),
     number: z.number().int(),
+  })
+  .strict();
+
+const SetLineupPlayerSchema = z
+  .object({
+    gamePlayerId: nullableObjectId,
+    position: z.nativeEnum(Position).optional(),
+  })
+  .strict();
+
+const SetLineupSchema = z
+  .object({
+    options: LineupOptionsSchema,
+    starting: z.array(SetLineupPlayerSchema),
+    liberos: z.array(SetLineupPlayerSchema),
+    substitutes: z.array(SetLineupPlayerSchema),
   })
   .strict();
 
@@ -46,14 +70,14 @@ const HomeTeamSchema = z
     id: objectId.optional(),
     name: GameTeamNameSchema,
     nickname: TeamNicknameSchema.optional(),
-    players: z.array(GamePlayerSchema),
+    players: z.array(EnrollingPlayerSchema),
     staffs: z.array(StaffSchema).optional(),
     lineup: LineupSchema.optional(),
   })
   .strict();
 
 const AwayTeamSchema = HomeTeamSchema.extend({
-  players: z.array(GamePlayerSchema).optional(),
+  players: z.array(EnrollingPlayerSchema).optional(),
 });
 
 const TargetScoreSchema = z
@@ -165,7 +189,7 @@ const SetOptionsSchema = z
 
 export const CreateSetSchema = z
   .object({
-    lineup: LineupSchema,
+    lineup: SetLineupSchema,
     options: SetOptionsSchema,
     targetScore: TargetScoreSchema,
     confirmed: z
@@ -180,7 +204,7 @@ export const CreateSetSchema = z
 
 export const UpdateSetSchema = z
   .object({
-    lineup: LineupSchema.optional(),
+    lineup: SetLineupSchema.optional(),
     options: SetOptionsSchema,
   })
   .strict() satisfies z.ZodType<IUpdateSetInput["data"]>;

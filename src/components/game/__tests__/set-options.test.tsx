@@ -1,7 +1,6 @@
 import Game from "@/components/game";
 import GameOverview from "@/components/game/overview";
 import { Position } from "@/entities/team";
-import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
@@ -32,7 +31,7 @@ type Game = ReturnType<typeof createLineupGame>;
 const game = createLineupGame();
 const [firstSet] = game.sets;
 const [otherSet] = createLineupGame({
-  starting: { 0: { id: "s1" } },
+  starting: { 0: { gamePlayerId: "s1" } },
   serve: "away",
 }).sets;
 const gameWith = (...sets: Game["sets"]): Game => ({ ...game, sets });
@@ -167,16 +166,22 @@ describe("SetOptions dialog", () => {
 
   it("starts the first set after filling the removed starter's libero replacement position", async () => {
     const original = firstSet!.startingLineups.home;
-    const lineup = withLineupPlayerRemoved(
-      {
-        ...original,
-        liberos: [...original.liberos, { id: "s2", position: Position.L }],
-        substitutes: [{ id: "s1" }],
-        options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
+    const lineup = {
+      ...original,
+      starting: original.starting.with(2, {
+        gamePlayerId: null,
+        position: Position.OP,
+      }),
+      liberos: [
+        ...original.liberos,
+        { gamePlayerId: "s2", position: Position.L },
+      ],
+      substitutes: [{ gamePlayerId: "s1" }],
+      options: {
+        liberoReplaceMode: 1 as const,
+        liberoReplacePosition: Position.OP as const,
       },
-      "starting",
-      2,
-    );
+    };
     const fromNewMatch = {
       ...game,
       teams: { ...game.teams, home: { ...game.teams.home, lineup } },
@@ -212,7 +217,7 @@ describe("SetOptions dialog", () => {
       expect(submitted).toMatchObject({
         lineup: {
           starting: expect.arrayContaining([
-            { id: "s1", position: Position.OP },
+            { gamePlayerId: "s1", position: Position.OP },
           ]),
           options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
         },

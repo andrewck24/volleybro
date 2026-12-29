@@ -42,7 +42,9 @@ const moveStats = () => ({
 const lineups = {
   home: {
     options: { liberoReplaceMode: 0, liberoReplacePosition: "" },
-    starting: ["p1", "p2", "p3", "p4", "p5", "p6"].map((id) => ({ id })),
+    starting: ["p1", "p2", "p3", "p4", "p5", "p6"].map((id) => ({
+      gamePlayerId: id,
+    })),
     liberos: [],
     substitutes: [],
   },
