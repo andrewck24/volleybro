@@ -9,10 +9,9 @@ import { useToast } from "@/components/ui/use-toast";
 import {
   ACTION_TEXT,
   EntryType,
-  OPPONENT_FAULTS,
   scoringActionsAt,
   winnerOf,
-  type ScoringAction,
+  type TeamSide,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -23,7 +22,10 @@ import { cn } from "@/lib/utils";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { RiRepeat2Line } from "react-icons/ri";
 
-const ERROR_CELL_CLASS = "justify-between gap-1 px-3 py-0.5 leading-tight";
+const LOSERS: { loser: TeamSide; title: string; hint: string }[] = [
+  { loser: "home", title: "我方失分", hint: "不指定球員" },
+  { loser: "away", title: "對方失分", hint: "對方自己失誤" },
+];
 
 export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
   const dispatch = useAppDispatch();
@@ -41,71 +43,95 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
   const lockedWinner =
     editedEntry?.type === EntryType.RALLY ? winnerOf(editedEntry) : undefined;
   const row = draft.player?.row;
-  const side = row ? "home" : "away";
-  const actions = row ? scoringActionsAt(row) : OPPONENT_FAULTS;
 
-  const onOursClick = (action: ScoringAction, isLocked: boolean) => {
-    if (isLocked) {
+  const isLocked = (winner: TeamSide) =>
+    lockedWinner !== undefined && winner !== lockedWinner;
+
+  const choose = (winner: TeamSide, onAllowed: () => void) => {
+    if (isLocked(winner)) {
       toast({ ...ERROR_MESSAGES.ENTRY_WINNER_CHANGED, variant: "error" });
       return;
     }
-    dispatch(
-      gameActions.setEntryDraftChoice({ mode, choice: { side, action } }),
-    );
+    onAllowed();
   };
 
+  if (!row) {
+    return (
+      <Container data-move-grid="home">
+        {LOSERS.map(({ loser, title, hint }) => {
+          const winner = loser === "home" ? "away" : "home";
+          const toggled = draft.loser === loser;
+          const Icon = loser === "away" ? FiPlus : FiMinus;
+          return (
+            <MoveButton
+              key={loser}
+              isPoint={loser === "away"}
+              toggled={toggled}
+              onClick={() =>
+                choose(winner, () =>
+                  dispatch(gameActions.setEntryDraftLoser({ mode, loser })),
+                )
+              }
+              className={cn(
+                "flex-col px-2 [&>svg]:size-8",
+                isLocked(winner) && "opacity-50",
+              )}
+            >
+              <span className="flex flex-col items-center gap-1">
+                <span className="text-2xl leading-8">{title}</span>
+                <span
+                  className={cn(
+                    "text-lg leading-6 font-normal",
+                    !toggled && "text-foreground/60",
+                  )}
+                >
+                  {hint}
+                </span>
+              </span>
+              <Icon />
+            </MoveButton>
+          );
+        })}
+      </Container>
+    );
+  }
+
   return (
-    <Container
-      data-move-grid="home"
-      className={row ? undefined : "auto-rows-[minmax(44px,1fr)]"}
-    >
-      {actions.map((action) => {
-        const winner = winnerOf({ [side]: { action } });
+    <Container data-move-grid="home">
+      {scoringActionsAt(row).map((action) => {
+        const winner = winnerOf({ home: { action } });
         const isPoint = winner === "home";
-        const isLocked = lockedWinner !== undefined && winner !== lockedWinner;
-        const text = ACTION_TEXT[action];
         const Icon = isPoint ? FiPlus : FiMinus;
         return (
           <MoveButton
             key={action}
             isPoint={isPoint}
-            toggled={
-              draft.choice?.side === side && draft.choice.action === action
+            toggled={draft.choice === action}
+            onClick={() =>
+              choose(winner, () =>
+                dispatch(
+                  gameActions.setEntryDraftChoice({ mode, choice: action }),
+                ),
+              )
             }
-            onClick={() => onOursClick(action, isLocked)}
-            className={cn(!row && ERROR_CELL_CLASS, isLocked && "opacity-50")}
-            {...(!row && { "aria-label": `對方${text}失誤` })}
+            className={cn(isLocked(winner) && "opacity-50")}
           >
-            {!row ? (
-              <>
-                <span className="flex flex-col items-start text-left">
-                  <span>對方</span>
-                  <span>{text}失誤</span>
-                </span>
-                <Icon className="size-6" />
-              </>
-            ) : (
-              <>
-                {text}
-                <Icon />
-              </>
-            )}
+            {ACTION_TEXT[action]}
+            <Icon />
           </MoveButton>
         );
       })}
-      {row && (
-        <Button
-          variant="secondary"
-          size="lg"
-          className={MOVE_CELL_CLASS}
-          onClick={() =>
-            dispatch(gameActions.setPanel({ mode, panel: "substitutes" }))
-          }
-        >
-          替補
-          <RiRepeat2Line />
-        </Button>
-      )}
+      <Button
+        variant="secondary"
+        size="lg"
+        className={MOVE_CELL_CLASS}
+        onClick={() =>
+          dispatch(gameActions.setPanel({ mode, panel: "substitutes" }))
+        }
+      >
+        替補
+        <RiRepeat2Line />
+      </Button>
     </Container>
   );
 };

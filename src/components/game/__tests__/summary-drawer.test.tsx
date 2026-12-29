@@ -749,7 +749,13 @@ describe("SummaryDrawer", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });

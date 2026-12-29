@@ -10,7 +10,7 @@ import { FiMinus, FiPlus } from "react-icons/fi";
 import { RiUserLine } from "react-icons/ri";
 
 export const Rally = ({
-  data: { home, away },
+  data,
   score,
   players,
 }: {
@@ -18,6 +18,7 @@ export const Rally = ({
   score: Score;
   players: GamePlayerView[];
 }) => {
+  const { home, away } = data;
   const ours = home?.action;
   const theirs = away?.action;
   const winner =
@@ -26,7 +27,9 @@ export const Rally = ({
           ...(ours && { home: { action: ours } }),
           ...(theirs && { away: { action: theirs } }),
         })
-      : null;
+      : "winner" in data
+        ? (data.winner ?? null)
+        : null;
   const playerNumber = players.find((p) => p.id === home?.gamePlayerId)?.number;
 
   return (
@@ -45,7 +48,7 @@ export const Rally = ({
       />
       <EntryText className="border-primary in-data-[on-primary]:border-primary-foreground">
         {winner && !home && "--"}
-        {(ours || home?.gamePlayerId) && (
+        {home?.gamePlayerId && (
           <EntryPlayerNumber>{playerNumber}</EntryPlayerNumber>
         )}
         {ours && (

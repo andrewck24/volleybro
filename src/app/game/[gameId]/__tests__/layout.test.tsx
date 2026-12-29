@@ -88,7 +88,13 @@ const draftRally = (dispatch: (action: unknown) => unknown) =>
     dispatch(
       gameActions.setEntryDraftChoice({
         mode: "general",
-        choice: { side: "home", action: "block-fault" },
+        choice: "block-fault",
+      }),
+    );
+    dispatch(
+      gameActions.setEntryDraftCause({
+        mode: "general",
+        cause: { side: "away", action: "attack-point" },
       }),
     );
   });

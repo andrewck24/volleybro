@@ -51,35 +51,11 @@ describe("OursMoves while editing a rally the home side won", () => {
     fireEvent.click(winMoves.find((b) => b.textContent === "攻擊")!);
 
     await waitFor(() =>
-      expect(store.getState().game.editing.entryDraft.choice).toEqual({
-        side: "home",
-        action: "attack-point",
-      }),
+      expect(store.getState().game.editing.entryDraft.choice).toBe(
+        "attack-point",
+      ),
     );
     expect(store.getState().game.editing.status.panel).toBe("away");
-  });
-});
-
-describe("OursMoves without a player", () => {
-  it("offers the six faults of the opponent", async () => {
-    const { gameLoaded } = renderGame(
-      <GamePanel gameId="game-1" mode="general" />,
-      game,
-    );
-    await gameLoaded();
-
-    expect(
-      screen
-        .getAllByRole("button", { name: /^對方.+失誤$/ })
-        .map((button) => button.getAttribute("aria-label")),
-    ).toEqual([
-      "對方發球失誤",
-      "對方攔網失誤",
-      "對方攻擊失誤",
-      "對方防守失誤",
-      "對方二傳失誤",
-      "對方輪轉失誤",
-    ]);
   });
 });
 

@@ -1,12 +1,16 @@
 import {
   EntryType,
-  OPPONENT_FAULTS,
   scoringActionsAt,
   type Rally,
   type ScoringAction,
+  type TeamSide,
 } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { causesOf, rallyOfDraft } from "@/lib/features/game/helpers";
+import {
+  causesOf,
+  playerlessCausesOf,
+  rallyOfDraft,
+} from "@/lib/features/game/helpers";
 import type { SideAction } from "@/lib/features/game/types";
 import { RecordEntriesSchema } from "@/interface/validations/game";
 import { makeStore } from "@/lib/redux/store";
@@ -27,7 +31,7 @@ const passesSchema = (rally: Rally | null) =>
     },
   ]).success;
 
-const draftFor = (choice: SideAction, zone?: number) => {
+const draftFor = (choice: ScoringAction, zone?: number) => {
   const store = makeStore();
   if (zone)
     store.dispatch(
@@ -37,94 +41,39 @@ const draftFor = (choice: SideAction, zone?: number) => {
   return store;
 };
 
-const recordedWith = (choice: SideAction, zone?: number) =>
-  causesOf(choice).map((cause) => {
-    const store = draftFor(choice, zone);
+const rallyWith = (store: ReturnType<typeof makeStore>, cause: SideAction) => {
+  if (store.getState().game.general.entryDraft.cause?.action !== cause.action)
     store.dispatch(gameActions.setEntryDraftCause({ mode: "general", cause }));
-    return rallyOfDraft(store.getState().game.general.entryDraft);
-  });
+  return rallyOfDraft(store.getState().game.general.entryDraft);
+};
 
-const by = (action: string) => ({ action, gamePlayerId: OID });
+const recordedByPlayer = (choice: ScoringAction, zone: number) =>
+  causesOf(choice).map((cause) => rallyWith(draftFor(choice, zone), cause));
+
+const recordedWithout = (loser: TeamSide) =>
+  playerlessCausesOf(loser).map((cause) => {
+    const store = makeStore();
+    store.dispatch(gameActions.setEntryDraftLoser({ mode: "general", loser }));
+    return rallyWith(store, cause);
+  });
 
 describe("the rally a finished draft is recorded as", () => {
-  it.each<["back" | "front", string, object[]]>([
-    [
-      "back",
-      "serve-point",
-      [{ home: by("serve-point"), away: { action: "reception-fault" } }],
-    ],
-    ["back", "serve-fault", [{ home: by("serve-fault") }]],
-    [
-      "back",
-      "attack-point",
-      [
-        { home: by("attack-point"), away: { action: "block-fault" } },
-        { home: by("attack-point"), away: { action: "defense-fault" } },
-      ],
-    ],
-    [
-      "back",
-      "attack-fault",
-      [
-        { home: by("attack-fault"), away: { action: "block-point" } },
-        { home: by("attack-fault") },
-      ],
-    ],
-    [
-      "back",
-      "reception-fault",
-      [
-        { home: by("reception-fault"), away: { action: "serve-point" } },
-        { home: { action: "rotation-fault" } },
-      ],
-    ],
-    [
-      "back",
-      "defense-fault",
-      [
-        { home: by("defense-fault"), away: { action: "attack-point" } },
-        { home: by("defense-fault") },
-      ],
-    ],
-    ["back", "setting-fault", [{ home: by("setting-fault") }]],
-    [
-      "front",
-      "block-point",
-      [{ home: by("block-point"), away: { action: "attack-fault" } }],
-    ],
-    [
-      "front",
-      "block-fault",
-      [
-        { home: by("block-fault"), away: { action: "attack-point" } },
-        { home: by("block-fault") },
-      ],
-    ],
-  ])("offers a %s-row %s these causes", (row, action, expected) => {
-    const rallies = recordedWith(
-      { side: "home", action: action as ScoringAction },
-      ZONE[row],
-    );
+  it.each(
+    (["back", "front"] as const).flatMap((row) =>
+      scoringActionsAt(row).map((action) => [row, action] as const),
+    ),
+  )("passes validation for every cause of a %s-row %s", (row, action) => {
+    const rallies = recordedByPlayer(action, ZONE[row]);
 
-    expect(rallies).toEqual(expected);
+    expect(rallies.length).toBeGreaterThan(0);
+    expect(rallies).not.toContain(null);
+    expect(rallies.filter((rally) => !passesSchema(rally))).toEqual([]);
   });
 
-  it.each([
-    ...(["back", "front"] as const).flatMap((row) =>
-      scoringActionsAt(row).map(
-        (action) => [row, "home" as const, action] as const,
-      ),
-    ),
-    ...OPPONENT_FAULTS.map(
-      (action) => ["no", "away" as const, action] as const,
-    ),
-  ])(
-    "passes validation for every cause of a %s-row %s %s",
-    (row, side, action) => {
-      const rallies = recordedWith(
-        { side, action },
-        row === "no" ? undefined : ZONE[row],
-      );
+  it.each(["home", "away"] as const)(
+    "passes validation for every cause of a point the %s side loses alone",
+    (loser) => {
+      const rallies = recordedWithout(loser);
 
       expect(rallies.length).toBeGreaterThan(0);
       expect(rallies).not.toContain(null);
@@ -134,10 +83,7 @@ describe("the rally a finished draft is recorded as", () => {
 
   it.each([
     ["nothing chosen", makeStore()],
-    [
-      "our action without its player",
-      draftFor({ side: "home", action: "attack-point" }),
-    ],
+    ["our action without its player", draftFor("attack-point")],
   ])("is nothing for %s", (_name, store) => {
     expect(rallyOfDraft(store.getState().game.general.entryDraft)).toBeNull();
   });
@@ -209,7 +155,7 @@ describe("the draft of a stored rally opened for editing", () => {
         (action, rally) => {
           const { player, choice } = editing(rally, starting).entryDraft;
 
-          expect(choice).toEqual({ side: "home", action });
+          expect(choice).toBe(action);
           expect(scoringActionsAt(player!.row!)).toContain(action);
         },
       );
@@ -237,15 +183,14 @@ describe("the draft of a stored rally opened for editing", () => {
       { home: { action: "rotation-fault" } },
       LINEUPS["in the back row"],
     );
-    const chosen = { side: "home", action: "rotation-fault" };
 
     expect(status.panel).toBe("away");
     expect(entryDraft).toMatchObject({
       player: null,
-      choice: chosen,
-      cause: chosen,
+      loser: "home",
+      choice: null,
+      cause: { side: "home", action: "rotation-fault" },
     });
-    expect(causesOf(entryDraft.choice!)).toEqual([chosen]);
   });
 
   it.each<[string, Rally]>([

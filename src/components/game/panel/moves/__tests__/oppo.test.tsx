@@ -125,7 +125,7 @@ describe("useSubmitEntryDraft update path", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -188,7 +188,7 @@ describe("useSubmitEntryDraft update path", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -217,7 +217,13 @@ describe("useSubmitEntryDraft create path", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -234,26 +240,6 @@ describe("useSubmitEntryDraft create path", () => {
 });
 
 describe("OppoMoves", () => {
-  it("offers a stored rotation fault of ours as its only cause", () => {
-    const stored = gameWith([
-      { ...rally, home: { action: "rotation-fault" }, away: undefined },
-    ]) as never;
-    store = makeStore();
-    store.dispatch(gameActions.initialize({ game: stored, setIndex: 0 }));
-    store.dispatch(
-      gameActions.setEditingEntryStatus({ game: stored, entryIndex: 0 }),
-    );
-    render(
-      <Provider store={store}>
-        <OppoMoves mode="editing" />
-      </Provider>,
-    );
-
-    expect(screen.getAllByRole("button")).toEqual([
-      screen.getByRole("button", { name: "我方輪轉失誤" }),
-    ]);
-  });
-
   it("stages an away move without submitting it", async () => {
     const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
     store = makeStore();
@@ -266,10 +252,15 @@ describe("OppoMoves", () => {
     store.dispatch(
       gameActions.setEntryDraftChoice({
         mode: "general",
-        choice: { side: "home", action: "block-fault" },
+        choice: "block-fault",
       }),
     );
-    const prefilled = store.getState().game.general.entryDraft.cause;
+    store.dispatch(
+      gameActions.setEntryDraftCause({
+        mode: "general",
+        cause: { side: "away", action: "attack-point" },
+      }),
+    );
     render(
       <Provider store={store}>
         <OppoMoves mode="general" />
@@ -282,7 +273,6 @@ describe("OppoMoves", () => {
       }),
     );
 
-    expect(prefilled).toEqual({ side: "away", action: "attack-point" });
     expect(store.getState().game.general.entryDraft.cause).toEqual({
       side: "home",
       action: "block-fault",

@@ -69,7 +69,10 @@ export const Container = ({
   return (
     <div
       data-move-grid={moveGrid}
-      className={cn("grid w-full flex-1 grid-cols-2 gap-2", className)}
+      className={cn(
+        "grid w-full flex-1 auto-rows-[minmax(44px,1fr)] grid-cols-2 gap-2",
+        className,
+      )}
     >
       {children}
     </div>
@@ -113,6 +116,7 @@ export const MoveButton = ({
   return (
     <Button
       data-move-outcome={isPoint ? "win" : "loss"}
+      aria-pressed={toggled}
       variant={look.variant}
       size="lg"
       className={cn(

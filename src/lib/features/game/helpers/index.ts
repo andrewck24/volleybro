@@ -29,10 +29,14 @@ import {
   deriveEntryPhase,
 } from "@/lib/features/game/helpers/optimistic/rally.helper";
 import {
+  autoCauseOf,
+  canClearCause,
   causesOf,
   draftOfRally,
   draftSides,
+  draftWinner,
   isDraftSubmittable,
+  playerlessCausesOf,
   rallyOfDraft,
 } from "@/lib/features/game/helpers/rally-draft.helper";
 import { applySubstitution } from "@/lib/features/game/helpers/optimistic/substitution.helper";
@@ -42,10 +46,14 @@ export {
   applySubstitution,
   deriveEntryPhase,
   describeResultChange,
+  autoCauseOf,
+  canClearCause,
   causesOf,
   draftOfRally,
   draftSides,
+  draftWinner,
   isDraftSubmittable,
+  playerlessCausesOf,
   rallyOfDraft,
   getSetScores,
   matchStateOf,

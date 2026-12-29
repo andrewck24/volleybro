@@ -1,4 +1,9 @@
-import { isPointAction, pointsBeside } from "./scoring-actions";
+import {
+  isPointAction,
+  OPPONENT_FAULTS,
+  POINT_ACTIONS,
+  pointsBeside,
+} from "./scoring-actions";
 import {
   EntryType,
   type DerivableEntry,
@@ -30,6 +35,17 @@ export function isAllowedRally(rally: RallySides): rally is Rally {
     pointsBeside(away.action).some((point) => point === home.action)
   );
 }
+
+export const causesWithoutPlayer = (
+  loser: TeamSide,
+): readonly ScoringAction[] =>
+  loser === "away"
+    ? OPPONENT_FAULTS
+    : [...POINT_ACTIONS, "rotation-fault" as const].filter((action) =>
+        isAllowedRally(
+          isPointAction(action) ? { away: { action } } : { home: { action } },
+        ),
+      );
 
 export const winnerOf = ({ home, away }: RallySides): TeamSide => {
   if (isPointAction(home?.action)) return "home";
