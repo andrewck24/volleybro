@@ -130,7 +130,7 @@ function changesHint(rows: Row[], side: Stop["side"]) {
     if (lines.length)
       return `changed lines on the ${candidate} side: ${lineRuns(lines)}`;
   }
-  return "the file has no changed lines: use an omission";
+  return "the file has no changed lines to show: use an omission";
 }
 
 function sourceRanges(stop: Stop, length: number) {
@@ -339,10 +339,20 @@ export async function buildTour(input: unknown, base: string, head: string) {
     comparisons.set(path, value);
     return value;
   };
+  const unchangedPath = (path: string) => {
+    const renamed = entries.find(
+      (entry) => entry.status[0] === "R" && entry.oldPath === path,
+    );
+    return new Error(
+      renamed
+        ? `this file was renamed to ${renamed.path}: use the new path`
+        : "this path did not change",
+    );
+  };
   const omissions = new Map<string, number>();
   for (const [i, { path }] of tour.omissions.entries()) {
     located(`omissions[${i}] (${path})`, () => {
-      if (!changes.has(path)) throw new Error("this path did not change");
+      if (!changes.has(path)) throw unchangedPath(path);
       const first = omissions.get(path);
       if (first !== undefined)
         throw new Error(`already listed in omissions[${first}]`);
@@ -365,33 +375,30 @@ export async function buildTour(input: unknown, base: string, head: string) {
       const id = `${chapterId}-stop-${j + 1}`;
       const place = `chapters[${i}].stops[${j}]`;
       const label = `(${stop.path}, ${stop.side}, ${rangesOf(stop).map(rangeLabel).join(", ")})`;
-      const { entry, change, ranges, selected } = located(
-        `${place} ${label}`,
-        () => {
-          const entry = changes.get(stop.path);
-          if (!entry) throw new Error("this path did not change");
-          const omitted = omissions.get(stop.path);
-          if (omitted !== undefined)
-            throw new Error(
-              `this path is also omissions[${omitted}]: keep the stop or the omission`,
-            );
-          const change = getComparison(stop.path);
-          const source = change[stop.side];
-          if (!source)
-            throw new Error(
-              entry.status[0] === (stop.side === "before" ? "A" : "D")
-                ? `no ${stop.side} source: use side "${otherSide(stop.side)}"`
-                : "no source to show: a binary file or symlink takes an omission",
-            );
-          const ranges = sourceRanges(stop, source.lines.length);
-          const reference = JSON.stringify([stop.path, stop.side, ranges]);
-          const first = references.get(reference);
-          if (first) throw new Error(`same path, side and ranges as ${first}`);
-          references.set(reference, place);
-          const selected = excerptIndices(change.rows, stop.side, ranges);
-          return { entry, change, ranges, selected };
-        },
-      );
+      const { change, ranges, selected } = located(`${place} ${label}`, () => {
+        if (!changes.has(stop.path)) throw unchangedPath(stop.path);
+        const omitted = omissions.get(stop.path);
+        if (omitted !== undefined)
+          throw new Error(
+            `this path is also omissions[${omitted}]: keep the stop or the omission`,
+          );
+        const change = getComparison(stop.path);
+        const source = change[stop.side];
+        if (!source)
+          throw new Error(
+            change[otherSide(stop.side)]
+              ? `no ${stop.side} source: use side "${otherSide(stop.side)}"`
+              : "no source to show: a binary file or symlink takes an omission",
+          );
+        const ranges = sourceRanges(stop, source.lines.length);
+        const reference = JSON.stringify([stop.path, stop.side, ranges]);
+        const first = references.get(reference);
+        if (first) throw new Error(`same path, side and ranges as ${first}`);
+        references.set(reference, place);
+        const selected = excerptIndices(change.rows, stop.side, ranges);
+        return { change, ranges, selected };
+      });
+      const entry = changes.get(stop.path)!;
       const annotations = annotationTargets(stop, change.rows, selected, place);
       coverage.add(stop.path);
       const beforeTokens = change.before

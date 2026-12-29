@@ -317,6 +317,21 @@ test("Code Tour validates renamed and deleted files, and explicit binary/symlink
         /stops\[0\] \(removed\.txt, after, L1\): no after source: use side "before"/,
       ],
       [
+        stopping({ path: "old.ts" }),
+        /stops\[0\] \(old\.ts, .*renamed to new\.ts/,
+      ],
+      [
+        {
+          ...input,
+          omissions: [...input.omissions, { path: "old.ts", reason: "x" }],
+        },
+        /^omissions\[3\] \(old\.ts\): .*renamed to new\.ts/,
+      ],
+      [
+        stopping({ path: "binary.bin" }, input.omissions.slice(1)),
+        /stops\[0\] \(binary\.bin, before, .*binary file or symlink/,
+      ],
+      [
         stopping(
           { path: "binary.bin", side: "after" },
           input.omissions.slice(1),
@@ -753,7 +768,7 @@ test("Code Tour bounds an excerpt, keeps adjacent rows and encodes links", async
   }
 });
 
-test("Code Tour shortens a long list of changed lines", async () => {
+test("Code Tour hints at changed lines on either side and shortens long lists", async () => {
   using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-runs-"));
   initRepository(repo.path);
   const lines = Array.from({ length: 100 }, (_, i) => `const v${i} = 1;`);
@@ -762,20 +777,39 @@ test("Code Tour shortens a long list of changed lines", async () => {
   );
   const base = await commitFiles(
     repo.path,
-    { "sample.ts": lines.join("\n") + "\n" },
+    { "sample.ts": lines.join("\n") + "\n", "added.txt": "a\n" },
     "base",
   );
   const head = await commitFiles(
     repo.path,
-    { "sample.ts": changed.join("\n") + "\n" },
+    { "sample.ts": changed.join("\n") + "\n", "added.txt": "a\nb\n" },
     "head",
   );
   const original = process.cwd();
   process.chdir(repo.path);
   try {
-    await assert.rejects(buildTour({ ...fixture, omissions: [] }, base, head), {
-      message: /L1, L11, L21, L31, L41, L51, L61, L71 and 2 more$/,
-    });
+    const [chapter] = fixture.chapters;
+    const stop = chapter!.stops[0]!;
+    for (const [change, omitted, error] of [
+      [{}, "added.txt", /L1, L11, L21, L31, L41, L51, L61, L71 and 2 more$/],
+      [
+        { path: "added.txt", side: "before", start: 1, end: 1 },
+        "sample.ts",
+        /no changed line covered; changed lines on the after side: L2$/,
+      ],
+    ] as const)
+      await assert.rejects(
+        buildTour(
+          {
+            ...fixture,
+            chapters: [{ ...chapter, stops: [{ ...stop, ...change }] }],
+            omissions: [{ path: omitted, reason: "x" }],
+          },
+          base,
+          head,
+        ),
+        { message: error },
+      );
   } finally {
     process.chdir(original);
   }
