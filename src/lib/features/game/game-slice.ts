@@ -1,9 +1,11 @@
 import {
   EntryType,
   Side,
-  deriveServingStatus,
+  isHomeServingAtEntry,
   deriveSetPhase,
-  isEndedByHand,
+  isManuallyEnded,
+  scoringMoves,
+  type ScoringMove,
 } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers";
 import type {
@@ -13,7 +15,6 @@ import type {
   ReduxGameState,
   ReduxStatus,
 } from "@/lib/features/game/types";
-import { scoringMoves, type ScoringMove } from "@/entities/scoring-moves";
 import {
   createSlice,
   type CaseReducer,
@@ -63,7 +64,7 @@ const initialize: CaseReducer<
   const set = game.sets[setIndex];
   const entryIndex = set?.entries?.length || 0;
   const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
-  const isServing = deriveServingStatus(set, entryIndex);
+  const isServing = isHomeServingAtEntry(set, entryIndex);
   const isSameSet = state.id === game.id && state.setIndex === setIndex;
   state.id = game.id;
   state.setIndex = setIndex;
@@ -71,7 +72,7 @@ const initialize: CaseReducer<
     scores: getPreviousScores(set?.entries, entryIndex),
     entryIndex,
     isServing,
-    isSetInProgress: isSetInProgress && !isEndedByHand(game.result),
+    isSetInProgress: isSetInProgress && !isManuallyEnded(game.result),
     isSetPoint,
     panel: state.general.status.panel,
   };
@@ -294,7 +295,7 @@ const setEditingEntryStatus: CaseReducer<
           : {}),
   };
   state.editing.status = {
-    isServing: deriveServingStatus(set, entryIndex),
+    isServing: isHomeServingAtEntry(set, entryIndex),
     scores: getPreviousScores(set?.entries, entryIndex),
     entryIndex,
     isSetInProgress,

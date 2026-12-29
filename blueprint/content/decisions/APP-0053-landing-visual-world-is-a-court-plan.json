@@ -15,11 +15,11 @@
     },
     {
       "option": "A wood-floor texture",
-      "reason": "The recording screen already uses the flat court colours, and texture or gradient conflicts with the flat product UI."
+      "reason": "The recording screen already uses the flat court colors, and texture or gradient conflicts with the flat product UI."
     }
   ],
   "consequences": [
-    "Landing colour tokens do not leak into the app.",
+    "Landing color tokens do not leak into the app.",
     "A future DESIGN.md migration records these rules."
   ],
   "originChange": "landing-court-redesign"

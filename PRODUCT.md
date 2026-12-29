@@ -29,7 +29,7 @@ Help volleyball teams capture, understand, and improve their performance without
 
 - Live matches at the sideline: one hand, divided attention, unreliable gym connectivity.
 - Indoor six-player volleyball, including casual matches with configurable targets and formats; lineups, rotation, substitutions and a libero.
-- Teams are organised around a roster of players; a player may or may not be linked to a user account (terms defined in `GLOSSARY.md`).
+- Teams are organized around a roster of players; a player may or may not be linked to a user account (terms defined in `GLOSSARY.md`).
 
 ## Capabilities and Constraints
 

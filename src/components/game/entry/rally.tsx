@@ -1,8 +1,7 @@
 import { Figure } from "@/components/custom/stats/figures";
 import { EntryPlayerNumber, EntryText } from "@/components/game/entry";
-import { MoveType } from "@/entities/game";
+import { MoveType, scoringMoves } from "@/entities/game";
 import type { GamePlayerView, RallyView } from "@/lib/features/game/types";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { FiMinus, FiPlus } from "react-icons/fi";
 import { RiUserLine } from "react-icons/ri";
 

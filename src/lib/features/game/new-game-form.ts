@@ -1,4 +1,4 @@
-import { NEW_MATCH_SCORING } from "@/entities/game";
+import { NEW_PLAYING_FORMAT } from "@/entities/game";
 import type { Lineup } from "@/entities/team";
 import type {
   LineupListPlayer,
@@ -11,7 +11,7 @@ import { startOfDay } from "date-fns";
 export const newGameFormDefaults = (homeTeamName = ""): TMatchInfoForm => ({
   name: "",
   teams: { home: { name: homeTeamName }, away: { name: "" } },
-  scoring: NEW_MATCH_SCORING,
+  scoring: NEW_PLAYING_FORMAT,
   location: { city: "", hall: "" },
   time: { date: startOfDay(new Date()), start: "", end: "" },
 });

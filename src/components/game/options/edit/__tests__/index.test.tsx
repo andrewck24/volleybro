@@ -3,7 +3,7 @@ import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { scoringMoves } from "@/entities/game";
 import { rally } from "@test/support/fixtures/editing-game";
 import { answerEntries } from "@test/support/msw/entries";
 import {

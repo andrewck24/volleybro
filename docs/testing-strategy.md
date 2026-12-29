@@ -16,27 +16,17 @@ Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflo
 
 End-to-end tests cover critical paths only. Keep isolated authenticated browser tests separate from deployed smoke tests; direct HTTP against a deployed backend is also end-to-end testing.
 
-Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
+Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behavior. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
 ---
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behaviour, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
+Each contract has one owner test, at the tier this document assigns. A test must be able to fail: for every new or changed test, break the rule it protects and see it fail once.
 
-**Before writing a test,** answer five questions; a missing answer means the test is not written yet:
-
-1. What observable behaviour, invariant, or contract does it protect?
-2. What credible regression makes it fail?
-3. Why does existing coverage not catch that failure already? Each contract has one owner test at the tier this document assigns; another tier needs a risk of its own.
-4. Does it need a production seam — an export, flag, or hook — that no production caller needs? Then test at the real boundary instead.
-5. Does a fixture, helper, or handler for it already exist in the matching test support directory? Reuse it.
-
-A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
+A gap the [test audit](../.agents/skills/pre-pr-review/SKILL.md#test-audit) proves is blocking when the broken rule would store data wrong, lose it, or leave it unreadable; let someone read or change data they have no permission for; show a wrong score, winner, lineup or statistic; or keep a user from completing an action. Every other gap is non-blocking, for example an icon, a wording, a value nothing displays yet, or a rule that a second check also enforces.
 
 Do not assert on implementation call order outside controller tests.
-
-**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
 ---
 
@@ -58,9 +48,9 @@ A unit test replaces only what is out of process — the network and the databas
 
 **Classical (state verification)** asserts on the output or resulting state after exercising the code with real collaborators. It is the default.
 
-**London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
+**London (behavior verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
 
-Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
+Repository query and write behavior is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
@@ -77,7 +67,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognize them.
 
 ---
 
@@ -88,32 +78,14 @@ Use the engine and topology of the production database in a disposable instance,
 The directory says what a test proves:
 
 - **`test/integration/api/`** — assertions that depend on a real database read or write reached through a route. Arrange and read data only through routes and repository interfaces, never through the driver, a Mongoose schema, or a helper that writes through them.
-- **`test/integration/persistence/`** — database behaviour itself, entering at a repository or use case. These tests may use the driver directly.
+- **`test/integration/persistence/`** — database behavior itself, entering at a repository or use case. These tests may use the driver directly.
 - **`test/integration/support/`** — helpers, with no tier suffix.
 
 A route test whose assertion does not depend on the database is a route unit test instead.
 
 Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
-**What needs a real sign-in.** Rendered auth-gated pages need a real session. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
-
-## Isolated Authenticated Functional Tests
-
-Use `test/functional/` when the contract crosses the browser, real application HTTP routes, Better Auth session validation, and persistent database changes. The initial test proves anonymous denial, owner and outsider sessions, authenticated team creation through the UI, unauthorized read and write rejection, and persistence after reload. It does not test Google OAuth, the deployed app, or real-device browser behaviour. Keep the narrower Vitest tests and the deployed read-only production smoke unchanged.
-
-The suite runs the application as a loopback-only Next.js development server against a disposable MongoDB replica set. A separate test-only Better Auth instance uses Test Utils to create two synthetic users with BSON ObjectId identifiers in the disposable database and verify their persisted records before creating signed sessions. Its plugin is never imported by the application or registered as an HTTP endpoint. Use an independently created per-run secret, synthetic Google configuration placeholders, and separate browser contexts. Never reuse production or staging credentials, cookies, databases, or account records.
-
-Run in a clean disposable checkout without any dotenv files. Use the locked package dependencies and the supported MongoDB runtime and Chromium required by the test host. The approved isolated runner caches these inputs before the no-network test process starts; for a fresh local disposable checkout, install them first:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
-node scripts/run-functional-e2e.ts
-```
-
-A Linux host may need browser runtime packages provisioned separately before running the suite. Do not give the functional suite root privileges or access to cloud credentials. The runner starts its own database, creates its own synthetic identities, and cleans up the app and database on exit; do not point it at an already running database or app. The job controller may expose only the fixed `functional_checkpoint` stage names, numerical HTTP status and aggregate result/timing; do not publish raw browser output or session material.
-
-To add a critical authenticated flow, reuse the fixture and test only the cross-boundary behaviour that narrower tests cannot prove. Record positive and negative authorization evidence where relevant. A failed session, fixture read, or access assertion fails the run; fix the cause instead of bypassing authentication or relaxing the assertion. No production auth option, release gate, or deployed smoke setup changes are needed.
+**What needs a real sign-in.** Only rendered auth-gated pages do. Server behavior runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
 
 ---
 

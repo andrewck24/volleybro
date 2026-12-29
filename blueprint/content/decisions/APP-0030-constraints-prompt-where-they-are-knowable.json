@@ -25,7 +25,7 @@
   ],
   "consequences": [
     "A form whose schema is looser than the request schema is a defect, not a stylistic difference. The existing drift test detects one direction of that; blocking invalid input is the direction this decision adds.",
-    "The rule is a reusable interaction rule rather than capability behaviour, so it promotes to the Design System rather than being copied across feature pages.",
+    "The rule is a reusable interaction rule rather than capability behavior, so it promotes to the Design System rather than being copied across feature pages.",
     "It constrains the form-schema derivation work: whatever mechanism derives a form schema must preserve client-side evaluation before submit, not merely reuse the server's shape.",
     "It does not decide which actions get a confirmation dialog. That is a separate interaction rule about reversibility; where an error renders follows from it mechanically, because a dialog that is open when the action fails is where the user is looking.",
     "Hiding a control is not the same as explaining it. An owner currently sees no leave control at all, so the constraint is enforced but never stated: they cannot learn that transferring ownership first is what unblocks them. Naming the constraint beside a disabled control is the shape this decision asks for, and it is separate work.",

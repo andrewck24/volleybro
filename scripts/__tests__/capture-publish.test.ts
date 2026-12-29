@@ -1,15 +1,18 @@
+import sharp from "sharp";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
+  renameSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -24,6 +27,7 @@ import {
   type ScreenPair,
 } from "../capture/publish.ts";
 
+import { fakeGh } from "./support/fake-gh.ts";
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const run = (commit: string, ...screens: string[]): CaptureRun => ({
@@ -40,48 +44,62 @@ const run = (commit: string, ...screens: string[]): CaptureRun => ({
 const images = (mobile: Buffer, desktop = mobile) => ({ mobile, desktop });
 
 const captureCli = fileURLToPath(
-  new URL("../capture/index.ts", import.meta.url),
+  new URL("../artifact/index.ts", import.meta.url),
 );
 
 const shotBytes = (label: string, size: string, route: string) =>
   `${label} ${size} ${route}`;
 
-const pngOfSize = (width: number, height: number, content = "") => {
-  const header = Buffer.alloc(24);
-  header.writeUInt32BE(width, 16);
-  header.writeUInt32BE(height, 20);
-  return Buffer.concat([header, Buffer.from(content)]);
-};
+const pngOfSize = (width: number, height: number, content = "") =>
+  sharp({
+    create: {
+      width,
+      height,
+      channels: 3,
+      background: `#${createHash("sha256").update(content).digest("hex").slice(0, 6)}`,
+    },
+  })
+    .png()
+    .toBuffer();
 
 const shortPhone = { width: 390, height: 600 };
 
 const sizedShot = (label: string, route: string, size = shortPhone) =>
   pngOfSize(size.width * 2, size.height * 2, shotBytes(label, "sized", route));
 
-function publishRuns(
+async function publishRuns(
   cwd: string,
   commits: { before: string; after: string },
   routes: string[],
   sizedRoute: string,
   size = shortPhone,
+  tamper?: (out: string) => void,
 ) {
   const out = join(cwd, "out");
-  const bin = join(cwd, "bin");
   mkdirSync(out);
-  mkdirSync(bin);
   for (const [label, commit] of Object.entries(commits)) {
-    const screens = routes.map((route, index) => {
-      const images = {
-        mobile: `${index}-mobile-${label}.png`,
-        desktop: `${index}-desktop-${label}.png`,
-      };
-      for (const [size, file] of Object.entries(images)) {
-        writeFileSync(join(out, file), shotBytes(label, size, route));
-      }
-      return { route, images };
-    });
+    const screens = await Promise.all(
+      routes.map(async (route, index) => {
+        const images = {
+          mobile: `${index}-mobile-${label}.png`,
+          desktop: `${index}-desktop-${label}.png`,
+        };
+        for (const [size, file] of Object.entries(images)) {
+          const dimensions = SIZES[size as keyof typeof SIZES];
+          writeFileSync(
+            join(out, file),
+            await pngOfSize(
+              dimensions.width,
+              dimensions.height,
+              shotBytes(label, size, route),
+            ),
+          );
+        }
+        return { route, images };
+      }),
+    );
     const image = `sized-${label}.png`;
-    writeFileSync(join(out, image), sizedShot(label, sizedRoute, size));
+    writeFileSync(join(out, image), await sizedShot(label, sizedRoute, size));
     writeFileSync(
       join(out, `${label}.json`),
       JSON.stringify({
@@ -90,38 +108,34 @@ function publishRuns(
       }),
     );
   }
-  const request = join(cwd, "request");
+  tamper?.(out);
+  const gh = fakeGh(cwd, { name: "Visual Diff", number: 7 });
   writeFileSync(
-    `${request}.pull`,
+    gh.pull,
     JSON.stringify({
       state: "open",
       title: 'fix(nav): keep <menu> & "tabs"',
-      head: { sha: commits.after },
+      head: { sha: commits.after, repo: { full_name: "andrewck24/volleybro" } },
+      base: {
+        sha: commits.before,
+        ref: "main",
+        repo: { full_name: "andrewck24/volleybro" },
+      },
     }),
   );
-  writeFileSync(
-    join(bin, "gh"),
-    `#!/bin/sh
-case "$*" in
-  *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body" ;;
-  *) cat "${request}.pull" ;;
-esac
-`,
-  );
-  chmodSync(join(bin, "gh"), 0o755);
   const { status, stderr } = spawnSync(
     process.execPath,
-    [captureCli, "--publish=5", `--out=${out}`],
+    [captureCli, "visual-diff", "publish", "5", `--out=${out}`],
     {
       cwd,
       encoding: "utf8",
       env: {
         ...process.env,
-        PATH: `${bin}${delimiter}${process.env.PATH}`,
+        ...gh.env,
       },
     },
   );
-  return { status, stderr, request };
+  return { status, stderr, gh };
 }
 
 const publishable = {
@@ -136,7 +150,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
   initRepository(repo.path);
   const base = await commitFiles(repo.path, { page: "base" }, "base");
   const head = await commitFiles(repo.path, { page: "PR" }, "PR");
-  git(repo.path, "switch", "--detach", base);
+  git(repo.path, "switch", "-q", "--detach", base);
   const main = await commitFiles(repo.path, { page: "main" }, "new main");
   git(repo.path, "update-ref", "refs/remotes/origin/main", main);
   const after = { ...publishable.after, commit: head };
@@ -160,21 +174,21 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     process.chdir(original);
   }
 
-  git(repo.path, "switch", "--detach", head);
+  git(repo.path, "switch", "-q", "--detach", head);
   const routes = ["/home", "/team/1 (connection lost)"];
-  const { status, stderr, request } = publishRuns(
+  const { status, stderr, gh } = await publishRuns(
     repo.path,
     { before: main, after: head },
     routes,
     "/home (short phone)",
   );
   assert.equal(status, 0, stderr);
-  const args = readFileSync(`${request}.args`, "utf8").trim().split(" ");
-  const payload = JSON.parse(readFileSync(`${request}.body`, "utf8")) as {
+  const args = readFileSync(gh.args, "utf8").trim().split(" ");
+  const payload = JSON.parse(readFileSync(gh.request, "utf8")) as {
     body: string;
   };
   assert.ok(
-    args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
+    args.includes("repos/andrewck24/volleybro/pulls/5/artifacts/Visual%20Diff"),
   );
   const title = "fix(nav): keep &lt;menu&gt; &amp; &quot;tabs&quot;";
   assert.ok(payload.body.includes(`<title>${title}</title>`));
@@ -183,13 +197,22 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     assert.ok(payload.body.includes(`<h2>${route}</h2>`));
     for (const label of ["before", "after"]) {
       for (const size of Object.keys(SIZES)) {
-        const bytes = Buffer.from(shotBytes(label, size, route));
-        assert.ok(payload.body.includes(bytes.toString("base64")));
+        const dimensions = SIZES[size as keyof typeof SIZES];
+        const bytes = await pngOfSize(
+          dimensions.width,
+          dimensions.height,
+          shotBytes(label, size, route),
+        );
+        const tag = payload.body
+          .split(bytes.toString("base64"))[1]
+          ?.split(">")[0];
+        const side = label === "before" ? "Before" : "After";
+        assert.ok(tag?.includes(`alt="${side}, ${size}: ${route}"`));
       }
     }
   }
   for (const label of ["before", "after"]) {
-    const bytes = sizedShot(label, "/home (short phone)");
+    const bytes = await sizedShot(label, "/home (short phone)");
     assert.ok(payload.body.includes(bytes.toString("base64")));
   }
   assert.ok(payload.body.includes('alt="After, 390×600: /home (short phone)"'));
@@ -200,13 +223,13 @@ for (const size of [
   { width: 1280, height: 800 },
 ]) {
   const dimensions = `${size.width}×${size.height}`;
-  test(`capture --publish refuses a ${dimensions} size/image entry`, async () => {
+  test(`visual-diff publish refuses a ${dimensions} size/image entry`, async () => {
     using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
     initRepository(repo.path);
     const before = await commitFiles(repo.path, { page: "base" }, "base");
     git(repo.path, "update-ref", "refs/remotes/origin/main", before);
     const after = await commitFiles(repo.path, { page: "PR" }, "PR");
-    const { status, stderr, request } = publishRuns(
+    const { status, stderr, gh } = await publishRuns(
       repo.path,
       { before, after },
       ["/home"],
@@ -218,9 +241,52 @@ for (const size of [
     assert.ok(stderr.includes("screen /home (dark):"));
     assert.ok(stderr.includes(dimensions));
     assert.ok(stderr.includes("images.{mobile,desktop}"));
-    assert.equal(existsSync(`${request}.args`), false);
+    assert.equal(existsSync(gh.args), false);
   });
 }
+
+test("visual-diff publish sends nothing for a damaged or outside retained file", async () => {
+  const outside = (out: string, name: string) => {
+    const kept = join(out, "..", name);
+    renameSync(join(out, name), kept);
+    symlinkSync(kept, join(out, name));
+  };
+  for (const [tamper, error] of [
+    [
+      (out: string) => writeFileSync(join(out, "0-mobile-after.png"), "x"),
+      /invalid after PNG/,
+    ],
+    [(out: string) => outside(out, "0-mobile-after.png"), /escapes/],
+    [(out: string) => outside(out, "after.json"), /escapes/],
+    [
+      (out: string) => {
+        for (const label of ["before", "after"]) {
+          const file = join(out, `${label}.json`);
+          const run = JSON.parse(readFileSync(file, "utf8"));
+          writeFileSync(file, JSON.stringify({ ...run, screens: [] }));
+        }
+      },
+      /Invalid capture run metadata/,
+    ],
+  ] as const) {
+    using repo = mkdtempDisposableSync(join(tmpdir(), "capture-publish-"));
+    initRepository(repo.path);
+    const before = await commitFiles(repo.path, { page: "base" }, "base");
+    git(repo.path, "update-ref", "refs/remotes/origin/main", before);
+    const after = await commitFiles(repo.path, { page: "PR" }, "PR");
+    const { status, stderr, gh } = await publishRuns(
+      repo.path,
+      { before, after },
+      ["/home"],
+      "/home (short phone)",
+      shortPhone,
+      tamper,
+    );
+    assert.equal(status, 1, stderr);
+    assert.match(stderr, error);
+    assert.equal(existsSync(gh.args), false);
+  }
+});
 
 test("publishing is refused when a run was not recorded", () => {
   assert.match(
@@ -277,15 +343,26 @@ test("publishing is refused when a screen's size is not in whole pixels", () => 
   }
 });
 
-test("publishing is refused when an image is not the shape of its screen's size, naming the screen", () => {
+test("publishing is refused when an image is not the shape of its screen's size, naming the screen", async () => {
   const size = { width: 390, height: 600 };
-  const fits = pngOfSize(780, 1200);
-  const tall = pngOfSize(780, 1688);
+  const fits = await pngOfSize(780, 1200);
+  const tall = await pngOfSize(780, 1688);
   const pair = { route: "/home", size, before: fits, after: fits };
-  assert.equal(imageRefusal([pair]), null);
+  assert.equal(await imageRefusal([pair]), null);
+  const damaged = Buffer.from(fits);
+  const idat = damaged.indexOf("IDAT");
+  damaged.fill(0, idat + 4, idat + 4 + damaged.readUInt32BE(idat - 4));
+  assert.match(
+    (await imageRefusal([{ ...pair, after: damaged }])) ?? "",
+    /invalid after PNG/,
+  );
+  assert.match(
+    (await imageRefusal([{ ...pair, before: fits.subarray(0, 24) }])) ?? "",
+    /invalid before PNG/,
+  );
   for (const side of ["before", "after"]) {
     assert.match(
-      imageRefusal([{ ...pair, [side]: tall }]) ?? "",
+      (await imageRefusal([{ ...pair, [side]: tall }])) ?? "",
       new RegExp(`screen /home: the ${side} image is 780×1688 pixels`),
     );
   }

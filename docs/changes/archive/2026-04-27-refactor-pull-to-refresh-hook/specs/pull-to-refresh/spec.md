@@ -40,7 +40,7 @@ The hook MUST register `touchmove`, `touchend`, and `touchcancel` listeners only
 
 #### Scenario: Move and end listeners cleaned up after gesture
 
-- **WHEN** a user completes a touch gesture (`touchend` fires) or the gesture is cancelled (`touchcancel` fires)
+- **WHEN** a user completes a touch gesture (`touchend` fires) or the gesture is canceled (`touchcancel` fires)
 - **THEN** the corresponding `touchmove`, `touchend`, and `touchcancel` listeners are removed from the ref element
 
 ### Requirement: Pull motion uses exponential damping

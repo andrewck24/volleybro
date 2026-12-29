@@ -1,5 +1,7 @@
+import sharp from "sharp";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { escapeHtml, artifactPage } from "../artifact/shell.ts";
 
 export const SIZES = {
   mobile: { width: 390, height: 844 },
@@ -85,8 +87,8 @@ export function publishRefusal({
   localHead: string;
   pull: PullState;
 }): string | null {
-  if (!before) return "no recorded before run: capture with --label before";
-  if (!after) return "no recorded after run: capture with --label after";
+  if (!before) return "no recorded before run: run visual-diff capture before";
+  if (!after) return "no recorded after run: run visual-diff capture after";
   if (routesOf(before) !== routesOf(after)) {
     return "the before and after screen lists differ: capture both with the same --screen list";
   }
@@ -110,30 +112,50 @@ export function publishRefusal({
   return null;
 }
 
-export function imageRefusal(pairs: ScreenPair[]): string | null {
+export async function imageRefusal(
+  pairs: ScreenPair[],
+): Promise<string | null> {
   for (const pair of pairs) {
-    if (!pair.size) continue;
-    const { route, size, before, after } = pair;
-    for (const [side, png] of Object.entries({ before, after })) {
-      const width = png.readUInt32BE(16);
-      const height = png.readUInt32BE(20);
-      if (width * size.height !== height * size.width) {
-        return `screen ${route}: the ${side} image is ${width}×${height} pixels, not the shape of ${dimensions(size)}`;
+    const frames = pair.size
+      ? [{ size: pair.size, before: pair.before, after: pair.after }]
+      : SIZE_NAMES.map((name) => ({
+          size: SIZES[name],
+          before: pair.before[name],
+          after: pair.after[name],
+        }));
+    for (const { size, before, after } of frames) {
+      for (const [side, png] of Object.entries({ before, after })) {
+        let width: number | undefined;
+        let height: number | undefined;
+        try {
+          if (
+            !png
+              .subarray(-12)
+              .equals(
+                Buffer.from([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]),
+              )
+          )
+            throw new Error("Missing PNG end");
+          const image = sharp(png, {
+            failOn: "warning",
+            limitInputPixels: 32_000_000,
+          });
+          const metadata = await image.metadata();
+          if (metadata.format !== "png") throw new Error("Not a PNG");
+          await image.raw().toBuffer();
+          width = metadata.width;
+          height = metadata.height;
+        } catch {
+          return `screen ${pair.route}: invalid ${side} PNG`;
+        }
+        if (!width || !height || width * size.height !== height * size.width) {
+          return `screen ${pair.route}: the ${side} image is ${width}×${height} pixels, not the shape of ${dimensions(size)}`;
+        }
       }
     }
   }
   return null;
 }
-
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-};
-
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character] ?? character);
 
 const dataUri = (png: Buffer) =>
   `data:image/png;base64,${png.toString("base64")}`;
@@ -210,7 +232,7 @@ ${frames}
 const asset = (name: string) =>
   readFileSync(new URL(`./visual-diff/${name}`, import.meta.url), "utf8");
 
-const style = () => `/*\n${asset("LICENSE")}*/\n${asset("page.css")}`;
+const style = () => asset("page.css");
 
 const DRAG_SLOP = 8;
 
@@ -253,24 +275,13 @@ export function comparisonPage(
   commits: { before: string; after: string },
   title: string,
 ) {
-  const heading = escapeHtml(title);
   const short = (commit: string) => escapeHtml(commit.slice(0, 7));
   const revs = { before: short(commits.before), after: short(commits.after) };
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${heading}</title>
-<style>${style()}</style>
-</head>
-<body>
-<article>
-<header>
-<h1>${heading}</h1>
-<div class="revs" title="Before ${escapeHtml(commits.before)}, after ${escapeHtml(commits.after)}"><span class="rev-before">before@${revs.before}</span><span aria-hidden="true">&larr;</span><span class="rev-after">after@${revs.after}</span></div>
-</header>
-<div role="toolbar" aria-label="Comparison options">
+  return artifactPage({
+    title,
+    commits,
+    css: style(),
+    content: `<div role="toolbar" aria-label="Comparison options">
 <fieldset>
 <legend>View</legend>
 <label><input type="radio" name="view" id="curtain">Curtain</label>
@@ -283,9 +294,7 @@ export function comparisonPage(
 </fieldset>
 </div>
 ${pairs.map((pair) => renderScreen(pair, revs)).join("\n")}
-</article>
-<script>${SCRIPT}</script>
-</body>
-</html>
-`;
+`,
+    script: SCRIPT,
+  });
 }

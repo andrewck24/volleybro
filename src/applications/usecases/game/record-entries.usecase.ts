@@ -9,7 +9,7 @@ import {
   GameReason,
 } from "@/entities/errors";
 import {
-  deriveUnsavedResults,
+  deriveResultChanges,
   type Entry,
   type EntryContent,
 } from "@/entities/game";
@@ -68,7 +68,7 @@ export class RecordEntriesUseCase implements IRecordEntriesUseCase {
     );
 
     const { entries } = written.sets[setIndex]!;
-    const unsaved = deriveUnsavedResults(written, setIndex);
+    const unsaved = deriveResultChanges(written, setIndex);
     if (!unsaved) return { entries };
 
     const isConfirmed = await completeSetWithRetry(this.gameRepository, {

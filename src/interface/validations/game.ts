@@ -16,10 +16,10 @@ import {
   MIN_TARGET_SCORE,
   MoveType,
   Side,
+  scoringMoves,
 } from "@/entities/game";
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
 import { LineupSchema } from "@/interface/validations/team";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 

@@ -7,7 +7,7 @@ import {
   SettingRow,
   type EditorControls,
 } from "@/components/game/settings/setting-row";
-import { isSetCountBelowStarted, NEW_MATCH_SCORING } from "@/entities/game";
+import { isSetCountBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import {
   formatOf,
@@ -31,7 +31,7 @@ const describe = (scoring: Scoring) => {
   const { setCount, targetScore, decidingSetPoints } = scoring;
   return [
     formatOf(scoring)?.name ?? `${setCount} 局`,
-    `每局 ${targetScore ?? NEW_MATCH_SCORING.targetScore} 分`,
+    `每局 ${targetScore ?? NEW_PLAYING_FORMAT.targetScore} 分`,
     ...(setCount !== null && setCount > 1
       ? [`決勝局 ${decidingSetPoints} 分`]
       : []),

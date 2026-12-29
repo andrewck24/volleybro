@@ -1,16 +1,14 @@
-import type { NewSetConfirmation } from "@/entities/result-command";
-import type {
-  EntryWrite,
-  Game,
-  GameSummary,
-  MatchInfoChange,
-  RequestedScoring,
-  Set,
+import {
+  type NewSetConfirmation,
+  type EntryWrite,
+  type Game,
+  type GameSummary,
+  type MatchInfoChange,
+  type RequestedPlayingFormat,
+  type Set,
+  type MatchResultCommand,
+  type SetResultCommand,
 } from "@/entities/game";
-import type {
-  MatchResultCommand,
-  SetResultCommand,
-} from "@/entities/result-command";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {
@@ -24,8 +22,8 @@ export interface SettingChange<Value, Expected = Value | null> {
 }
 
 export type ScoringChange = SettingChange<
-  RequestedScoring,
-  Omit<RequestedScoring, "targetScore"> & { targetScore: number | null }
+  RequestedPlayingFormat,
+  Omit<RequestedPlayingFormat, "targetScore"> & { targetScore: number | null }
 >;
 
 export type AddSetOptions = {

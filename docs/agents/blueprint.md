@@ -4,9 +4,9 @@ Blueprint presents VolleyBro Features, the Design System and decision records. A
 
 ## Current knowledge and writing
 
-Blueprint records only the main decisions about a feature: the behaviour a user notices, the constraints a future change could break and the accepted limits. An open problem goes to an issue, never to a page. Implementation details belong in the code and its tests.
+Blueprint records only the main decisions about a feature: the behavior a user notices, the constraints a future change could break and the accepted limits. An open problem goes to an issue, never to a page. Implementation details belong in the code and its tests.
 
-Before the Pre-PR review, assess observable behaviour, capability constraints and reusable UI and UX rules, and promote only supported knowledge on the delivery branch. Use the narrowest Feature for capability behavior and constraints and `DESIGN.md` and its explicit supplements for shared UI and UX rules, which Blueprint presents. Record each page left unchanged and why in the pull request. PR feedback that changes behaviour or constraints updates this knowledge on the same branch before G2 is asked again. The branch describes the intended merged state, which becomes current when it merges. Keep tracker IDs, workspace, claim and retry state and transcripts out of Blueprint prose.
+Before the Pre-PR review, assess observable behavior, capability constraints and reusable UI and UX rules, and promote only supported knowledge on the delivery branch. Use the narrowest Feature for capability behavior and constraints and `DESIGN.md` and its explicit supplements for shared UI and UX rules, which Blueprint presents. Record each page left unchanged and why in the pull request. PR feedback that changes behavior or constraints updates this knowledge on the same branch before G2 is asked again. The branch describes the intended merged state, which becomes current when it merges. Keep tracker IDs, workspace, claim and retry state and transcripts out of Blueprint prose.
 
 Feature pages render the decision records whose capability IDs match exactly. Use English for Features, the Design System and decision records.
 

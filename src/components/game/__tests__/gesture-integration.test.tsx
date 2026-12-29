@@ -1,11 +1,10 @@
 import Game from "@/components/game";
 import { GamePanel } from "@/components/game/panel";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType, MoveType, scoringMoves } from "@/entities/game";
 import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { createGame } from "@test/support/fixtures/entities";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { SwrIsolation } from "@test/support/react/swr-isolation";

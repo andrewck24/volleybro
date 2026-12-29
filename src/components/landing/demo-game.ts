@@ -7,7 +7,7 @@ import {
   SEED_COUNT,
 } from "@/components/landing/demo-data";
 import { entriesOf } from "@/components/landing/demo-entries";
-import { NEW_MATCH_SCORING } from "@/entities/game";
+import { NEW_PLAYING_FORMAT } from "@/entities/game";
 import { Position } from "@/entities/team";
 import type { GameView } from "@/lib/features/game/types";
 
@@ -33,7 +33,7 @@ export const demoGame: GameView = {
   id: DEMO_GAME_ID,
   result: null,
   teamId: HOME_TEAM.id,
-  info: { name: "示範賽", scoring: NEW_MATCH_SCORING },
+  info: { name: "示範賽", scoring: NEW_PLAYING_FORMAT },
   teams: {
     home: { ...side(HOME_TEAM.name, HOME_TEAM.id), players: HOME_PLAYERS },
     away: { ...side(AWAY_TEAM.name, AWAY_TEAM.id), players: AWAY_PLAYERS },
@@ -41,7 +41,7 @@ export const demoGame: GameView = {
   sets: [
     {
       result: null,
-      targetScore: NEW_MATCH_SCORING.targetScore,
+      targetScore: NEW_PLAYING_FORMAT.targetScore,
       options: { serve: "home" },
       startingLineups,
       lineups: startingLineups,

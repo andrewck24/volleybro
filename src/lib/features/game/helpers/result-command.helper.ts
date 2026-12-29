@@ -3,9 +3,9 @@ import {
   deriveGameResults,
   deriveSetsWon,
   hasRallies,
-  isEndedByHand,
+  isManuallyEnded,
+  hasReachedSetLimit,
 } from "@/entities/game";
-import { isFormatExceeded } from "@/entities/result-command";
 import {
   matchStateOf,
   WINNER_LABELS,
@@ -24,12 +24,12 @@ export const newSetQuestion = (game: GameView): NewSetQuestion | null => {
   const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
   const name = `第 ${game.sets.length + 1} 局`;
   const action = `新增${name}`;
-  const isHandResult = isEndedByHand(result);
+  const isHandResult = isManuallyEnded(result);
 
   const open = game.sets.findLastIndex((set, i) => !sets[i] && hasRallies(set));
   const stillOpen = open === -1 ? "" : `第 ${open + 1} 局還在進行中。`;
 
-  if (isFormatExceeded(game))
+  if (hasReachedSetLimit(game))
     return {
       title: `要新增${name}，並改成不限局數嗎？`,
       description: `${stillOpen}BO${setCount} 最多 ${setCount} 局。改成不限局數後，會依雙方贏的局數判定勝、敗或和局。${isHandResult ? "手動選擇的結果會取消。" : ""}`,
