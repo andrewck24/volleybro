@@ -16,7 +16,7 @@
     },
     {
       "option": "Fail the whole request when completeSet fails, and rely on the client retrying everything",
-      "reason": "This is today's behaviour and the source of the bug. Even with an idempotent entry write making the retry safe, reporting a successful write as a failure gives the recorder a false picture of what is stored."
+      "reason": "This is today's behavior and the source of the bug. Even with an idempotent entry write making the retry safe, reporting a successful write as a failure gives the recorder a false picture of what is stored."
     },
     {
       "option": "Keep POST for new entries and PUT for edits",

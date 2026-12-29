@@ -56,7 +56,7 @@ Recording a rally appends one entry. Everything else about the set — the score
 ## Constraints
 
 - What a rally must carry has one definition. The write refuses by it and the read tolerates by it; stating it twice would let the reader drift wider than the writer, which is how a rally that cannot be read got stored.
-- The server is the authority on results. The client declares one only when a person chooses it by hand, which is the prerequisite for server-authoritative scoring under synchronised recording.
+- The server is the authority on results. The client declares one only when a person chooses it by hand, which is the prerequisite for server-authoritative scoring under synchronized recording.
 - A result that no person chose is a derived value written at a defined point, not an accumulation. It must not become a per-rally write.
 - Whether a write is outstanding is read from the queue, never stored beside it. A second copy of that fact drifts from the queue the moment a retry schedule changes.
 - The merged view is a read. Writing it back to the cache would put a rally that is already queued into the cache too, and the next merge would show it twice.

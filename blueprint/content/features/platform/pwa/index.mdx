@@ -7,7 +7,7 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 
 ## Current behavior
 
-- The service worker runs only in production builds, so none of its behaviour can be exercised in local development.
+- The service worker runs only in production builds, so none of its behavior can be exercised in local development.
 - A new version takes over as soon as it installs; the next navigation already runs it.
 - Server data is not served from cache first: API requests go to the network first, and a cached response is only the fallback.
 - Auth requests (`/api/auth/*`) are never cached.
@@ -26,17 +26,17 @@ VolleyBro installs as a standalone PWA. These are its boundaries around caching,
 
 ## Status bar and launch surfaces
 
-The status bar is opaque (APP-0040): page content never draws under it, because iOS 26 and later blur the band below a status bar that content sits under. Each route colours it from the surface its header sits on, in the theme chosen in the app: the brand primary on auth routes, the card surface on the recording screen, the free-zone teal on the landing page, and the page background elsewhere. An app added to the Home Screen before this keeps the old translucent bar until it is removed and added again.
+The status bar is opaque (APP-0040): page content never draws under it, because iOS 26 and later blur the band below a status bar that content sits under. Each route colors it from the surface its header sits on, in the theme chosen in the app: the brand primary on auth routes, the card surface on the recording screen, the free-zone teal on the landing page, and the page background elsewhere. An app added to the Home Screen before this keeps the old translucent bar until it is removed and added again.
 
-The body backdrop takes the same colour for those older installs. It is not a surface layer ([Design System — Elevation & Depth](/design-system/elevation-depth)): page content still uses `bg-background` and raised surfaces `bg-card`. Overlay scrims cover the web content viewport and do not recolour the status bar or the backdrop.
+The body backdrop takes the same color for those older installs. It is not a surface layer ([Design System — Elevation & Depth](/design-system/elevation-depth)): page content still uses `bg-background` and raised surfaces `bg-card`. Overlay scrims cover the web content viewport and do not recolor the status bar or the backdrop.
 
 The manifest `background_color` matches the brand `--primary` teal, the same field as the iOS launch screens, so the Android splash reads as a V on the brand ground.
 
 ## Constraints
 
 - Every route in a tab slot needs an unrendered `children` page outside the slots until a Next.js routing fault is fixed. Without it, a navigation to that route does nothing once its page has been cached for five minutes.
-- Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's colour. Before it mounts, the colour follows the system colour scheme, so it can briefly be wrong.
-- A declaration in `app/game/layout.tsx` would override the colour of the recording screen, so the game overview declares its colour in its page.
+- Every route group, the landing included, renders `StatusBarColor`; a root-level default would override the route's color. Before it mounts, the color follows the system color scheme, so it can briefly be wrong.
+- A declaration in `app/game/layout.tsx` would override the color of the recording screen, so the game overview declares its color in its page.
 - A change to the generated splash requires bumping `SPLASH_VERSION` in the same change, because the splash response is cached as immutable.
 - The root viewport turns page zoom off, as in a native app, and the landing page turns it back on. The installed app on iOS follows the limit. So do Android browsers, which is an accepted exception. iOS Safari and desktop browsers ignore it, so any page can still be zoomed there and gestures leave room for it: a pinch never counts as a step swipe on the recording panel, a quick second tap on the court and recording panel does not zoom, and a zoomed page can be panned back.
 - Caching follows Serwist's default rules, so a route outside `/api/auth/` that carries session state is kept as a fallback.

@@ -22,7 +22,7 @@
 ## 4. Sidenav (desktop)
 
 - [x] 4.1 ~~Create `src/components/layout/nav/side-nav.tsx`: render four tab buttons in a vertical layout; read/write `collapsed` state to `localStorage` for collapse state persistence across refresh; hide at `< md` via `hidden md:flex` (collapsible sidenav)~~ **Replaced**: unified `NavigationBar` in `src/components/layout/nav/index.tsx` handles both mobile and desktop via responsive Tailwind classes; desktop renders as a fixed left-side icon-only nav (w-16, no collapse)
-- [x] 4.2 ~~Implement expand/collapse toggle in sidenav: animate width between 200px (expanded, icon + label) and 40px (collapsed, icon only) via CSS `transition-width 300ms`~~ **Removed**: collapse feature dropped in favour of a fixed-width icon-only sidenav (Threads-style desktop layout); no localStorage state needed
+- [x] 4.2 ~~Implement expand/collapse toggle in sidenav: animate width between 200px (expanded, icon + label) and 40px (collapsed, icon only) via CSS `transition-width 300ms`~~ **Removed**: collapse feature dropped in favor of a fixed-width icon-only sidenav (Threads-style desktop layout); no localStorage state needed
 
 ## 5. View transition animation CSS
 

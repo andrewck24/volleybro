@@ -9,7 +9,7 @@ export const source =
 export const details = {
   signin: {
     title: "Authentication",
-    body: "Sign up, sign in, and sign out with Google OAuth via Better Auth. A failed or cancelled Google sign-in returns to the sign-in page with a one-line message chosen by error code; a sign-in that fails before reaching Google shows the generic failure message in place and clears it on retry; a failure that cannot be tied to the attempt lands on `/auth/error`, which sends the user on to the sign-in page with its code. The sign-in sheet reaches the viewport edge without a reserved scrollbar gutter, and root vertical overscroll is disabled to stop pull bounce.",
+    body: "Sign up, sign in, and sign out with Google OAuth via Better Auth. A failed or canceled Google sign-in returns to the sign-in page with a one-line message chosen by error code; a sign-in that fails before reaching Google shows the generic failure message in place and clears it on retry; a failure that cannot be tied to the attempt lands on `/auth/error`, which sends the user on to the sign-in page with its code. The sign-in sheet reaches the viewport edge without a reserved scrollbar gutter, and root vertical overscroll is disabled to stop pull bounce.",
   },
   onboard: {
     title: "Onboarding",
@@ -25,7 +25,7 @@ export const details = {
   },
   language: {
     title: "Language",
-    body: "Planned: internationalisation (i18n). Not yet built.",
+    body: "Planned: internationalization (i18n). Not yet built.",
   },
 };
 
@@ -37,7 +37,7 @@ Account and settings cover everything scoped to a single user. Dashed edges mark
 
 Selecting 登出 opens a confirmation dialog before sign-out begins. The app then rereads the device’s [shared queue](/features/game-recording/persistence) and pauses sends in other tabs. It sends the current account’s sendable records from every match. The dialog announces progress and lets the user cancel. When records remain after the attempt or ten seconds, it shows the count and offers a retry or sign-out with the records kept on the device for that account. Refused records and the records held behind them stay in the match without appearing in the count.
 
-After sending stops, a request already in flight has up to ten seconds to finish. The app clears page data, cached API answers and the remembered recorder after the server confirms sign-out, and clears cached API answers again before a sign-in starts and when Google’s sign-in callback is answered. It keeps each account’s active team on the device. On the next sign-in, it waits to learn which account signed in before using that account’s choice. If sign-out fails, the user stays signed in with their data and hears or sees the error. Cancelling or a failed sign-out allows sending again.
+After sending stops, a request already in flight has up to ten seconds to finish. The app clears page data, cached API answers and the remembered recorder after the server confirms sign-out, and clears cached API answers again before a sign-in starts and when Google’s sign-in callback is answered. It keeps each account’s active team on the device. On the next sign-in, it waits to learn which account signed in before using that account’s choice. If sign-out fails, the user stays signed in with their data and hears or sees the error. Canceling or a failed sign-out allows sending again.
 
 ## Status
 
@@ -46,7 +46,7 @@ After sending stops, a request already in flight has up to ten seconds to finish
 | Google OAuth sign-up / sign-in / sign-out                                   | <StatusBadge status="shipped" />     |
 | Dark mode                                                                   | <StatusBadge status="shipped" />     |
 | Profile                                                                     | <StatusBadge status="in-progress" /> |
-| Internationalisation (i18n)                                                 | <StatusBadge status="planned" />     |
+| Internationalization (i18n)                                                 | <StatusBadge status="planned" />     |
 | First-run onboarding                                                        | <StatusBadge status="planned" />     |
 | Personal privacy settings: what a user shares with the teams they belong to | <StatusBadge status="planned" />     |
 

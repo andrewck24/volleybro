@@ -28,7 +28,7 @@
   ],
   "consequences": [
     "The three action functions still on raw fetch move onto the shared HTTP client, so failures arrive as a typed error carrying status and code instead of an information-free generic Error. This incidentally repairs an existing defect: rally submission failures currently bypass the 5xx/4xx branching entirely and always render the unexpected-error fallback.",
-    "The shared HTTP client gains timeout support and network-failure normalisation, because retry logic cannot decide anything without being able to distinguish slow from dead, and losing connectivity — the most retryable condition there is — currently surfaces as an unrecognised error type.",
+    "The shared HTTP client gains timeout support and network-failure normalization, because retry logic cannot decide anything without being able to distinguish slow from dead, and losing connectivity — the most retryable condition there is — currently surfaces as an unrecognized error type.",
     "The request carries one or more entries rather than exactly one, since a flush sends whatever the queue holds; the repository batches them into a single bulkWrite.",
     "Retry counts and backoff intervals are unvalidated starting values. No mutation path in this repository had a retry convention to inherit; the only existing retry setting governs SWR revalidation on reads.",
     "Successful automatic retries are invisible on the create path by design, which is why the always-visible indicator is part of this Change rather than a later refinement."

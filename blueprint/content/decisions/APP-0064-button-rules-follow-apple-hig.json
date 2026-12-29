@@ -3,7 +3,7 @@
   "id": "APP-0064",
   "title": "Button rules follow Apple HIG by role, with glass limited to floating controls",
   "capabilities": ["platform/design-system/components"],
-  "context": "Decision APP-0060 fixed the touch target and placement rules but left list rows on `wide`, kept `sm` and `xs` sizes under 44px, and left the recording panel and chips open. Header, back and close controls were 32px and each page picked its own button size, below HIG's 44pt minimum. No lint enforces size rules because the role classification is a semantic judgement guarded by DESIGN.md and review.",
+  "context": "Decision APP-0060 fixed the touch target and placement rules but left list rows on `wide`, kept `sm` and `xs` sizes under 44px, and left the recording panel and chips open. Header, back and close controls were 32px and each page picked its own button size, below HIG's 44pt minimum. No lint enforces size rules because the role classification is a semantic judgment guarded by DESIGN.md and review.",
   "decision": "Button sizes are `default`, `lg` and `icon` only, each 44px tall under `pointer: coarse` and 36, 40 and 36x36 under `pointer: fine`; `sm`, `xs` and `wide` are removed. Size follows role: a page's primary action and every `type=\"submit\"` use `lg`, an in-section action and AlertDialog actions use `default`, and side-by-side buttons share one size with the variant showing importance. Floating header, back and close controls alone use the outline-free, circular Liquid Glass `glass` variant (translucent fill, blur, inner highlight; opaque under reduced transparency or more contrast), with RiArrowLeftSLine and RiCloseLine as their only glyphs. Single-select, immediately applied choices use the `segmented` variant, whose selected state follows `aria-pressed` or radio checked. The navigation FAB and the landing CTAButton keep their own sizes.",
   "alternatives": [
     {
@@ -16,7 +16,7 @@
     },
     {
       "option": "Add a lint rule for size by role",
-      "reason": "The role of a button is a semantic judgement a rule cannot decide, so a rule would produce false confidence."
+      "reason": "The role of a button is a semantic judgment a rule cannot decide, so a rule would produce false confidence."
     }
   ],
   "consequences": [
