@@ -74,6 +74,7 @@ jobs:
     outputs:
       workflow-tests: ${{ steps.scope.outputs.workflow-tests }}
       blueprint: ${{ steps.scope.outputs.blueprint }}
+      app: ${{ steps.scope.outputs.app }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,7 +89,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             node scripts/verify.ts --pr-scope >> "$GITHUB_OUTPUT"
           else
-            printf '%s\n' workflow-tests=true blueprint=true >> "$GITHUB_OUTPUT"
+            printf '%s\n' workflow-tests=true blueprint=true app=true >> "$GITHUB_OUTPUT"
           fi
 
   workflow-tests:
@@ -138,6 +139,45 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm test:integration
+
+  # Not part of Verify: it reports, and a merge does not require it.
+  signed-in:
+    name: Signed-in browser flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: scope
+    if: needs.scope.outputs.app == 'true'
+    cache-mode: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
+        with:
+          install: false
+          node-version-file: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - id: mongodb-memory-server-version
+        run: echo "version=$(pnpm pkg get devDependencies.mongodb-memory-server --workspace-root | tr -d '\"^')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ steps.mongodb-memory-server-version.outputs.version }}
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - run: pnpm test:signed-in
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: signed-in-failure
+          path: test-results/signed-in/
+          retention-days: 7
 
   blueprint:
     name: Blueprint

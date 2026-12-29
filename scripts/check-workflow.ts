@@ -236,7 +236,10 @@ const TEST_TIER_HOMES: Record<string, { pattern: RegExp; name: string }> = {
     pattern: /^test\/integration\/(api|persistence)\//,
     name: "under test/integration/api/ or test/integration/persistence/",
   },
-  e2e: { pattern: /^test\/e2e\//, name: "under test/e2e/" },
+  e2e: {
+    pattern: /^test\/(e2e|signed-in)\//,
+    name: "under test/e2e/ or test/signed-in/",
+  },
 };
 
 async function validateTestTiers(root: string) {

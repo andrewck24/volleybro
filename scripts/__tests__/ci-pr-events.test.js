@@ -96,11 +96,11 @@ function runVerify({ results = {}, outputs, event = "pull_request" }) {
   return result;
 }
 
-test("Verify waits for every other job and reports in a running workflow", () => {
+test("Verify waits for every job but the reporting-only signed-in flow", () => {
   assert.deepEqual(
     [...gated].sort(),
     Object.keys(ci.jobs)
-      .filter((job) => job !== "verify")
+      .filter((job) => job !== "verify" && job !== "signed-in")
       .sort(),
   );
   assert.equal(
@@ -186,12 +186,25 @@ test("a dispatched run needs every scoped job", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(
     readFileSync(outputPath, "utf8"),
-    "workflow-tests=true\nblueprint=true\n",
+    "workflow-tests=true\nblueprint=true\napp=true\n",
   );
   for (const job of scopedJobs) {
     assert.equal(
       ci.jobs.scope.outputs[job],
       `\${{ steps.scope.outputs.${job} }}`,
+    );
+  }
+  assert.equal(ci.jobs.scope.outputs.app, "${{ steps.scope.outputs.app }}");
+});
+
+test("the signed-in flow runs exactly when a change can affect the app", () => {
+  assert.equal(ci.jobs["signed-in"].needs, "scope");
+  for (const app of ["true", "false"]) {
+    assert.equal(
+      evaluateActionsExpression(ci.jobs["signed-in"].if, {
+        needs: { scope: { outputs: { app } } },
+      }),
+      app === "true",
     );
   }
 });

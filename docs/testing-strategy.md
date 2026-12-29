@@ -6,15 +6,15 @@ Choose the test tier, replacement boundaries and file location before writing a 
 
 Choose a tier by the dependencies the test actually touches. Use the corresponding file suffix and location.
 
-| Tier        | What it touches                                                                             | File                                                                                           | Runs with                                                              |
-| ----------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                                                       | `pnpm test` (Vitest `backend` and `frontend` projects)                 |
-| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/`                                   | `pnpm test:integration` (Vitest `integration` project)                 |
-| End-to-end  | A real browser and application backend, isolated or deployed                                | `*.functional.ts` under `test/functional/` (isolated); `*.e2e.ts` under `test/e2e/` (deployed) | `node scripts/run-functional-e2e.ts` or `pnpm test:smoke` (Playwright) |
+| Tier        | What it touches                                                                             | File                                                                         | Runs with                                               |
+| ----------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                                     | `pnpm test` (Vitest `backend` and `frontend` projects)  |
+| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/`                 | `pnpm test:integration` (Vitest `integration` project)  |
+| End-to-end  | A real client, the web app in a browser or a mobile app, against a running backend          | `*.e2e.ts` under `test/e2e/` (deployed) or `test/signed-in/` (on the runner) | `pnpm test:smoke` or `pnpm test:signed-in` (Playwright) |
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only. Keep isolated authenticated browser tests separate from deployed smoke tests; direct HTTP against a deployed backend is also end-to-end testing.
+End-to-end tests cover critical paths only. Treat direct HTTP against a deployed backend as end-to-end testing.
 
 Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behavior. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
@@ -86,6 +86,22 @@ A route test whose assertion does not depend on the database is a route unit tes
 Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
 **What needs a real sign-in.** Only rendered auth-gated pages do. Server behavior runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+
+---
+
+## Signed-in Browser Test
+
+`test/signed-in/` proves only what narrower tests cannot: that the page, the session, the API and the database work together. It writes to a database that the run creates and deletes, through a production build on the machine that runs it, with users that Better Auth's test utilities sign in outside the app. The production check (`pnpm test:smoke`) instead reads the deployed app with a real session.
+
+Run it from a checkout without env files:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm test:signed-in
+```
+
+A failed run leaves a trace and the server log in `test-results/signed-in/`; CI offers them as an artifact.
 
 ---
 
