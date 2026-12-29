@@ -267,7 +267,7 @@ jobs:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           AUTH_GOOGLE_ID: ${{ vars.AUTH_GOOGLE_ID }}
           SMOKE_STORAGE_STATE: ${{ secrets.SMOKE_STORAGE_STATE }}
-          SMOKE_USER_EMAIL: ${{ vars.SMOKE_USER_EMAIL }}
+          SMOKE_USER_EMAIL: ${{ secrets.SMOKE_USER_EMAIL }}
           SMOKE_TEAM_ID: ${{ vars.SMOKE_TEAM_ID }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/smoke-report.json
         run: pnpm test:smoke

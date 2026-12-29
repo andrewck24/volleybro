@@ -26,19 +26,20 @@ Invariants:
 
 Release automation stays disabled until platform read-back succeeds. Configuration belongs to GitHub repository variables, secrets and protected environments, not committed credentials. Enable `RELEASE_AUTOMATION_ENABLED` only after the cutover rehearsal, required-reviewer setup and project-scoped credential authorization. Do not transfer a developer's local Vercel credential into CI without their approval.
 
-| GitHub configuration                                            | Purpose                                                                                                                                             |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RELEASE_TOKEN` secret                                          | PAT/App identity for version PRs, which need to trigger CI, and release publication; authorization reads use job-scoped `GITHUB_TOKEN`              |
-| `VERCEL_TOKEN` secret                                           | Explicitly authorized CI access to the deployment project; the authorization job never receives it; never copied silently from local authentication |
-| `RELEASE_BOT_LOGIN` variable                                    | Exact authenticated version PR author                                                                                                               |
-| `RELEASE_OWNER_LOGIN` variable                                  | Exact human owner whose merge, retry and rerun may release; missing value fails closed                                                              |
-| `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` variables                 | Bind CLI/API operations to the inventoried Vercel project and team                                                                                  |
-| `PRODUCTION_ALIAS` variable                                     | Formal production hostname                                                                                                                          |
-| `RELEASE_AUTOMATION_ENABLED` variable                           | Enables version preparation and release together; keep unset/false until the required release controls are verified.                                |
-| `production-release-review` environment                         | Required reviewers, only when the post-promotion rule needs the manual gate                                                                         |
-| `production-smoke` environment                                  | Main-only; holds the smoke session secret, never the Vercel token                                                                                   |
-| `AUTH_GOOGLE_ID`, `SMOKE_USER_EMAIL`, `SMOKE_TEAM_ID` variables | Expected OAuth client id, smoke test account email and read-only test team id                                                                       |
-| `SMOKE_STORAGE_STATE` secret                                    | The smoke test account's exported session, set on the `production-smoke` environment                                                                |
+| GitHub configuration                            | Purpose                                                                                                                                             |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RELEASE_TOKEN` secret                          | PAT/App identity for version PRs, which need to trigger CI, and release publication; authorization reads use job-scoped `GITHUB_TOKEN`              |
+| `VERCEL_TOKEN` secret                           | Explicitly authorized CI access to the deployment project; the authorization job never receives it; never copied silently from local authentication |
+| `RELEASE_BOT_LOGIN` variable                    | Exact authenticated version PR author                                                                                                               |
+| `RELEASE_OWNER_LOGIN` variable                  | Exact human owner whose merge, retry and rerun may release; missing value fails closed                                                              |
+| `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` variables | Bind CLI/API operations to the inventoried Vercel project and team                                                                                  |
+| `PRODUCTION_ALIAS` variable                     | Formal production hostname                                                                                                                          |
+| `RELEASE_AUTOMATION_ENABLED` variable           | Enables version preparation and release together; keep unset/false until the required release controls are verified.                                |
+| `production-release-review` environment         | Required reviewers, only when the post-promotion rule needs the manual gate                                                                         |
+| `production-smoke` environment                  | Main-only; holds the smoke session secret, never the Vercel token                                                                                   |
+| `AUTH_GOOGLE_ID`, `SMOKE_TEAM_ID` variables     | Expected OAuth client id and read-only test team id                                                                                                 |
+| `SMOKE_USER_EMAIL` secret                       | Smoke test account email, set on the `production-smoke` environment                                                                                 |
+| `SMOKE_STORAGE_STATE` secret                    | The smoke test account's exported session, set on the `production-smoke` environment                                                                |
 
 The Vercel project's Root Directory stays `./`, because `stage` checks only the checkout root for files the Vercel CLI would run or load.
 
