@@ -115,13 +115,13 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
   it.each([
     [
       "25 as the target of a single-set match",
-      { setCount: 1 },
-      { setCount: 1, targetScore: 25, decidingSetPoints: 15 },
+      { maxSets: 1 },
+      { maxSets: 1, targetScore: 25, decidingSetTargetScore: 15 },
     ],
     [
       "the chosen format and targets",
-      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
-      { setCount: 5, targetScore: 21, decidingSetPoints: 11 },
+      { maxSets: 5, targetScore: 21, decidingSetTargetScore: 11 },
+      { maxSets: 5, targetScore: 21, decidingSetTargetScore: 11 },
     ],
   ] as const)(
     "stores %s from the new-match form",
@@ -132,7 +132,7 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
       const gameId = await postGame(
         teamId,
         newGameBody({
-          info: { ...defaults, scoring: { ...defaults.scoring, ...chosen } },
+          info: { ...defaults, format: { ...defaults.format, ...chosen } },
           teamId,
           players: playerIds.map((id, i) => ({
             id,
@@ -144,9 +144,9 @@ describe("real recording flow: create game -> create set 0 -> first rally", () =
         }),
       );
 
-      const { scoring } = (await repo().findById(gameId))!.info;
+      const { format } = (await repo().findById(gameId))!.info;
 
-      expect(scoring).toEqual(stored);
+      expect(format).toEqual(stored);
     },
   );
 });

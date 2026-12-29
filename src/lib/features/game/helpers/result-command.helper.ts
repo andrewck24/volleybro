@@ -1,5 +1,4 @@
 import {
-  DEFAULT_SET_COUNT,
   deriveGameResults,
   deriveSetsWon,
   hasRallies,
@@ -21,7 +20,7 @@ export type NewSetQuestion = {
 export const newSetQuestion = (game: GameView): NewSetQuestion | null => {
   const { sets } = deriveGameResults(game);
   const { result, isOver } = matchStateOf(game);
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
+  const { maxSets } = game.info.format;
   const name = `第 ${game.sets.length + 1} 局`;
   const action = `新增${name}`;
   const isHandResult = isManuallyEnded(result);
@@ -32,7 +31,7 @@ export const newSetQuestion = (game: GameView): NewSetQuestion | null => {
   if (hasReachedSetLimit(game))
     return {
       title: `要新增${name}，並改成不限局數嗎？`,
-      description: `${stillOpen}BO${setCount} 最多 ${setCount} 局。改成不限局數後，會依雙方贏的局數判定勝、敗或和局。${isHandResult ? "手動選擇的結果會取消。" : ""}`,
+      description: `${stillOpen}BO${maxSets} 最多 ${maxSets} 局。改成不限局數後，會依雙方贏的局數判定勝、敗或和局。${isHandResult ? "手動選擇的結果會取消。" : ""}`,
       action: "新增並更改賽制",
     };
   if (isHandResult)

@@ -224,7 +224,7 @@ export function toGameSummary({
     id: _id.toString(),
     result,
     isEarly: isMatchEndedEarly({
-      setCount: info?.scoring?.setCount,
+      maxSets: info.format.maxSets,
       result,
       sets: scored,
     }),

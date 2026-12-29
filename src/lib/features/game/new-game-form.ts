@@ -11,7 +11,7 @@ import { startOfDay } from "date-fns";
 export const newGameFormDefaults = (homeTeamName = ""): TMatchInfoForm => ({
   name: "",
   teams: { home: { name: homeTeamName }, away: { name: "" } },
-  scoring: NEW_PLAYING_FORMAT,
+  format: NEW_PLAYING_FORMAT,
   location: { city: "", hall: "" },
   time: { date: startOfDay(new Date()), start: "", end: "" },
 });

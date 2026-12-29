@@ -1,6 +1,6 @@
 import type { IUpdateMatchInfoInput } from "@/applications/usecases/game/update-match-info.usecase";
 import { type IChangeMatchResultInput } from "@/applications/usecases/game/change-match-result.usecase";
-import { type IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
+import { type IChangeFormatInput } from "@/applications/usecases/game/change-format.usecase";
 import {
   type ICreateGameInput,
   type ICreateGameOutput,
@@ -12,7 +12,7 @@ import {
 import type { Game } from "@/entities/game";
 import {
   makeChangeMatchResultUseCase,
-  makeChangeScoringUseCase,
+  makeChangeFormatUseCase,
   makeCreateGameUseCase,
   makeFindGameUseCase,
   makeUpdateMatchInfoUseCase,
@@ -39,10 +39,10 @@ export const updateMatchInfoController = async (
   return await useCase.execute(input);
 };
 
-export const changeScoringController = async (
-  input: IChangeScoringInput,
+export const changeFormatController = async (
+  input: IChangeFormatInput,
 ): Promise<Game> => {
-  const useCase = makeChangeScoringUseCase();
+  const useCase = makeChangeFormatUseCase();
   return await useCase.execute(input);
 };
 

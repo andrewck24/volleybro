@@ -201,7 +201,7 @@ export const TeamNamesRow = ({
   );
 };
 
-type MatchDetails = Omit<TMatchInfoForm, "teams" | "scoring" | "time"> & {
+type MatchDetails = Omit<TMatchInfoForm, "teams" | "format" | "time"> & {
   time?: { date?: Date | string; start?: string; end?: string };
 };
 

@@ -2,7 +2,7 @@ import type {
   EntryRef,
   AddSetOptions,
   IGameRepository,
-  ScoringChange,
+  FormatChange,
   SettingChange,
 } from "@/applications/repositories/game.repository.interface";
 import {
@@ -27,7 +27,7 @@ import {
   type MatchInfoChange,
   type Set,
   assertSetCanBeAdded,
-  assertSetCountAllowed,
+  assertMaxSetsAllowed,
   deriveGameResults,
   deriveResultChanges,
   planEntryUpserts,
@@ -97,13 +97,13 @@ const resultWrites = ({ sets, result }: GameResults) => ({
   ),
 });
 
-const isSameScoring = (
-  a: ScoringChange["expected"],
-  b: ScoringChange["expected"],
+const isSameFormat = (
+  a: FormatChange["expected"],
+  b: FormatChange["expected"],
 ) =>
-  a.setCount === b.setCount &&
+  a.maxSets === b.maxSets &&
   a.targetScore === b.targetScore &&
-  a.decidingSetPoints === b.decidingSetPoints;
+  a.decidingSetTargetScore === b.decidingSetTargetScore;
 
 const lineupWrites = (path: string, lineups: Set["lineups"]) =>
   Object.fromEntries(
@@ -239,7 +239,7 @@ export class GameRepositoryImpl implements IGameRepository {
           $set: {
             [`sets.${setIndex}`]: doc,
             ...(next !== game && {
-              "info.scoring.setCount": next.info.scoring.setCount,
+              "info.format.maxSets": next.info.format.maxSets,
               ...resultWrites(deriveGameResults(next)),
             }),
           },
@@ -489,34 +489,36 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
-  async changeScoring(
+  async changeFormat(
     gameId: string,
-    { expected, requested }: ScoringChange,
+    { expected, requested }: FormatChange,
   ): Promise<Game> {
     try {
       return await this.changeSettings(gameId, (game) => {
-        const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
+        const { maxSets, targetScore, decidingSetTargetScore } =
+          game.info.format;
         const current = {
-          setCount,
+          maxSets,
           targetScore: targetScore ?? null,
-          decidingSetPoints,
+          decidingSetTargetScore,
         };
-        if (isSameScoring(current, requested)) return null;
-        if (!isSameScoring(current, expected))
+        if (isSameFormat(current, requested)) return null;
+        if (!isSameFormat(current, expected))
           throw new ConflictError(
-            GameReason.SCORING_CHANGED,
-            "The scoring settings are no longer the expected ones",
+            GameReason.FORMAT_CHANGED,
+            "The playing format is no longer the expected one",
             undefined,
             current,
           );
-        assertSetCountAllowed(requested.setCount, game.sets.length);
+        assertMaxSetsAllowed(requested.maxSets, game.sets.length);
 
         return {
-          game: { ...game, info: { ...game.info, scoring: requested } },
+          game: { ...game, info: { ...game.info, format: requested } },
           values: {
-            "info.scoring.setCount": requested.setCount,
-            "info.scoring.targetScore": requested.targetScore,
-            "info.scoring.decidingSetPoints": requested.decidingSetPoints,
+            "info.format.maxSets": requested.maxSets,
+            "info.format.targetScore": requested.targetScore,
+            "info.format.decidingSetTargetScore":
+              requested.decidingSetTargetScore,
           },
           setIndexes: [...game.sets.keys()],
         };

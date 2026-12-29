@@ -80,7 +80,7 @@ const openDialog = async () => {
 describe("ActionButton / NewGameForm home team name", () => {
   let createBody:
     | {
-        info: { scoring: unknown };
+        info: { format: unknown };
         teams: { home: { name: string; nickname?: string } };
       }
     | undefined;
@@ -233,10 +233,10 @@ describe("ActionButton / NewGameForm home team name", () => {
     expect(createBody).toBeUndefined();
     await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
     await waitFor(() =>
-      expect(createBody?.info.scoring).toEqual({
-        setCount: 5,
+      expect(createBody?.info.format).toEqual({
+        maxSets: 5,
         targetScore: 21,
-        decidingSetPoints: 15,
+        decidingSetTargetScore: 15,
       }),
     );
   });
@@ -252,7 +252,7 @@ describe("ActionButton / NewGameForm home team name", () => {
     );
 
     await waitFor(() =>
-      expect(createBody?.info.scoring).toMatchObject({ setCount: null }),
+      expect(createBody?.info.format).toMatchObject({ maxSets: null }),
     );
   });
 
@@ -261,11 +261,11 @@ describe("ActionButton / NewGameForm home team name", () => {
     vi.setSystemTime(new Date(2026, 0, 1, 12));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const Parent = () => {
-      const [count, setCount] = useState(0);
+      const [count, maxSets] = useState(0);
       return (
         <>
           <ActionButton teamId="team-1" />
-          <button onClick={() => setCount((value) => value + 1)}>
+          <button onClick={() => maxSets((value) => value + 1)}>
             render {count}
           </button>
           <RevalidateTeam />

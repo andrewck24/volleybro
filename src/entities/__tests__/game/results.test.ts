@@ -132,10 +132,10 @@ describe("set derivation", () => {
       endedBy,
     });
     const gameOf = (
-      setCount: number | null | undefined,
+      maxSets: number | null,
       sets: Parameters<typeof deriveGameResults>[0]["sets"],
       result: Parameters<typeof deriveGameResults>[0]["result"] = null,
-    ) => ({ info: { scoring: { setCount } }, sets, result });
+    ) => ({ info: { format: { maxSets } }, sets, result });
 
     it.each([
       ["without sets", 3, [], null],
@@ -153,7 +153,6 @@ describe("set derivation", () => {
         [won, { ...open, result: given("home", "set") }],
         "home",
       ],
-      ["of a match stored without a set count", undefined, [won, won], "home"],
       ["without a set limit, by the sets won", null, [won, won, lost], "home"],
       ["without a set limit, level", null, [won, lost], "draw"],
       [
@@ -163,8 +162,8 @@ describe("set derivation", () => {
         null,
       ],
       ["without a set limit, before any set counts", null, [empty], null],
-    ])("judges a match %s", (_label, setCount, sets, winner) => {
-      expect(deriveGameResults(gameOf(setCount, sets)).result).toEqual(
+    ])("judges a match %s", (_label, maxSets, sets, winner) => {
+      expect(deriveGameResults(gameOf(maxSets, sets)).result).toEqual(
         winner && { winner, endedBy: "score" },
       );
     });
@@ -257,8 +256,8 @@ describe("set derivation", () => {
         false,
       ],
       ["played out", 1, byScore(true), [scored(25, 8)], false],
-    ])("reports a match %s", (_label, setCount, result, sets, isEarly) => {
-      expect(isMatchEndedEarly({ setCount, result, sets })).toBe(isEarly);
+    ])("reports a match %s", (_label, maxSets, result, sets, isEarly) => {
+      expect(isMatchEndedEarly({ maxSets, result, sets })).toBe(isEarly);
     });
   });
 
@@ -270,7 +269,7 @@ describe("set derivation", () => {
         entries: [rally(true, 25, 10)],
       };
       const game = {
-        info: { scoring: { setCount: 3 } },
+        info: { format: { maxSets: 3 } },
         result: byScore(true),
         sets: [
           won,

@@ -7,7 +7,7 @@ describe("game-slice setEditingEntryStatus", () => {
   it("loads the target entry's identity onto the editing draft", () => {
     const game = {
       id: "game-1",
-      info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+      info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
       sets: [
         {
           options: { serve: "home" },
@@ -52,7 +52,7 @@ describe("game-slice initialize keeps the step the recorder is on", () => {
   const gameNamed = (id: string) =>
     ({
       id,
-      info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+      info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
       sets: [{ options: { serve: "home" }, entries: [] }],
       teams: {
         home: { players: [], stats: [] },
@@ -112,7 +112,7 @@ describe("game-slice initialize discards the unsent draft of another game or set
   const gameOf = (id: string, ...sets: ReturnType<typeof setAt>[]) =>
     ({
       id,
-      info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+      info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
       sets,
       teams: {
         home: { players: [], stats: [] },

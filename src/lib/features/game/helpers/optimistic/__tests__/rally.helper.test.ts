@@ -37,10 +37,10 @@ describe("rally.helper.ts", () => {
     result: null,
     teamId: "team-1",
     info: {
-      scoring: {
-        setCount: 5,
+      format: {
+        maxSets: 5,
         targetScore: 25,
-        decidingSetPoints: 15,
+        decidingSetTargetScore: 15,
       },
     },
     sets: [

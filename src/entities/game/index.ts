@@ -60,12 +60,10 @@ export {
   NEW_PLAYING_FORMAT,
   type RequestedPlayingFormat,
   newSetTargetScore,
-  DEFAULT_SET_COUNT,
-  setCountOf,
   setsToWin,
   assertSetCanBeAdded,
-  isSetCountBelowStarted,
-  assertSetCountAllowed,
+  isMaxSetsBelowStarted,
+  assertMaxSetsAllowed,
 } from "./playing-format";
 export { type TeamStats, deriveSetStats } from "./statistics";
 export {

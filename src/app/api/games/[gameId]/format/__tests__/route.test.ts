@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mockController = vi.fn<(input: unknown) => Promise<unknown>>();
 
 vi.mock("@/interface/controllers/game/game.controller", () => ({
-  changeScoringController: mockController,
+  changeFormatController: mockController,
 }));
 
 vi.mock("@/infrastructure/auth/auth", () => ({
@@ -15,8 +15,8 @@ vi.mock("@/infrastructure/auth/auth", () => ({
 }));
 
 const VALID_OBJECT_ID = "507f1f77bcf86cd799439011";
-const expected = { setCount: 5, targetScore: 25, decidingSetPoints: 15 };
-const requested = { setCount: 3, targetScore: 21, decidingSetPoints: 15 };
+const expected = { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 };
+const requested = { maxSets: 3, targetScore: 21, decidingSetTargetScore: 15 };
 
 let PUT: (
   req: never,
@@ -26,14 +26,14 @@ let PUT: (
 const put = (body: unknown, gameId = VALID_OBJECT_ID) =>
   PUT(
     routeRequest(
-      `http://localhost/api/games/${gameId}/scoring`,
+      `http://localhost/api/games/${gameId}/format`,
       "PUT",
       body,
     ) as never,
     { params: Promise.resolve({ gameId }) },
   );
 
-describe("PUT /api/games/[gameId]/scoring", () => {
+describe("PUT /api/games/[gameId]/format", () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.clearAllMocks();
@@ -43,17 +43,14 @@ describe("PUT /api/games/[gameId]/scoring", () => {
   it.each([
     ["no expected format", { requested }],
     ["no requested format", { expected }],
-    [
-      "a set count of 2",
-      { expected, requested: { ...requested, setCount: 2 } },
-    ],
+    ["a set count of 2", { expected, requested: { ...requested, maxSets: 2 } }],
     [
       "a target score of 0",
       { expected, requested: { ...requested, targetScore: 0 } },
     ],
     [
       "deciding points of 100",
-      { expected, requested: { ...requested, decidingSetPoints: 100 } },
+      { expected, requested: { ...requested, decidingSetTargetScore: 100 } },
     ],
     ["an undeclared field", { expected, requested, win: true }],
   ])("returns 400 for %s", async (_label, body) => {
@@ -78,7 +75,7 @@ describe("PUT /api/games/[gameId]/scoring", () => {
 
   it("accepts the format an older match was opened with", async () => {
     mockController.mockResolvedValue({ id: VALID_OBJECT_ID });
-    const older = { setCount: 7, targetScore: null, decidingSetPoints: 0 };
+    const older = { maxSets: 7, targetScore: null, decidingSetTargetScore: 0 };
 
     const res = await put({ expected: older, requested });
 

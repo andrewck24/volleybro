@@ -33,7 +33,7 @@ export const demoGame: GameView = {
   id: DEMO_GAME_ID,
   result: null,
   teamId: HOME_TEAM.id,
-  info: { name: "示範賽", scoring: NEW_PLAYING_FORMAT },
+  info: { name: "示範賽", format: NEW_PLAYING_FORMAT },
   teams: {
     home: { ...side(HOME_TEAM.name, HOME_TEAM.id), players: HOME_PLAYERS },
     away: { ...side(AWAY_TEAM.name, AWAY_TEAM.id), players: AWAY_PLAYERS },

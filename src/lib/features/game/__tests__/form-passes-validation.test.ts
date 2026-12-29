@@ -71,15 +71,15 @@ describe("what the new-game form submits", () => {
 
   it.each(["", "0", "100", "15.5"])(
     "stops deciding-set points of %o before they are sent",
-    (decidingSetPoints) => {
+    (decidingSetTargetScore) => {
       const defaults = newGameFormDefaults("My Team");
       const { error } = MatchInfoFormSchema.safeParse({
         ...defaults,
-        scoring: { ...defaults.scoring, decidingSetPoints },
+        format: { ...defaults.format, decidingSetTargetScore },
       });
 
       expect(error?.issues[0]).toMatchObject({
-        path: ["scoring", "decidingSetPoints"],
+        path: ["format", "decidingSetTargetScore"],
         message: "請輸入 1 到 99 的整數。",
       });
     },
@@ -145,7 +145,7 @@ describe("the form does not accept what the request schema rejects", () => {
     const defaults = newGameFormDefaults("Home");
     const nonsense = MatchInfoFormSchema.safeParse({
       ...defaults,
-      scoring: { ...defaults.scoring, setCount: 2 },
+      format: { ...defaults.format, maxSets: 2 },
     });
 
     expect(nonsense.success).toBe(false);

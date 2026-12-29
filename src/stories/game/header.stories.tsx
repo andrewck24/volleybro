@@ -38,7 +38,7 @@ const game: GameView = {
   result: null,
   teamId: "team-1",
   info: {
-    scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 },
   },
   teams: {
     home: { id: "team-1", name: "我方", players: [], staffs: [] },

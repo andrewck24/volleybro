@@ -98,10 +98,10 @@ const MatchResponseSchema = z.object({
   phase: z.nativeEnum(MatchPhase).optional(),
   division: z.nativeEnum(MatchDivision).optional(),
   category: z.nativeEnum(MatchCategory).optional(),
-  scoring: z.object({
-    setCount: z.number().nullable(),
+  format: z.object({
+    maxSets: z.number().nullable(),
     targetScore: z.number().optional(),
-    decidingSetPoints: z.number(),
+    decidingSetTargetScore: z.number(),
   }),
   location: z
     .object({
@@ -305,10 +305,10 @@ export const MatchInfoFormSchema = z.object({
   phase: z.nativeEnum(MatchPhase).optional(),
   division: z.nativeEnum(MatchDivision).optional(),
   category: z.nativeEnum(MatchCategory).optional(),
-  scoring: z.object({
-    setCount: z.union([z.literal(1), z.literal(3), z.literal(5), z.null()]),
+  format: z.object({
+    maxSets: z.union([z.literal(1), z.literal(3), z.literal(5), z.null()]),
     targetScore: TargetScoreFieldSchema,
-    decidingSetPoints: TargetScoreFieldSchema,
+    decidingSetTargetScore: TargetScoreFieldSchema,
   }),
   location: z
     .object({

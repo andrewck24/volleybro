@@ -352,7 +352,7 @@ export const applySavedMatchInfo = <
   saved: GameView,
 ): T => ({
   ...known,
-  info: { ...saved.info, scoring: known.info.scoring },
+  info: { ...saved.info, format: known.info.format },
   teams: {
     home: {
       ...known.teams.home,

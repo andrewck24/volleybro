@@ -1,5 +1,5 @@
 import { PUT as changeMatchResult } from "@/app/api/games/[gameId]/result/route";
-import { PUT as changeScoring } from "@/app/api/games/[gameId]/scoring/route";
+import { PUT as changeFormat } from "@/app/api/games/[gameId]/format/route";
 import { GameReason } from "@/entities/errors";
 import {
   type RequestedPlayingFormat,
@@ -13,12 +13,12 @@ import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 
 const bestOf = (
-  setCount: number,
+  maxSets: number,
   change: Partial<RequestedPlayingFormat> = {},
 ): RequestedPlayingFormat => ({
-  setCount,
+  maxSets,
   targetScore: 25,
-  decidingSetPoints: 15,
+  decidingSetTargetScore: 15,
   ...change,
 });
 
@@ -26,7 +26,7 @@ let seeded: SeededGame;
 let consoleSpy: ReturnType<typeof silenceConsoleError>;
 
 const change = (expected: object, requested: object) =>
-  callRoute(changeScoring, {
+  callRoute(changeFormat, {
     gameId: seeded.gameId,
     method: "PUT",
     body: { expected, requested },
@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 afterEach(() => consoleSpy.mockRestore());
 
-describe("PUT /api/games/:id/scoring", () => {
+describe("PUT /api/games/:id/format", () => {
   it("decides and reopens the match as the set count changes", async () => {
     await change(bestOf(3), bestOf(5));
     await playSets(seeded, [25, 20], [20, 25], [25, 20]);
@@ -49,7 +49,7 @@ describe("PUT /api/games/:id/scoring", () => {
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({
       result: { winner: "home" },
-      info: { scoring: bestOf(3) },
+      info: { format: bestOf(3) },
     });
     expect((await storedGame(seeded)).result?.winner).toBe("home");
 
@@ -60,13 +60,16 @@ describe("PUT /api/games/:id/scoring", () => {
   it("leaves the targets, results and entries of existing sets as they are", async () => {
     await playSets(seeded, [25, 20], [10, 5]);
     const before = (await storedGame(seeded)).sets;
-    const requested = bestOf(3, { targetScore: 21, decidingSetPoints: 11 });
+    const requested = bestOf(3, {
+      targetScore: 21,
+      decidingSetTargetScore: 11,
+    });
 
     const res = await change(bestOf(3), requested);
 
     expect(res.status).toBe(200);
     const { info, sets } = await storedGame(seeded);
-    expect(info.scoring).toEqual(requested);
+    expect(info.format).toEqual(requested);
     expect(sets).toEqual(before);
   });
 
@@ -74,7 +77,7 @@ describe("PUT /api/games/:id/scoring", () => {
     expect((await change(bestOf(3), bestOf(1))).status).toBe(200);
 
     const { info, result } = await storedGame(seeded);
-    expect(info.scoring.setCount).toBe(1);
+    expect(info.format.maxSets).toBe(1);
     expect(result).toBeNull();
   });
 
@@ -86,15 +89,15 @@ describe("PUT /api/games/:id/scoring", () => {
 
     expect(res.status).toBe(400);
     expect(res.json).toMatchObject({
-      reason: GameReason.SET_COUNT_BELOW_STARTED,
+      reason: GameReason.MAX_SETS_BELOW_STARTED,
     });
     expect(await storedGame(seeded)).toEqual(before);
   });
 
   it.each([
-    ["set count", { setCount: 5 }],
+    ["set count", { maxSets: 5 }],
     ["default target", { targetScore: 21 }],
-    ["deciding points", { decidingSetPoints: 11 }],
+    ["deciding points", { decidingSetTargetScore: 11 }],
   ])(
     "refuses a stale expected %s and answers with the current format",
     async (_label, difference) => {
@@ -103,10 +106,10 @@ describe("PUT /api/games/:id/scoring", () => {
       expect(res.status).toBe(409);
       expect(res.json).toEqual({
         code: "CONFLICT",
-        reason: GameReason.SCORING_CHANGED,
+        reason: GameReason.FORMAT_CHANGED,
         current: bestOf(3),
       });
-      expect((await storedGame(seeded)).info.scoring).toEqual(bestOf(3));
+      expect((await storedGame(seeded)).info.format).toEqual(bestOf(3));
     },
   );
 });
@@ -120,13 +123,13 @@ describe("adding a set to a match that has no room for it", () => {
     expect(refused.status).toBe(409);
     expect(refused.json).toMatchObject({
       reason: GameReason.RESULT_CHANGED,
-      current: { setCount: 3, result: { winner: "home", endedBy: "score" } },
+      current: { maxSets: 3, result: { winner: "home", endedBy: "score" } },
     });
     expect((await storedGame(seeded)).sets).toHaveLength(2);
 
     const { current } = refused.json as { current: NewSetConfirmation };
     expect((await addSet(seeded, 2, 25, current)).status).toBe(201);
-    expect((await storedGame(seeded)).info.scoring.setCount).toBe(3);
+    expect((await storedGame(seeded)).info.format.maxSets).toBe(3);
   });
 
   it("removes the set limit when the added set exceeds the format", async () => {
@@ -134,11 +137,11 @@ describe("adding a set to a match that has no room for it", () => {
     await playSets(seeded, [10, 5]);
 
     expect((await addSet(seeded, 1)).status).toBe(409);
-    const res = await addSet(seeded, 1, 25, { setCount: 1, result: null });
+    const res = await addSet(seeded, 1, 25, { maxSets: 1, result: null });
 
     expect(res.status).toBe(201);
     const game = await storedGame(seeded);
-    expect(game.info.scoring.setCount).toBeNull();
+    expect(game.info.format.maxSets).toBeNull();
     expect(game.sets).toHaveLength(2);
   });
 
@@ -155,7 +158,7 @@ describe("adding a set to a match that has no room for it", () => {
     });
 
     const res = await addSet(seeded, 1, 25, {
-      setCount: 3,
+      maxSets: 3,
       result: { winner: "draw", endedBy: "manual" },
     });
 

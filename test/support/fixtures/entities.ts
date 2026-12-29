@@ -96,7 +96,7 @@ function createDefaultMatch(): Match {
     phase: MatchPhase.NONE,
     division: MatchDivision.NONE,
     category: MatchCategory.NONE,
-    scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
   };
 }
 

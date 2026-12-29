@@ -1,4 +1,4 @@
-import { setCountOf, setsToWin } from "./playing-format";
+import { setsToWin } from "./playing-format";
 import { getPreviousRally } from "./rallies";
 import {
   EntryType,
@@ -101,7 +101,7 @@ export const leaderOf = ({ home, away }: Score): MatchWinner =>
   home > away ? "home" : away > home ? "away" : "draw";
 
 function deriveMatchResultFromSetResults(
-  setCount: number | null,
+  maxSets: number | null,
   sets: readonly ScoredSet[],
   results: readonly (SetResult | null)[],
 ): MatchResult | null {
@@ -111,18 +111,18 @@ function deriveMatchResultFromSetResults(
   if (counted.length === 0 || counted.some((i) => !results[i])) return null;
 
   const won = tallySets(results);
-  if (setCount !== null && Math.max(won.home, won.away) < setsToWin(setCount))
+  if (maxSets !== null && Math.max(won.home, won.away) < setsToWin(maxSets))
     return null;
   return { winner: leaderOf(won), endedBy: "score" };
 }
 
 export const isMatchOver = (
-  setCount: number | null,
+  maxSets: number | null,
   result: MatchResult | null | undefined,
-): boolean => isManuallyEnded(result) || (setCount !== null && !!result);
+): boolean => isManuallyEnded(result) || (maxSets !== null && !!result);
 
 type ScoredGame = {
-  setCount: number | null | undefined;
+  maxSets: number | null;
   result?: MatchResult | null;
   sets: readonly ScoredSet[];
 };
@@ -132,13 +132,13 @@ export type GameResults = {
   result: MatchResult | null;
 };
 
-function judgeGame({ setCount, result, sets }: ScoredGame): GameResults {
+function judgeGame({ maxSets, result, sets }: ScoredGame): GameResults {
   const results = sets.map(judgeSet);
   return {
     sets: results,
     result: isManuallyEnded(result)
       ? result!
-      : deriveMatchResultFromSetResults(setCountOf(setCount), sets, results),
+      : deriveMatchResultFromSetResults(maxSets, sets, results),
   };
 }
 
@@ -152,7 +152,7 @@ export const isSetEndedEarly = (set: ScoredSet): boolean =>
   isManuallyEnded(set.result) && deriveScoreBasedSetResult(set) === null;
 
 export const isMatchEndedEarly = ({
-  setCount,
+  maxSets,
   result,
   sets,
 }: ScoredGame): boolean =>
@@ -160,19 +160,19 @@ export const isMatchEndedEarly = ({
   (sets.some(isSetEndedEarly) ||
     (isManuallyEnded(result) &&
       deriveMatchResultFromSetResults(
-        setCountOf(setCount),
+        maxSets,
         sets,
         sets.map(deriveScoreBasedSetResult),
       ) === null));
 
 type JudgedGame = {
   result?: MatchResult | null;
-  info: { scoring: { setCount?: number | null } };
+  info: { format: { maxSets: number | null } };
   sets: readonly JudgedSet[];
 };
 
 const toScoredGame = ({ result, info, sets }: JudgedGame): ScoredGame => ({
-  setCount: info.scoring.setCount,
+  maxSets: info.format.maxSets,
   result,
   sets: sets.map(toScoredSet),
 });

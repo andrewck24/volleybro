@@ -194,7 +194,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
       >
         新增一局
       </NewSetButton>
-      {game.info.scoring.setCount === null &&
+      {game.info.format.maxSets === null &&
         game.sets.length > 0 &&
         !match.isOver && (
           <Button

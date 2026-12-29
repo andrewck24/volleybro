@@ -29,7 +29,7 @@ const game = {
   id: "rec-1",
   result: null,
   teamId: "team-1",
-  info: { scoring: { setCount: 3, targetScore: 21, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, targetScore: 21, decidingSetTargetScore: 15 } },
   teams: {
     home: { id: "team-1", name: "Home", players: [] },
     away: { name: "Away", players: [] },

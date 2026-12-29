@@ -14,9 +14,9 @@ import {
   type IChangeMatchResultUseCase,
 } from "@/applications/usecases/game/change-match-result.usecase";
 import {
-  ChangeScoringUseCase,
-  type IChangeScoringUseCase,
-} from "@/applications/usecases/game/change-scoring.usecase";
+  ChangeFormatUseCase,
+  type IChangeFormatUseCase,
+} from "@/applications/usecases/game/change-format.usecase";
 import {
   ChangeSetResultUseCase,
   type IChangeSetResultUseCase,
@@ -141,8 +141,8 @@ export const makeChangeMatchResultUseCase = (): IChangeMatchResultUseCase =>
     makeAuthorizationService(),
   );
 
-export const makeChangeScoringUseCase = (): IChangeScoringUseCase =>
-  new ChangeScoringUseCase(
+export const makeChangeFormatUseCase = (): IChangeFormatUseCase =>
+  new ChangeFormatUseCase(
     new GameRepositoryImpl(),
     makeAuthenticationService(),
     makeAuthorizationService(),

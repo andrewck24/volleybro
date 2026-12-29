@@ -17,7 +17,7 @@ const OID = "507f1f77bcf86cd799439011";
 const gameBody = () => ({
   info: {
     category: MatchCategory.SENIOR,
-    scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 },
   },
   teams: {
     home: { id: OID, name: "Home", players: [] },
@@ -82,7 +82,7 @@ describe("CreateGameSchema", () => {
 
   it("rejects a number sent as a string instead of coercing it", () => {
     const body = gameBody();
-    body.info.scoring.setCount = "5" as unknown as number;
+    body.info.format.maxSets = "5" as unknown as number;
     expect(() => CreateGameSchema.parse(body)).toThrow();
   });
 

@@ -21,9 +21,9 @@ export enum MatchCategory {
 }
 
 export type PlayingFormat = {
-  setCount: number | null;
+  maxSets: number | null;
   targetScore?: number;
-  decidingSetPoints: number;
+  decidingSetTargetScore: number;
 };
 
 type MatchInfo = {
@@ -33,7 +33,7 @@ type MatchInfo = {
   phase?: MatchPhase;
   division?: MatchDivision;
   category?: MatchCategory;
-  scoring: PlayingFormat;
+  format: PlayingFormat;
   location?: {
     city?: string;
     hall?: string;

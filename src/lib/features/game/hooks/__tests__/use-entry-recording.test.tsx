@@ -47,7 +47,7 @@ const lineups = {
 
 const gameWith = (entries: unknown[]) => ({
   id: "game-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
   teams: {
     home: {
       players: [

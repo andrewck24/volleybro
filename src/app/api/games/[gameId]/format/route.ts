@@ -1,5 +1,5 @@
-import { changeScoringController } from "@/interface/controllers/game/game.controller";
-import { ChangeScoringSchema } from "@/interface/validations/game";
+import { changeFormatController } from "@/interface/controllers/game/game.controller";
+import { ChangeFormatSchema } from "@/interface/validations/game";
 import { assertObjectId } from "@/interface/validations/guards";
 import { withErrorHandler } from "@/interface/http/wrappers";
 import { NextRequest, NextResponse } from "next/server";
@@ -11,8 +11,8 @@ export const PUT = (
   withErrorHandler(async (req) => {
     const { gameId } = await props.params;
     assertObjectId(gameId, "gameId");
-    const data = ChangeScoringSchema.parse(await req.json());
+    const data = ChangeFormatSchema.parse(await req.json());
 
-    const game = await changeScoringController({ params: { gameId }, data });
+    const game = await changeFormatController({ params: { gameId }, data });
     return NextResponse.json(game, { status: 200 });
   })(_req);

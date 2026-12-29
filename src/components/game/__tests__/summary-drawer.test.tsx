@@ -536,7 +536,7 @@ describe("SummaryDrawerCard failed-write marking", () => {
 const serverGame = {
   id: "game-1",
   teamId: "team-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
   sets: [{ options: { serve: "home" }, entries: allEntries }],
   teams: { home: { players } },
 };

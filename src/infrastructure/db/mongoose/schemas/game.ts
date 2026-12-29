@@ -28,10 +28,10 @@ interface MatchDocument extends Document {
   phase?: MatchPhase;
   division?: MatchDivision;
   category?: MatchCategory;
-  scoring: {
-    setCount: number | null;
+  format: {
+    maxSets: number | null;
     targetScore?: number;
-    decidingSetPoints: number;
+    decidingSetTargetScore: number;
   };
   location?: {
     city?: string;
@@ -63,10 +63,10 @@ const matchSchema = new Schema<MatchDocument>({
     enum: Object.values(MatchCategory).filter((v) => typeof v === "number"),
     default: MatchCategory.NONE,
   },
-  scoring: {
-    setCount: { type: Number, default: 3 },
+  format: {
+    maxSets: { type: Number },
     targetScore: { type: Number },
-    decidingSetPoints: { type: Number, default: 15 },
+    decidingSetTargetScore: { type: Number, required: true },
   },
   location: {
     city: { type: String },

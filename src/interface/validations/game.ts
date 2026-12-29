@@ -1,7 +1,7 @@
 import type { ICreateGameInput } from "@/applications/usecases/game/create-game.usecase";
 import type { IChangeMatchResultInput } from "@/applications/usecases/game/change-match-result.usecase";
 import type { IChangeSetResultInput } from "@/applications/usecases/game/change-set-result.usecase";
-import type { IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
+import type { IChangeFormatInput } from "@/applications/usecases/game/change-format.usecase";
 import type { IChangeTargetScoreInput } from "@/applications/usecases/game/change-target-score.usecase";
 import type { ICreateSetInput } from "@/applications/usecases/game/create-set.usecase";
 import type { IRecordEntriesInput } from "@/applications/usecases/game/record-entries.usecase";
@@ -73,18 +73,18 @@ const ExpectedMatchResultSchema = z
   .strict()
   .nullable();
 
-const SetCountSchema = z.union([
+const MaxSetsSchema = z.union([
   z.literal(1),
   z.literal(3),
   z.literal(5),
   z.null(),
 ]);
 
-const ScoringSchema = z
+const FormatSchema = z
   .object({
-    setCount: SetCountSchema,
+    maxSets: MaxSetsSchema,
     targetScore: TargetScoreSchema,
-    decidingSetPoints: TargetScoreSchema,
+    decidingSetTargetScore: TargetScoreSchema,
   })
   .strict();
 
@@ -96,7 +96,7 @@ const MatchInfoSchema = z
     phase: z.nativeEnum(MatchPhase).optional(),
     division: z.nativeEnum(MatchDivision).optional(),
     category: z.nativeEnum(MatchCategory).optional(),
-    scoring: ScoringSchema,
+    format: FormatSchema,
     location: z
       .object({
         city: z.string().optional(),
@@ -171,7 +171,7 @@ export const CreateSetSchema = z
     targetScore: TargetScoreSchema,
     confirmed: z
       .object({
-        setCount: z.number().nullable(),
+        maxSets: z.number().nullable(),
         result: ExpectedMatchResultSchema,
       })
       .strict()
@@ -193,18 +193,18 @@ export const ChangeTargetScoreSchema = z
   })
   .strict() satisfies z.ZodType<IChangeTargetScoreInput["data"]>;
 
-export const ChangeScoringSchema = z
+export const ChangeFormatSchema = z
   .object({
     expected: z
       .object({
-        setCount: z.number().nullable(),
+        maxSets: z.number().nullable(),
         targetScore: z.number().nullable(),
-        decidingSetPoints: z.number(),
+        decidingSetTargetScore: z.number(),
       })
       .strict(),
-    requested: ScoringSchema,
+    requested: FormatSchema,
   })
-  .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
+  .strict() satisfies z.ZodType<IChangeFormatInput["data"]>;
 
 const SetWinnerSchema = z.enum(["home", "away"]);
 

@@ -13,7 +13,7 @@ const serverGame = (seqs: number[]): GameView =>
   ({
     id: "game-1",
     result: null,
-    info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+    info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
     sets: [
       {
         result: null,

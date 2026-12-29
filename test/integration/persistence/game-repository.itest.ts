@@ -56,11 +56,11 @@ const seedPlayedSet = async (home?: number, away?: number) => {
   return { gameId, set };
 };
 const bestOfThree = {
-  setCount: 3,
+  maxSets: 3,
   targetScore: 25,
-  decidingSetPoints: 15,
+  decidingSetTargetScore: 15,
 };
-const single = { ...bestOfThree, setCount: 1 };
+const single = { ...bestOfThree, maxSets: 1 };
 const updateRaw = (gameId: string, update: Record<string, unknown>) =>
   GameModel.collection.updateOne(
     { _id: new mongoose.Types.ObjectId(gameId) },
@@ -169,7 +169,7 @@ describe("game reads and writes", () => {
     it("judges the match by the set count stored when the result is written", async () => {
       const { gameId } = await seedPlayedSet();
       beforeNextGuardedWrite(() =>
-        updateRaw(gameId, { $set: { "info.scoring.setCount": 1 } }),
+        updateRaw(gameId, { $set: { "info.format.maxSets": 1 } }),
       );
 
       await games().completeSet({ gameId, setIndex: 0 });
@@ -244,11 +244,11 @@ describe("game reads and writes", () => {
       [
         "a stale match format",
         (gameId: string) =>
-          games().changeScoring(gameId, {
+          games().changeFormat(gameId, {
             expected: single,
-            requested: { ...bestOfThree, setCount: 5 },
+            requested: { ...bestOfThree, maxSets: 5 },
           }),
-        { reason: GameReason.SCORING_CHANGED, current: bestOfThree },
+        { reason: GameReason.FORMAT_CHANGED, current: bestOfThree },
       ],
     ])("writes nothing for %s", async (_label, send, refusal) => {
       const { gameId } = await seedPlayedSet(10, 5);
@@ -264,7 +264,7 @@ describe("game reads and writes", () => {
       [
         "match format",
         (gameId: string) =>
-          games().changeScoring(gameId, {
+          games().changeFormat(gameId, {
             expected: single,
             requested: bestOfThree,
           }),
@@ -290,9 +290,9 @@ describe("game reads and writes", () => {
         );
       const before = await versions();
 
-      await games().changeScoring(gameId, {
+      await games().changeFormat(gameId, {
         expected: bestOfThree,
-        requested: { ...bestOfThree, setCount: 5 },
+        requested: { ...bestOfThree, maxSets: 5 },
       });
 
       expect(await versions()).toEqual(before.map((ver: number) => ver + 1));
@@ -331,14 +331,14 @@ describe("game reads and writes", () => {
       );
 
       await expect(
-        games().changeScoring(gameId, {
+        games().changeFormat(gameId, {
           expected: bestOfThree,
           requested: single,
         }),
-      ).rejects.toMatchObject({ reason: GameReason.SET_COUNT_BELOW_STARTED });
+      ).rejects.toMatchObject({ reason: GameReason.MAX_SETS_BELOW_STARTED });
 
       const { info, sets } = (await games().findById(gameId))!;
-      expect(info.scoring.setCount).toBe(3);
+      expect(info.format.maxSets).toBe(3);
       expect(sets).toHaveLength(2);
     });
 
@@ -356,14 +356,14 @@ describe("game reads and writes", () => {
 
     it("changes an older match that stores no default target", async () => {
       const { gameId } = await seedGame();
-      await updateRaw(gameId, { $unset: { "info.scoring.targetScore": "" } });
+      await updateRaw(gameId, { $unset: { "info.format.targetScore": "" } });
 
-      const changed = await games().changeScoring(gameId, {
+      const changed = await games().changeFormat(gameId, {
         expected: { ...bestOfThree, targetScore: null },
         requested: single,
       });
 
-      expect(changed.info.scoring).toEqual(single);
+      expect(changed.info.format).toEqual(single);
     });
   });
 
@@ -383,7 +383,7 @@ describe("game reads and writes", () => {
       result: null,
       teamId: oid(),
       info: {
-        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+        format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
       },
       teams: {
         home: {
@@ -506,7 +506,7 @@ describe("game reads and writes", () => {
       const { gameId, set } = await seedPlayedSet(10, 5);
       beforeNextGuardedWrite(
         () =>
-          games().changeScoring(gameId, {
+          games().changeFormat(gameId, {
             expected: bestOfThree,
             requested: single,
           }),

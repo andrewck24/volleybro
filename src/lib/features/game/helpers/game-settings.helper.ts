@@ -1,5 +1,4 @@
 import {
-  DEFAULT_SET_COUNT,
   deriveGameResults,
   isManuallyEnded,
   isMatchOver,
@@ -24,26 +23,26 @@ export const withTargetScore = (
     sets: game.sets.with(setIndex, { ...game.sets[setIndex]!, targetScore }),
   });
 
-export type Scoring = {
-  setCount: number | null;
+export type Format = {
+  maxSets: number | null;
   targetScore: number | null;
-  decidingSetPoints: number;
+  decidingSetTargetScore: number;
 };
 
-export const scoringOf = (game: GameView): Scoring => {
-  const { setCount, targetScore, decidingSetPoints } = game.info.scoring;
-  return { setCount, targetScore: targetScore ?? null, decidingSetPoints };
+export const formatOf = (game: GameView): Format => {
+  const { maxSets, targetScore, decidingSetTargetScore } = game.info.format;
+  return { maxSets, targetScore: targetScore ?? null, decidingSetTargetScore };
 };
 
-export const withScoring = (
+export const withFormat = (
   game: GameView,
-  { targetScore, ...scoring }: Scoring,
+  { targetScore, ...format }: Format,
 ): GameView =>
   withDerivedResults({
     ...game,
     info: {
       ...game.info,
-      scoring: { ...scoring, targetScore: targetScore ?? undefined },
+      format: { ...format, targetScore: targetScore ?? undefined },
     },
   });
 
@@ -98,8 +97,8 @@ export const resultLabel = (result: SetResult | MatchResult | null) =>
 
 export const matchStateOf = (game: GameView) => {
   const { result } = deriveGameResults(game);
-  const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
-  return { result, isOver: isMatchOver(setCount, result) };
+  const { maxSets } = game.info.format;
+  return { result, isOver: isMatchOver(maxSets, result) };
 };
 
 const overResultOf = (game: GameView) => {

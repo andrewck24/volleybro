@@ -5,9 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 
-const gameWithSets = (setCount: number) => ({
+const gameWithSets = (maxSets: number) => ({
   id: "game-1",
-  sets: Array.from({ length: setCount }, () => ({
+  sets: Array.from({ length: maxSets }, () => ({
     options: { serve: "home" },
     result: null,
     entries: [],
@@ -16,14 +16,14 @@ const gameWithSets = (setCount: number) => ({
 
 let store: AppStore;
 
-const renderStats = (setCount: number) =>
+const renderStats = (maxSets: number) =>
   render(
     <Provider store={store}>
       <SWRConfig
         value={{
           provider: () =>
             new Map([
-              ["/api/games/game-1", { data: gameWithSets(setCount) }],
+              ["/api/games/game-1", { data: gameWithSets(maxSets) }],
             ]) as never,
           dedupingInterval: 0,
         }}

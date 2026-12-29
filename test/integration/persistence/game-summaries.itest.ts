@@ -33,7 +33,7 @@ const createGame = (teamId: string, name: string) =>
     teamId,
     info: {
       name,
-      scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+      format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
     },
     teams: {
       home: {
@@ -143,7 +143,7 @@ describe("game summaries", () => {
     const lineup = { home: { starting: [], liberos: [], substitutes: [] } };
     await GameModel.collection.insertOne({
       teamId: new Types.ObjectId(teamId),
-      info: { name: "Unscored", scoring: { setCount: 3 } },
+      info: { name: "Unscored", format: { maxSets: 3 } },
       teams: { home: {}, away: {} },
       sets: [true, true, false].map((isWon) => ({
         result: byScore(isWon),

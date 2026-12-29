@@ -19,7 +19,7 @@ const enterEditing = (entryId: string) => {
   store.dispatch(
     gameActions.setEditingEntryStatus({
       game: {
-        info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+        info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
         sets: [
           {
             options: { serve: "home" },

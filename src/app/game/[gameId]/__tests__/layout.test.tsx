@@ -48,7 +48,7 @@ const match = {
     finishedSet,
     { ...firstSet, result: null, entries: [] },
   ],
-  info: { ...game.info, scoring: { setCount: 5, decidingSetPoints: 15 } },
+  info: { ...game.info, format: { maxSets: 5, decidingSetTargetScore: 15 } },
 };
 
 const renderGameRoutes = (initialPage: ReactNode) => {

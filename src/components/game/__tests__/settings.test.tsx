@@ -591,37 +591,37 @@ describe("the target score of other sets", () => {
   });
 });
 
-type Scoring = {
-  setCount: number;
+type Format = {
+  maxSets: number;
   targetScore: number | null;
-  decidingSetPoints: number;
+  decidingSetTargetScore: number;
 };
 
 const bestOf = (
-  setCount: number,
+  maxSets: number,
   targetScore = 25,
-  decidingSetPoints = 15,
+  decidingSetTargetScore = 15,
 ) => ({
-  setCount,
+  maxSets,
   targetScore,
-  decidingSetPoints,
+  decidingSetTargetScore,
 });
 
 const withFormat = (
   game: ScoredGame,
-  scoring: Scoring,
+  format: Format,
   win: boolean | null = null,
 ) =>
   ({
     ...game,
     result: byScore(win),
-    info: { ...game.info, scoring },
+    info: { ...game.info, format },
   }) as unknown as ReturnType<typeof createScoredGame>;
 
-const answerScoring = (...responders: (() => Response)[]) => {
-  const puts: { expected: Scoring; requested: Scoring }[] = [];
+const answerFormat = (...responders: (() => Response)[]) => {
+  const puts: { expected: Format; requested: Format }[] = [];
   server.use(
-    http.put("/api/games/game-1/scoring", async ({ request }) => {
+    http.put("/api/games/game-1/format", async ({ request }) => {
       puts.push((await request.json()) as (typeof puts)[number]);
       return responders[puts.length - 1]!();
     }),
@@ -645,7 +645,7 @@ describe("editing the match format", () => {
       createScoredGame(createScoredSet(13, 9)),
       bestOf(3),
     );
-    const puts = answerScoring(() =>
+    const puts = answerFormat(() =>
       HttpResponse.json(withFormat(game, bestOf(5, 21, 11))),
     );
     const { user } = await openRecordingPage(game);
@@ -677,7 +677,7 @@ describe("editing the match format", () => {
       createScoredGame(createScoredSet(13, 9)),
       bestOf(3),
     );
-    const puts = answerScoring(() =>
+    const puts = answerFormat(() =>
       HttpResponse.json(withFormat(game, bestOf(1))),
     );
     const { user } = await openRecordingPage(game);
@@ -745,7 +745,7 @@ describe("editing the match format", () => {
       ),
       bestOf(5),
     );
-    const puts = answerScoring(() =>
+    const puts = answerFormat(() =>
       HttpResponse.json(withFormat(game, bestOf(3), true)),
     );
     const { user } = await openRecordingPage(game, 2);
@@ -778,9 +778,9 @@ describe("editing the match format", () => {
       createScoredGame(createScoredSet(13, 9)),
       bestOf(3),
     );
-    const puts = answerScoring(() =>
+    const puts = answerFormat(() =>
       HttpResponse.json(
-        { code: "CONFLICT", reason: "SCORING_CHANGED", current: bestOf(5, 21) },
+        { code: "CONFLICT", reason: "FORMAT_CHANGED", current: bestOf(5, 21) },
         { status: 409 },
       ),
     );
@@ -806,10 +806,10 @@ describe("editing the match format", () => {
 
   it("sends an older match's missing default target as null", async () => {
     const game = withFormat(createScoredGame(createScoredSet(13, 9)), {
-      setCount: 3,
-      decidingSetPoints: 15,
-    } as Scoring);
-    const puts = answerScoring(() =>
+      maxSets: 3,
+      decidingSetTargetScore: 15,
+    } as Format);
+    const puts = answerFormat(() =>
       HttpResponse.json(withFormat(game, bestOf(5))),
     );
     const { user } = await openRecordingPage(game);
@@ -862,7 +862,7 @@ describe("playing without a set limit", () => {
       createScoredGame(createScoredSet(13, 9)),
       bestOf(3),
     );
-    const puts = answerScoring(() => HttpResponse.json(game));
+    const puts = answerFormat(() => HttpResponse.json(game));
     const { user } = await openRecordingPage(game);
     await openFormat(user);
 
@@ -878,7 +878,7 @@ describe("playing without a set limit", () => {
     await waitFor(() =>
       expect(puts).toEqual([
         expect.objectContaining({
-          requested: expect.objectContaining({ setCount: null }),
+          requested: expect.objectContaining({ maxSets: null }),
         }),
       ]),
     );

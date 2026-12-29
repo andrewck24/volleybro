@@ -52,7 +52,7 @@ const makeMockGame = () => ({
   id: "game-1",
   result: null,
   teamId: "team-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
   sets: [
     {
       result: null,

@@ -458,7 +458,7 @@ describe("adding a set", () => {
         name: /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
       }),
     ).toBeVisible();
-    expect(posts).toEqual([{ setCount: 3, result: null }]);
+    expect(posts).toEqual([{ maxSets: 3, result: null }]);
   });
 });
 
