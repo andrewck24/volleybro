@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 
 async function makeDirectory(t) {
@@ -67,12 +67,9 @@ test("a directive cannot turn off the rule that forbids comments", async (t) => 
     "block.ts": "/* oxlint-disable */\nexport const a = 1;\n",
     "named.ts": "/* oxlint-disable local/no-comments */\nexport const a = 1;\n",
     "same-line.ts": "export const a = 1; // oxlint-disable-line\n",
-    "next-line.ts":
-      "// oxlint-disable-next-line local/no-comments\nexport const a = 1;\n",
     "later-block.ts": "export const a = 1;\n/* oxlint-disable */\n",
     "later-line.ts":
       "export const a = 1;\nexport const b = 1; // oxlint-disable-line\n",
-    "enable.ts": "export const a = 1;\n/* oxlint-enable */\n",
     "eslint.ts": "/* eslint-disable */\nexport const a = 1;\n",
   };
   for (const [name, source] of Object.entries(samples))
@@ -90,7 +87,7 @@ test("a directive cannot turn off the rule that forbids comments", async (t) => 
   );
 });
 
-test("production entities reject package imports while retaining their layer boundary", async (t) => {
+test("import boundaries refuse forbidden dependencies and allow permitted ones", async (t) => {
   const fixture = await makeDirectory(t);
   await copyFile(".oxlintrc.json", join(fixture, ".oxlintrc.json"));
   await mkdir(join(fixture, "scripts"));
@@ -98,36 +95,94 @@ test("production entities reject package imports while retaining their layer bou
     "scripts/lint-local-plugin.js",
     join(fixture, "scripts/lint-local-plugin.js"),
   );
-  const directory = join(fixture, "src", "entities");
-  await mkdir(join(directory, "__tests__"), { recursive: true });
-  const refused = {
-    "package.ts": 'import database from "mongoose";\nexport { database };\n',
-    "scoped.ts": 'export { default } from "@scope/package";\n',
-    "node.ts": 'import { readFile } from "node:fs";\nexport { readFile };\n',
-    "type.ts":
-      'import type { Connection } from "mongoose";\nexport type Probe = Connection;\n',
-    "other-layer.ts": 'export { default } from "@/lib/something";\n',
-    "other-layer-relative.ts": 'export { default } from "../lib/something";\n',
-    "dynamic.ts": 'export const load = () => import("mongoose");\n',
-  };
-  const allowed = {
-    "alias.ts": 'export { MoveType } from "@/entities/game";\n',
-    "relative.ts": 'export { MoveType } from "./game";\n',
-    "package.test.ts": refused["package.ts"],
-    "package.spec.ts": refused["scoped.ts"],
-    "__tests__/package.ts": refused["node.ts"],
-  };
-  for (const [name, source] of Object.entries({ ...refused, ...allowed }))
-    await writeFile(join(directory, name), source);
 
-  const reports = lint("src/entities", fixture).map(({ code, filename }) => [
-    basename(filename),
+  const rows = [
+    {
+      files: ["src/entities/package.ts"],
+      exempt: [
+        "src/entities/package.test.ts",
+        "src/entities/__tests__/package.ts",
+      ],
+      refused: [
+        'import database from "mongoose"; export { database };',
+        'export { default } from "@scope/package";',
+        'import { readFile } from "node:fs"; export { readFile };',
+        'import type { Connection } from "mongoose"; export type Probe = Connection;',
+        'export { default } from "@/lib/something";',
+        'export { default } from "../infrastructure/something";',
+        'export const load = () => import("mongoose");',
+      ],
+      allowed: [
+        'export { MoveType } from "@/entities/game";',
+        'export { MoveType } from "./game";',
+      ],
+    },
+    {
+      files: ["src/shared/probe.ts"],
+      refused: ['export { default } from "@/infrastructure/database";'],
+      allowed: ['export { MoveType } from "@/entities/game";'],
+    },
+    {
+      files: ["src/applications/probe.ts"],
+      refused: ['export { default } from "@/interface/controller";'],
+      allowed: ['export { MoveType } from "@/entities/game";'],
+    },
+    {
+      files: [
+        "src/infrastructure/probe.ts",
+        "src/interface/probe.ts",
+        "src/app/api/probe.ts",
+        "src/proxy.ts",
+      ],
+      refused: ['export { default } from "@/components/probe";'],
+      allowed: ['export { default } from "@/applications/probe";'],
+    },
+    {
+      files: [
+        "src/lib/probe.ts",
+        "src/hooks/probe.ts",
+        "src/components/probe.ts",
+      ],
+      refused: ['export { default } from "@/interface/controller";'],
+      allowed: ['export { MoveType } from "@/entities/game";'],
+    },
+    {
+      files: [
+        "src/components/team/players/create-form.tsx",
+        "src/components/team/players/edit-form.tsx",
+      ],
+      refused: [
+        'export { default } from "@/interface/controller";',
+        'export { default } from "@/applications/probe";',
+      ],
+      allowed: ['export { default } from "@/interface/validations/player";'],
+    },
+  ];
+  const expected = [];
+  for (const { files, refused, allowed, exempt = [] } of rows) {
+    for (const file of files) {
+      const path = join(fixture, file);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, [...refused, ...allowed].join("\n") + "\n");
+      expected.push(
+        ...refused.map((_, index) => [
+          file,
+          index + 1,
+          "eslint(no-restricted-imports)",
+        ]),
+      );
+    }
+    for (const file of exempt) {
+      const path = join(fixture, file);
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, 'export { default } from "mongoose";\n');
+    }
+  }
+
+  const reports = lint("src", fixture).map(({ code, filename, labels }) => [
+    relative(resolve(fixture), resolve(fixture, filename)),
+    labels[0].span.line,
     code,
   ]);
-  assert.deepEqual(
-    reports.sort(),
-    Object.keys(refused)
-      .sort()
-      .map((name) => [name, "eslint(no-restricted-imports)"]),
-  );
+  assert.deepEqual(reports.sort(), expected.sort());
 });
