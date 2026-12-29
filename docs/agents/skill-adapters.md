@@ -5,7 +5,7 @@ Most skills in `.agents/skills/` are vendored and written for any repository; an
 | Skill                           | Adapters                                                                                           |
 | ------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `ask-matt`                      | `docs/agents/domain.md`, `docs/agents/issue-tracker.md`                                            |
-| `code-review`                   | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`, `docs/agents/test-audit.md`            |
+| `code-review`                   | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`                                         |
 | `codebase-design`               | `docs/agents/domain.md`                                                                            |
 | `diagnosing-bugs`               | `docs/agents/domain.md`, `docs/agents/test-audit.md`                                               |
 | `domain-modeling`               | `docs/agents/domain.md`                                                                            |
@@ -15,7 +15,7 @@ Most skills in `.agents/skills/` are vendored and written for any repository; an
 | `implement-spec`                | `docs/agents/issue-tracker.md`                                                                     |
 | `improve-codebase-architecture` | `docs/agents/domain.md`                                                                            |
 | `pr`                            | `WORKFLOW.md`, `docs/agents/issue-tracker.md`, `docs/agents/domain.md`, `docs/agents/blueprint.md` |
-| `pre-pr-review`                 | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`, `docs/agents/test-audit.md`            |
+| `pre-pr-review`                 | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`                                         |
 | `research`                      | `docs/agents/issue-tracker.md`                                                                     |
 | `setup-matt-pocock-skills`      | `docs/agents/domain.md`, `docs/agents/issue-tracker.md`                                            |
 | `tdd`                           | `docs/agents/domain.md`, `docs/agents/test-audit.md`                                               |

@@ -9,7 +9,7 @@ Read `.agents/skills/code-review/SKILL.md` and follow it, with only these overri
 
 1. Take the fixed point from the review-again table in `WORKFLOW.md` (Pre-PR gate).
 2. The spec is the execution issue description. Without an issue, use the drafted pull request body.
-3. The Standards brief names the leanness check in `CODING_STANDARDS.md`. When the diff adds, changes, deletes or moves a test, also give the Standards sub-agent `.agents/skills/test-audit/SKILL.md` and `docs/agents/test-audit.md`; from those two files it reports violations only, on top of its usual brief.
+3. The Standards brief names the leanness check in `CODING_STANDARDS.md`.
 4. Every finding quotes the applicable rule or spec sentence and includes a code excerpt or failing output. Sub-agents only report and leave no changes.
 5. The word limit excludes the multi-write and authorization evidence `CODING_STANDARDS.md` requires.
 6. A later round gives each sub-agent every earlier report and disposition.

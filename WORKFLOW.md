@@ -82,7 +82,8 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
+5. When the change alters tests or program behavior, one reviewer in fresh context then runs `test-audit` once, as [its adapter](docs/agents/test-audit.md#at-the-pre-pr-gate) says, and only reports. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
+6. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                                  | Action                                  |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
@@ -100,6 +101,8 @@ The first round covers the whole diff against the verified integration base; a l
 | New behavior, redesign or new approach                          | Whole diff, both axes          |
 | Other fixes; merging `main` with conflicts or overlapping files | Only that change, both axes    |
 | A fix the review spelled out, or only report text               | None                           |
+| Fixes for the test audit that touch only tests                  | None, and no second audit      |
+| A fix for a program error the test audit found                  | Only that fix, both axes       |
 | Merging `main` without conflicts or overlapping files           | None; wait for CI on that head |
 
 A reviewer may widen the scope; the author may not narrow it.
@@ -115,7 +118,7 @@ The text holds only these and what another rule puts in the pull request, aiming
 - `## Merge Danger`: `Door` and `Blast Radius`;
 - `## 摘要`, last.
 
-Details go in pull request artifacts, only when there is something to put there: `assessment` (callers, noticeable differences, exclusions, unchanged knowledge), `verification` (runs, commits, what was not checked), `review` (rounds, findings, dispositions, measurements), `Visual Diff` (every Before and After), `code-tour` (large diffs). They belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data, show no account or invitation, and look at every image first.
+Details go in pull request artifacts, only when there is something to put there: `assessment` (callers, noticeable differences, exclusions, unchanged knowledge), `verification` (runs, commits, what was not checked), `review` (rounds, findings, dispositions, measurements; when the test audit ran, its findings and the commit it read), `Visual Diff` (every Before and After), `code-tour` (large diffs). They belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data, show no account or invitation, and look at every image first.
 
 Show Before and After at 390x844 and 1280x800 for every changed screen visible on both mobile and desktop. For a change to a shared component (`src/components/ui/`, `src/components/custom/` or a global token), also list every caller. For shared changes affecting more than 8 screens, capture every Storybook variant and the 3 most-used screens, and list the rest as not captured.
 

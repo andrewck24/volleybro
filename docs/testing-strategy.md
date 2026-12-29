@@ -22,7 +22,7 @@ Tag only the production smoke subset `@smoke`. Keep it read-only and use its sha
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behavior, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
+A test earns its maintenance cost only by protecting observable behavior, a credible regression, or an independent contract. To audit tests, follow the [test-audit adapter](agents/test-audit.md).
 
 **Before writing a test,** answer five questions; a missing answer means the test is not written yet:
 
