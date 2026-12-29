@@ -23,7 +23,7 @@
     },
     {
       "option": "Deduplicate by id in enqueued so the queue cannot collide with itself",
-      "reason": "That changes the queue's write semantics, affecting sent content and retry counts, a behavioural change to the queue itself. Taking the last item on the read side has the same effect without touching writes. Deduplicating is work for another change."
+      "reason": "That changes the queue's write semantics, affecting sent content and retry counts, a behavioral change to the queue itself. Taking the last item on the read side has the same effect without touching writes. Deduplicating is work for another change."
     }
   ],
   "consequences": [

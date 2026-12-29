@@ -12,7 +12,7 @@
     },
     {
       "option": "Show retry buttons in both cases",
-      "reason": "Pressing it offline inevitably fails. Users cannot tell why pressing it did nothing, and the only effective action (turning connectivity on) is not pointed out. This wrongly favours having an action over having the correct action."
+      "reason": "Pressing it offline inevitably fails. Users cannot tell why pressing it did nothing, and the only effective action (turning connectivity on) is not pointed out. This wrongly favors having an action over having the correct action."
     },
     {
       "option": "Show no button in either case, aligning with Google Docs and Notion",
