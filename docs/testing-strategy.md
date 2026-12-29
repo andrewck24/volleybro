@@ -6,15 +6,15 @@ Choose the test tier, replacement boundaries and file location before writing a 
 
 Choose a tier by the dependencies the test actually touches. Use the corresponding file suffix and location.
 
-| Tier        | What it touches                                                                             | File                                                         | Runs with                                              |
-| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
-| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                     | `pnpm test` (Vitest `backend` and `frontend` projects) |
-| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/` | `pnpm test:integration` (Vitest `integration` project) |
-| End-to-end  | A real client, the web app in a browser or a mobile app, against a deployed backend         | `*.e2e.ts` under `test/e2e/`                                 | `pnpm test:smoke` (Playwright)                         |
+| Tier        | What it touches                                                                             | File                                                                                           | Runs with                                                              |
+| ----------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                                                       | `pnpm test` (Vitest `backend` and `frontend` projects)                 |
+| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/`                                   | `pnpm test:integration` (Vitest `integration` project)                 |
+| End-to-end  | A real browser and application backend, isolated or deployed                                | `*.functional.ts` under `test/functional/` (isolated); `*.e2e.ts` under `test/e2e/` (deployed) | `node scripts/run-functional-e2e.ts` or `pnpm test:smoke` (Playwright) |
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing.
+End-to-end tests cover critical paths only. Keep isolated authenticated browser tests separate from deployed smoke tests; direct HTTP against a deployed backend is also end-to-end testing.
 
 Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
@@ -95,7 +95,25 @@ A route test whose assertion does not depend on the database is a route unit tes
 
 Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
-**What needs a real sign-in.** Only rendered auth-gated pages do. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+**What needs a real sign-in.** Rendered auth-gated pages need a real session. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+
+## Isolated Authenticated Functional Tests
+
+Use `test/functional/` when the contract crosses the browser, real application HTTP routes, Better Auth session validation, and persistent database changes. The initial test proves anonymous denial, owner and outsider sessions, authenticated team creation through the UI, unauthorized read and write rejection, and persistence after reload. It does not test Google OAuth, the deployed app, or real-device browser behaviour. Keep the narrower Vitest tests and the deployed read-only production smoke unchanged.
+
+The suite runs the application as a loopback-only Next.js development server against a disposable MongoDB replica set. A separate test-only Better Auth instance uses Test Utils to create two synthetic users with BSON ObjectId identifiers in the disposable database and verify their persisted records before creating signed sessions. Its plugin is never imported by the application or registered as an HTTP endpoint. Use an independently created per-run secret, synthetic Google configuration placeholders, and separate browser contexts. Never reuse production or staging credentials, cookies, databases, or account records.
+
+Run in a clean disposable checkout without any dotenv files. Use the locked package dependencies and the supported MongoDB runtime and Chromium required by the test host. The approved isolated runner caches these inputs before the no-network test process starts; for a fresh local disposable checkout, install them first:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+node scripts/run-functional-e2e.ts
+```
+
+A Linux host may need browser runtime packages provisioned separately before running the suite. Do not give the functional suite root privileges or access to cloud credentials. The runner starts its own database, creates its own synthetic identities, and cleans up the app and database on exit; do not point it at an already running database or app. The job controller may expose only the fixed `functional_checkpoint` stage names, numerical HTTP status and aggregate result/timing; do not publish raw browser output or session material.
+
+To add a critical authenticated flow, reuse the fixture and test only the cross-boundary behaviour that narrower tests cannot prove. Record positive and negative authorization evidence where relevant. A failed session, fixture read, or access assertion fails the run; fix the cause instead of bypassing authentication or relaxing the assertion. No production auth option, release gate, or deployed smoke setup changes are needed.
 
 ---
 
