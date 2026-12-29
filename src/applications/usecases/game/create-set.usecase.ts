@@ -8,9 +8,9 @@ import {
   type SetLineups,
   upsertEntries,
   validateLineupPlayers,
+  type NewSetConfirmation,
 } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import type { NewSetConfirmation } from "@/entities/result-command";
 import { type Lineup } from "@/entities/team";
 
 export interface ICreateSetInput {

@@ -1,11 +1,10 @@
 import { GamePreview } from "@/components/game/preview";
 import { SummaryDrawer } from "@/components/game/summary-drawer";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType, MoveType, scoringMoves } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { makeStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

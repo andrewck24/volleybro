@@ -2,11 +2,11 @@ import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
   MoveType,
-  type Player,
   Side,
+  type Game,
   assertSetCanBeAdded,
   assertSetCountAllowed,
-  deriveServingStatus,
+  isHomeServingAtEntry,
   deriveGameResults,
   deriveSetPhase,
   deriveSetStats,
@@ -15,13 +15,16 @@ import {
   getPreviousRally,
   isMatchEndedEarly,
   isSetEndedEarly,
-  type ScoredSet,
+  toScoredSet,
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 import { byScore } from "@test/support/fixtures/results";
 
-const player = (id: string | null): Player => ({
+type GamePlayer = NonNullable<Game["teams"]["home"]["players"]>[number];
+type ScoredSet = ReturnType<typeof toScoredSet>;
+
+const player = (id: string | null): GamePlayer => ({
   id: id as string,
   name: "P",
   number: 1,
@@ -144,17 +147,17 @@ describe("set derivation", () => {
     });
   });
 
-  describe("deriveServingStatus", () => {
+  describe("isHomeServingAtEntry", () => {
     it("falls back to the set's serve option with no rally yet", () => {
-      expect(deriveServingStatus({ ...set, entries: [] }, 0)).toBe(true);
+      expect(isHomeServingAtEntry({ ...set, entries: [] }, 0)).toBe(true);
       expect(
-        deriveServingStatus({ options: { serve: "away" }, entries: [] }, 0),
+        isHomeServingAtEntry({ options: { serve: "away" }, entries: [] }, 0),
       ).toBe(false);
     });
 
     it("gives serve to whoever won the previous rally", () => {
       const entries = [rally(false, 0, 1)];
-      expect(deriveServingStatus({ ...set, entries }, 1)).toBe(false);
+      expect(isHomeServingAtEntry({ ...set, entries }, 1)).toBe(false);
     });
   });
 

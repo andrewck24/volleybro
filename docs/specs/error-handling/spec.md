@@ -139,7 +139,7 @@ code:
   - src/app/api/games/[gameId]/sets/route.ts
   - src/lib/features/game/actions/create-substitution.ts
   - src/applications/usecases/record/set.usecase.ts
-  - src/entities/game.ts
+  - src/entities/game/
   - src/components/record/set-options/panel/options.tsx
   - src/lib/features/record/helpers/queries/serving-status.helper.ts
   - docs/architecture.md
@@ -154,7 +154,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/entities/scoring-moves.ts
+  - src/entities/game/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -517,7 +517,7 @@ code:
   - src/app/api/games/[gameId]/sets/route.ts
   - src/lib/features/game/actions/create-substitution.ts
   - src/applications/usecases/record/set.usecase.ts
-  - src/entities/game.ts
+  - src/entities/game/
   - src/components/record/set-options/panel/options.tsx
   - src/lib/features/record/helpers/queries/serving-status.helper.ts
   - docs/architecture.md
@@ -532,7 +532,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/entities/scoring-moves.ts
+  - src/entities/game/scoring-moves.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx

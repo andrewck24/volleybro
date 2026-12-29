@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
   "id": "APP-0026",
-  "title": "Away retains the same Team type with optional fields instead of a separate narrower type",
+  "title": "Away retains the same GameTeam type with optional fields instead of a separate narrower type",
   "capabilities": ["game-recording/persistence"],
-  "decision": "Make `id` / `players` / `staffs` optional on the **same `Team` type**, rather than splitting away into a separate narrower type. The reason is that the end state is convergence, not divergence: today the opponent is only a user-entered name because there is no mechanism to resolve the opponent's team, not because it is inherently not a team. Once team lookup and data-sharing capabilities are live, away will carry nearly the same structure as home, at which point the optional fields can simply be populated; two separate types would have to be merged again. Also remove `Match.weather` entirely: it is declared as `{ temperature: number }`, while the client always sends `{ temperature: \"\" }` (the initial form value is the only write in the entire repo), and **no UI reads or displays it**. Removal covers six places: `entities/game.ts`, the mongoose schema interface and schema definition, two client response/form schemas, and the initial form value. Existing game documents containing `weather` remain intact; the field is simply no longer mapped when read.",
+  "decision": "Make `id` / `players` / `staffs` optional on the **same `GameTeam` type** (named `Team` at the time of this decision), rather than splitting away into a separate narrower type. The reason is that the end state is convergence, not divergence: today the opponent is only a user-entered name because there is no mechanism to resolve the opponent's team, not because it is inherently not a team. Once team lookup and data-sharing capabilities are live, away will carry nearly the same structure as home, at which point the optional fields can simply be populated; two separate types would have to be merged again. Also remove `Match.weather` entirely: it is declared as `{ temperature: number }`, while the client always sends `{ temperature: \"\" }` (the initial form value is the only write in the entire repo), and **no UI reads or displays it**. Removal covers six places: `entities/game.ts`, the mongoose schema interface and schema definition, two client response/form schemas, and the initial form value. Existing game documents containing `weather` remain intact; the field is simply no longer mapped when read.",
   "context": "Writing a schema for `POST /api/games` revealed a type that misrepresents reality. `Team` in `src/entities/game.ts` declares `id`, `players`, and `staffs` as required, yet the app's own form only sends `home: { id, name, players, lineup }` and `away: { name }` — away lacks three required fields, and home lacks `staffs`. Moreover, `teamSchema` does not have `{ _id: false }`, so mongoose automatically generates an `_id` for away which is declared as `ref: \"Team\"` but references no Team. A schema faithfully following the type would reject the app's own game-creation request; one following the actual payload would not compile because the `{ id?: string }` produced by `z.infer` cannot be assigned to `{ id: string }` without a cast, and casts are precisely the source of these problems. The type must therefore change. The question is how: split away into a separate narrower type with no id by design, or make the three fields optional on the same `Team` type.",
   "alternatives": [
     {
@@ -24,11 +24,11 @@
     }
   ],
   "consequences": [
-    "The `Team` type agrees with what the app actually sends, so the `POST /api/games` schema requires no casts.",
+    "The `GameTeam` type agrees with what the app actually sends, so the `POST /api/games` schema requires no casts.",
     "All readers of `teams.away.players` or `teams.away.id` must handle undefined. Today there are none (away has never had those data), but the type now forces future readers to handle it.",
     "mongoose still generates an `_id` for away: this Change does not modify the `teamSchema` `_id` setting because that would affect reads of existing documents. The fake Team reference remains and is to be addressed by the work linking opponents to real teams.",
     "`Match.weather` disappears from the type, mongoose schema, and client schemas; reintroducing it requires both input and display and belongs within the multistep Game Setup refactor.",
-    "After `Team.staffs` becomes optional, staff snapshots at game time still have no writer. Their source is the team's officials roster, covered by a separate ticket."
+    "After `GameTeam.staffs` becomes optional, staff snapshots at game time still have no writer. Their source is the team's officials roster, covered by a separate ticket."
   ],
   "revisitTriggers": [
     "Opponents can be linked to real Teams: optional fields start being populated, at which point decide whether they should become required again and how to represent an unlinked opponent.",

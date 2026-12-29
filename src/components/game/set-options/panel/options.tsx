@@ -28,10 +28,7 @@ import {
 } from "@/components/ui/item";
 import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
-import {
-  newSetConfirmation,
-  type NewSetConfirmation,
-} from "@/entities/result-command";
+import { newSetConfirmation, type NewSetConfirmation } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";

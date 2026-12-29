@@ -5,7 +5,7 @@ import type { useStepSwipe } from "@/components/game/panel/use-step-swipe";
 import { Button } from "@/components/ui/button";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
-import type { ScoringMove } from "@/entities/scoring-moves";
+import type { ScoringMove } from "@/entities/game";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
