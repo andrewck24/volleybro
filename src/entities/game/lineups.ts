@@ -115,6 +115,11 @@ type CourtPlayer = Pick<LineupPlayer, "id" | "position"> & {
 
 const COURT_POSITIONS = 6;
 
+export type CourtRow = "front" | "back";
+
+export const rowOfZone = (zone: number): CourtRow =>
+  zone === 1 || zone >= 5 ? "back" : "front";
+
 const seqAt = (entries: readonly { seq: number }[], index: number) =>
   entries[index]?.seq ?? index;
 

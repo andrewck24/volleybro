@@ -1,6 +1,7 @@
 import { GameReason, ValidationError } from "@/entities/errors";
 import {
   lineupAtEntry,
+  rowOfZone,
   substituteIdsAtEntry,
   type Game,
   validateLineupPlayers,
@@ -184,5 +185,18 @@ describe("substituteIdsAtEntry", () => {
     const set = setOf({ starting: replaced });
 
     expect(substituteIdsAtEntry(set, 0, "p1")).toEqual(["s2"]);
+  });
+});
+
+describe("rowOfZone", () => {
+  it.each([
+    [1, "back"],
+    [2, "front"],
+    [3, "front"],
+    [4, "front"],
+    [5, "back"],
+    [6, "back"],
+  ])("places zone %i in the %s row", (zone, row) => {
+    expect(rowOfZone(zone)).toBe(row);
   });
 });

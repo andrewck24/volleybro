@@ -8,6 +8,7 @@ export {
   validateLineupPlayers,
   lineupAtEntry,
   substituteIdsAtEntry,
+  rowOfZone,
 } from "./lineups";
 export {
   type SetResultRequest,
@@ -49,7 +50,7 @@ export {
 export {
   type ScoringMove,
   scoringMoves,
-  scoringMovesAtZone,
+  scoringMovesAt,
   opponentErrorMoves,
 } from "./scoring-actions";
 export { getPreviousRally, isHomeServingAtEntry } from "./rallies";
