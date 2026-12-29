@@ -22,23 +22,11 @@ Tag only the production smoke subset `@smoke`. Keep it read-only and use its sha
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behavior, a credible regression, or an independent contract. To audit tests, follow the [test-audit adapter](agents/test-audit.md).
-
-**Before writing a test,** answer five questions; a missing answer means the test is not written yet:
-
-1. What observable behavior, invariant, or contract does it protect?
-2. What credible regression makes it fail?
-3. Why does existing coverage not catch that failure already? Each contract has one owner test at the tier this document assigns; another tier needs a risk of its own.
-4. Does it need a production seam — an export, flag, or hook — that no production caller needs? Then test at the real boundary instead.
-5. Does a fixture, helper, or handler for it already exist in the matching test support directory? Reuse it.
-
-A test must be able to fail: for every new or changed test, break the rule it protects and see it fail once; a regression test must fail on the code before the fix. Write expected values by hand: a test that takes them from the constant or function under test, asserts values it built itself, restates the implementation, or would break under a behavior-preserving refactor fails the gate.
+Each contract has one owner test, at the tier this document assigns. A test must be able to fail: for every new or changed test, break the rule it protects and see it fail once.
 
 A gap the [test audit](../.agents/skills/pre-pr-review/SKILL.md#test-audit) proves is blocking when the broken rule would store data wrong, lose it, or leave it unreadable; let someone read or change data they have no permission for; show a wrong score, winner, lineup or statistic; or keep a user from completing an action. Every other gap is non-blocking, for example an icon, a wording, a value nothing displays yet, or a rule that a second check also enforces.
 
 Do not assert on implementation call order outside controller tests.
-
-**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
 ---
 

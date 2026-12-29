@@ -68,7 +68,7 @@ Status shows progress: Todo → In progress → In review. The project sets it w
 ## Implementation
 
 1. Read the issue, the decisions it touches, git state and any workpad comment.
-2. Follow `implement` and `docs/testing-strategy.md`. A bug fix keeps a regression test that fails before the repair.
+2. Follow `implement` and `docs/testing-strategy.md`, and `test-audit` to write, change, move or delete tests. A bug fix keeps a regression test that fails before the repair.
 3. Commit each slice with its tests. The agent may split, merge or reorder slices within the agreed scope.
 4. When a term is redefined, sweep every identifier, text, test and criterion. Ask before deleting files outside the agreed scope.
 
