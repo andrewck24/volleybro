@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1000 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="rally-draft-title rally-draft-desc">
   <title id="rally-draft-title">Recording a rally: the entry draft</title>
-  <desc id="rally-draft-desc">Three taps stage a rally in a Redux Toolkit entry draft (player, our move, opponent move and outcome, with an opponent error skipping our move), and the preview's send action submits it.</desc>
+  <desc id="rally-draft-desc">Taps stage a rally in a Redux Toolkit entry draft (player, our move, cause; without a player, the losing side and then the cause), and the preview's send action submits it.</desc>
   <defs>
     <style>
       .paper { fill: #f2f2f6; }
@@ -45,16 +45,16 @@
   <path class="wire-accent" d="M 720 112 H 780" stroke-width="1.2" marker-end="url(#rally-draft-arrow-accent)"/>
   <path class="wire" d="M 140 144 V 208 Q 140 216 148 216 H 612 Q 620 216 620 208 V 145" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#rally-draft-arrow)"/>
   <rect class="paper" x="336" y="197" width="88" height="12" rx="2"/>
-  <text class="mono muted" x="380" y="206" font-size="8" text-anchor="middle" letter-spacing="0.06em">OPPONENT ERROR</text>
+  <text class="mono muted" x="380" y="206" font-size="8" text-anchor="middle" letter-spacing="0.06em">NO PLAYER</text>
   <rect class="node" x="40" y="80" width="200" height="64" rx="6" stroke-width="1"/>
-  <text class="ink" x="140" y="110" font-size="12" font-weight="600" text-anchor="middle">① Player</text>
-  <text class="mono muted" x="140" y="124" font-size="9" text-anchor="middle">tap court · setEntryDraftPlayer</text>
+  <text class="ink" x="140" y="110" font-size="12" font-weight="600" text-anchor="middle">① Player or side</text>
+  <text class="mono muted" x="140" y="124" font-size="9" text-anchor="middle">setEntryDraftPlayer / Loser</text>
   <rect class="node" x="280" y="80" width="200" height="64" rx="6" stroke-width="1"/>
   <text class="ink" x="380" y="110" font-size="12" font-weight="600" text-anchor="middle">② Our move</text>
-  <text class="mono muted" x="380" y="124" font-size="9" text-anchor="middle">setEntryDraftHomeMove</text>
+  <text class="mono muted" x="380" y="124" font-size="9" text-anchor="middle">setEntryDraftChoice</text>
   <rect class="node" x="520" y="80" width="200" height="64" rx="6" stroke-width="1"/>
-  <text class="ink" x="620" y="110" font-size="12" font-weight="600" text-anchor="middle">③ Opponent move</text>
-  <text class="mono muted" x="620" y="124" font-size="9" text-anchor="middle">setEntryDraftAwayMove</text>
+  <text class="ink" x="620" y="110" font-size="12" font-weight="600" text-anchor="middle">③ Cause</text>
+  <text class="mono muted" x="620" y="124" font-size="9" text-anchor="middle">setEntryDraftCause</text>
   <rect class="focal" x="780" y="80" width="180" height="64" rx="6" stroke-width="1"/>
   <text class="accent-t" x="870" y="110" font-size="12" font-weight="600" text-anchor="middle">Preview &amp; send</text>
   <text class="mono muted" x="870" y="124" font-size="9" text-anchor="middle">submits the draft</text>

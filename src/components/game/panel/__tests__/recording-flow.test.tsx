@@ -212,6 +212,13 @@ const flat = (rows: Row[]) =>
   );
 
 describe("a point of ours", () => {
+  it("shows -- on the side of the opponent while only our player is selected", async () => {
+    await open();
+    await tapPlayer(BACK);
+
+    expect(screen.getByText("--")).toBeInTheDocument();
+  });
+
   it.each(PLAYER_ROWS)(
     "after player %i wins with %s it offers the faults of the opponent with none chosen",
     async (player, action, causes) => {

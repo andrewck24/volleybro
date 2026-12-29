@@ -19,7 +19,7 @@ type RallyDraft = Pick<
   "player" | "loser" | "choice" | "cause"
 >;
 
-const otherSide = (side: TeamSide): TeamSide =>
+export const otherSide = (side: TeamSide): TeamSide =>
   side === "home" ? "away" : "home";
 
 export const causesOf = (action: ScoringAction): SideAction[] => {
@@ -49,7 +49,7 @@ export const autoCauseOf = (action: ScoringAction): SideAction | null => {
 };
 
 export const canClearCause = ({ choice }: RallyDraft): boolean =>
-  choice !== null && (isPointAction(choice) || causesOf(choice).length > 1);
+  choice !== null && !autoCauseOf(choice);
 
 export const draftSides = ({ player, choice, cause }: RallyDraft) => {
   const sides: RallySides = {};

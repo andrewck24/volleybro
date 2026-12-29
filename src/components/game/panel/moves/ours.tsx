@@ -16,6 +16,7 @@ import {
 import { useGame } from "@/hooks/use-data";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { gameActions } from "@/lib/features/game/game-slice";
+import { otherSide } from "@/lib/features/game/helpers";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
@@ -59,7 +60,7 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
     return (
       <Container data-move-grid="home">
         {LOSERS.map(({ loser, title, hint }) => {
-          const winner = loser === "home" ? "away" : "home";
+          const winner = otherSide(loser);
           const toggled = draft.loser === loser;
           const Icon = loser === "away" ? FiPlus : FiMinus;
           return (

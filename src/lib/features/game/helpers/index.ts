@@ -36,6 +36,7 @@ import {
   draftSides,
   draftWinner,
   isDraftSubmittable,
+  otherSide,
   playerlessCausesOf,
   rallyOfDraft,
 } from "@/lib/features/game/helpers/rally-draft.helper";
@@ -53,6 +54,7 @@ export {
   draftSides,
   draftWinner,
   isDraftSubmittable,
+  otherSide,
   playerlessCausesOf,
   rallyOfDraft,
   getSetScores,

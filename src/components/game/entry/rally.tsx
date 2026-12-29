@@ -59,7 +59,7 @@ export const Rally = ({
         )}
       </EntryText>
       <EntryText className="border-away">
-        {winner && !away && "--"}
+        {!away && "--"}
         {theirs && (
           <>
             <span className="flex size-6 items-center justify-center rounded-full bg-away text-away-foreground narrow:size-5">
