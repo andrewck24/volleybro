@@ -10,7 +10,7 @@ import { assertSixPlayerLineup } from "../capture/checks.ts";
 import { commitFiles, initRepository } from "./support/git-fixture.ts";
 
 const captureCli = fileURLToPath(
-  new URL("../capture/index.ts", import.meta.url),
+  new URL("../artifact/index.ts", import.meta.url),
 );
 
 test("capture refuses untracked files and allows ignored files", async () => {
@@ -24,7 +24,9 @@ test("capture refuses untracked files and allows ignored files", async () => {
       process.execPath,
       [
         captureCli,
-        "--label=before",
+        "visual-diff",
+        "capture",
+        "before",
         "--game=fixture",
         "--screen=/",
         "--storage-state=missing-state.json",

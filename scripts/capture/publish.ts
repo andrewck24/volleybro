@@ -216,7 +216,7 @@ ${frames}
 const asset = (name: string) =>
   readFileSync(new URL(`./visual-diff/${name}`, import.meta.url), "utf8");
 
-const style = () => `/*\n${asset("LICENSE")}*/\n${asset("page.css")}`;
+const style = () => asset("page.css");
 
 const DRAG_SLOP = 8;
 

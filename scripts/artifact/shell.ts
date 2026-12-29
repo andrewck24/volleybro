@@ -9,6 +9,11 @@ const HTML_ESCAPES: Record<string, string> = {
 export const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (character) => HTML_ESCAPES[character] ?? character);
 
+const license = readFileSync(
+  new URL("../capture/visual-diff/LICENSE", import.meta.url),
+  "utf8",
+);
+
 const commonStyle = readFileSync(
   new URL("./shell.css", import.meta.url),
   "utf8",
@@ -35,7 +40,7 @@ export function artifactPage({
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${heading}</title>
-<style>${commonStyle}
+<style>/*\n${license}*/\n${commonStyle}
 ${css}</style>
 </head>
 <body>
