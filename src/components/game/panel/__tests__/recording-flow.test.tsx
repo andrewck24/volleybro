@@ -206,6 +206,12 @@ const move = (outcome: "win" | "loss", action: string) =>
       .find((b) => b.getAttribute("data-move-outcome") === outcome)!,
   );
 
+const outcomes = () =>
+  screen
+    .getAllByRole("button")
+    .filter((element) => element.hasAttribute("aria-pressed"))
+    .map((element) => element.getAttribute("data-move-outcome"));
+
 const flat = (rows: Row[]) =>
   rows.flatMap(([player, action, causes]) =>
     causes.map(([label, stored]) => [player, action, label, stored] as const),
@@ -229,6 +235,7 @@ describe("a point of ours", () => {
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方失誤（可略過）");
+      expect(outcomes()).toEqual(causes.map(() => "win"));
       expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^10/);
     },
   );
@@ -298,6 +305,7 @@ describe("a point lost by our player", () => {
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方得分");
+      expect(outcomes()).toEqual(causes.map(() => "loss"));
       expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^01/);
       expect(sendIcon()).not.toBeInTheDocument();
     },
@@ -390,6 +398,9 @@ describe("a point without one of our players", () => {
     expect(offered()).toEqual(causes);
     expect(chosen()).toEqual([]);
     expect(title()).toBe(`${side}原因`);
+    expect(outcomes()).toEqual(
+      causes.map(() => (side === "對方失分" ? "win" : "loss")),
+    );
     expect(sendIcon()).not.toBeInTheDocument();
   });
 

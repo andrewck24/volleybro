@@ -15,6 +15,7 @@ import {
   applyEntry,
   causesOf,
   deriveEntryPhase,
+  draftWinner,
   playerlessCausesOf,
   rallyOfDraft,
 } from "@/lib/features/game/helpers";
@@ -89,7 +90,7 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
     : loser
       ? playerlessCausesOf(loser)
       : [];
-  const isPoint = choice ? !isPointAction(choice) : loser === "away";
+  const isPoint = draftWinner(draft) === "home";
   const isStacked = !choice && loser === "away";
   const Icon = isPoint ? FiPlus : FiMinus;
 
