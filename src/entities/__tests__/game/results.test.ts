@@ -1,6 +1,7 @@
 import { createDerivableRally as rally } from "@test/support/fixtures/derivable-rally";
 import {
   deriveGameResults,
+  deriveResultChanges,
   deriveSetPhase,
   deriveSetsWon,
   isMatchEndedEarly,
@@ -24,12 +25,14 @@ describe("set derivation", () => {
     });
 
     it("reports set point at 24 with a lead", () => {
-      expect(
-        deriveSetPhase({ targetScore: 25, entries: [rally(true, 24, 20)] }, 1),
-      ).toEqual({
-        isSetInProgress: true,
-        isSetPoint: true,
-      });
+      for (const entry of [rally(true, 24, 20), rally(false, 20, 24)]) {
+        expect(
+          deriveSetPhase({ targetScore: 25, entries: [entry] }, 1),
+        ).toEqual({
+          isSetInProgress: true,
+          isSetPoint: true,
+        });
+      }
     });
 
     it("ends the set at 25 with a two point lead", () => {
@@ -256,6 +259,30 @@ describe("set derivation", () => {
       ["played out", 1, byScore(true), [scored(25, 8)], false],
     ])("reports a match %s", (_label, setCount, result, sets, isEarly) => {
       expect(isMatchEndedEarly({ setCount, result, sets })).toBe(isEarly);
+    });
+  });
+
+  describe("deriveResultChanges", () => {
+    it("reports a saved match result that no longer holds, though every set result does", () => {
+      const won = {
+        result: byScore(true),
+        targetScore: 25,
+        entries: [rally(true, 25, 10)],
+      };
+      const game = {
+        info: { scoring: { setCount: 3 } },
+        result: byScore(true),
+        sets: [
+          won,
+          won,
+          { result: null, targetScore: 25, entries: [rally(true, 1, 0)] },
+        ],
+      };
+
+      expect(deriveResultChanges(game, 2)).toEqual({
+        results: { sets: [byScore(true), byScore(true), null], result: null },
+        sets: [],
+      });
     });
   });
 });

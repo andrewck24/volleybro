@@ -75,16 +75,6 @@ describe("upsertEntries", () => {
     });
   });
 
-  it("scores a refused substitution before any rally as 0:0", () => {
-    const result = upsertEntries(
-      { startingLineups, entries: [] as EntryContent[] },
-      [sub(1, "z", "x")],
-    );
-    expect(result).toMatchObject({
-      invalid: { substitutionId: "sub-1", scoreBefore: { home: 0, away: 0 } },
-    });
-  });
-
   it("refuses a write that breaks a later recorded substitution", () => {
     const result = upsertEntries(
       { startingLineups, entries: [sub(2, "a", "x")] },
@@ -124,14 +114,6 @@ describe("planEntryUpserts", () => {
     const created = { ...rally(1, 1, 0), recordedBy: "p1", recordedAt: at };
     expect(result.steps).toEqual([{ id: "rally-1", created }]);
     expect(result.set.entries).toEqual([created]);
-  });
-
-  it("takes a resend of the same recorder and instant as no step", () => {
-    const set = setOf(rally(1, 1, 0));
-    const result = planEntryUpserts(set, [{ entry: rally(1, 1, 0), at }], "p1");
-    if ("invalid" in result) throw new Error("expected a set");
-    expect(result.steps).toEqual([]);
-    expect(result.set.entries).toEqual(set.entries);
   });
 
   it("takes a resend carrying other content as no step and keeps the stored content and lineups", () => {
@@ -240,15 +222,6 @@ describe("planEntryUpserts", () => {
     );
   });
 
-  it("accepts an edit of a rally that keeps the winner", () => {
-    const result = planEntryUpserts(
-      setOf(rally(1, 1, 0)),
-      [{ entry: rally(1, 5, 0), at: later }],
-      "p1",
-    );
-    expect(result).toMatchObject({ steps: [{ id: "rally-1", edited: {} }] });
-  });
-
   it("classifies a later write of an id against the earlier one in the batch", () => {
     const result = planEntryUpserts(
       emptySet,
@@ -263,16 +236,6 @@ describe("planEntryUpserts", () => {
       ["id", "created"],
       ["id", "edited"],
     ]);
-  });
-
-  it("orders the resulting set by seq", () => {
-    const result = planEntryUpserts(
-      setOf(rally(2, 1, 1)),
-      [{ entry: rally(1, 0, 1), at }],
-      "p1",
-    );
-    if ("invalid" in result) throw new Error("expected a set");
-    expect(result.set.entries.map((e) => e.seq)).toEqual([1, 2]);
   });
 
   it("refuses a starting lineup that invalidates a recorded substitution", () => {

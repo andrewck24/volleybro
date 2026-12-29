@@ -40,6 +40,12 @@ describe("set derivation", () => {
     it("gives serve to whoever won the previous rally", () => {
       const entries = [rally(false, 0, 1)];
       expect(isHomeServingAtEntry({ ...set, entries }, 1)).toBe(false);
+      expect(
+        isHomeServingAtEntry(
+          { options: { serve: "away" }, entries: [rally(true, 1, 0)] },
+          1,
+        ),
+      ).toBe(true);
     });
   });
 });

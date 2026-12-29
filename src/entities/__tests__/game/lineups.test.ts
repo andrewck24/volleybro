@@ -44,15 +44,6 @@ describe("validateLineupPlayers", () => {
     ).not.toThrow();
   });
 
-  it("throws ValidationError when a referenced id is not on the roster", () => {
-    expect(() =>
-      validateLineupPlayers(
-        lineup({ starting: [{ id: "a" }, { id: "ghost" }] }),
-        roster,
-      ),
-    ).toThrow(ValidationError);
-  });
-
   it("reports a stale lineup rather than a correctable field", () => {
     expect(() =>
       validateLineupPlayers(lineup({ starting: [{ id: "ghost" }] }), roster),
@@ -63,6 +54,15 @@ describe("validateLineupPlayers", () => {
       }),
     );
   });
+
+  it.each(["liberos", "substitutes"] as const)(
+    "refuses an unknown id among the %s",
+    (list) => {
+      expect(() =>
+        validateLineupPlayers(lineup({ [list]: [{ id: "ghost" }] }), roster),
+      ).toThrow(ValidationError);
+    },
+  );
 
   it("validates nested sub ids", () => {
     expect(() =>
@@ -147,6 +147,28 @@ describe("lineupAtEntry", () => {
     expect(ids(starting)).toEqual(["l1", "p2", "p3", "p4", "p5", "p6"]);
   });
 
+  const cameOn = { id: "s1", sub: { id: "p2", entryIndex: { in: 12 } } };
+  const wentBack = {
+    id: "p2",
+    sub: { id: "s1", entryIndex: { in: 11, out: 12 } },
+  };
+
+  it.each([
+    ["the entry where the substitute came on", cameOn, 2, "p2"],
+    ["the entry after the substitute came on", cameOn, 3, "s1"],
+    ["the entry where the starter came back", wentBack, 2, "s1"],
+    ["the entry after the starter came back", wentBack, 3, "p2"],
+  ])("shows who was on court at %s", (_when, slot, entryIndex, playerId) => {
+    const set = setOf({
+      entries: [10, 11, 12, 13].map((seq) => homeRally(true, seq)),
+      starting: { 1: slot },
+    });
+
+    const { starting } = lineupAtEntry(set, entryIndex, true);
+
+    expect(starting[1]!.id).toBe(playerId);
+  });
+
   it("applies rotation, the libero and later substitutions to an earlier entry without changing the set", () => {
     const set = deepFreeze(
       setOf({
@@ -180,6 +202,23 @@ describe("substituteIdsAtEntry", () => {
 
     expect(substituteIdsAtEntry(set, entryIndex, playerId)).toEqual(expected);
   });
+
+  it.each([
+    ["while recording", 4],
+    ["while editing", 3],
+  ])(
+    "offers nobody for a player whose substitution is used up %s",
+    (_when, entryIndex) => {
+      const set = setOf({
+        entries: rallies([true, true, true, true]),
+        starting: {
+          1: { id: "p2", sub: { id: "s1", entryIndex: { in: 1, out: 2 } } },
+        },
+      });
+
+      expect(substituteIdsAtEntry(set, entryIndex, "p2")).toEqual([]);
+    },
+  );
 
   it("offers a starter the bench players who have not been used", () => {
     const set = setOf({ starting: replaced });

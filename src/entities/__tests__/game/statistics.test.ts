@@ -42,8 +42,6 @@ describe("set derivation", () => {
         expect(played?.[move]).toEqual({ success: 0, error: 0 });
       }
     });
-    const legal = () =>
-      deriveSetStats([rally(false, 0, 1, "p1"), rally(true, 1, 1, "p2")], set);
 
     it("counts team and player outcomes from the entries alone", () => {
       const stats = deriveSetStats(
@@ -82,7 +80,7 @@ describe("set derivation", () => {
       expect(stats.home[MoveType.ATTACK]).toEqual({ success: 1, error: 0 });
       expect(stats.away[MoveType.DEFENSE]).toEqual({ success: 0, error: 1 });
       expect(Object.keys(stats.players)).toEqual(["p2"]);
-      expect(stats.home.rotation).toBe(legal().home.rotation);
+      expect(stats.home.rotation).toBe(1);
     });
 
     it("treats a move type outside the enum the same way", () => {
@@ -93,7 +91,7 @@ describe("set derivation", () => {
       expect(stats.home[MoveType.ATTACK]).toEqual({ success: 1, error: 0 });
       expect(stats.away[MoveType.DEFENSE]).toEqual({ success: 0, error: 1 });
       expect(Object.keys(stats.players)).toEqual(["p2"]);
-      expect(stats.home.rotation).toBe(legal().home.rotation);
+      expect(stats.home.rotation).toBe(1);
     });
 
     it("reports allowances as used counts starting from zero", () => {
