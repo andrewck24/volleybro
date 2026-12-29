@@ -4,6 +4,7 @@ import {
   type Game,
   type Set,
 } from "@/entities/game";
+import { createRecordedSubstitution } from "@test/support/fixtures/entries";
 import { ralliesTo } from "@test/support/fixtures/rallies";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { byScore } from "@test/support/fixtures/results";
@@ -90,29 +91,48 @@ describe("game summaries", () => {
     });
   });
 
-  it("scores a rally with a single fault for the other side", async () => {
-    const game = await createGame(teamId, "Faults");
+  it("counts a rally of one side for the side that won it, and no other entry", async () => {
+    const game = await createGame(teamId, "One side");
     const ref = { gameId: game.id, setIndex: 0 };
+    const [starter, bench] = [oid(), oid()];
     await games().addSet(ref, {
       result: null,
       targetScore: 25,
       startingLineups: {
-        home: { starting: [], liberos: [], substitutes: [] },
+        home: {
+          starting: [{ gamePlayerId: starter }],
+          liberos: [],
+          substitutes: [{ gamePlayerId: bench }],
+        },
       },
       options: { serve: "home", time: { start: "10:00", end: "" } },
       entries: [],
     } as unknown as Set);
     const sides = [
+      { home: { action: "attack-point", gamePlayerId: oid() } },
+      { away: { action: "attack-point" } },
       { away: { action: "serve-fault" } },
       { away: { action: "rotation-fault" } },
       { away: { action: "penalty" } },
       { home: { action: "serve-fault", gamePlayerId: oid() } },
       { home: { action: "rotation-fault" } },
     ];
+    const entries = [
+      ...sides.map((side, seq) => ({
+        type: EntryType.RALLY,
+        id: `rally-${seq}`,
+        seq,
+        ...side,
+      })),
+      createRecordedSubstitution({
+        seq: sides.length,
+        players: { in: bench, out: starter },
+      }),
+    ];
     await games().upsertEntries(
       ref,
-      sides.map((side, seq) => ({
-        entry: { type: EntryType.RALLY, id: `fault-${seq}`, seq, ...side },
+      entries.map((entry) => ({
+        entry,
         at: new Date("2026-03-01T10:00:00Z"),
       })) as EntryWrite[],
       oid(),
@@ -120,8 +140,8 @@ describe("game summaries", () => {
 
     const [summary] = (await games().findGameSummaries(teamId)).data;
 
-    expect(summary!.teams.home.scores).toEqual([3]);
-    expect(summary!.teams.away.scores).toEqual([2]);
+    expect(summary!.teams.home.scores).toEqual([4]);
+    expect(summary!.teams.away.scores).toEqual([3]);
   });
 
   it("marks a match ended before the score decided it", async () => {

@@ -1,5 +1,9 @@
 import { Position } from "@/entities/team";
-import { getSetLineup } from "@/lib/features/game/helpers";
+import {
+  fromLineupDraft,
+  getSetLineup,
+  toLineupDraft,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import type { SetLineup } from "@/entities/game";
 
@@ -18,6 +22,25 @@ const makeGame = (
     sets,
     teams: { home: { lineup: teamLineup }, away: {} },
   }) as unknown as GameView;
+
+describe("a lineup edited as a draft", () => {
+  it("comes back with the same starters, liberos and substitutes", () => {
+    const lineup = (): SetLineup => ({
+      options: { liberoReplaceMode: 1, liberoReplacePosition: Position.MB },
+      starting: [
+        { gamePlayerId: "p1", position: Position.S },
+        { gamePlayerId: null, position: Position.OH },
+      ],
+      liberos: [{ gamePlayerId: "p2", position: Position.L }],
+      substitutes: [
+        { gamePlayerId: "p3", position: Position.OP },
+        { gamePlayerId: "p4", position: Position.MB },
+      ],
+    });
+
+    expect(fromLineupDraft(toLineupDraft(lineup()))).toEqual(lineup());
+  });
+});
 
 describe("getSetLineup", () => {
   it("returns the set's own starting lineup when the set exists", () => {

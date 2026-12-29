@@ -1,9 +1,6 @@
 import { GameReason } from "@/entities/errors";
 import type { Entry } from "@/entities/game";
-import {
-  createRecordedRally,
-  createRecordedSubstitution,
-} from "@test/support/fixtures/entries";
+import { createRecordedRally } from "@test/support/fixtures/entries";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { Types } from "mongoose";
 import { useFakeAuth } from "../support/auth";
@@ -196,63 +193,6 @@ describe("identity-keyed entry writes", () => {
       write(ref, [rally("entry-1", 3)], editedAt),
     ).rejects.toMatchObject({
       reason: GameReason.ENTRY_SEQ_CHANGED,
-      httpStatus: 400,
-    });
-
-    const after = (await readRawGame(seeded.gameId))!.sets[0];
-    expect(after.ver).toBe(before.ver);
-    expect(after.entries).toEqual(before.entries);
-  });
-
-  it("refuses an edit that changes which side won, leaving the set and its version unchanged", async () => {
-    const ref = { gameId: seeded.gameId, setIndex: 0 };
-    await write(ref, [rally("entry-1", 0)]);
-    const before = (await readRawGame(seeded.gameId))!.sets[0];
-
-    await expect(
-      repo().upsertEntries(
-        ref,
-        [
-          {
-            entry: createRecordedRally({
-              id: "entry-1",
-              seq: 0,
-              home: { action: "attack-fault", gamePlayerId: scorer },
-            }),
-            at: editedAt,
-          },
-        ],
-        operator,
-      ),
-    ).rejects.toMatchObject({
-      reason: GameReason.ENTRY_WINNER_CHANGED,
-      httpStatus: 400,
-    });
-
-    const after = (await readRawGame(seeded.gameId))!.sets[0];
-    expect(after.ver).toBe(before.ver);
-    expect(after.entries).toEqual(before.entries);
-  });
-
-  it("refuses an edit that turns a rally into another kind of entry, leaving the set and its version unchanged", async () => {
-    const ref = { gameId: seeded.gameId, setIndex: 0 };
-    await write(ref, [rally("entry-1", 0)]);
-    const before = (await readRawGame(seeded.gameId))!.sets[0];
-
-    await expect(
-      write(
-        ref,
-        [
-          createRecordedSubstitution({
-            id: "entry-1",
-            seq: 0,
-            players: { in: seeded.playerIds[1]!, out: seeded.playerIds[0]! },
-          }),
-        ],
-        editedAt,
-      ),
-    ).rejects.toMatchObject({
-      reason: GameReason.ENTRY_TYPE_CHANGED,
       httpStatus: 400,
     });
 

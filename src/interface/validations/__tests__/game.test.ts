@@ -137,6 +137,7 @@ describe("CreateSetSchema", () => {
     const body = {
       lineup: { ...lineup(), starting: [{ gamePlayerId: "" }] },
       options: { serve: "home" as const },
+      targetScore: 25,
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();
   });
@@ -145,6 +146,7 @@ describe("CreateSetSchema", () => {
     const body = {
       lineup: { ...lineup(), starting: [{ gamePlayerId: OID, extra: true }] },
       options: { serve: "home" as const },
+      targetScore: 25,
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();
   });
@@ -166,8 +168,11 @@ describe("RecordEntriesSchema substitutions", () => {
     ).not.toThrow();
   });
 
-  it("rejects an empty string for either substituted player", () => {
-    const body = { ...substitution(), players: { in: "", out: OID } };
+  it.each([
+    ["in", { in: "", out: OID }],
+    ["out", { in: OID, out: "" }],
+  ])("rejects an empty string for the player who goes %s", (_, players) => {
+    const body = { ...substitution(), players };
     expect(() => RecordEntriesSchema.parse([body])).toThrow();
   });
 

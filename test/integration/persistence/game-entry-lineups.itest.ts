@@ -23,7 +23,7 @@ const operator = oid();
 const recordedAt = new Date("2026-03-01T10:00:00.000Z");
 const options = { serve: "home" as const, time: { start: "10:00", end: "" } };
 
-describe("the lineup a set stores with its entries", () => {
+describe("the starting lineup and entries of a set under competing writes", () => {
   let seeded: SeededGame;
   let benchIds: string[];
   const repo = () => new GameRepositoryImpl();
@@ -118,7 +118,7 @@ describe("the lineup a set stores with its entries", () => {
     expect((await onCourt())[0]).toBe(benchIds[0]);
   });
 
-  it("keeps lineups and entries in step when two devices substitute different players at once", async () => {
+  it("keeps both substitutions when two devices substitute different players at once", async () => {
     await Promise.all([
       write([substitution("sub-a", 1, benchIds[0]!, 0)]),
       write([substitution("sub-b", 2, benchIds[1]!, 1)]),

@@ -60,6 +60,29 @@ describe("OursMoves while editing a rally the home side won", () => {
   });
 });
 
+describe("OursMoves without a player", () => {
+  it("offers the six faults of the opponent", async () => {
+    const { gameLoaded } = renderGame(
+      <GamePanel gameId="game-1" mode="general" />,
+      game,
+    );
+    await gameLoaded();
+
+    expect(
+      screen
+        .getAllByRole("button", { name: /^對方.+失誤$/ })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual([
+      "對方發球失誤",
+      "對方攔網失誤",
+      "對方攻擊失誤",
+      "對方防守失誤",
+      "對方二傳失誤",
+      "對方輪轉失誤",
+    ]);
+  });
+});
+
 describe("OursMoves for the selected player", () => {
   it.each([
     ["back", 1, "發球", "攔網"],

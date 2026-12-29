@@ -1,3 +1,4 @@
+import { GameOptionsSummary } from "@/components/game/options/summary";
 import {
   SummaryDrawer,
   SummaryDrawerCard,
@@ -572,6 +573,28 @@ const initializedStore = () => {
   });
   return store;
 };
+
+describe("the score of each entry row", () => {
+  it.each([
+    [
+      "the drawer of the recording page, newest first",
+      <SummaryDrawer key="drawer" gameId="game-1" state="expanded" />,
+      ["3", "0", "2", "0", "1", "0"],
+    ],
+    [
+      "the summary of a set, oldest first",
+      <GameOptionsSummary key="summary" gameId="game-1" />,
+      ["1", "0", "2", "0", "3", "0"],
+    ],
+  ])("is the score after that entry in %s", (_name, ui, expected) => {
+    renderDrawer(initializedStore(), ui);
+
+    const badges = screen.getAllByText(/^\d+$/, {
+      selector: "[data-score-badge]",
+    });
+    expect(badges.map((badge) => badge.textContent)).toEqual(expected);
+  });
+});
 
 describe("SummaryDrawer", () => {
   it.each([

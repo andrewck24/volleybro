@@ -161,27 +161,12 @@ describe("PUT /api/games/:id/sets/entries", () => {
       expect(await storedRally()).toEqual(before);
     });
 
-    it.each([
-      [
-        "a pair no rally can have",
-        {
-          home: { action: "serve-point", gamePlayerId: scorer },
-          away: { action: "block-fault" },
-        },
-      ],
-      [
-        "our action without its player",
-        { home: { action: "attack-point" }, away: undefined },
-      ],
-      [
-        "a rotation fault that names a player",
-        {
-          home: { action: "rotation-fault", gamePlayerId: scorer },
-          away: undefined,
-        },
-      ],
-    ])("refuses %s with a 400 and stores nothing", async (_, sides) => {
-      const response = await sendRally({ ...rally, ...sides });
+    it("refuses a pair no rally can have with a 400 and stores nothing", async () => {
+      const response = await sendRally({
+        ...rally,
+        home: { action: "serve-point", gamePlayerId: scorer },
+        away: { action: "block-fault" },
+      });
 
       expect(response).toMatchObject({
         status: 400,

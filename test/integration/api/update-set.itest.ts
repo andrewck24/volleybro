@@ -83,7 +83,7 @@ describe("PUT /api/games/:id/sets", () => {
       expect(sub.status).toBe(200);
     });
 
-    it("recomputes the current lineup from an edited starting lineup", async () => {
+    it("keeps a recorded substitution valid on an edited starting lineup", async () => {
       const edited = structuredClone(withBench);
       edited.starting[5]!.position = Position.OP;
 

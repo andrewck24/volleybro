@@ -127,6 +127,7 @@ describe("the rally a finished draft is recorded as", () => {
       );
 
       expect(rallies.length).toBeGreaterThan(0);
+      expect(rallies).not.toContain(null);
       expect(rallies.filter((rally) => !passesSchema(rally))).toEqual([]);
     },
   );

@@ -8,12 +8,20 @@ describe("getTeamsStats", () => {
     home: { action, gamePlayerId: "p1" },
   });
 
+  const opponentFault = {
+    type: EntryType.RALLY,
+    away: { action: "serve-fault" },
+  };
+
   const mockGame = {
     sets: [
-      { options: { serve: "home" }, entries: [point("attack-point")] },
       {
         options: { serve: "home" },
-        entries: [point("block-point"), point("serve-point")],
+        entries: [point("attack-point"), opponentFault],
+      },
+      {
+        options: { serve: "home" },
+        entries: [point("block-point"), opponentFault, point("serve-point")],
       },
     ],
   } as unknown as Pick<GameView, "sets">;
@@ -34,6 +42,8 @@ describe("getTeamsStats", () => {
       "block-point": 1,
       "serve-point": 1,
     });
+    expect(stats.home.opponentError).toBe(2);
+    expect(stats.away.opponentError).toBe(0);
     expect(stats.away.unrecordedFault).toBe(3);
   });
 
