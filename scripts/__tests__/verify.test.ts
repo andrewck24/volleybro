@@ -255,6 +255,10 @@ test("the CI scope job reads the pull request diff, including a moved script", (
   writeFileSync(join(cwd, "scripts", "run-signed-in-e2e.ts"), "export {};\n");
   commit("signed-in runner only");
   assert.equal(needed(), "workflow-tests=true\nblueprint=false\napp=true");
+  mkdirSync(join(cwd, "test", "signed-in"), { recursive: true });
+  writeFileSync(join(cwd, "test", "signed-in", "a.e2e.ts"), "export {};\n");
+  commit("signed-in test only");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=false\napp=true");
 });
 
 test("pnpm verify runs static analysis and unit tests, and static no longer runs the workflow tests", () => {

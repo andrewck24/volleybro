@@ -9,7 +9,6 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -21,6 +20,7 @@ import {
   readPull,
   retainedFile,
 } from "../artifact/publish.ts";
+import { freePort } from "../free-port.ts";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import {
   publishRefusal,
@@ -85,16 +85,6 @@ const readPublishOptions = (args: string[]) =>
     options: { out: { type: "string", default: DEFAULT_OUT } },
   }).values;
 type Options = ReturnType<typeof readCaptureOptions>;
-
-function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer().once("error", fail);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => done(port));
-    });
-  });
-}
 
 function runNext(args: string[], env: NodeJS.ProcessEnv, log: string) {
   const fd = openSync(log, "a");

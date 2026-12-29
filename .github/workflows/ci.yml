@@ -140,7 +140,6 @@ jobs:
 
       - run: pnpm test:integration
 
-  # Not part of Verify: it reports, and a merge does not require it.
   signed-in:
     name: Signed-in browser flow
     runs-on: ubuntu-latest
