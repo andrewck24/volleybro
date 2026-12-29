@@ -285,7 +285,7 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     assert.equal(
       (
         html.match(
-          /class="line [^"]*annotation-outline annotation-primary"/g,
+          /class="line [^"]*annotation-outline annotation-primary[^"]*"/g,
         ) ?? []
       ).length,
       2,
@@ -293,14 +293,14 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     assert.equal(
       (
         html.match(
-          /class="line [^"]*annotation-outline annotation-destructive"/g,
+          /class="line [^"]*annotation-outline annotation-destructive[^"]*"/g,
         ) ?? []
       ).length,
       1,
     );
     assert.doesNotMatch(
       html,
-      /class="line [^"]*annotation-outline annotation-(?:secondary|warning)"/,
+      /class="line [^"]*annotation-outline annotation-(?:secondary|warning)[^"]*"/,
     );
     assert.match(
       html,

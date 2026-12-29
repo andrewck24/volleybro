@@ -263,6 +263,12 @@ test(
           );
           assert.equal(await page.locator(".annotation-outline").count(), 2);
           assert.equal(
+            await page
+              .locator(".annotation-outline-start.annotation-outline-end")
+              .count(),
+            2,
+          );
+          assert.equal(
             await page.locator(".line.add.annotation-outline").count(),
             2,
           );
@@ -287,11 +293,9 @@ test(
           const annotated = page
             .locator(".line.add.annotation-outline")
             .first();
-          assert.equal(
-            await annotated.evaluate(
-              (row) => getComputedStyle(row).outlineStyle,
-            ),
-            "solid",
+          assert.notEqual(
+            await annotated.evaluate((row) => getComputedStyle(row).boxShadow),
+            "none",
           );
           assert.equal(
             await annotated.evaluate(

@@ -153,8 +153,19 @@ nav .sub {
   }
 }
 .code .annotation-outline {
-  outline: 1px solid var(--annotation-border);
-  outline-offset: -1px;
+  --outline-top: transparent;
+  --outline-bottom: transparent;
+  box-shadow:
+    inset 1px 0 var(--annotation-border),
+    inset -1px 0 var(--annotation-border),
+    inset 0 1px var(--outline-top),
+    inset 0 -1px var(--outline-bottom);
+}
+.code .annotation-outline-start {
+  --outline-top: var(--annotation-border);
+}
+.code .annotation-outline-end {
+  --outline-bottom: var(--annotation-border);
 }
 .code-omission {
   color: var(--fg-muted);

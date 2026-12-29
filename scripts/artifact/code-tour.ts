@@ -93,7 +93,11 @@ function excerptIndices(rows: Row[], side: Stop["side"], ranges: Range[]) {
 function annotationTargets(stop: Stop, rows: Row[], selected: Set<number>) {
   const outline = new Map<
     number,
-    z.infer<typeof annotationSchema>["variant"]
+    {
+      variant: z.infer<typeof annotationSchema>["variant"];
+      start: boolean;
+      end: boolean;
+    }
   >();
   const notes = new Map<number, z.infer<typeof annotationSchema>[]>();
   const refs = new Map<number, number[]>();
@@ -105,11 +109,15 @@ function annotationTargets(stop: Stop, rows: Row[], selected: Set<number>) {
     });
     if (end < start || indices.length !== end - start + 1)
       throw new Error("Annotation must target visible source rows");
-    for (const index of indices) {
+    for (const [position, index] of indices.entries()) {
       if (annotation.outline) {
         if (outline.has(index))
           throw new Error("Overlapping annotation outlines");
-        outline.set(index, annotation.variant);
+        outline.set(index, {
+          variant: annotation.variant,
+          start: indices[position - 1] !== index - 1,
+          end: indices[position + 1] !== index + 1,
+        });
       }
       refs.set(index, [...(refs.get(index) ?? []), i]);
     }
@@ -296,7 +304,7 @@ export async function buildTour(input: unknown, base: string, head: string) {
         const outline = annotations.outline.get(index);
         const refs = annotations.refs.get(index);
         const noteId = (i: number) => `${id}-annotation-${i + 1}`;
-        rows += `<div class="line ${row.kind}${outline ? ` annotation-outline annotation-${outline}` : ""}"${refs ? ` aria-describedby="${refs.map(noteId).join(" ")}"` : ""}><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
+        rows += `<div class="line ${row.kind}${outline ? ` annotation-outline annotation-${outline.variant}${outline.start ? " annotation-outline-start" : ""}${outline.end ? " annotation-outline-end" : ""}` : ""}"${refs ? ` aria-describedby="${refs.map(noteId).join(" ")}"` : ""}><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
         for (const note of annotations.notes.get(index) ?? []) {
           const i = stop.annotations!.indexOf(note);
           rows += `<aside id="${noteId(i)}" class="code-annotation annotation-${note.variant}" aria-label="Code annotation"><strong>${note.variant}</strong> · <a href="${sourceLink(note.range)}">${rangeLabel(note.range)}</a><div>${escapeHtml(note.text)}</div></aside>`;
