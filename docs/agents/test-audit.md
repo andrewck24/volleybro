@@ -14,14 +14,3 @@ The vendored `test-audit` skill comes from another repository and names that rep
 | classify the changed gate with `node scripts/check-changed.mjs --dry-run`    | `pnpm verify:all --dry-run` prints which lanes the diff runs.                                                                                                                                                                                                        |
 | CI routing, test inventories and shrink-only line-cap baselines              | Vitest projects in `vitest.config.ts` route tests by path, and VolleyBro keeps no test inventory or line-cap baseline; a moved test only needs the tier home `docs/testing-strategy.md` names.                                                                       |
 | durable test-ownership rules in the subsystem's `AGENTS.md`                  | `docs/testing-strategy.md`, the one home for test rules.                                                                                                                                                                                                             |
-
-## At the Pre-PR gate
-
-The auditor reads this adapter, the skill and the change, then:
-
-1. Lists every rule the change adds or alters.
-2. Finds the test that owns each rule.
-3. Proves a gap by breaking the program so the rule no longer holds and seeing the tests stay green.
-4. Reports the gaps, and the tests of little value.
-
-The run ends at the report: the auditor restores everything it broke and leaves no changes.
