@@ -42,7 +42,7 @@ A change to a domain type starts in `src/entities/`, then updates the matching `
 
 A test sits at the layer [`docs/testing-strategy.md`](./docs/testing-strategy.md) assigns it, mocking only what that layer's school says to mock.
 
-The Standards review applies that document's Test Value and Test Support Code rules. Flag duplicate proof, and call-shape assertions (asserting which internal function ran or with what arguments instead of the observable result), against those rules and the layer's testing school.
+The Standards review checks that tier, what is mocked, call-shape assertions (asserting which internal function ran or with what arguments instead of the observable result) against the layer's school, and that document's Test Support Code rules. Whether a test has value, duplicate proof and missing tests belong to the [test audit](.agents/skills/pre-pr-review/SKILL.md#test-audit).
 
 ## Delivery checks
 
