@@ -16,23 +16,23 @@ Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflo
 
 End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing.
 
-Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
+Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behavior. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
 ---
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behaviour, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
+A test earns its maintenance cost only by protecting observable behavior, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
 
 **Before writing a test,** answer five questions; a missing answer means the test is not written yet:
 
-1. What observable behaviour, invariant, or contract does it protect?
+1. What observable behavior, invariant, or contract does it protect?
 2. What credible regression makes it fail?
 3. Why does existing coverage not catch that failure already? Each contract has one owner test at the tier this document assigns; another tier needs a risk of its own.
 4. Does it need a production seam — an export, flag, or hook — that no production caller needs? Then test at the real boundary instead.
 5. Does a fixture, helper, or handler for it already exist in the matching test support directory? Reuse it.
 
-A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
+A test that asserts values it built itself, restates the implementation, or would break under a behavior-preserving refactor fails the gate. A regression test must fail on the code before the fix.
 
 Do not assert on implementation call order outside controller tests.
 
@@ -58,9 +58,9 @@ A unit test replaces only what is out of process — the network and the databas
 
 **Classical (state verification)** asserts on the output or resulting state after exercising the code with real collaborators. It is the default.
 
-**London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
+**London (behavior verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
 
-Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
+Repository query and write behavior is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
@@ -77,7 +77,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognize them.
 
 ---
 
@@ -88,14 +88,14 @@ Use the engine and topology of the production database in a disposable instance,
 The directory says what a test proves:
 
 - **`test/integration/api/`** — assertions that depend on a real database read or write reached through a route. Arrange and read data only through routes and repository interfaces, never through the driver, a Mongoose schema, or a helper that writes through them.
-- **`test/integration/persistence/`** — database behaviour itself, entering at a repository or use case. These tests may use the driver directly.
+- **`test/integration/persistence/`** — database behavior itself, entering at a repository or use case. These tests may use the driver directly.
 - **`test/integration/support/`** — helpers, with no tier suffix.
 
 A route test whose assertion does not depend on the database is a route unit test instead.
 
 Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
-**What needs a real sign-in.** Only rendered auth-gated pages do. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+**What needs a real sign-in.** Only rendered auth-gated pages do. Server behavior runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
 
 ---
 

@@ -4,7 +4,7 @@ Extract a shared `assertObjectId` guard for MongoDB ObjectId path-parameter vali
 
 ## Motivation
 
-Only `src/app/api/teams/[teamId]/route.ts` validates the `teamId` path segment against the ObjectId format before using it. Ten other route handlers that accept `teamId`, `gameId`, or `playerId` pass the raw path string directly into the service/authorization/repository layer. When a caller sends a syntactically invalid string (e.g. `"undefined"`, `"bad-id"`), Mongoose constructs `new Types.ObjectId(id)` and throws a `BSONError`. `translateRepositoryError` does not recognise `BSONError`, so the error falls through to a generic 500 — masking an input error that should be a 400.
+Only `src/app/api/teams/[teamId]/route.ts` validates the `teamId` path segment against the ObjectId format before using it. Ten other route handlers that accept `teamId`, `gameId`, or `playerId` pass the raw path string directly into the service/authorization/repository layer. When a caller sends a syntactically invalid string (e.g. `"undefined"`, `"bad-id"`), Mongoose constructs `new Types.ObjectId(id)` and throws a `BSONError`. `translateRepositoryError` does not recognize `BSONError`, so the error falls through to a generic 500 — masking an input error that should be a 400.
 
 ## Proposed Solution
 

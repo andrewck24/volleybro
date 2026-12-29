@@ -66,5 +66,5 @@
 
 ## 9. Post-review fixes (2026-04-30)
 
-- [x] 9.1 Fix in-flight refresh not cancelled on unmount: add `mountedRef` (separate `useEffect` with `[]` deps) to `src/hooks/use-pull-to-refresh.ts`; guard both `setState` calls in the async `onTouchEnd` path (`catch` block and `finally` block) with `if (mountedRef.current)`; `clearTimeout` and `isRefreshingRef.current = false` remain unconditional so timers are always cleaned up regardless of mount state.
+- [x] 9.1 Fix in-flight refresh not canceled on unmount: add `mountedRef` (separate `useEffect` with `[]` deps) to `src/hooks/use-pull-to-refresh.ts`; guard both `setState` calls in the async `onTouchEnd` path (`catch` block and `finally` block) with `if (mountedRef.current)`; `clearTimeout` and `isRefreshingRef.current = false` remain unconditional so timers are always cleaned up regardless of mount state.
 - [x] 9.2 Fix scroll-top guard test teardown in `src/hooks/__tests__/use-pull-to-refresh.test.ts`: replace `try/finally delete scrollingElement` with `beforeEach`/`afterEach` pair inside the `describe("scroll-top guard")` block; `beforeEach` sets `scrollTop: 100`, `afterEach` restores to JSDOM default `get: () => null` via `Object.defineProperty` (not `delete`).

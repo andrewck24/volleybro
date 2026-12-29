@@ -32,7 +32,7 @@ Consent is explicit, in the conversation or on the issue, for one item or a name
 
 Always ask first, and always run the pre-implementation review, for work that deletes a feature, touches production data, changes authentication, sessions, secrets, permissions or a production gate, spends money, or cannot be undone. Activating a platform or production resource needs its own consent, configuration read-back and recovery verification; production activation comes after G2.
 
-A small fix goes straight to a pull request without G1 when it follows established practice, needs no developer judgement, and is not in the list above; the pull request names the practice. A bug found during other work gets its own pull request, limited to that bug.
+A small fix goes straight to a pull request without G1 when it follows established practice, needs no developer judgment, and is not in the list above; the pull request names the practice. A bug found during other work gets its own pull request, limited to that bug.
 
 ## Intake
 
@@ -48,7 +48,7 @@ A small fix goes straight to a pull request without G1 when it follows establish
 
 Plan again when work outgrows its size.
 
-The spec only records what was agreed. When writing it raises something new, or implementation needs a different scope, behaviour, acceptance criterion or architecture, stop and ask; completed work and evidence stay valid.
+The spec only records what was agreed. When writing it raises something new, or implementation needs a different scope, behavior, acceptance criterion or architecture, stop and ask; completed work and evidence stay valid.
 
 ### Pre-implementation review
 
@@ -57,7 +57,7 @@ One fresh-context agent reads the spec, and the slices when there are any, once 
 ### Size and shape
 
 - Aim for at most 5 slices and 30 changed `src` files; past that, look for a split.
-- Work either changes structure (behaviour stays; existing tests and a dependency-direction check pass) or behaviour, never both.
+- Work either changes structure (behavior stays; existing tests and a dependency-direction check pass) or behavior, never both.
 - One spec whose parts can ship separately is delivered in **shards**: the spec lists them, their order, and which one proves each criterion. Each shard has its own branch, pull request and G2, and no G1 of its own.
 - Every pull request leaves `main` ready to release: it works without a later pull request, and users never meet a half-finished feature. When a release also needs a data script or a setting, the pull request text says what to run and when.
 
@@ -82,12 +82,12 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. An agent that did not write the code checks user-visible behaviour in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
+5. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
 | Finding      | Meaning                                                                                                                                        | Action                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, or wrong documentation added by this pull request | Fix                                     |
-| Scope creep  | Behaviour nobody asked for                                                                                                                     | Remove, or list as a deviation for G2   |
+| Scope creep  | Behavior nobody asked for                                                                                                                      | Remove, or list as a deviation for G2   |
 | Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                 | Fix, dismiss or follow up; no new round |
 | Ask          | An unclear security, data or authorization question                                                                                            | Stop and ask the developer              |
 
@@ -97,7 +97,7 @@ The first round covers the whole diff against the verified integration base; a l
 
 | Change since the last reviewed commit                           | Review again                   |
 | --------------------------------------------------------------- | ------------------------------ |
-| New behaviour, redesign or new approach                         | Whole diff, both axes          |
+| New behavior, redesign or new approach                          | Whole diff, both axes          |
 | Other fixes; merging `main` with conflicts or overlapping files | Only that change, both axes    |
 | A fix the review spelled out, or only report text               | None                           |
 | Merging `main` without conflicts or overlapping files           | None; wait for CI on that head |

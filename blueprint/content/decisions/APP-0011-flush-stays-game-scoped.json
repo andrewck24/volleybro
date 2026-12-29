@@ -11,7 +11,7 @@
   "alternatives": [
     {
       "option": "Hoist the flush to a global provider that sends everything at app start",
-      "reason": "Delivers on restart without the user navigating anywhere, and is where this ends up. But the hook's signature is game-scoped throughout — enqueue needs the current game and set, the flush filters by game, and writing the response back to the cache goes through `useGame(gameId)`, which cannot be called per game in a loop. It also has to rebuild the authorisation gate that mounting under the game screen provides for nothing. That is the outbox, and it belongs with the conflict semantics that make an outbox safe."
+      "reason": "Delivers on restart without the user navigating anywhere, and is where this ends up. But the hook's signature is game-scoped throughout — enqueue needs the current game and set, the flush filters by game, and writing the response back to the cache goes through `useGame(gameId)`, which cannot be called per game in a loop. It also has to rebuild the authorization gate that mounting under the game screen provides for nothing. That is the outbox, and it belongs with the conflict semantics that make an outbox safe."
     },
     {
       "option": "Keep the flush where it is but surface unsent work on the home screen",
@@ -31,7 +31,7 @@
   "revisitTriggers": [
     "`offline-recording` implements the outbox: both residual risks close, and this decision's premise — that delivery may depend on the user returning to the game — is exactly what that work removes.",
     "Field evidence that entries are in fact stranded because users do not return to a finished match, which would move the visibility half ahead of the rest of the outbox.",
-    "The recording screen stops being the only authenticated entry point to a game, which would weaken the free authorisation gate this decision relies on."
+    "The recording screen stops being the only authenticated entry point to a game, which would weaken the free authorization gate this decision relies on."
   ],
   "supersededBy": "APP-0095",
   "originChange": "retryable-queue-persistence"

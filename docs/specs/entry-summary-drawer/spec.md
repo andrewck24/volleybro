@@ -8,7 +8,7 @@ TBD - created by archiving change 'entry-ui'. Update Purpose after archive.
 
 ### Requirement: Summary is a single drawer: a peek that rises to an expanded sheet
 
-The Summary SHALL be independent of the Options dialog and SHALL be a single bottom drawer — not a separate peek plus a portalled modal — with two snap states, so the peek's top row is the top edge of the same drawer that expands. In its **idle/peek** state it SHALL show only a handle at the top edge and the top row beneath it, on the same card surface as the Options dialog. When **expanded** it SHALL rise to a dialog-scale sheet (~85dvh) with a backdrop overlay that appears only while expanded, and SHALL collapse back to the peek on overlay tap, Escape, or handle tap.
+The Summary SHALL be independent of the Options dialog and SHALL be a single bottom drawer — not a separate peek plus a portaled modal — with two snap states, so the peek's top row is the top edge of the same drawer that expands. In its **idle/peek** state it SHALL show only a handle at the top edge and the top row beneath it, on the same card surface as the Options dialog. When **expanded** it SHALL rise to a dialog-scale sheet (~85dvh) with a backdrop overlay that appears only while expanded, and SHALL collapse back to the peek on overlay tap, Escape, or handle tap.
 
 The drawer's scrollable list SHALL show every committed entry as an actionable row, newest first. The top row follows the two states: while recording, an uncommitted draft Preview bar SHALL sit above the committed list; while idle there SHALL be no separate Preview bar — the newest committed entry is simply the top row. The uncommitted draft SHALL NOT appear as a committed list row.
 

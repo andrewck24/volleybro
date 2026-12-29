@@ -15,17 +15,17 @@
     },
     {
       "option": "Let the client declare in the request that the set has finished",
-      "reason": "It puts the trust boundary on the wrong side and contradicts the server-authoritative scoring that synchronised recording requires."
+      "reason": "It puts the trust boundary on the wrong side and contradicts the server-authoritative scoring that synchronized recording requires."
     }
   ],
   "consequences": [
     "The server judges set completion, which requires the set-phase rule in the domain layer and is the first step toward server-authoritative scoring.",
     "The game summary aggregation and the game list keep working unchanged.",
     "A new game reads as undecided rather than lost; consumers of GameSummary must handle null.",
-    "Appending an entry and completing a set are two writes, so their combined failure behaviour must be defined."
+    "Appending an entry and completing a set are two writes, so their combined failure behavior must be defined."
   ],
   "revisitTriggers": [
-    "Synchronised recording settles on a stable identity for entries, since replacing entry N is not a stable target once writers are concurrent, and set completion must agree with whatever anchor it chooses.",
+    "Synchronized recording settles on a stable identity for entries, since replacing entry N is not a stable target once writers are concurrent, and set completion must agree with whatever anchor it chooses.",
     "A second consumer needs a derived value stored, which should reuse this pattern rather than reintroduce per-rally accumulation."
   ],
   "originChange": "game-positional-writes"
