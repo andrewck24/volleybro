@@ -1,48 +1,48 @@
 {
   "schemaVersion": 2,
   "id": "APP-0021",
-  "title": "寫入守衛是 entities 層的獨立 validator，Mongoose 的 required 只是欄位必要性的紀錄",
+  "title": "The write guard is a standalone entities-layer validator; Mongoose `required` only documents field necessity.",
   "capabilities": [
     "game-recording/rally-recording",
     "game-recording/persistence"
   ],
-  "decision": "新增 `validateRallyEntry` 至 `src/entities/game.ts`，緊鄰 `validateLineupPlayers`，由 `record-rallies.usecase.ts` 在授權之後、寫入之前逐筆呼叫，與 `create-set.usecase.ts` 呼叫 `validateLineupPlayers` 的層次與位置一致——entities 層的驗證在本 repo 一律是獨立 method（`validateLineupPlayers`、`validatePlayerStatus`），內嵌是其他層的做法。檢查每個欄位單獨合法：兩側的 `type` 在 `MoveType` 的合法值內（含範圍，不只是存在）、`num` 在 0 至 14、`win` 是 boolean、`score` 是數字。不檢查跨欄位一致性。`rallyDetailSchema` 與 `rallySchema` 的四個欄位仍然補上 `required: true`，但它的角色是**欄位必要性的紀錄**而非寫入守衛，並以兩行註解指向本記錄；`setSchema` 與 `gameSchema` 的 `win` 不加，它們在結果存在前刻意是 `null`。因為單元測試證明不了「有人在該拒絕時呼叫了它」，本決策附帶一條不可省的整合測試：畸形的球經真實 route 送出得到 400 且未被寫入。",
-  "context": "把 `rallyDetailSchema` 的 `score` / `type` / `num` 與 `rallySchema` 的 `win` 補上 `required: true` 是直覺的第一反應，但它攔不到任何東西。rally 的唯一寫入路徑是 `upsertEntries` 的 `bulkWrite`，裡面全是 `updateOne`，而 Mongoose 只對 `bulkWrite` 中的 `insertOne` 與 `replaceOne` 執行驗證；`updateOne` 不驗，`runValidators` 傳了也被忽略。以 `mongodb-memory-server` 實測：四個欄位全標 `required` 之後，`bulkWrite` + `$push` 仍然接受缺欄位的球（加不加 `runValidators` 都一樣），而同樣兩種指令形狀單獨以 `Model.updateOne(..., { runValidators: true })` 呼叫時會拒絕——是 `bulkWrite` 這個載體吃掉了驗證。同一組實測也顯示更新路徑只做 cast、不做 validate：`type: \"attack\"` 被 `CastError` 擋下，但缺欄位與超出 enum 範圍的值一律放行，所以災難有兩個入口而非一個。本專案已經掉進這個坑一次：`entrySchema` 的 `id` 與 `seq` 同樣標了 `required` 同樣不執行，`planEntryUpserts` 因此另外手寫了缺 id／seq 的檢查（原為 repository 內的 `anonymous` 檢查，現位於 entities 的 `planEntryUpserts`，Mongo adapter 只把它規劃出的步驟轉成寫入）。那道守衛防的是 arrayFilters 對 `null` 的匹配風險，起因雖是儲存機制的坑，守衛本身現已隨寫入規則落在 entities；「一顆球必須說得出球種」不是儲存機制的坑。",
+  "decision": "Add `validateRallyEntry` to `src/entities/game.ts`, next to `validateLineupPlayers`, and call it per entry in `record-rallies.usecase.ts` after authorization and before writing, matching the layer and placement of `validateLineupPlayers` in `create-set.usecase.ts`. Repository convention is standalone entity validators (`validateLineupPlayers`, `validatePlayerStatus`); embedded validation belongs to other layers. Validate each field individually: both sides' `type` must be within valid `MoveType` values (range, not just presence), `num` must be 0–14, `win` must be Boolean, and `score` must be numeric. Do not check cross-field consistency. Add `required: true` to the four fields of `rallyDetailSchema` and `rallySchema`, but only as **documentation of field necessity**, not a write guard; two comment lines point to this record. Do not add it to `win` in `setSchema` or `gameSchema`, which deliberately stays `null` before a result exists. Because unit tests cannot prove that someone called the validator when rejection was necessary, an indispensable integration test sends a malformed rally through a real route and verifies 400 and no write.",
+  "context": "Adding `required: true` to `score` / `type` / `num` in `rallyDetailSchema` and `win` in `rallySchema` is natural, but prevents nothing. Rally writes exclusively use `upsertEntries`'s `bulkWrite` with `updateOne` operations. Mongoose validates only `insertOne` and `replaceOne` within `bulkWrite`; `updateOne` does not validate and ignores `runValidators`. Testing with `mongodb-memory-server`: marking all four fields required still lets `bulkWrite` + `$push` accept a rally with missing fields, with or without `runValidators`, whereas the two command shapes used separately through `Model.updateOne(..., { runValidators: true })` reject it—`bulkWrite` swallows validation. The same experiment showed the update path casts but does not validate: `type: \"attack\"` is rejected by `CastError`, but missing fields and out-of-enum values pass, creating two paths to failure. This project already encountered this pitfall: `entrySchema` also marks `id` and `seq` required without enforcing them, so `planEntryUpserts` adds handwritten missing id/seq checks (formerly the repository's `anonymous` check, now in the entities-layer `planEntryUpserts`; Mongo adapter only translates planned steps into writes). That guard prevents arrayFilters from matching `null`; although caused by a storage mechanism pitfall, the guard now resides with the entities-layer write rules. Requiring a rally to identify its move type is not a storage pitfall.",
   "alternatives": [
     {
-      "option": "驗證寫進 `createRallyEntry` 內部，讓它結構上不可能被忘記",
-      "reason": "確實多一個性質：未來新增的寫入路徑自動受保護。但它會是 entities 層唯一的內嵌驗證，違反該層既有的一致慣例；而「被忘記」這個風險本來就該由整合測試承擔，而整合測試在兩種落點下都必須寫。用一致性去換一個已有其他機制覆蓋的性質，不划算。"
+      "option": "Embed validation in `createRallyEntry` so it structurally cannot be forgotten",
+      "reason": "Future write paths would indeed be automatically protected. However, this would be the only embedded validation in entities, violating that layer's convention; integration tests should cover the risk of forgetting, and are required for either placement. Trading consistency for a property covered elsewhere is not worthwhile."
     },
     {
-      "option": "守衛放在 repository，比照 `anonymous` 的 id/seq 檢查",
-      "reason": "誤讀了那個先例。`anonymous` 防的是 arrayFilters 把 `id: null` 匹配到所有其他 entry 的儲存機制風險，屬 infrastructure 的關切，原先放在 infrastructure 正確（現已隨寫入規則移到 entities 的 `planEntryUpserts`，adapter 只轉譯步驟）。領域規則放在 repository 會讓 entity 層對自己的不變式一無所知。"
+      "option": "Put the guard in the repository, following the `anonymous` id/seq check",
+      "reason": "Misreads the precedent. `anonymous` prevented arrayFilters matching `id: null` against other entries, an infrastructure concern; its original placement was correct, and it has since moved with the write rules to entities' `planEntryUpserts` while the adapter translates steps. Placing a domain rule in the repository leaves the entity layer unaware of its own invariant."
     },
     {
-      "option": "拆掉 `bulkWrite`，改成逐一 `updateOne` 加 `runValidators`，讓 `required` 真的生效",
-      "reason": "實測證明這樣 `required` 會執行，但代價是把一次 flush 的一趟往返變成 2N 趟。批次是為了對抗場館弱網路而刻意選的特性，拿掉它等於用一個已論證過的決策去換另一個。"
+      "option": "Replace `bulkWrite` with individual `updateOne` calls using `runValidators` to enforce `required`",
+      "reason": "Experiments demonstrate this enforces `required`, but changes a single round trip per flush into 2N. Batching was deliberately chosen for poor connectivity in venues; removing it trades one already-justified decision for another."
     },
     {
-      "option": "開啟 MongoDB 的 collection validator，取得一道任何 driver 都繞不過的約束",
-      "reason": "這是唯一 `bulkWrite` 繞不過的防線，但今天只有一個寫入者，代價是維護第二份 schema 定義與遷移流程，換一道現在沒有東西會去撞的牆。記為 revisit trigger 而非現在做。"
+      "option": "Enable a MongoDB collection validator for a constraint that no driver can bypass",
+      "reason": "This is the only defense `bulkWrite` cannot bypass, but with only one writer today, maintaining an additional schema and migration process builds a wall that nothing currently hits. Record as a revisit trigger."
     },
     {
-      "option": "既然 `required` 不執行就乾脆不加",
-      "reason": "程式碼會更誠實，但會丟掉一份剛做完的判斷。若資料庫評估選擇關聯式儲存，schema 裡標記為必要的欄位就是最直接的 `NOT NULL` 對照表；重新判斷一次的成本高於兩行註解。"
+      "option": "Omit `required` because it is not enforced",
+      "reason": "More honest code, but loses the newly made judgment. If database evaluation favors relational storage, the required fields in the schema are the most direct `NOT NULL` mapping; re-evaluating them costs more than two comment lines."
     }
   ],
   "consequences": [
-    "缺欄位或超出 `MoveType` 範圍的球從此進不了資料庫，且被拒絕時是帶訊息的 400，不是儲存層的 500。",
-    "`validateRallyEntry` 只涵蓋走 use case 的寫入路徑。匯入功能、遷移腳本或第二個 client 都繞得過，這是接受的殘餘風險，並由 revisit trigger 承接。",
-    "schema 裡的 `required` 是一個看得見卻不生效的東西，因此必須明文標註，否則下一個讀者會信賴它並移除 entity 層的守衛——那才是真正的損失。",
-    "`record-rallies.usecase.test.ts` 既有 fixture 若因不完整而開始失敗，那是正確訊號：修 fixture，不放寬驗證。",
-    "跨欄位一致性仍然無人守護——`num` 決定 `type` 與 `win`，三者可能互相矛盾。一致性檢查所需的 `scoringMoves` 位於 `src/entities/scoring-moves.ts`，檢查本身屬另一份工作。"
+    "Rallies missing fields or having out-of-range `MoveType` values can no longer enter the database; rejection yields a 400 with a message, not a storage-layer 500.",
+    "`validateRallyEntry` covers only writes through the use case. Imports, migration scripts, and a second client can bypass it; this accepted residual risk is covered by a revisit trigger.",
+    "`required` in the schema is visible but unenforced, so explicitly annotate it lest the next reader rely on it and remove the entity guard—the real loss.",
+    "If existing `record-rallies.usecase.test.ts` fixtures fail because of incomplete data, fix the fixtures rather than relax validation.",
+    "Cross-field consistency remains unguarded: `num` determines `type` and `win`, which can contradict each other. The required `scoringMoves` is in `src/entities/scoring-moves.ts`; consistency checks are separate work."
   ],
   "revisitTriggers": [
-    "出現第二個寫入者（匯入功能、資料遷移腳本、第二個 client），屆時 use case 層的守衛不再涵蓋全部路徑，collection validator 那道硬牆要重新評估。",
-    "資料庫評估選擇關聯式儲存：`NOT NULL` 由資料庫伺服器強制，第五層直接成立，schema 裡的 `required` 從紀錄轉為遷移對照，本記錄關於「它不是守衛」的部分隨之失效。",
-    "Mongoose 改為對 `bulkWrite` 中的 `updateOne` 執行驗證，屆時 `required` 會自己變成一道真的防線，本記錄的核心前提消失。",
-    "`scoringMoves` 下沉至 entities 之後，`validateRallyEntry` 擴充為包含跨欄位自洽檢查。",
-    "route 層的 request schema 上線之後，重新確認兩層驗證的分工：邊界回答「形狀對不對」，entity 回答「意義對不對」，兩者不應互相複製。"
+    "A second writer appears (import, migration script, or second client), so the use-case guard no longer covers every path; reconsider a collection validator.",
+    "Database evaluation selects relational storage: the server enforces `NOT NULL`, directly establishing the fifth layer; schema `required` becomes migration mapping rather than documentation, invalidating the \"not a guard\" part of this record.",
+    "Mongoose begins validating `updateOne` in `bulkWrite`, making `required` a genuine guard and removing the core premise.",
+    "Once `scoringMoves` moves down to entities, extend `validateRallyEntry` with cross-field consistency checks.",
+    "Once route-level request schemas ship, reconfirm responsibilities: the boundary checks shape, the entity checks meaning, without duplicating either."
   ],
   "originChange": "rally-entry-validation"
 }
