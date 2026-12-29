@@ -78,18 +78,18 @@ When work must wait or move to another session, push the branch and keep one wor
 
 ## Pre-PR gate
 
-1. Update affected knowledge on the branch (`docs/agents/blueprint.md`) and add a changeset when one applies.
+1. Update affected knowledge on the branch (`docs/agents/blueprint.md`), including any current document the change makes wrong, and add a changeset when one applies.
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
 5. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
-| Finding      | Meaning                                                                                                                                        | Action                                  |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, or wrong documentation added by this pull request | Fix                                     |
-| Scope creep  | Behavior nobody asked for                                                                                                                      | Remove, or list as a deviation for G2   |
-| Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                 | Fix, dismiss or follow up; no new round |
-| Ask          | An unclear security, data or authorization question                                                                                            | Stop and ask the developer              |
+| Finding      | Meaning                                                                                                                                                  | Action                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, or wrong documentation added or caused by this pull request | Fix                                     |
+| Scope creep  | Behavior nobody asked for                                                                                                                                | Remove, or list as a deviation for G2   |
+| Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                           | Fix, dismiss or follow up; no new round |
+| Ask          | An unclear security, data or authorization question                                                                                                      | Stop and ask the developer              |
 
 When two rounds in a row find the same root cause, change the approach instead of patching.
 
