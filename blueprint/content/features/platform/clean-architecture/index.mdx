@@ -7,7 +7,7 @@ Oxlint checks the import direction of production files across the browser and se
 
 ## Current behavior
 
-- `src/entities/` imports nothing outside `src/entities/`. It is safe in the browser bundle, which is what lets the server and the frontend share the same domain rules instead of each keeping a copy.
+- `src/entities/` imports nothing outside `src/entities/`; Oxlint also rejects package imports, including built-in Node modules and type imports, in its production files. It is safe in the browser bundle, which is what lets the server and the frontend share the same domain rules instead of each keeping a copy.
 - `src/shared/` holds retry, the recorder header name, the ObjectId pattern and the team short-name rule (`src/shared/team-nickname.ts`) for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
 - `src/applications/` imports no layer but itself, `src/entities/` and `src/shared/`. A use case takes its dependencies through a plain constructor and knows only the interfaces declared in `src/applications/`.
 - Typed factory functions in `src/infrastructure/` build what the server runs: the authentication and authorization services in `src/infrastructure/auth/services.ts`, the use cases in `src/infrastructure/di/usecases.ts`. Each call builds new instances.
@@ -21,8 +21,7 @@ Oxlint checks the import direction of production files across the browser and se
 
 ## Constraints
 
-- Boundary lint excludes `__tests__`. It checks aliased and relative imports, type imports, re-exports and dynamic imports. Inline TypeScript type queries such as `import("…").T` are outside the rule's coverage.
-- Entities must not acquire a server-only dependency. The moment they do, sharing them with the frontend becomes a leak rather than a decision.
+- Boundary lint excludes test files, including `__tests__`. It checks aliased and relative imports, type imports, re-exports and dynamic imports. Inline TypeScript type queries such as `import("…").T` are outside the rule's coverage.
 - Signatures on shared domain rules must not accept whole aggregates such as `Game`, or arrays typed to one side's shape. Accepting the minimum structure is what keeps the rule shareable.
 - A rule moved into a shared layer is not moved until the old callers use it and the old implementation is deleted. An exported function that nobody calls is a second implementation waiting to drift, which is the failure this rule exists to prevent.
 
