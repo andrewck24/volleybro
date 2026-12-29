@@ -91,17 +91,68 @@ function rangeLabel([start, end]: Range) {
   return start === end ? `L${start}` : `L${start}–L${end}`;
 }
 
+export function located<T>(place: string, work: () => T): T {
+  try {
+    return work();
+  } catch (error) {
+    throw new Error(`${place}: ${(error as Error).message}`, { cause: error });
+  }
+}
+
+const rangesOf = (stop: Stop): Range[] =>
+  stop.ranges ?? [[stop.start!, stop.end!]];
+
+const otherSide = (side: Stop["side"]): Stop["side"] =>
+  side === "before" ? "after" : "before";
+
+const SHOWN_RUNS = 8;
+
+function lineRuns(lines: number[]) {
+  const runs: Range[] = [];
+  for (const line of lines) {
+    const last = runs.at(-1);
+    if (last && line === last[1] + 1) last[1] = line;
+    else runs.push([line, line]);
+  }
+  const shown = runs.slice(0, SHOWN_RUNS).map(rangeLabel).join(", ");
+  const hidden = runs.length - SHOWN_RUNS;
+  return hidden > 0 ? `${shown} and ${hidden} more` : shown;
+}
+
+function linesOn(rows: Row[], side: Stop["side"]) {
+  return rows.flatMap((row) => row[side] ?? []);
+}
+
+function changesHint(rows: Row[], side: Stop["side"]) {
+  const changed = rows.filter((row) => row.kind !== "context");
+  for (const candidate of [side, otherSide(side)]) {
+    const lines = linesOn(changed, candidate);
+    if (lines.length)
+      return `changed lines on the ${candidate} side: ${lineRuns(lines)}`;
+  }
+  return "the file has no changed lines: use an omission";
+}
+
 function sourceRanges(stop: Stop, length: number) {
-  const ranges: Range[] = stop.ranges ?? [[stop.start!, stop.end!]];
+  const ranges = rangesOf(stop);
   let previous = 0;
   let total = 0;
   for (const [start, end] of ranges) {
-    if (end < start || end > length || (previous && start <= previous + 1))
-      throw new Error(`Invalid source range: ${stop.path}`);
+    const label = `range [${start}, ${end}]`;
+    if (end < start) throw new Error(`${label} ends before it starts`);
+    if (end > length)
+      throw new Error(
+        `${label} passes the end of the file: it has ${length} lines on the ${stop.side} side`,
+      );
+    if (previous && start <= previous + 1)
+      throw new Error(
+        `${label} must start after line ${previous + 1}: ranges ascend with an omitted line between them`,
+      );
     total += end - start + 1;
     previous = end;
   }
-  if (total > 200) throw new Error(`Invalid source range: ${stop.path}`);
+  if (total > 200)
+    throw new Error(`${total} source lines selected; the limit is 200`);
   return ranges;
 }
 
@@ -113,7 +164,10 @@ function excerptIndices(rows: Row[], side: Stop["side"], ranges: Range[]) {
       const n = row[side];
       return n !== undefined && n >= start && n <= end ? [index] : [];
     });
-    if (!matching.length) throw new Error("Source range has no Git diff rows");
+    if (!matching.length)
+      throw new Error(
+        `no Git diff rows in ${rangeLabel([start, end])}; ${changesHint(rows, side)}`,
+      );
     hasChanged ||= matching.some((index) => rows[index]!.kind !== "context");
     let first = matching[0]!;
     let last = matching.at(-1)!;
@@ -131,16 +185,24 @@ function excerptIndices(rows: Row[], side: Stop["side"], ranges: Range[]) {
       last++;
     for (let index = first; index <= last; index++) selected.add(index);
   }
-  if (selected.size > 400) throw new Error("Diff excerpt exceeds 400 rows");
-  if (!hasChanged) throw new Error("Stop does not cover a changed line");
+  if (selected.size > 400)
+    throw new Error(`excerpt has ${selected.size} diff rows; the limit is 400`);
+  if (!hasChanged)
+    throw new Error(`no changed line covered; ${changesHint(rows, side)}`);
   return selected;
 }
 
-function annotationTargets(stop: Stop, rows: Row[], selected: Set<number>) {
+function annotationTargets(
+  stop: Stop,
+  rows: Row[],
+  selected: Set<number>,
+  place: string,
+) {
   const outline = new Map<
     number,
     {
       variant: z.infer<typeof annotationSchema>["variant"];
+      annotation: number;
       start: boolean;
       end: boolean;
     }
@@ -149,26 +211,41 @@ function annotationTargets(stop: Stop, rows: Row[], selected: Set<number>) {
   const refs = new Map<number, number[]>();
   for (const [i, annotation] of (stop.annotations ?? []).entries()) {
     const [start, end] = annotation.range;
-    const indices = [...selected].filter((index) => {
-      const n = rows[index]![stop.side];
-      return n !== undefined && n >= start && n <= end;
-    });
-    if (end < start || indices.length !== end - start + 1)
-      throw new Error("Annotation must target visible source rows");
-    for (const [position, index] of indices.entries()) {
-      if (annotation.outline) {
-        if (outline.has(index))
-          throw new Error("Overlapping annotation outlines");
-        outline.set(index, {
-          variant: annotation.variant,
-          start: indices[position - 1] !== index - 1,
-          end: indices[position + 1] !== index + 1,
-        });
+    const label = `(${stop.path}, ${stop.side}, ${rangeLabel(annotation.range)})`;
+    located(`${place}.annotations[${i}] ${label}`, () => {
+      const indices = [...selected].filter((index) => {
+        const n = rows[index]![stop.side];
+        return n !== undefined && n >= start && n <= end;
+      });
+      if (end < start) throw new Error("the range ends before it starts");
+      if (indices.length !== end - start + 1) {
+        const visible = linesOn(
+          [...selected].sort((a, b) => a - b).map((index) => rows[index]!),
+          stop.side,
+        );
+        throw new Error(
+          `the stop does not show all these lines; visible ${stop.side} lines: ${lineRuns(visible)}`,
+        );
       }
-      refs.set(index, [...(refs.get(index) ?? []), i]);
-    }
-    const last = indices.at(-1)!;
-    notes.set(last, [...(notes.get(last) ?? []), annotation]);
+      for (const [position, index] of indices.entries()) {
+        if (annotation.outline) {
+          const taken = outline.get(index);
+          if (taken)
+            throw new Error(
+              `outline overlaps annotations[${taken.annotation}] at L${rows[index]![stop.side]}`,
+            );
+          outline.set(index, {
+            variant: annotation.variant,
+            annotation: i,
+            start: indices[position - 1] !== index - 1,
+            end: indices[position + 1] !== index + 1,
+          });
+        }
+        refs.set(index, [...(refs.get(index) ?? []), i]);
+      }
+      const last = indices.at(-1)!;
+      notes.set(last, [...(notes.get(last) ?? []), annotation]);
+    });
   }
   return { outline, notes, refs };
 }
@@ -251,7 +328,7 @@ export async function buildTour(input: unknown, base: string, head: string) {
   const entries = changedFiles(base, head);
   const changes = new Map(entries.map((entry) => [entry.path, entry]));
   const coverage = new Set<string>();
-  const references = new Set<string>();
+  const references = new Map<string, string>();
   const comparisons = new Map<string, ReturnType<typeof comparison>>();
   const getComparison = (path: string) => {
     const entry = changes.get(path);
@@ -262,11 +339,15 @@ export async function buildTour(input: unknown, base: string, head: string) {
     comparisons.set(path, value);
     return value;
   };
-  const omissions = new Set<string>();
-  for (const omission of tour.omissions) {
-    if (!changes.has(omission.path) || omissions.has(omission.path))
-      throw new Error("Invalid or duplicate omitted path");
-    omissions.add(omission.path);
+  const omissions = new Map<string, number>();
+  for (const [i, { path }] of tour.omissions.entries()) {
+    located(`omissions[${i}] (${path})`, () => {
+      if (!changes.has(path)) throw new Error("this path did not change");
+      const first = omissions.get(path);
+      if (first !== undefined)
+        throw new Error(`already listed in omissions[${first}]`);
+      omissions.set(path, i);
+    });
   }
   const navigation: Parameters<typeof renderChapterNav>[0] = [];
   const fileStops = new Map<string, { id: string; title: string }[]>();
@@ -282,19 +363,36 @@ export async function buildTour(input: unknown, base: string, head: string) {
     let stops = "";
     for (const [j, stop] of chapter.stops.entries()) {
       const id = `${chapterId}-stop-${j + 1}`;
-      const entry = changes.get(stop.path);
-      if (!entry || omissions.has(stop.path))
-        throw new Error("Stop must reference a changed, non-omitted path");
-      const change = getComparison(stop.path);
-      const source = change[stop.side];
-      if (!source) throw new Error(`Invalid source range: ${stop.path}`);
-      const ranges = sourceRanges(stop, source.lines.length);
-      const reference = JSON.stringify([stop.path, stop.side, ranges]);
-      if (references.has(reference))
-        throw new Error("Duplicate Code Tour stop reference");
-      references.add(reference);
-      const selected = excerptIndices(change.rows, stop.side, ranges);
-      const annotations = annotationTargets(stop, change.rows, selected);
+      const place = `chapters[${i}].stops[${j}]`;
+      const label = `(${stop.path}, ${stop.side}, ${rangesOf(stop).map(rangeLabel).join(", ")})`;
+      const { entry, change, ranges, selected } = located(
+        `${place} ${label}`,
+        () => {
+          const entry = changes.get(stop.path);
+          if (!entry) throw new Error("this path did not change");
+          const omitted = omissions.get(stop.path);
+          if (omitted !== undefined)
+            throw new Error(
+              `this path is also omissions[${omitted}]: keep the stop or the omission`,
+            );
+          const change = getComparison(stop.path);
+          const source = change[stop.side];
+          if (!source)
+            throw new Error(
+              entry.status[0] === (stop.side === "before" ? "A" : "D")
+                ? `no ${stop.side} source: use side "${otherSide(stop.side)}"`
+                : "no source to show: a binary file or symlink takes an omission",
+            );
+          const ranges = sourceRanges(stop, source.lines.length);
+          const reference = JSON.stringify([stop.path, stop.side, ranges]);
+          const first = references.get(reference);
+          if (first) throw new Error(`same path, side and ranges as ${first}`);
+          references.set(reference, place);
+          const selected = excerptIndices(change.rows, stop.side, ranges);
+          return { entry, change, ranges, selected };
+        },
+      );
+      const annotations = annotationTargets(stop, change.rows, selected, place);
       coverage.add(stop.path);
       const beforeTokens = change.before
         ? await highlight(change.before.source, entry.oldPath)
@@ -376,9 +474,13 @@ export async function buildTour(input: unknown, base: string, head: string) {
     }
     chapters += `<section id="${chapterId}"><h2>${escapeHtml(chapter.title)}</h2><p>${escapeHtml(chapter.intro)}</p>${stops}</section>`;
   }
-  for (const entry of entries)
-    if (!coverage.has(entry.path) && !omissions.has(entry.path))
-      throw new Error(`Uncovered changed path: ${entry.path}`);
+  const uncovered = entries
+    .map((entry) => entry.path)
+    .filter((path) => !coverage.has(path) && !omissions.has(path));
+  if (uncovered.length)
+    throw new Error(
+      `Uncovered changed paths (add a stop or an omission for each): ${uncovered.join(", ")}`,
+    );
   const index = renderFileTree(
     entries.map((entry) => {
       const change = getComparison(entry.path);

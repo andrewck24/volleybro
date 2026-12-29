@@ -74,8 +74,15 @@ export function retainedFile(directory: string, file: string) {
 
 function assertPull(number: string, head: string, base?: string) {
   const pull = readPull(number);
-  if (localHead() !== head || pull.head.sha !== head)
-    throw new Error("PR head differs from artifact/local HEAD");
+  const local = localHead();
+  if (local !== head)
+    throw new Error(
+      `The artifact is for ${head} but local HEAD is ${local}: build it again`,
+    );
+  if (pull.head.sha !== head)
+    throw new Error(
+      `PR head is ${pull.head.sha} but local HEAD is ${head}: push, or check out the PR head and build again`,
+    );
   if (base) {
     try {
       git("rev-parse", "-q", "--verify", `${pull.base.sha}^{commit}`);
@@ -87,8 +94,11 @@ function assertPull(number: string, head: string, base?: string) {
         pull.base.sha,
       );
     }
-    if (git("merge-base", pull.base.sha, head).trim() !== base)
-      throw new Error("PR comparison differs from artifact base");
+    const expected = git("merge-base", pull.base.sha, head).trim();
+    if (expected !== base)
+      throw new Error(
+        `The PR compares against ${expected} but the artifact was built against ${base}: fetch origin main and build again`,
+      );
   }
   return pull;
 }
@@ -143,10 +153,11 @@ export function publishCodeTour(number: string, directory: string) {
         retainedFile(directory, "code-tour-output.json").toString("utf8"),
       ),
     );
-  if (
-    git("merge-base", artifact.baseTip, artifact.head).trim() !== artifact.base
-  )
-    throw new Error("Artifact build base differs from Git comparison");
+  const expected = git("merge-base", artifact.baseTip, artifact.head).trim();
+  if (expected !== artifact.base)
+    throw new Error(
+      `The artifact records base ${artifact.base} but Git gives ${expected}: build it again`,
+    );
   publishArtifact(
     number,
     "code-tour",

@@ -84,62 +84,56 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
     assert.equal(html.split("<script>").length - 1, 1);
-    const duplicate = structuredClone(fixture);
-    duplicate.chapters[0]!.stops.push({ ...duplicate.chapters[0]!.stops[0]! });
-    await assert.rejects(
-      buildTour(duplicate, base, head),
-      /Duplicate Code Tour stop/,
-    );
-    await assert.rejects(
-      buildTour({ ...fixture, omissions: [] }, base, head),
-      /Uncovered changed path/,
-    );
-    const invalid = structuredClone(fixture);
-    invalid.chapters[0]!.stops[0]!.end = 99;
-    await assert.rejects(
-      buildTour(invalid, base, head),
-      /Invalid source range/,
-    );
-    const unchanged = structuredClone(fixture);
-    unchanged.chapters[0]!.stops[0]!.end = 2;
-    await assert.rejects(
-      buildTour(unchanged, base, head),
-      /does not cover a changed line/,
-    );
     const [chapter] = fixture.chapters;
     const [omitted] = fixture.omissions;
+    const [first] = chapter!.stops;
+    const withStops = (...stops: object[]) => ({
+      ...fixture,
+      chapters: [{ ...chapter, stops }],
+    });
+    const omitting = (path: string) => ({
+      ...fixture,
+      omissions: [omitted, { path, reason: "x" }],
+    });
     for (const [input, error] of [
       [{ ...fixture, chapters: [] }, /chapters/],
-      [{ ...fixture, chapters: [{ ...chapter, stops: [] }] }, /stops/],
+      [withStops(), /stops/],
+      [withStops({ ...first, extra: 1 }), /extra/],
       [
-        {
-          ...fixture,
-          chapters: [
-            { ...chapter, stops: [{ ...chapter!.stops[0], extra: 1 }] },
-          ],
-        },
-        /extra/,
+        withStops(first!, { ...first }),
+        /^chapters\[0\]\.stops\[1\] \(sample\.ts, after, L2–L3\): .*chapters\[0\]\.stops\[0\]$/,
       ],
+      [
+        withStops({ ...first, end: 99 }),
+        /^chapters\[0\]\.stops\[0\] \(sample\.ts, after, L2–L99\): .*3 lines/,
+      ],
+      [
+        withStops({ ...first, start: 3, end: 2 }),
+        /stops\[0\] .*\[3, 2\] ends before/,
+      ],
+      [
+        withStops({ ...first, end: 2 }),
+        /^chapters\[0\]\.stops\[0\] \(sample\.ts, after, L2\): no changed line.*after side: L3$/,
+      ],
+      [
+        withStops({ ...first, path: "nope.ts" }),
+        /^chapters\[0\]\.stops\[0\] \(nope\.ts, after, L2–L3\): .*did not change/,
+      ],
+      [{ ...fixture, omissions: [] }, /Uncovered changed paths.*: other\.txt$/],
       [
         { ...fixture, omissions: [omitted, omitted] },
-        /Invalid or duplicate omitted path/,
+        /^omissions\[1\] \(other\.txt\): .*omissions\[0\]$/,
       ],
       [
-        {
-          ...fixture,
-          omissions: [omitted, { path: "unchanged.ts", reason: "No" }],
-        },
-        /Invalid or duplicate omitted path/,
+        omitting("unchanged.ts"),
+        /^omissions\[1\] \(unchanged\.ts\): .*did not change/,
       ],
       [
-        {
-          ...fixture,
-          omissions: [omitted, { path: "sample.ts", reason: "Also a stop" }],
-        },
-        /non-omitted path/,
+        omitting("sample.ts"),
+        /^chapters\[0\]\.stops\[0\] \(sample\.ts, .*also omissions\[1\]/,
       ],
     ] as const)
-      await assert.rejects(buildTour(input, base, head), error);
+      await assert.rejects(buildTour(input, base, head), { message: error });
     git(repo.path, "switch", "-q", "--detach", base);
     const main = await commitFiles(repo.path, { later: "main\n" }, "main");
     git(repo.path, "switch", "-q", "--detach", head);
@@ -162,14 +156,22 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
       output.body,
       readFileSync(".scratch/artifact/code-tour.html", "utf8"),
     );
-    writeFileSync(".scratch/artifact/code-tour.json", "{}");
-    const invalidInput = spawnSync(
-      process.execPath,
-      [cli, "code-tour", "build"],
-      { cwd: repo.path, encoding: "utf8" },
-    );
-    assert.equal(invalidInput.status, 1);
-    assert.match(invalidInput.stderr, /code-tour build --help/);
+    const input = ".scratch/artifact/code-tour.json";
+    for (const [content, error] of [
+      ["{}", /chapters/],
+      ["{ bad", /^\.scratch\/artifact\/code-tour\.json: .*JSON/],
+      [null, /^\.scratch\/artifact\/code-tour\.json: ENOENT/],
+    ] as const) {
+      if (content === null) rmSync(input);
+      else writeFileSync(input, content);
+      const refused = spawnSync(process.execPath, [cli, "code-tour", "build"], {
+        cwd: repo.path,
+        encoding: "utf8",
+      });
+      assert.equal(refused.status, 1);
+      assert.match(refused.stderr, error);
+      assert.match(refused.stderr, /code-tour build --help/);
+    }
     const help = spawnSync(
       process.execPath,
       [cli, "code-tour", "build", "--help"],
@@ -300,10 +302,31 @@ test("Code Tour validates renamed and deleted files, and explicit binary/symlink
       head,
     );
     assert.match(before, new RegExp(`/blob/${base}/old.ts#L5"`));
-    await assert.rejects(
-      buildTour({ ...input, omissions: input.omissions.slice(1) }, base, head),
-      /Uncovered changed path/,
-    );
+    const stopping = (change: object, omissions = input.omissions) => ({
+      ...input,
+      chapters: [{ ...input.chapters[0], stops: [{ ...deleted, ...change }] }],
+      omissions,
+    });
+    for (const [refusedInput, error] of [
+      [
+        { ...input, omissions: [] },
+        /Uncovered changed paths.*: binary\.bin, copy\.txt, link\.txt$/,
+      ],
+      [
+        stopping({ side: "after" }),
+        /stops\[0\] \(removed\.txt, after, L1\): no after source: use side "before"/,
+      ],
+      [
+        stopping(
+          { path: "binary.bin", side: "after" },
+          input.omissions.slice(1),
+        ),
+        /stops\[0\] \(binary\.bin, .*binary file or symlink/,
+      ],
+    ] as const)
+      await assert.rejects(buildTour(refusedInput, base, head), {
+        message: error,
+      });
   } finally {
     process.chdir(original);
   }
@@ -408,84 +431,50 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
       /aria-describedby="chapter-1-stop-1-annotation-1 chapter-1-stop-1-annotation-2"/,
     );
     assert.match(html, /<code><span[^>]*>const<\/span>.*line12/);
-    const reject = (stop: unknown, error: RegExp) =>
-      assert.rejects(
+    const ranges = (second: number[]) => ({
+      ...notes,
+      ranges: [[1, 3], second],
+    });
+    const annotated = (...annotations: object[]) => ({
+      ...notes,
+      annotations: annotations.map((a) => ({
+        variant: "NOTE",
+        text: "x",
+        ...a,
+      })),
+    });
+    for (const [refusedStop, error] of [
+      [{ ...notes, start: 1, end: 3 }, /either start\/end/],
+      [
+        ranges([4, 6]),
+        /^chapters\[0\]\.stops\[0\] \(sample\.ts, after, L1–L3, L4–L6\): range \[4, 6\] .*after line 4/,
+      ],
+      [ranges([11, 15]), /range \[11, 15\] .*14 lines/],
+      [
+        annotated({ range: [2, 11] }),
+        /^chapters\[0\]\.stops\[0\]\.annotations\[0\] \(sample\.ts, after, L2–L11\): .*: L1–L3, L11–L13$/,
+      ],
+      [annotated({ range: [3, 2] }), /annotations\[0\] .*ends before/],
+      [annotated({ range: [1, 2], variant: "primary" }), /variant/],
+      [
+        annotated(
+          { range: [1, 2], outline: true },
+          { range: [2, 2], outline: true },
+        ),
+        /^chapters\[0\]\.stops\[0\]\.annotations\[1\] \(sample\.ts, after, L2\): .*annotations\[0\] at L2$/,
+      ],
+    ] as const)
+      await assert.rejects(
         buildTour(
           {
             ...input,
-            chapters: [{ ...input.chapters[0], stops: [stop] }],
+            chapters: [{ ...input.chapters[0], stops: [refusedStop] }],
           },
           base,
           head,
         ),
-        error,
+        { message: error },
       );
-    await reject({ ...notes, start: 1, end: 3 }, /either start\/end/);
-    await reject(
-      {
-        ...notes,
-        ranges: [
-          [11, 13],
-          [1, 3],
-        ],
-      },
-      /Invalid source range/,
-    );
-    await reject(
-      {
-        ...notes,
-        ranges: [
-          [1, 3],
-          [4, 6],
-        ],
-      },
-      /Invalid source range/,
-    );
-    await reject(
-      {
-        ...notes,
-        ranges: [
-          [1, 3],
-          [11, 15],
-        ],
-      },
-      /Invalid source range/,
-    );
-    await reject(
-      {
-        ...notes,
-        annotations: [
-          { range: [2, 11], variant: "NOTE", text: "Hidden target" },
-        ],
-      },
-      /visible source rows/,
-    );
-    await reject(
-      {
-        ...notes,
-        annotations: [{ range: [3, 2], variant: "NOTE", text: "Reversed" }],
-      },
-      /visible source rows/,
-    );
-    await reject(
-      {
-        ...notes,
-        annotations: [
-          { range: [1, 2], variant: "primary", text: "Legacy alias" },
-        ],
-      },
-      /variant/,
-    );
-    await reject(
-      {
-        ...notes,
-        annotations: [
-          { range: [1, 2], variant: "NOTE", outline: true, text: "A" },
-          { range: [2, 2], variant: "WARNING", outline: true, text: "B" },
-        ],
-      },
-      /Overlapping annotation outlines/,
-    );
     const before = await buildTour(
       {
         ...input,
@@ -575,7 +564,10 @@ test("Code Tour marks absent source context between Git hunks even for contiguou
         base,
         head,
       ),
-      /visible source rows/,
+      {
+        message:
+          /annotations\[0\] \(sample\.ts, after, L15\): .*L1–L5, L37–L40$/,
+      },
     );
   } finally {
     process.chdir(original);
@@ -701,7 +693,10 @@ test("Code Tour branch tree preserves real Git rename and copy identity and esca
         base,
         head,
       ),
-      /Source range has no Git diff rows/,
+      {
+        message:
+          /stops\[2\] \(new\/pure\.ts, after, L1\): no Git diff rows.*no changed lines/,
+      },
     );
   } finally {
     process.chdir(original);
@@ -744,11 +739,43 @@ test("Code Tour bounds an excerpt, keeps adjacent rows and encodes links", async
         base,
         head,
       );
-    await assert.rejects(tour("after", 1, 201), /Invalid source range/);
-    await assert.rejects(tour("after", 1, 200), /exceeds 400 rows/);
+    await assert.rejects(tour("after", 1, 201), {
+      message: /stops\[0\] .*201 source lines selected; the limit is 200/,
+    });
+    await assert.rejects(tour("after", 1, 200), {
+      message: /stops\[0\] .*401 diff rows; the limit is 400/,
+    });
     const html = await tour("before", 201, 201);
     assert.equal(html.split('class="line add"').length - 1, 201);
     assert.ok(html.includes(`/blob/${base}/limits%20%231.ts#L201"`));
+  } finally {
+    process.chdir(original);
+  }
+});
+
+test("Code Tour shortens a long list of changed lines", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-runs-"));
+  initRepository(repo.path);
+  const lines = Array.from({ length: 100 }, (_, i) => `const v${i} = 1;`);
+  const changed = lines.map((line, i) =>
+    i % 10 === 0 ? line.replace("1", "2") : line,
+  );
+  const base = await commitFiles(
+    repo.path,
+    { "sample.ts": lines.join("\n") + "\n" },
+    "base",
+  );
+  const head = await commitFiles(
+    repo.path,
+    { "sample.ts": changed.join("\n") + "\n" },
+    "head",
+  );
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    await assert.rejects(buildTour({ ...fixture, omissions: [] }, base, head), {
+      message: /L1, L11, L21, L31, L41, L51, L61, L71 and 2 more$/,
+    });
   } finally {
     process.chdir(original);
   }

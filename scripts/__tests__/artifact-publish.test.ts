@@ -87,29 +87,39 @@ test("Code Tour publishing sends the retained output only to the exact PR and ve
   rmSync(moved);
   writeFileSync(pull, JSON.stringify(valid));
 
-  const refused = (label: string, ...extra: string[]) => {
+  const refused = (label: string, error: RegExp, ...extra: string[]) => {
     rmSync(request, { force: true });
-    assert.notEqual(invoke({}, ...extra).status, 0, label);
+    const result = invoke({}, ...extra);
+    assert.notEqual(result.status, 0, label);
+    assert.match(result.stderr, error, label);
     assert.equal(existsSync(request), false, `${label}: sent`);
   };
-  refused("extra flag", "--force");
+  refused("extra flag", /Usage/, "--force");
   writeFileSync(output, JSON.stringify({ ...retained, baseTip: head }));
-  refused("build base");
+  refused("build base", new RegExp(`base ${base} .* ${head}: build it again`));
   writeFileSync(output, JSON.stringify(retained));
   git(repo.path, "switch", "-q", "--detach", base);
-  refused("local HEAD");
+  refused("local HEAD", new RegExp(`${head} .* ${base}: build it again`));
   git(repo.path, "switch", "-q", "--detach", head);
   const other = { full_name: "other/repo" };
-  for (const [label, override] of [
-    ["state", { state: "closed" }],
-    ["head", { head: { ...valid.head, sha: base } }],
-    ["head repository", { head: { ...valid.head, repo: other } }],
-    ["base repository", { base: { ...valid.base, repo: other } }],
-    ["base ref", { base: { ...valid.base, ref: "release" } }],
-    ["comparison", { base: { ...valid.base, sha: head } }],
+  for (const [label, override, error] of [
+    ["state", { state: "closed" }, /state/],
+    [
+      "head",
+      { head: { ...valid.head, sha: base } },
+      new RegExp(`PR head is ${base} .* ${head}: push`),
+    ],
+    ["head repository", { head: { ...valid.head, repo: other } }, /full_name/],
+    ["base repository", { base: { ...valid.base, repo: other } }, /full_name/],
+    ["base ref", { base: { ...valid.base, ref: "release" } }, /ref/],
+    [
+      "comparison",
+      { base: { ...valid.base, sha: head } },
+      new RegExp(`${head} .* ${base}: fetch origin main and build again`),
+    ],
   ] as const) {
     writeFileSync(pull, JSON.stringify({ ...valid, ...override }));
-    refused(label);
+    refused(label, error);
   }
 });
 
