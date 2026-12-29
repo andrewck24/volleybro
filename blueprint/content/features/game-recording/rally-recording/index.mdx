@@ -7,7 +7,10 @@ Recording a rally appends one entry. Everything else about the set — the score
 
 ## Current behavior
 
-- A rally is entered in three steps on a segmented progress bar with one caption; the active segment is wider and the completed ones are filled. A step can be reached by tapping or swiping only once the step before it is complete. Switching steps moves the panel with it, sliding in the direction of travel; the caption is the only step label. An opponent error needs no move of ours and collapses the flow to two steps, while our own losing serve keeps three. Choosing the opponent's move only stages it.
+- A rally is entered on a segmented progress bar with one caption; the active segment is wider and the completed ones are filled. A step can be reached by tapping or swiping only once it is open. Switching steps moves the panel with it, sliding in the direction of travel; the caption is the only step label.
+- The first step takes one of our players or a losing side: 我方失分 (不指定球員) or 對方失分 (對方自己失誤). With a player, the second step offers the actions of the row and the third the causes of the chosen action. With a losing side, the causes are the second and last step, and the preview score moves as soon as the side is pressed.
+- A rally is ready to send as soon as it is complete. Our point needs no fault of the opponent: it is optional, and nothing is chosen in advance. A loss needs its cause, and only our own fault after a serve or setting fault is already chosen, because no other cause fits.
+- A second tap on the chosen cause clears the fault of the opponent after our point, and the cause of a loss when there is more than one; a loss then waits for a new cause. A second tap on the selected player abandons the choice.
 - An unsent rally or substitution belongs to the game and set it was entered on. Moving to another game or set, which includes opening another set's record from the match overview, discards it without asking, and returning does not bring it back. The entry editor and a revalidation of the same set keep it.
 - Preview is the submit control. It shows when the rally is ready to send and while its write is pending; a failed write is marked on its row, not on the Preview. Every entry row keeps one trailing icon slot (send, pending or failed), so the row content never moves.
 - The recording surface fits one screen; the entry list scrolls inside the panel and leaves room for the summary drawer's peek.
@@ -52,9 +55,10 @@ Recording a rally appends one entry. Everything else about the set — the score
 - When automatic attempts stop, the overview row shows a red warning icon instead of its arrow. Its accessible name includes the count. In a finished set, the notice and actions appear above the entries in 逐球紀錄. 重試 is offered when sending again can help, a refused edit can be discarded, and a refused rally can be corrected. The between-sets notice links to the overview for corrections.
 - A match or set ended by hand before the score would have decided it ended early; a match still in progress is not marked. The games list marks such a match 提前結束的比賽 and the overview row puts 提前結束 after the set's result.
 - A rally stores one action for each side at most, and the match player for our side. The winner, the running score, the serve, the rotation and the place of each player on the court follow from the actions and the current settings of the set, so correcting the first serve or the starting lineup also corrects the places of the earlier rallies.
-- A fault nobody attributed stays empty. 對方失誤 stores only the opponent's fault, and our serve fault only our own.
+- A fault nobody attributed stays empty. A rally without a player stores only the other side's action or our rotation fault, our point without a chosen fault stores only our action, and the empty side shows `--`.
 - An action of ours needs its player, except a rotation fault and a penalty, which never name one. A fault of the opponent has no player.
-- 我方輪轉失誤 after a lost reception is stored as a rotation fault without a player, and its row shows 輪轉. Editing it opens on the step of the opponent's move with that cause selected.
+- A rotation fault of ours is recorded through 我方失分 and stores no player. Its row shows 輪轉 and no number, and editing it opens on the causes of 我方失分 with that cause selected.
+- Editing a rally opens the stored choice. The player can be added to or removed from a rally where the table of pairs allows it, as long as the winner stays the same.
 - One table says which two actions can belong to one rally. The recording page offers only those, and the server refuses any other pair, or an action of ours without its player, with a 400 `RALLY_NOT_ALLOWED` before anything is written.
 - When the player of a stored rally is not on the court that the current settings give, editing offers the actions of the row the stored action needs, and always the stored action itself.
 
