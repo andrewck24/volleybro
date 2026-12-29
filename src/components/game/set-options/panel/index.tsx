@@ -9,7 +9,7 @@ import {
 import { PlayerInfo } from "@/components/team/lineup/panel/player-info";
 import { Positions } from "@/components/team/lineup/panel/positions";
 import {
-  NEW_MATCH_SCORING,
+  NEW_PLAYING_FORMAT,
   newSetTargetScore,
   newSetConfirmation,
 } from "@/entities/game";
@@ -42,7 +42,7 @@ export const SetOptionsPanel = ({
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
   const targetScore =
     draftTargetScore ??
-    newSetTargetScore(game?.info.scoring ?? NEW_MATCH_SCORING, setIndex);
+    newSetTargetScore(game?.info.scoring ?? NEW_PLAYING_FORMAT, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
   const [confirmed, setConfirmed] = useState(
     () => savedGame && newSetConfirmation(savedGame),

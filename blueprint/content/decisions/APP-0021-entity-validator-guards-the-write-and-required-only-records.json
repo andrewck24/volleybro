@@ -35,7 +35,7 @@
     "`validateRallyEntry` covers only writes through the use case. Imports, migration scripts, and a second client can bypass it; this accepted residual risk is covered by a revisit trigger.",
     "`required` in the schema is visible but unenforced, so explicitly annotate it lest the next reader rely on it and remove the entity guard—the real loss.",
     "If existing `record-rallies.usecase.test.ts` fixtures fail because of incomplete data, fix the fixtures rather than relax validation.",
-    "Cross-field consistency remains unguarded: `num` determines `type` and `win`, which can contradict each other. The required `scoringMoves` is in `src/entities/game/scoring-moves.ts`; consistency checks are separate work."
+    "Cross-field consistency remains unguarded: `num` determines `type` and `win`, which can contradict each other. The required `scoringMoves` is in `src/entities/game/scoring-actions.ts`; consistency checks are separate work."
   ],
   "revisitTriggers": [
     "A second writer appears (import, migration script, or second client), so the use-case guard no longer covers every path; reconsider a collection validator.",

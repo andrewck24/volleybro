@@ -48,14 +48,13 @@ export {
   frontRowScoringMoves,
   backRowScoringMoves,
   opponentErrorMoves,
-} from "./scoring-moves";
+} from "./scoring-actions";
+export { getPreviousRally, isHomeServingAtEntry } from "./rallies";
 export {
-  getPreviousRally,
-  isHomeServingAtEntry,
   MIN_TARGET_SCORE,
   MAX_TARGET_SCORE,
-  NEW_MATCH_SCORING,
-  type RequestedScoring,
+  NEW_PLAYING_FORMAT,
+  type RequestedPlayingFormat,
   newSetTargetScore,
   DEFAULT_SET_COUNT,
   setCountOf,
@@ -63,13 +62,13 @@ export {
   assertSetCanBeAdded,
   isSetCountBelowStarted,
   assertSetCountAllowed,
-} from "./scoring";
+} from "./playing-format";
 export { type TeamStats, deriveSetStats } from "./statistics";
 export {
   MatchPhase,
   MatchDivision,
   MatchCategory,
-  type MatchScoring,
+  type PlayingFormat,
   MoveType,
   Side,
   EntryType,

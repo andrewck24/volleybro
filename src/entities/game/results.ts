@@ -1,4 +1,5 @@
-import { getPreviousRally, setCountOf, setsToWin } from "./scoring";
+import { setCountOf, setsToWin } from "./playing-format";
+import { getPreviousRally } from "./rallies";
 import {
   EntryType,
   type DerivableEntry,

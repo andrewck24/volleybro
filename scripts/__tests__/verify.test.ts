@@ -170,7 +170,7 @@ test("a file the workflow tests read plans them, wherever it lives", () => {
     "blueprint/src/lib/decision-record.ts",
     "commitlint.title.config.js",
     "src/app/globals.css",
-    "src/entities/game/scoring.ts",
+    "src/entities/game/playing-format.ts",
     ".nvmrc",
   ]) {
     assert.equal(

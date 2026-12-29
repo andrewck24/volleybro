@@ -2,7 +2,7 @@ import { PUT as changeMatchResult } from "@/app/api/games/[gameId]/result/route"
 import { PUT as changeScoring } from "@/app/api/games/[gameId]/scoring/route";
 import { GameReason } from "@/entities/errors";
 import {
-  type RequestedScoring,
+  type RequestedPlayingFormat,
   matchResultExpectation,
   type NewSetConfirmation,
 } from "@/entities/game";
@@ -14,8 +14,8 @@ import { seedGame, type SeededGame } from "../support/seed";
 
 const bestOf = (
   setCount: number,
-  change: Partial<RequestedScoring> = {},
-): RequestedScoring => ({
+  change: Partial<RequestedPlayingFormat> = {},
+): RequestedPlayingFormat => ({
   setCount,
   targetScore: 25,
   decidingSetPoints: 15,
