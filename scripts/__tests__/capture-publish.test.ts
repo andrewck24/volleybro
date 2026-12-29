@@ -48,6 +48,8 @@ const shotBytes = (label: string, size: string, route: string) =>
 
 const pngOfSize = (width: number, height: number, content = "") => {
   const header = Buffer.alloc(24);
+  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(header);
+  header.write("IHDR", 12);
   header.writeUInt32BE(width, 16);
   header.writeUInt32BE(height, 20);
   return Buffer.concat([header, Buffer.from(content)]);
@@ -76,7 +78,15 @@ function publishRuns(
         desktop: `${index}-desktop-${label}.png`,
       };
       for (const [size, file] of Object.entries(images)) {
-        writeFileSync(join(out, file), shotBytes(label, size, route));
+        const dimensions = SIZES[size as keyof typeof SIZES];
+        writeFileSync(
+          join(out, file),
+          pngOfSize(
+            dimensions.width,
+            dimensions.height,
+            shotBytes(label, size, route),
+          ),
+        );
       }
       return { route, images };
     });
@@ -96,14 +106,20 @@ function publishRuns(
     JSON.stringify({
       state: "open",
       title: 'fix(nav): keep <menu> & "tabs"',
-      head: { sha: commits.after },
+      head: { sha: commits.after, repo: { full_name: "andrewck24/volleybro" } },
+      base: {
+        sha: commits.before,
+        ref: "main",
+        repo: { full_name: "andrewck24/volleybro" },
+      },
     }),
   );
   writeFileSync(
     join(bin, "gh"),
     `#!/bin/sh
 case "$*" in
-  *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body" ;;
+  *PUT*) echo "$*" > "${request}.args"; cat > "${request}.body"; node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1])); console.log(JSON.stringify({...p,number:7,name:"Visual Diff"}))' "${request}.body" ;;
+  *artifacts/7*) node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1])); console.log(JSON.stringify({artifact:{...p,number:7,name:"Visual Diff"}}))' "${request}.body" ;;
   *) cat "${request}.pull" ;;
 esac
 `,
@@ -174,7 +190,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     body: string;
   };
   assert.ok(
-    args.includes("repos/{owner}/{repo}/pulls/5/artifacts/Visual%20Diff"),
+    args.includes("repos/andrewck24/volleybro/pulls/5/artifacts/Visual%20Diff"),
   );
   const title = "fix(nav): keep &lt;menu&gt; &amp; &quot;tabs&quot;";
   assert.ok(payload.body.includes(`<title>${title}</title>`));
@@ -183,7 +199,12 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     assert.ok(payload.body.includes(`<h2>${route}</h2>`));
     for (const label of ["before", "after"]) {
       for (const size of Object.keys(SIZES)) {
-        const bytes = Buffer.from(shotBytes(label, size, route));
+        const dimensions = SIZES[size as keyof typeof SIZES];
+        const bytes = pngOfSize(
+          dimensions.width,
+          dimensions.height,
+          shotBytes(label, size, route),
+        );
         assert.ok(payload.body.includes(bytes.toString("base64")));
       }
     }

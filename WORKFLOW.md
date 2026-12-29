@@ -125,6 +125,10 @@ Use an additional entry with `route`, `size.{width,height}` in CSS pixels and `i
 
 Check each screenshot against [Detail and alignment](DESIGN.md#detail-and-alignment), then run `pnpm artifact visual-diff publish <PR>`.
 
+For a Code Tour, write review intent in `.scratch/artifact/code-tour.json`: `title`, `summary`, `chapters` (each with `title`, `intro` and `stops`), `risks` (text list), and `omissions` (each with changed `path` and `reason`). Each stop has `title`, `detail`, changed `path` (new path for a rename), `side` (`before` or `after`), and inclusive `start`/`end` line numbers on that side. Reference actual changed lines. Explain every changed path not shown; no whole source/log dumps or credentials.
+
+Fetch the integration branch before `pnpm artifact code-tour build`. It derives the comparison from Git, writes `.scratch/artifact/code-tour.html` and `.scratch/artifact/code-tour-output.json`, and binds the output to local HEAD and the merge-base. Inspect desktop/mobile in light/dark. After pushing the exact reviewed head, run `pnpm artifact code-tour publish <PR>`. Publication verifies the open PR, exact head and comparison base, then reads the embedded artifact back. It never builds or captures on your behalf.
+
 When the developer needs to test, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
 
 Give each remaining risk an issue, reusing an existing owner. Check CI for the exact head, then ask for G2. The developer accepts by saying so or by merging. A new commit cancels an earlier acceptance, unless it only merges `main` and needs no review by the table above. That merge commit then becomes the reviewed head.

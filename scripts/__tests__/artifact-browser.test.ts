@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { mkdtempDisposableSync } from "node:fs";
+import { tmpdir } from "node:os";
+import test from "node:test";
+import { chromium } from "@playwright/test";
+import { buildTour } from "../artifact/code-tour.ts";
+import { comparisonPage, SIZES } from "../capture/publish.ts";
+import { commitFiles, initRepository } from "./support/git-fixture.ts";
+
+test(
+  "both artifact renderers work in real Chromium at standard viewports and themes",
+  {
+    skip: process.env.ARTIFACT_TEST_BROWSER !== "1",
+  },
+  async () => {
+    using repo = mkdtempDisposableSync(tmpdir() + "/artifact-browser-");
+    initRepository(repo.path);
+    const base = await commitFiles(
+      repo.path,
+      { "sample.ts": "const item = 1;\n\nconst veryLongName = '<before>';\n" },
+      "base",
+    );
+    const head = await commitFiles(
+      repo.path,
+      {
+        "sample.ts":
+          "const item = 2;\n\nconst veryLongName = '<after>' + 'abcdefghijklmnopqrstuvwxyz'.repeat(20);\n",
+      },
+      "head",
+    );
+    const original = process.cwd();
+    process.chdir(repo.path);
+    let tour: string;
+    try {
+      tour = await buildTour(
+        {
+          title: "Artifact test",
+          summary: "Before and after",
+          risks: [],
+          omissions: [],
+          chapters: [
+            {
+              title: "Changes",
+              intro: "Review",
+              stops: [
+                {
+                  title: "Source",
+                  detail: "Diff rows",
+                  path: "sample.ts",
+                  side: "after",
+                  start: 1,
+                  end: 3,
+                },
+              ],
+            },
+          ],
+        },
+        base,
+        head,
+      );
+    } finally {
+      process.chdir(original);
+    }
+    const browser = await chromium.launch({
+      executablePath: process.env.ARTIFACT_CHROMIUM_PATH || undefined,
+    });
+    try {
+      const paint = await browser.newPage();
+      await paint.setContent(
+        "<body style='background:#ddd'>Synthetic screen</body>",
+      );
+      await paint.setViewportSize(SIZES.mobile);
+      const mobile = await paint.screenshot();
+      await paint.setViewportSize(SIZES.desktop);
+      const desktop = await paint.screenshot();
+      await paint.close();
+      const visual = comparisonPage(
+        [
+          {
+            route: "Synthetic",
+            before: { mobile, desktop },
+            after: { mobile, desktop },
+          },
+        ],
+        { before: base, after: head },
+        "Visual diff",
+      );
+      for (const viewport of Object.values(SIZES))
+        for (const colorScheme of ["light", "dark"] as const) {
+          const page = await browser.newPage({ viewport, colorScheme });
+          await page.setContent(tour);
+          const count = await page.locator(".line").count();
+          assert.ok(count >= 5);
+          assert.ok(await page.locator(".line.add").count());
+          assert.ok(await page.locator(".line.del").count());
+          const add = page.locator(".line.add").first();
+          const del = page.locator(".line.del").first();
+          assert.notEqual(
+            await add.evaluate((e) => getComputedStyle(e).backgroundColor),
+            await del.evaluate((e) => getComputedStyle(e).backgroundColor),
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
+          await page.setContent(visual);
+          assert.equal(await page.locator(".mobile.frame").isVisible(), true);
+          await page.locator("#desktop").check();
+          assert.equal(await page.locator(".desktop.frame").isVisible(), true);
+          await page.locator("#curtain").check();
+          await page.locator(".desktop.frame input[type=range]").fill("35");
+          assert.equal(
+            await page
+              .locator(".desktop.frame .compare")
+              .evaluate((e) =>
+                getComputedStyle(e).getPropertyValue("--split").trim(),
+              ),
+            "35%",
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
+          await page.close();
+        }
+    } finally {
+      await browser.close();
+    }
+  },
+);

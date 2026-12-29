@@ -15,6 +15,12 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
+import {
+  localHead,
+  publishArtifact,
+  readPull,
+  retainedFile,
+} from "../artifact/publish.ts";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import {
   publishRefusal,
@@ -155,11 +161,18 @@ const runFile = (outDir: string, label: string) =>
 
 function readRun(outDir: string, label: string): CaptureRun | null {
   const file = runFile(outDir, label);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (!existsSync(file)) return null;
+  const run = JSON.parse(
+    retainedFile(outDir, `${label}.json`).toString("utf8"),
+  ) as CaptureRun;
+  if (
+    !/^[a-f0-9]{40}$/.test(run.commit) ||
+    !Array.isArray(run.screens) ||
+    !run.screens.length
+  )
+    throw new Error("Invalid capture run metadata");
+  return run;
 }
-
-const localHead = () =>
-  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
 function assertCleanTree() {
   const changes = execFileSync(
@@ -179,10 +192,7 @@ function publish(number: string, out: string) {
     throw new Error("--publish takes a PR number\n\n" + HELP);
   }
   const outDir = resolve(out);
-  const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
-  const pull = JSON.parse(
-    execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; title: string; head: { sha: string } };
+  const pull = readPull(number);
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -195,7 +205,7 @@ function publish(number: string, out: string) {
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
   }
-  const png = (file: string) => readFileSync(join(outDir, file));
+  const png = (file: string) => retainedFile(outDir, file);
   const read = ({ images }: StandardScreen) => ({
     mobile: png(images.mobile),
     desktop: png(images.desktop),
@@ -224,21 +234,7 @@ function publish(number: string, out: string) {
     { before: before.commit, after: after.commit },
     pull.title,
   );
-  execFileSync(
-    "gh",
-    [
-      "api",
-      "--method",
-      "PUT",
-      `${endpoint}/artifacts/${encodeURIComponent(ARTIFACT_NAME)}`,
-      "--input",
-      "-",
-    ],
-    {
-      input: JSON.stringify({ type: "embedded_html", commit_oid: head, body }),
-      stdio: ["pipe", "ignore", "inherit"],
-    },
-  );
+  publishArtifact(number, ARTIFACT_NAME, head, body);
   console.log(
     `published ${ARTIFACT_NAME} with ${after.screens.length} screens on PR ${number}`,
   );
