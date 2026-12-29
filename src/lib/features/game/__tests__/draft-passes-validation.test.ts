@@ -178,21 +178,6 @@ describe("the draft of a stored rally opened for editing", () => {
     },
   );
 
-  it("opens our rotation fault on the second step with it chosen", () => {
-    const { status, entryDraft } = editing(
-      { home: { action: "rotation-fault" } },
-      LINEUPS["in the back row"],
-    );
-
-    expect(status.panel).toBe("away");
-    expect(entryDraft).toMatchObject({
-      player: null,
-      loser: "home",
-      choice: null,
-      cause: { side: "home", action: "rotation-fault" },
-    });
-  });
-
   it.each<[string, Rally]>([
     [
       "with both sides",

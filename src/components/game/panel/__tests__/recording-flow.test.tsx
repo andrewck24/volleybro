@@ -229,6 +229,7 @@ describe("a point of ours", () => {
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方失誤（可略過）");
+      expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^10/);
     },
   );
 
@@ -297,6 +298,7 @@ describe("a point lost by our player", () => {
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方得分");
+      expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^01/);
       expect(sendIcon()).not.toBeInTheDocument();
     },
   );
@@ -422,6 +424,26 @@ describe("a point without one of our players", () => {
     },
   );
 
+  it("drops the cause when the other side is chosen instead", async () => {
+    await open();
+    await tap(/對方自己失誤$/);
+    await tap("對方發球失誤");
+    await tap("點選上方球員，或下方失分方");
+    await tap(/不指定球員$/);
+
+    expect(chosen()).toEqual([]);
+    expect(sendIcon()).not.toBeInTheDocument();
+  });
+
+  it("takes the point back from the preview when a player is selected instead", async () => {
+    await open();
+    await tap(/對方自己失誤$/);
+    await tap("點選上方球員，或下方失分方");
+    await tapPlayer(BACK);
+
+    expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^00/);
+  });
+
   it("keeps the cause through a second tap on it", async () => {
     await open();
     await tap(/對方自己失誤$/);
@@ -503,6 +525,17 @@ describe("editing a recorded rally", () => {
       expect(title()).toBe("點選上方球員，或下方失分方");
     },
   );
+
+  it("refuses an action that would turn a rally our player lost into our point", async () => {
+    await open({ home: { action: "reception-fault", gamePlayerId: "p1" } });
+    await tap("11 號 王小明 得失分紀錄");
+    await move("win", "發球");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "目前無法變更這一球的得分方",
+    );
+    expect(title()).toBe("11 號 王小明 得失分紀錄");
+  });
 
   it("adds our player to a rally recorded without one", async () => {
     const puts = await open({ away: { action: "serve-point" } });

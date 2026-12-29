@@ -1,5 +1,4 @@
 import { isPointAction } from "@/entities/game";
-import { isDraftSubmittable } from "@/lib/features/game/helpers";
 import type {
   GamePlayerView,
   ReduxEntryDraft,
@@ -26,7 +25,6 @@ export type EntryProgress = {
   steps: ProgressStep[];
   activeStep: number;
   reachableSteps: number[];
-  submittable: boolean;
 };
 
 const playerStep = (player?: GamePlayerView): ProgressStep => {
@@ -52,7 +50,6 @@ export function getEntryProgress(
   draft: ReduxEntryDraft,
   { panel, player }: { panel: ReduxStatus["panel"]; player?: GamePlayerView },
 ): EntryProgress {
-  const submittable = isDraftSubmittable(draft);
   const isLastPanel = panel === "away";
 
   if (!draft.player && draft.loser) {
@@ -63,7 +60,6 @@ export function getEntryProgress(
       ],
       activeStep: isLastPanel ? 1 : 0,
       reachableSteps: [0, 1],
-      submittable,
     };
   }
 
@@ -75,6 +71,5 @@ export function getEntryProgress(
     steps: [FIRST_STEP, playerStep(player), opponentStep(draft)],
     activeStep: !draft.player ? 0 : isLastPanel ? 2 : 1,
     reachableSteps,
-    submittable,
   };
 }

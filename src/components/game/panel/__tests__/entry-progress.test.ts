@@ -17,7 +17,6 @@ describe("getEntryProgress", () => {
       activeStep: 0,
       reachableSteps: [0],
       steps: { length: 3 },
-      submittable: false,
     });
   });
 
@@ -25,7 +24,6 @@ describe("getEntryProgress", () => {
     expect(getEntryProgress(selected, { panel: "home" })).toMatchObject({
       activeStep: 1,
       reachableSteps: [0, 1],
-      submittable: false,
     });
   });
 
@@ -58,7 +56,6 @@ describe("getEntryProgress", () => {
       activeStep: 2,
       reachableSteps: [0, 1, 2],
       steps: { length: 3 },
-      submittable: true,
     });
   });
 
@@ -78,7 +75,6 @@ describe("getEntryProgress", () => {
       activeStep: 1,
       reachableSteps: [0, 1],
       steps: { length: 2 },
-      submittable: true,
     });
   });
 });

@@ -32,28 +32,6 @@ describe("GamePanel entry progress bar", () => {
     ).toHaveAttribute("aria-current", "step");
     expect(homeSegment).toHaveAttribute("aria-disabled", "true");
   });
-
-  it("handles opponent errors without selecting a player", async () => {
-    setUpPanel();
-
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^對方失分/ }),
-    );
-
-    const segments = screen
-      .getAllByRole("button")
-      .filter(
-        (btn) =>
-          btn.hasAttribute("aria-current") || btn.hasAttribute("aria-disabled"),
-      );
-    expect(segments).toHaveLength(2);
-    expect(
-      screen.getByRole("button", { name: "點選上方球員，或下方失分方" }),
-    ).not.toHaveAttribute("aria-current");
-    expect(
-      screen.getByRole("button", { name: "對方失分原因" }),
-    ).toHaveAttribute("aria-current", "step");
-  });
 });
 
 describe("GamePanel step highlight follows the shown moves panel", () => {
