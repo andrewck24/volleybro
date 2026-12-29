@@ -207,8 +207,6 @@ a {
   min-width: 0;
 }
 .code {
-  display: grid;
-  grid-template-columns: minmax(100%, max-content);
   container-type: inline-size;
   min-width: 0;
   max-width: 100%;
@@ -223,10 +221,16 @@ a {
     12px/1.55 ui-monospace,
     monospace;
 }
+.code-content {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
 .line {
   display: grid;
   grid-template-columns: 3em 3em 1.5em max-content;
-  min-width: 100%;
+  min-width: 0;
   min-height: 1.55em;
   white-space: pre;
 }

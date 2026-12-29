@@ -523,6 +523,7 @@ test(
               noteFits:
                 note.left >= viewport.left - 1 &&
                 note.right <= viewport.right + 1,
+              viewportRight: viewport.right,
             };
           });
           assert.equal(frame.initial.length, 3);
@@ -539,6 +540,8 @@ test(
             ),
           );
           assert.ok(frame.scrollWidth > frame.clientWidth);
+          assert.ok(Math.abs(frame.initial[0]![2]! - frame.scrollWidth) <= 1);
+          assert.ok(Math.abs(frame.end[0]![1]! - frame.viewportRight) <= 2);
           assert.ok(frame.scrollLeft > 0);
           assert.equal(frame.noteFits, true);
           assert.ok(Math.abs(frame.noteWidth - frame.clientWidth) <= 1);

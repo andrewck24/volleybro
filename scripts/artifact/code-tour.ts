@@ -331,7 +331,7 @@ export async function buildTour(input: unknown, base: string, head: string) {
       const stopLink = { id, title: stop.title };
       chapterNav.stops.push(stopLink);
       fileStops.set(stop.path, [...(fileStops.get(stop.path) ?? []), stopLink]);
-      stops += `<section class="stop" id="${id}"><h3>${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.detail)}</p><span>${escapeHtml(sourcePath)} · ${stop.side} · ${sourceLinks}</span><div class="code" tabindex="0" role="region" aria-label="Diff excerpt">${rows}</div></section>`;
+      stops += `<section class="stop" id="${id}"><h3>${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.detail)}</p><span>${escapeHtml(sourcePath)} · ${stop.side} · ${sourceLinks}</span><div class="code" tabindex="0" role="region" aria-label="Diff excerpt"><div class="code-content">${rows}</div></div></section>`;
     }
     chapters += `<section id="${chapterId}"><h2>${escapeHtml(chapter.title)}</h2><p>${escapeHtml(chapter.intro)}</p>${stops}</section>`;
   }
