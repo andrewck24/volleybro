@@ -394,10 +394,10 @@ Item uses muted/50 or muted/40; ghost Button and AccordionTrigger use muted/50, 
 
 ### Detail and alignment
 
-- Centre an icon beside a heading on the heading's first line. For example, align an icon with the first line of a dialog title that wraps.
-- Reserve a fixed-width slot for an icon that appears and disappears. For example, keep a row label in place when its error icon appears.
-- Keep temporary explanations above the content so the layout stays in place. For example, show a disabled choice's reason in a [Popover](#surfaces-and-stacking).
-- Use an existing component from `src/components/ui/` when it fits. For example, use the [Button](#buttons-and-controls) for a dialog action.
+- Align an icon with the text beside it. When the text wraps, center the icon on the first line, for example in a dialog title of two lines.
+- Loading and state changes do not shift the layout. Reserve the space of what appears later, for example a fixed-width slot for a row's error icon, or a Skeleton of the same size as the content it stands for.
+- A floating component, such as a [Popover](#surfaces-and-stacking) or a tooltip, lies over the content and never changes its layout. An alert or a form message is part of the content, so this rule does not cover it.
+- Use a component from `src/components/ui/` first, then add the one from shadcn/ui, before writing one by hand, so that components are written the same way. For example, use the [Button](#buttons-and-controls) for a dialog action.
 
 ## Do's and Don'ts
 
