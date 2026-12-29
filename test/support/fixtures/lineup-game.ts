@@ -1,10 +1,10 @@
-import type { Entry, SetLineupPlayer } from "@/entities/game";
+import type { Entry, SetLineup } from "@/entities/game";
 import { Position } from "@/entities/player";
 import { createGame } from "./entities";
 import { createRecordedRally, createRecordedSubstitution } from "./entries";
 import { rallyWonBy } from "./rallies";
 
-type Slot = Partial<SetLineupPlayer>;
+type Slot = Partial<SetLineup["starting"][number]>;
 
 const roster = [
   ...["p1", "p2", "p3", "p4", "p5", "p6"].map((id, i) => ({

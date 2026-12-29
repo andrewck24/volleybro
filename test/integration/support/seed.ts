@@ -1,4 +1,4 @@
-import type { Game, GamePlayer, SetLineup } from "@/entities/game";
+import type { Game, SetLineup } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
@@ -67,12 +67,14 @@ export const seedGame = async ({
   const repo = new GameRepositoryImpl();
   const teamId = oid();
   const playerIds = Array.from({ length: playerCount }, oid);
-  const players: GamePlayer[] = playerIds.map((id, i) => ({
-    id,
-    playerId: id,
-    name: `Player ${i + 1}`,
-    number: i + 1,
-  }));
+  const players: NonNullable<Game["teams"]["home"]["players"]> = playerIds.map(
+    (id, i) => ({
+      id,
+      playerId: id,
+      name: `Player ${i + 1}`,
+      number: i + 1,
+    }),
+  );
   if (includeUnlinkedPlayer) {
     players.push({ id: oid(), name: "Unlinked", number: 99 });
   }

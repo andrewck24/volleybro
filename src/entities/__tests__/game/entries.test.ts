@@ -1,15 +1,19 @@
 import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
-  currentLineups,
   planEntryUpserts,
   type Entry,
-  type EntryContent,
   type SetLineups,
   upsertEntries,
 } from "@/entities/game";
+import type { EntryContent } from "@test/support/fixtures/entries";
 import { rallyWonBy } from "@test/support/fixtures/rallies";
-import { lineup, onCourt, sub } from "@test/support/fixtures/lineup-writes";
+import {
+  currentLineups,
+  lineup,
+  onCourt,
+  sub,
+} from "@test/support/fixtures/lineup-writes";
 
 const startingLineups: SetLineups = { home: lineup() };
 

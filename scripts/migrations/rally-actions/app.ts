@@ -8,6 +8,7 @@ import type { MatchWinner, NewMatch, Score, Side } from "./figures.ts";
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 const ENTRY = `
 export * from "@/entities/game";
+export { replayLineups } from "@/entities/game/lineups";
 export { Game } from "@/infrastructure/db/mongoose/schemas/game";
 export { toGame } from "@/infrastructure/db/repositories/game.mapping.mongo";
 export { GameRepositoryImpl } from "@/infrastructure/db/repositories/game.repository.mongo";
@@ -41,9 +42,10 @@ export type App = {
     entryIndex: number,
     isServing: boolean,
   ) => { starting: { gamePlayerId: string | null }[] };
-  currentLineups: (
-    set: Set,
-  ) => Partial<Record<Side, Set["startingLineups"]["home"]>>;
+  replayLineups: (
+    startingLineups: Set["startingLineups"],
+    entries: Entries,
+  ) => { lineups: Set["startingLineups"] };
   deriveSetStats: (entries: Entries, set: Set) => Record<Side, SideStats>;
   deriveGameResults: (match: NewMatch) => {
     sets: MatchWinner[];

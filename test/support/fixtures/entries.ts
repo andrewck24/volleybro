@@ -1,14 +1,17 @@
 import {
   EntryType,
   type Entry,
-  type EntryContent,
   type EntryIdentity,
   type EntryRecord,
   type Rally,
+  type SubmittedEntry,
 } from "@/entities/game";
 import type { EntryView } from "@/lib/features/game/types";
 
-type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
+type RallyEntry = { type: EntryType.RALLY } & EntryIdentity & Rally;
+export type EntryContent =
+  | RallyEntry
+  | Exclude<SubmittedEntry, { type: EntryType.RALLY }>;
 type SubstitutionEntry = Extract<
   EntryContent,
   { type: EntryType.SUBSTITUTION }

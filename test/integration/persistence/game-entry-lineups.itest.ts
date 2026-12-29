@@ -1,5 +1,6 @@
 import { GameReason } from "@/entities/errors";
-import { currentLineups, type Entry } from "@/entities/game";
+import type { Entry } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import { Position } from "@/entities/team";
 import {
   createRecordedRally,

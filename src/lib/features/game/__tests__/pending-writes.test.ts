@@ -1,4 +1,5 @@
-import { currentLineups, EntryType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import {
   applyFlushedEntries,
   deriveSyncStatus,

@@ -1,4 +1,5 @@
-import { currentLineups, EntryType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";

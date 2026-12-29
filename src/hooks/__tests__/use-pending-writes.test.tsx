@@ -14,7 +14,8 @@ import {
   usePendingWrites,
   usePendingWritesContext,
 } from "@/hooks/use-pending-writes";
-import { currentLineups, EntryType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import { PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS } from "@/lib/features/game/pending-writes";
 import { restorePendingWrites } from "@/lib/features/game/pending-writes-persistence";
 import { localStoragePendingWrites } from "@/lib/features/game/pending-writes-storage";

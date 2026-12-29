@@ -95,7 +95,7 @@ export function newFigures(app: App, match: NewMatch): Figures {
     result: resultOf(results.result),
     sets: match.sets.map((set, i) => {
       const stats = app.deriveSetStats(set.entries, set);
-      const lineups = app.currentLineups(set);
+      const { lineups } = app.replayLineups(set.startingLineups, set.entries);
       const pointsOf = (side: Side) => {
         const { actions, opponentError } = stats[side];
         const counts = {

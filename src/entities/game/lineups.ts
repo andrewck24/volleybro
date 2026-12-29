@@ -116,7 +116,7 @@ export function replayLineups<T extends LineupEntry>(
   return { lineups, firstInvalid };
 }
 
-export const currentLineups = (set: {
+const currentLineups = (set: {
   startingLineups: SetLineups;
   entries: readonly LineupEntry[];
 }): CurrentLineups => replayLineups(set.startingLineups, set.entries).lineups;
