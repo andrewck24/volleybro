@@ -8,6 +8,7 @@
         "src/app/sw.ts!",
         "scripts/{assert-sw,blueprint,check-workflow,design-document,generate-icons,pr-wait,preview-build,release-controls,release-pr-body,validate-pr-body,verify}.ts!",
         "scripts/capture/index.ts!",
+        "scripts/migrations/rally-actions/index.ts!",
         "scripts/capture/visual-diff/page.css!",
         ".changeset/changelog-postprocess.js!",
         ".storybook/{main,preview}.{ts,tsx}!",
