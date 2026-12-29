@@ -1,4 +1,4 @@
-import { MoveType, Side, type Game } from "@/entities/game";
+import { MoveType, type Game } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
@@ -107,7 +107,7 @@ describe("game document mapping", () => {
               away: { score: 0, type: MoveType.ATTACK, num: 1 },
             }),
             createRecordedSubstitution({
-              team: Side.HOME,
+              team: "home",
               players: { in: inHexId, out: "" },
             }),
           ],

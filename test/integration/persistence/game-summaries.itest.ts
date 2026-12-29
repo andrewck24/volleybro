@@ -1,4 +1,4 @@
-import { MoveType, Side, type Game, type Set } from "@/entities/game";
+import { MoveType, type Game, type Set } from "@/entities/game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { byScore } from "@test/support/fixtures/results";
@@ -75,7 +75,7 @@ describe("game summaries", () => {
         targetScore: 25,
         startingLineups: lineups,
         lineups,
-        options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
+        options: { serve: "home", time: { start: "10:00", end: "" } },
         entries: [],
       } as unknown as Set);
       await games().upsertEntries(
@@ -114,7 +114,7 @@ describe("game summaries", () => {
       targetScore: 25,
       startingLineups: { home: lineup },
       lineups: { home: lineup },
-      options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
+      options: { serve: "home", time: { start: "10:00", end: "" } },
       entries: [],
     } as unknown as Set);
     await games().upsertEntries(

@@ -1,6 +1,6 @@
 import { Substitutes } from "@/components/game/panel/substitutes";
 import { Toaster } from "@/components/ui/toaster";
-import { EntryType, MoveType, Side, upsertEntries } from "@/entities/game";
+import { EntryType, MoveType, upsertEntries } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -117,7 +117,7 @@ describe("Substitutes.onSubmit", () => {
     expect(puts[0]!.body).toEqual([
       expect.objectContaining({
         type: EntryType.SUBSTITUTION,
-        team: Side.HOME,
+        team: "home",
         players: { in: "p2", out: "p1" },
       }),
     ]);
@@ -163,7 +163,7 @@ describe("Substitutes.onSubmit", () => {
           type: EntryType.SUBSTITUTION,
           id: "earlier",
           seq: 0,
-          team: Side.HOME,
+          team: "home",
           players: { in: "p2", out: "p1" },
         },
       ]),
@@ -183,9 +183,7 @@ describe("Substitutes.onSubmit", () => {
 
 describe("Substitutes while editing a substitution", () => {
   const sub = (id: string, seq: number, players: { in: string; out: string }) =>
-    toEntryView(
-      createRecordedSubstitution({ id, seq, team: Side.HOME, players }),
-    );
+    toEntryView(createRecordedSubstitution({ id, seq, team: "home", players }));
   const recorded = sub("sub-1", 5, { in: "p2", out: "p1" });
   const swappedBack = [
     recorded,
@@ -237,7 +235,7 @@ describe("Substitutes while editing a substitution", () => {
         type: EntryType.SUBSTITUTION,
         id: "sub-1",
         seq: 5,
-        team: Side.HOME,
+        team: "home",
         players: { in: "p3", out: "p1" },
       }),
     ]);

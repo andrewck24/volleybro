@@ -7,7 +7,7 @@ import {
   deriveScoreBasedSetResult,
   toScoredSet,
 } from "./results";
-import type { MatchResult, MatchWinner, SetResult, SetWinner } from "./types";
+import type { MatchResult, MatchWinner, SetResult, TeamSide } from "./types";
 
 type CommandSet = {
   result?: SetResult | null;
@@ -21,7 +21,7 @@ type CommandGame = {
   sets: readonly CommandSet[];
 };
 
-export type SetResultRequest = SetWinner | null;
+export type SetResultRequest = TeamSide | null;
 
 export type SetResultExpectation = {
   set: SetResult | null;
@@ -30,7 +30,7 @@ export type SetResultExpectation = {
 
 export type MatchResultRequest = {
   winner: MatchWinner;
-  sets: { setIndex: number; winner: SetWinner }[];
+  sets: { setIndex: number; winner: TeamSide }[];
 } | null;
 
 export type MatchResultExpectation = {
@@ -71,7 +71,7 @@ const withSet = <G extends CommandGame>(
 
 function createManualSetResult(
   set: CommandSet,
-  winner: SetWinner,
+  winner: TeamSide,
   current: SetResult | null,
 ): SetResult {
   const replaced =

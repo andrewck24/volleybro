@@ -2,7 +2,6 @@ import {
   EntryType,
   MatchCategory,
   MoveType,
-  Side,
   scoringMoves,
 } from "@/entities/game";
 import {
@@ -157,7 +156,7 @@ describe("RecordEntriesSchema substitutions", () => {
     id: "s1",
     seq: 0,
     at: "2026-03-01T10:00:00.000Z",
-    team: Side.HOME,
+    team: "home",
     players: { in: OID, out: OID },
   });
 

@@ -2,7 +2,6 @@ import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
   MoveType,
-  Side,
   planEntryUpserts,
   type Entry,
   type EntryContent,
@@ -343,7 +342,7 @@ describe("Current lineup recomputation through upsertEntries", () => {
   });
 
   it("refuses a substitution on a side that has no lineup", () => {
-    const away = { ...sub(0, "a", "x"), team: Side.AWAY };
+    const away = { ...sub(0, "a", "x"), team: "away" as const };
 
     expect(write(away)).toMatchObject({ invalid: { substitutionId: "sub-0" } });
   });

@@ -1,7 +1,6 @@
 import {
   EntryType,
   MoveType,
-  Side,
   type Entry,
   type EntryContent,
   type EntryRecord,
@@ -49,7 +48,7 @@ export function createRecordedSubstitution(
     type: EntryType.SUBSTITUTION,
     id: "entry-sub-1",
     seq: 1,
-    team: Side.HOME,
+    team: "home",
     players: {
       in: "64b0000000000000000000a2",
       out: "64b0000000000000000000a3",

@@ -91,13 +91,10 @@ type Rally = {
   away: RallyDetail;
 };
 
-export enum Side {
-  HOME = 1,
-  AWAY = 0,
-}
+export type TeamSide = "home" | "away";
 
 type Substitution = {
-  team: Side;
+  team: TeamSide;
   players: {
     in: string;
     out: string;
@@ -105,11 +102,11 @@ type Substitution = {
 };
 
 type Timeout = {
-  team: Side;
+  team: TeamSide;
 };
 
 type Challenge = {
-  team: Side;
+  team: TeamSide;
   challengeType: string;
   success: boolean;
 };
@@ -156,13 +153,12 @@ export type SetLineups = {
   away?: Lineup;
 };
 
-export type SetWinner = "home" | "away";
-export type MatchWinner = SetWinner | "draw";
+export type MatchWinner = TeamSide | "draw";
 
 export type SetResult = {
-  winner: SetWinner;
+  winner: TeamSide;
   endedBy: "score" | "set" | "match";
-  replaced?: SetWinner;
+  replaced?: TeamSide;
 };
 
 export type MatchResult = {
@@ -176,7 +172,7 @@ export type Set = {
   startingLineups: SetLineups;
   lineups: SetLineups;
   options: {
-    serve: "home" | "away";
+    serve: TeamSide;
     time?: {
       start: string;
       end: string;
@@ -247,5 +243,5 @@ export type DerivableEntry = {
   win?: boolean;
   home?: DerivableDetail;
   away?: DerivableDetail;
-  team?: Side;
+  team?: TeamSide;
 };

@@ -1,7 +1,6 @@
 import { createDerivableRally as rally } from "@test/support/fixtures/derivable-rally";
 import {
   EntryType,
-  Side,
   getPreviousRally,
   isHomeServingAtEntry,
 } from "@/entities/game";
@@ -13,7 +12,7 @@ describe("set derivation", () => {
     it("skips non-rally entries when looking back", () => {
       const entries = [
         rally(true, 1, 0),
-        { type: EntryType.SUBSTITUTION, team: Side.HOME },
+        { type: EntryType.SUBSTITUTION, team: "home" as const },
       ];
       expect(getPreviousRally(entries, 2)?.home.score).toBe(1);
     });

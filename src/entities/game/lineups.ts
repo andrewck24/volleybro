@@ -3,10 +3,10 @@ import type { Lineup, LineupPlayer } from "@/entities/team";
 import { deriveSetStats } from "./statistics";
 import {
   EntryType,
-  Side,
   type DerivableEntry,
   type GamePlayer,
   type SetLineups,
+  type TeamSide,
 } from "./types";
 
 export function validateLineupPlayers(
@@ -37,7 +37,7 @@ export function validateLineupPlayers(
 export type LineupEntry = {
   type: EntryType;
   seq: number;
-  team?: Side;
+  team?: TeamSide;
   players?: { in: string; out: string };
 };
 
@@ -94,7 +94,7 @@ export function recomputeLineups<T extends LineupEntry>(
   for (const entry of [...entries].sort((a, b) => a.seq - b.seq)) {
     if (entry.type !== EntryType.SUBSTITUTION || !entry.players) continue;
 
-    const side = entry.team === Side.AWAY ? "away" : "home";
+    const side = entry.team ?? "home";
     const next = applySubstitution(lineups[side], entry.players, entry.seq);
     if (!next) return { lineups, firstInvalid: entry };
     lineups = { ...lineups, [side]: next };
@@ -104,7 +104,7 @@ export function recomputeLineups<T extends LineupEntry>(
 }
 
 type SetAtEntry = {
-  options: { serve: "home" | "away" };
+  options: { serve: TeamSide };
   entries: readonly (DerivableEntry & { seq: number })[];
   lineups: SetLineups;
 };

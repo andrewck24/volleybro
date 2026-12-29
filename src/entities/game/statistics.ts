@@ -1,5 +1,10 @@
 import { isRally } from "./rallies";
-import { EntryType, MoveType, Side, type DerivableEntry } from "./types";
+import {
+  EntryType,
+  MoveType,
+  type DerivableEntry,
+  type TeamSide,
+} from "./types";
 
 type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;
 
@@ -70,7 +75,7 @@ type DerivedSetStats = {
 
 export function deriveSetStats(
   entries: readonly DerivableEntry[] | undefined,
-  set: { options: { serve: "home" | "away" } },
+  set: { options: { serve: TeamSide } },
 ): DerivedSetStats {
   const home = new TeamStatsClass();
   const away = new TeamStatsClass();
@@ -118,13 +123,13 @@ export function deriveSetStats(
     }
 
     if (entry.type === EntryType.SUBSTITUTION) {
-      if (entry.team === Side.AWAY) away.substitution += 1;
+      if (entry.team === "away") away.substitution += 1;
       else home.substitution += 1;
     } else if (entry.type === EntryType.TIMEOUT) {
-      if (entry.team === Side.AWAY) away.timeout += 1;
+      if (entry.team === "away") away.timeout += 1;
       else home.timeout += 1;
     } else if (entry.type === EntryType.CHALLENGE) {
-      if (entry.team === Side.AWAY) away.challenge += 1;
+      if (entry.team === "away") away.challenge += 1;
       else home.challenge += 1;
     }
   }

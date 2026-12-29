@@ -1,4 +1,4 @@
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType, MoveType } from "@/entities/game";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import {
   probePendingWritesStorage,
@@ -529,7 +529,7 @@ describe("restorePendingWrites", () => {
       id: "sub-1",
       seq: 3,
       at: "2026-10-27T01:02:03.000Z",
-      team: Side.HOME,
+      team: "home",
       players: { in: "p2", out: "p1" },
     };
     const store = makeStore(stored(null));

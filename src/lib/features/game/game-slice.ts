@@ -1,6 +1,5 @@
 import {
   EntryType,
-  Side,
   isHomeServingAtEntry,
   deriveSetPhase,
   isManuallyEnded,
@@ -202,7 +201,7 @@ const setEntryDraftSubstitution: CaseReducer<
   draft.entryDraft = {
     ...draft.entryDraft,
     substitution: {
-      team: Side.HOME,
+      team: "home",
       players: { in: playerId, out: outPlayer },
     },
   };

@@ -1,9 +1,4 @@
-import {
-  EntryType,
-  Side,
-  type EntryContent,
-  type SetLineups,
-} from "@/entities/game";
+import { EntryType, type EntryContent, type SetLineups } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 
 export const lineup = (): Lineup => ({
@@ -20,7 +15,7 @@ export const sub = (seq: number, out: string, into: string): EntryContent => ({
   type: EntryType.SUBSTITUTION,
   id: `sub-${seq}`,
   seq,
-  team: Side.HOME,
+  team: "home",
   players: { in: into, out },
 });
 

@@ -1,4 +1,4 @@
-import { EntryType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import {
@@ -77,7 +77,7 @@ describe("PUT /api/games/:id/sets", () => {
             id: "entry-sub-1",
             seq: 0,
             at: "2026-03-01T10:01:00.000Z",
-            team: Side.HOME,
+            team: "home",
             players: { in: benchId, out: seeded.playerIds[0] },
           },
         ],

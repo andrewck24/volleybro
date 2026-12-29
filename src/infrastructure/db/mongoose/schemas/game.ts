@@ -4,9 +4,9 @@ import {
   MatchDivision,
   MatchPhase,
   MoveType,
-  Side,
   type MatchResult,
   type SetResult,
+  type TeamSide,
 } from "@/entities/game";
 import {
   lineupSchema,
@@ -280,8 +280,8 @@ const rallySchema = new Schema<RallyDocument>({
 const substitutionSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
     players: {
       in: { type: Schema.Types.ObjectId, ref: "Player" },
@@ -294,8 +294,8 @@ const substitutionSchema = new Schema(
 const timeoutSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
   },
   { _id: false },
@@ -304,8 +304,8 @@ const timeoutSchema = new Schema(
 const challengeSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
     challengeType: { type: String },
     success: { type: Boolean },
@@ -369,7 +369,7 @@ interface SetDocument extends Document {
     away: LineupDocument;
   };
   options: {
-    serve: Side;
+    serve: TeamSide;
     time: {
       start: string;
       end: string;

@@ -1,4 +1,9 @@
-import { EntryType, MoveType, Side, upsertEntries } from "@/entities/game";
+import {
+  EntryType,
+  type TeamSide,
+  MoveType,
+  upsertEntries,
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -80,7 +85,7 @@ const swap = (
   type: EntryType.SUBSTITUTION,
   id,
   seq,
-  team: Side.HOME,
+  team: "home",
   players,
 });
 
@@ -90,7 +95,7 @@ const rallyApply: ApplyEntry<typeof rallyContent> = (target, entry) => ({
 
 const substitutionApply: ApplyEntry<{
   type: EntryType.SUBSTITUTION;
-  team: Side;
+  team: TeamSide;
   players: { in: string; out: string };
 }> = (target, entry) => applySubstitution(target, 0, entry);
 
@@ -441,7 +446,7 @@ describe("useEntryRecording with an entry the game refuses", () => {
   const refused = gameWith([swap("earlier", 0, { in: "p2", out: "p1" })]);
   const takeOffAgain = {
     type: EntryType.SUBSTITUTION as const,
-    team: Side.HOME,
+    team: "home" as const,
     players: { in: "p3", out: "p1" },
   };
 

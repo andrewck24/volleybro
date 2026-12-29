@@ -6,7 +6,6 @@ import {
   MatchPhase,
   MIN_TARGET_SCORE,
   MoveType,
-  Side,
   type EntryIdentity,
   type EntryRecord,
   type MatchResult,
@@ -137,7 +136,7 @@ const RallyResponseSchema = z.object({
 });
 
 const SubstitutionResponseSchema = z.object({
-  team: z.nativeEnum(Side),
+  team: z.enum(["home", "away"]),
   players: z.object({
     in: z.string(),
     out: z.string(),
@@ -145,11 +144,11 @@ const SubstitutionResponseSchema = z.object({
 });
 
 const TimeoutResponseSchema = z.object({
-  team: z.nativeEnum(Side),
+  team: z.enum(["home", "away"]),
 });
 
 const ChallengeResponseSchema = z.object({
-  team: z.nativeEnum(Side),
+  team: z.enum(["home", "away"]),
   challengeType: z.string(),
   success: z.boolean(),
 });

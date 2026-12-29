@@ -1,4 +1,9 @@
-import { EntryType, type DerivableEntry, type DerivableRally } from "./types";
+import {
+  EntryType,
+  type DerivableEntry,
+  type DerivableRally,
+  type TeamSide,
+} from "./types";
 
 export const isRally = (
   entry: DerivableEntry | undefined,
@@ -26,7 +31,7 @@ export function getPreviousRally(
 export function isHomeServingAtEntry(
   set:
     | {
-        options: { serve: "home" | "away" };
+        options: { serve: TeamSide };
         entries?: readonly DerivableEntry[];
       }
     | undefined,

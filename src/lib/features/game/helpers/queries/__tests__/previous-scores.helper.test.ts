@@ -1,4 +1,4 @@
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType, MoveType } from "@/entities/game";
 import { getPreviousScores } from "@/lib/features/game/helpers";
 import type { EntryView } from "@/lib/features/game/types";
 
@@ -28,7 +28,7 @@ describe("getPreviousScores", () => {
         type: EntryType.TIMEOUT,
         id: "entry-0",
         seq: 0,
-        team: Side.HOME,
+        team: "home",
       },
     ];
 
@@ -63,7 +63,7 @@ describe("getPreviousScores", () => {
         type: EntryType.TIMEOUT,
         id: "entry-1",
         seq: 1,
-        team: Side.HOME,
+        team: "home",
       },
       {
         type: EntryType.RALLY,

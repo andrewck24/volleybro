@@ -6,6 +6,7 @@ import {
   type GameSummary,
   type MatchResult,
   type SetResult,
+  type TeamSide,
 } from "@/entities/game";
 import type { Types } from "mongoose";
 
@@ -212,7 +213,7 @@ export function toGameSummary({
     result: set.result ?? null,
   }));
   const winners = scored.map((set) => set.result?.winner);
-  const summarize = (side: "home" | "away") => ({
+  const summarize = (side: TeamSide) => ({
     id: String(teams[side]?._id),
     name: teams[side]?.name,
     nickname: teams[side]?.nickname,

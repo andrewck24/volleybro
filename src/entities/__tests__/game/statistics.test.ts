@@ -1,5 +1,5 @@
 import { createDerivableRally as rally } from "@test/support/fixtures/derivable-rally";
-import { EntryType, MoveType, Side, deriveSetStats } from "@/entities/game";
+import { EntryType, MoveType, deriveSetStats } from "@/entities/game";
 
 describe("set derivation", () => {
   const set = { options: { serve: "home" as const } };
@@ -97,9 +97,9 @@ describe("set derivation", () => {
     it("reports allowances as used counts starting from zero", () => {
       const stats = deriveSetStats(
         [
-          { type: EntryType.SUBSTITUTION, team: Side.HOME },
-          { type: EntryType.SUBSTITUTION, team: Side.AWAY },
-          { type: EntryType.TIMEOUT, team: Side.HOME },
+          { type: EntryType.SUBSTITUTION, team: "home" },
+          { type: EntryType.SUBSTITUTION, team: "away" },
+          { type: EntryType.TIMEOUT, team: "home" },
         ],
         set,
       );

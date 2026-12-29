@@ -6,7 +6,7 @@ import {
   type MatchResult,
   type MatchWinner,
   type SetResult,
-  type SetWinner,
+  type TeamSide,
 } from "./types";
 
 export const isManuallyEnded = (
@@ -53,10 +53,7 @@ export const toScoredSet = ({
 
 const WINNING_LEAD = 2;
 
-function winnerAt(
-  { home, away }: Score,
-  targetScore: number,
-): SetWinner | null {
+function winnerAt({ home, away }: Score, targetScore: number): TeamSide | null {
   const isDecided =
     Math.max(home, away) >= targetScore &&
     Math.abs(home - away) >= WINNING_LEAD;

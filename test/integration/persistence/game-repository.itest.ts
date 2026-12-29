@@ -1,5 +1,5 @@
 import { GameReason, NotFoundError, ValidationError } from "@/entities/errors";
-import { MoveType, Side, type Game, type Set } from "@/entities/game";
+import { MoveType, type Game, type Set } from "@/entities/game";
 import {
   createRecordedRally,
   createRecordedSubstitution,
@@ -19,7 +19,7 @@ const startedSet = (lineup: Lineup) => {
     targetScore: 25,
     startingLineups: lineups,
     lineups,
-    options: { serve: Side.HOME, time: { start: "10:00", end: "" } },
+    options: { serve: "home", time: { start: "10:00", end: "" } },
     entries: [],
   } as unknown as Set;
 };
@@ -110,7 +110,7 @@ describe("game reads and writes", () => {
         createRecordedSubstitution({
           id: "sub-1",
           seq: 1,
-          team: Side.HOME,
+          team: "home",
           players: { in: incoming, out: outgoing },
         }),
       ].map((entry) => ({ entry, at })),

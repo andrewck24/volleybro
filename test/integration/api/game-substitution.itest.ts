@@ -1,4 +1,4 @@
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType, MoveType } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -35,7 +35,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     id,
     seq,
     at,
-    team: Side.HOME,
+    team: "home",
     players: { in: inId, out: outId },
   });
   const send = (body: unknown[]) =>

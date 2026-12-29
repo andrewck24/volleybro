@@ -15,7 +15,6 @@ import {
   MAX_TARGET_SCORE,
   MIN_TARGET_SCORE,
   MoveType,
-  Side,
   scoringMoves,
 } from "@/entities/game";
 import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
@@ -206,13 +205,13 @@ export const ChangeFormatSchema = z
   })
   .strict() satisfies z.ZodType<IChangeFormatInput["data"]>;
 
-const SetWinnerSchema = z.enum(["home", "away"]);
+const TeamSideSchema = z.enum(["home", "away"]);
 
 const ExpectedSetResultSchema = z
   .object({
-    winner: SetWinnerSchema,
+    winner: TeamSideSchema,
     endedBy: z.enum(["score", "set", "match"]),
-    replaced: SetWinnerSchema.optional(),
+    replaced: TeamSideSchema.optional(),
   })
   .strict()
   .nullable();
@@ -227,7 +226,7 @@ export const ChangeSetResultSchema = z
         match: ExpectedMatchResultSchema,
       })
       .strict(),
-    requested: SetWinnerSchema.nullable(),
+    requested: TeamSideSchema.nullable(),
   })
   .strict() satisfies z.ZodType<IChangeSetResultInput["data"]>;
 
@@ -247,7 +246,7 @@ export const ChangeMatchResultSchema = z
             z
               .object({
                 setIndex: z.number().int().min(0).max(MAX_SET_INDEX),
-                winner: SetWinnerSchema,
+                winner: TeamSideSchema,
               })
               .strict(),
           )
@@ -297,7 +296,7 @@ const SubstitutionEntrySchema = z
     id: z.string().min(1),
     seq: z.number().int(),
     at: actionTime,
-    team: z.nativeEnum(Side),
+    team: TeamSideSchema,
     players: z
       .object({
         in: objectId,

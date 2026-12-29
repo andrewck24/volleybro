@@ -2,7 +2,7 @@ import {
   OppoMoves,
   useSubmitEntryDraft,
 } from "@/components/game/panel/moves/oppo";
-import { EntryType, MoveType, Side, scoringMoves } from "@/entities/game";
+import { EntryType, MoveType, scoringMoves } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
@@ -180,7 +180,7 @@ describe("useSubmitEntryDraft update path", () => {
       id: "e1",
       seq: 0,
       type: EntryType.TIMEOUT,
-      team: Side.HOME,
+      team: "home",
     };
     const { result } = await renderSubmitter(gameWith([timeout]), {
       editingEntryIndex: 0,

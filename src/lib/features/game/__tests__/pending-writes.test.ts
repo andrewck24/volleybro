@@ -1,4 +1,4 @@
-import { EntryType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import {
   applyFlushedEntries,
   deriveSyncStatus,
@@ -398,7 +398,7 @@ describe("queued substitutions", () => {
     id: "sub-1",
     seq: 0,
     at: "2026-10-27T01:02:03.000Z",
-    team: Side.HOME,
+    team: "home",
     players,
   });
   const onCourt = (merged: GameView | undefined) =>
