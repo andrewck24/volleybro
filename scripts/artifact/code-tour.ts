@@ -11,6 +11,44 @@ import {
   treeControls,
 } from "./code-tour-navigation.ts";
 
+export const CODE_TOUR_HELP = `Usage: pnpm artifact code-tour build
+       pnpm artifact code-tour publish <PR>
+
+build reads .scratch/artifact/code-tour.json, derives the comparison from Git
+(merge-base of origin/main and HEAD; fetch first) and writes code-tour.html and
+code-tour-output.json beside it. publish uploads that output to the open PR
+whose head is local HEAD; it never builds.
+
+Input (JSON; no other keys; every string non-empty):
+  title, summary
+  chapters[]          at least one: { title, intro, stops[] }
+    stops[]           at least one: { title, detail, path, side,
+                        start + end | ranges, annotations? }
+      path            changed file (the new path for a rename or copy)
+      side            "before" | "after"
+      start, end      inclusive line numbers on that side, or instead:
+      ranges          [[start, end], ...], two or more, ascending, with at
+                      least one omitted line between them
+      annotations[]   { range: [start, end], variant, text, outline? }
+        variant       "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION"
+        outline       true outlines the target rows
+  risks[]             strings; may be empty
+  omissions[]         { path, reason }; may be empty
+
+Source ranges:
+  - Each range includes Git diff rows, and each stop covers a changed line.
+  - A stop selects at most 200 source lines and shows at most 400 diff rows.
+  - No two stops have the same path, side and ranges.
+  - Gaps show the omitted range and counts with a permalink, not the source.
+  - Annotations target source rows that the stop shows, on its side.
+    Outlines may not overlap.
+Coverage: every changed path has a stop or an omission, not both.
+
+Rules: reference actual changed lines. Explain every changed path not shown.
+No whole source or log dumps, and no credentials. Inspect code-tour.html at
+desktop and mobile widths in light and dark. Publish after pushing the exact
+reviewed head.`;
+
 const text = z.string().trim().min(1);
 const lineNumber = z.number().int().positive().safe();
 const rangeSchema = z.tuple([lineNumber, lineNumber]);

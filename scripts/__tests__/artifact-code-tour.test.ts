@@ -66,7 +66,7 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /class="line add"/);
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
-    assert.equal((html.match(/<script>/g) ?? []).length, 1);
+    assert.equal(html.split("<script>").length - 1, 1);
     assert.match(
       html,
       /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%;[^}]*text-size-adjust:\s*100%;[^}]*\}/,
@@ -117,6 +117,21 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
       output.body,
       readFileSync(".scratch/artifact/code-tour.html", "utf8"),
     );
+    writeFileSync(".scratch/artifact/code-tour.json", "{}");
+    const invalidInput = spawnSync(
+      process.execPath,
+      [cli, "code-tour", "build"],
+      { cwd: repo.path, encoding: "utf8" },
+    );
+    assert.equal(invalidInput.status, 1);
+    assert.match(invalidInput.stderr, /code-tour build --help/);
+    const help = spawnSync(
+      process.execPath,
+      [cli, "code-tour", "build", "--help"],
+      { cwd: repo.path, encoding: "utf8" },
+    );
+    assert.equal(help.status, 0, help.stderr);
+    assert.match(help.stdout, /omissions\[\]/);
   } finally {
     process.chdir(original);
   }
@@ -282,7 +297,7 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     assert.match(html, new RegExp(`/blob/${head}/sample.ts#L11">L11</a>`));
     assert.doesNotMatch(html, /hiddenBefore|hiddenAfter/);
     assert.match(html, /&lt;script&gt;primary&lt;\/script&gt;/);
-    assert.equal((html.match(/<script>/g) ?? []).length, 1);
+    assert.equal(html.split("<script>").length - 1, 1);
     assert.equal((html.match(/<aside id=/g) ?? []).length, 5);
     assert.equal(
       (
