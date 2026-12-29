@@ -4,7 +4,7 @@ description: The in-app notification system — designed but not yet built. Pend
 ---
 
 export const source =
-  'flowchart LR\n  event["Event\\ne.g. invite"]\n  notify["Notification"]\n  centre["Center"]\n  navdot["Nav Unread"]\n  event --> notify\n  notify --> centre\n  notify --> navdot';
+  'flowchart LR\n  event["Event\\ne.g. invite"]\n  notify["Notification"]\n  center["Center"]\n  navdot["Nav Unread"]\n  event --> notify\n  notify --> center\n  notify --> navdot';
 
 export const details = {
   event: {
@@ -15,7 +15,7 @@ export const details = {
     title: "Notification",
     body: "Planned: the event becomes a persisted notification addressed to the recipient. No notification entity exists yet.",
   },
-  centre: {
+  center: {
     title: "Notification Center",
     body: "Planned: a dedicated place to read and act on notifications. The notifications tab is currently a placeholder.",
   },
