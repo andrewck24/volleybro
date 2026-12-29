@@ -1,4 +1,4 @@
-import { DEFAULT_SET_COUNT } from "./scoring";
+import { DEFAULT_SET_COUNT } from "./playing-format";
 import {
   deriveGameResults,
   hasRallies,

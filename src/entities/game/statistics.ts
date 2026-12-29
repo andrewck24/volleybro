@@ -1,4 +1,4 @@
-import { isRally } from "./scoring";
+import { isRally } from "./rallies";
 import { EntryType, MoveType, Side, type DerivableEntry } from "./types";
 
 type PlayerStatsMoveType = Exclude<MoveType, MoveType.UNFORCED>;

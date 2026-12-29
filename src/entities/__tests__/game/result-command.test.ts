@@ -1,16 +1,16 @@
 import {
   EntryType,
-  type MatchResult,
-  type SetResult,
   applyMatchResult,
-  prepareGameForNewSet,
-  isNewSetConfirmed,
-  newSetConfirmation,
   applySetResult,
   isExpectedMatchResult,
   isExpectedSetResult,
+  isNewSetConfirmed,
   matchResultExpectation,
+  newSetConfirmation,
+  prepareGameForNewSet,
   setResultExpectation,
+  type MatchResult,
+  type SetResult,
 } from "@/entities/game";
 
 type TestSet = {
@@ -121,6 +121,12 @@ describe("ending and undoing a set", () => {
     expect(next.result).toBeNull();
   });
 
+  it("changes nothing when undoing a set that was not ended by hand", () => {
+    const game = gameOf([at(12, 8)], 3, by("draw", "manual"));
+
+    expect(applySetResult(game, 0, null)).toBe(game);
+  });
+
   it("brings back the stored result of a set without a target score", () => {
     const stored = at(12, 8, {
       targetScore: undefined,
@@ -223,6 +229,14 @@ describe("what a command was opened with", () => {
     );
   });
 
+  it("differs once one set was given a result and the match was not", () => {
+    const changed = applySetResult(game, 0, "away");
+
+    expect(isExpectedSetResult(changed, 0, setResultExpectation(game, 0))).toBe(
+      false,
+    );
+  });
+
   it("differs once another set has started", () => {
     const changed = gameOf([...game.sets, at(1, 0)]);
 
@@ -240,6 +254,13 @@ describe("adding a set", () => {
     expect(isNewSetConfirmed(decided, seen)).toBe(true);
     expect(isNewSetConfirmed(decided, undefined)).toBe(false);
     expect(isNewSetConfirmed(gameOf([at(12, 8)]), undefined)).toBe(true);
+  });
+
+  it("refuses a confirmed set count that is out of date", () => {
+    const full = gameOf([at(12, 8)], 1);
+
+    expect(isNewSetConfirmed(full, newSetConfirmation(full))).toBe(true);
+    expect(isNewSetConfirmed(full, { setCount: 3, result: null })).toBe(false);
   });
 
   it("removes the set limit once the added set exceeds the format", () => {

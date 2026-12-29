@@ -154,7 +154,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/entities/game/scoring-moves.ts
+  - src/entities/game/scoring-actions.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -459,7 +459,8 @@ tests:
   - src/applications/usecases/player/__tests__/update-role.usecase.test.ts
   - src/__tests__/helpers/index.ts
   - src/applications/usecases/game/__tests__/create-substitution.usecase.test.ts
-  - src/entities/__tests__/game.test.ts
+  - src/entities/__tests__/game/lineups.test.ts
+  - src/entities/__tests__/game/playing-format.test.ts
 -->
 
 ---
@@ -532,7 +533,7 @@ code:
   - src/components/game/new/index.tsx
   - src/app/game/[gameId]/sets/[setIndex]/entry/layout.tsx
   - src/lib/features/record/helpers/index.ts
-  - src/entities/game/scoring-moves.ts
+  - src/entities/game/scoring-actions.ts
   - src/components/landing/features/analytics.tsx
   - src/components/game/stats/teams-stats/item.tsx
   - src/components/match/header/index.tsx
@@ -837,7 +838,8 @@ tests:
   - src/applications/usecases/player/__tests__/update-role.usecase.test.ts
   - src/__tests__/helpers/index.ts
   - src/applications/usecases/game/__tests__/create-substitution.usecase.test.ts
-  - src/entities/__tests__/game.test.ts
+  - src/entities/__tests__/game/lineups.test.ts
+  - src/entities/__tests__/game/playing-format.test.ts
 -->
 
 ---

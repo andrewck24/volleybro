@@ -1,4 +1,4 @@
-import { NEW_MATCH_SCORING } from "@/entities/game";
+import { NEW_PLAYING_FORMAT } from "@/entities/game";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import type { Scoring } from "@/lib/features/game/helpers";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
@@ -31,12 +31,12 @@ export const formatOf = ({
 export const useScoringDraft = (initial: Scoring) => {
   const [setCount, setSetCount] = useState(formatOf(initial)?.setCount);
   const target = usePointsDraft(
-    initial.targetScore ?? NEW_MATCH_SCORING.targetScore,
+    initial.targetScore ?? NEW_PLAYING_FORMAT.targetScore,
   );
   const deciding = usePointsDraft(initial.decidingSetPoints);
   const decidingSetPoints =
     setCount === 1 || setCount === null
-      ? (deciding.value ?? NEW_MATCH_SCORING.decidingSetPoints)
+      ? (deciding.value ?? NEW_PLAYING_FORMAT.decidingSetPoints)
       : deciding.value;
   const value: ChosenScoring | null =
     setCount !== undefined &&
@@ -47,7 +47,7 @@ export const useScoringDraft = (initial: Scoring) => {
 
   const reset = (scoring: Scoring) => {
     setSetCount(formatOf(scoring)?.setCount);
-    target.reset(scoring.targetScore ?? NEW_MATCH_SCORING.targetScore);
+    target.reset(scoring.targetScore ?? NEW_PLAYING_FORMAT.targetScore);
     deciding.reset(scoring.decidingSetPoints);
   };
 

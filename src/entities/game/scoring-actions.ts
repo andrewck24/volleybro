@@ -1,3 +1,4 @@
+import type { CourtRow } from "./lineups";
 import { MoveType } from "./types";
 
 export type ScoringMove = {
@@ -116,11 +117,14 @@ export const scoringMoves: ScoringMove[] = [
   },
 ];
 
-export const frontRowScoringMoves: ScoringMove[] = scoringMoves.slice(2, 9);
+const frontRowScoringMoves: ScoringMove[] = scoringMoves.slice(2, 9);
 
-export const backRowScoringMoves: ScoringMove[] = scoringMoves
+const backRowScoringMoves: ScoringMove[] = scoringMoves
   .slice(0, 2)
   .concat(scoringMoves.slice(4, 9));
+
+export const scoringMovesAt = (row: CourtRow): ScoringMove[] =>
+  row === "back" ? backRowScoringMoves : frontRowScoringMoves;
 
 export const opponentErrorMoves: ScoringMove[] = [
   ...scoringMoves.slice(9, 12),

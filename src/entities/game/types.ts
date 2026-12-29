@@ -20,7 +20,7 @@ export enum MatchCategory {
   YOUTH,
 }
 
-export type MatchScoring = {
+export type PlayingFormat = {
   setCount: number | null;
   targetScore?: number;
   decidingSetPoints: number;
@@ -33,7 +33,7 @@ type MatchInfo = {
   phase?: MatchPhase;
   division?: MatchDivision;
   category?: MatchCategory;
-  scoring: MatchScoring;
+  scoring: PlayingFormat;
   location?: {
     city?: string;
     hall?: string;

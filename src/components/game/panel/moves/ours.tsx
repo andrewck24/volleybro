@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import {
   EntryType,
-  backRowScoringMoves,
   opponentErrorMoves,
-  frontRowScoringMoves,
+  rowOfZone,
+  scoringMovesAt,
   type ScoringMove,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
@@ -41,11 +41,7 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
     editedEntry?.type === EntryType.RALLY ? editedEntry.win : undefined;
   const zone = draft.home.player?.zone ?? 0;
   const oursMoves =
-    zone === 0
-      ? opponentErrorMoves
-      : zone === 1 || zone >= 5
-        ? backRowScoringMoves
-        : frontRowScoringMoves;
+    zone === 0 ? opponentErrorMoves : scoringMovesAt(rowOfZone(zone));
 
   const onOursClick = (move: ScoringMove) => {
     if (lockedWin !== undefined && move.win !== lockedWin) {

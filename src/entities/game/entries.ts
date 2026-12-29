@@ -1,5 +1,5 @@
 import { ValidationError, CommonReason, GameReason } from "@/entities/errors";
-import { getPreviousRally } from "./scoring";
+import { getPreviousRally } from "./rallies";
 import { recomputeLineups, type LineupEntry } from "./lineups";
 import {
   EntryType,

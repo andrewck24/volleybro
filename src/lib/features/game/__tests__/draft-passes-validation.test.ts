@@ -1,9 +1,8 @@
 import {
   EntryType,
-  backRowScoringMoves,
   opponentErrorMoves,
-  frontRowScoringMoves,
   scoringMoves,
+  scoringMovesAt,
 } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { RecordEntriesSchema } from "@/interface/validations/game";
@@ -25,7 +24,7 @@ const passesSchema = (store: ReturnType<typeof makeStore>) =>
   RecordEntriesSchema.safeParse([submitted(store)]).success;
 
 const homeMoves = [
-  ...new Set([...frontRowScoringMoves, ...backRowScoringMoves]),
+  ...new Set([...scoringMovesAt("front"), ...scoringMovesAt("back")]),
 ].sort((a, b) => a.num - b.num);
 
 describe("the draft a recorded rally is submitted as", () => {

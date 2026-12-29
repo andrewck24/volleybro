@@ -4,7 +4,7 @@ import {
   type Game,
   type GameSummary,
   type MatchInfoChange,
-  type RequestedScoring,
+  type RequestedPlayingFormat,
   type Set,
   type MatchResultCommand,
   type SetResultCommand,
@@ -22,8 +22,8 @@ export interface SettingChange<Value, Expected = Value | null> {
 }
 
 export type ScoringChange = SettingChange<
-  RequestedScoring,
-  Omit<RequestedScoring, "targetScore"> & { targetScore: number | null }
+  RequestedPlayingFormat,
+  Omit<RequestedPlayingFormat, "targetScore"> & { targetScore: number | null }
 >;
 
 export type AddSetOptions = {
