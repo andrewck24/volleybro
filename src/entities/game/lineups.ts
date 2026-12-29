@@ -115,7 +115,7 @@ type CourtPlayer = Pick<LineupPlayer, "id" | "position"> & {
 
 const COURT_POSITIONS = 6;
 
-const seqAt = (entries: SetAtEntry["entries"], index: number) =>
+const seqAt = (entries: readonly { seq: number }[], index: number) =>
   entries[index]?.seq ?? index;
 
 function rotate(
@@ -142,8 +142,8 @@ function editedCourt(set: SetAtEntry, entryIndex: number) {
     const leftAt = sub?.entryIndex?.out;
     const hasEntered = (enteredAt ?? Infinity) < seq;
     const isCurrentSubstitute = enteredAt !== undefined && leftAt === undefined;
-    const wasSubstitute = hasEntered && (leftAt ?? Infinity) >= seq;
-    const isAsStored = isCurrentSubstitute === wasSubstitute;
+    const isSubstituteThen = hasEntered && (leftAt ?? Infinity) >= seq;
+    const isAsStored = isCurrentSubstitute === isSubstituteThen;
     const onCourt = isAsStored ? id : (sub?.id ?? null);
     const offCourt = isAsStored ? (sub?.id ?? null) : id;
 
@@ -241,7 +241,10 @@ function substituteIdsWhileEditing(
 }
 
 export function substituteIdsAtEntry(
-  set: SetAtEntry,
+  set: {
+    entries: readonly { seq: number }[];
+    lineups: SetLineups;
+  },
   entryIndex: number,
   playerId: string | null | undefined,
 ): (string | null | undefined)[] {

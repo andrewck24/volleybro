@@ -50,6 +50,14 @@ describe("lineupAtEntry", () => {
     expect(ids(liberos)).toEqual(["s1"]);
   });
 
+  it("swaps the libero into zone 1 only while the home side receives", () => {
+    const set = setOf({ liberoReplacePosition: Position.MB });
+
+    const { starting } = lineupAtEntry(set, 0, false);
+
+    expect(ids(starting)).toEqual(["l1", "p2", "p3", "p4", "p5", "p6"]);
+  });
+
   it("applies rotation, the libero and later substitutions to an earlier entry without changing the set", () => {
     const set = deepFreeze(
       setOf({
