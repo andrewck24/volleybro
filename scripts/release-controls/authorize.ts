@@ -69,7 +69,7 @@ function validateRequiredChecks(
     );
   }
   const latestVercel = latest(
-    statuses.filter((status) => status.context === "Vercel"),
+    statuses.filter((status) => status.context === "Vercel – volleybro"),
     (status) => status.updated_at || status.created_at,
   );
   if (
