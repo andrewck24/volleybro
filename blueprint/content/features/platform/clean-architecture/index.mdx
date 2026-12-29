@@ -8,7 +8,7 @@ Oxlint checks the import direction of production files across the browser and se
 ## Current behavior
 
 - `src/entities/` imports nothing outside `src/entities/`; Oxlint also rejects package imports, including built-in Node modules and type imports, in its production files. It is safe in the browser bundle, which is what lets the server and the frontend share the same domain rules instead of each keeping a copy.
-- `src/shared/` holds retry, the recorder header name, the ObjectId pattern and the team short-name rule (`src/shared/team-nickname.ts`) for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
+- `src/shared/` holds retry, the recorder header name, the ObjectId pattern and generator and the team short-name rule (`src/shared/team-nickname.ts`) for both browser and server callers. Its only dependency on another layer may be `src/entities/`.
 - `src/applications/` imports no layer but itself, `src/entities/` and `src/shared/`. A use case takes its dependencies through a plain constructor and knows only the interfaces declared in `src/applications/`.
 - Typed factory functions in `src/infrastructure/` build what the server runs: the authentication and authorization services in `src/infrastructure/auth/services.ts`, the use cases in `src/infrastructure/di/usecases.ts`. Each call builds new instances.
 - The Game domain exposes one explicit public entry point, `@/entities/game`; its domain files import each other directly. The scoring actions table lives with the volleyball domain rules in `src/entities/game/scoring-actions.ts`.
