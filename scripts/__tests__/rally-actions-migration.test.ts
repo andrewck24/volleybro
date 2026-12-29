@@ -11,7 +11,11 @@ import { Double, MongoClient, ObjectId, type Db } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 import { loadApp } from "../migrations/rally-actions/app.ts";
-import { newFigures, oldFigures } from "../migrations/rally-actions/figures.ts";
+import {
+  differences,
+  newFigures,
+  oldFigures,
+} from "../migrations/rally-actions/figures.ts";
 import type { OldMatch } from "../migrations/rally-actions/old-format.ts";
 
 const SCRIPT = path.resolve(
@@ -33,6 +37,7 @@ const BLOCKING = 2;
 const ATTACK = 3;
 const RECEPTION = 4;
 const DEFENSE = 5;
+const SETTING = 6;
 const UNFORCED = 7;
 
 type Side = [num: number, type: number, playerId?: ObjectId, zone?: number];
@@ -387,6 +392,147 @@ describe("converting stored matches to rally actions", () => {
     );
   });
 
+  it("gives every pair of the old table of moves its two actions", async () => {
+    const types = [
+      ...[SERVING, SERVING, BLOCKING, BLOCKING, ATTACK, ATTACK],
+      ...[RECEPTION, DEFENSE, SETTING],
+      ...Array<number>(6).fill(UNFORCED),
+    ];
+    const pairs: [number, number, "home" | "away", string?, string?][] = [
+      [0, 6, "home", "serve-point", "reception-fault"],
+      [1, 9, "away", "serve-fault"],
+      [2, 5, "home", "block-point", "attack-fault"],
+      [3, 4, "away", "block-fault", "attack-point"],
+      [3, 10, "away", "block-fault"],
+      [4, 3, "home", "attack-point", "block-fault"],
+      [4, 7, "home", "attack-point", "defense-fault"],
+      [5, 2, "away", "attack-fault", "block-point"],
+      [5, 11, "away", "attack-fault"],
+      [6, 0, "away", "reception-fault", "serve-point"],
+      [7, 4, "away", "defense-fault", "attack-point"],
+      [7, 13, "away", "defense-fault"],
+      [8, 14, "away", "setting-fault"],
+      [9, 1, "home", undefined, "serve-fault"],
+      [10, 3, "home", undefined, "block-fault"],
+      [11, 5, "home", undefined, "attack-fault"],
+      [12, 6, "home", undefined, "rotation-fault"],
+      [13, 7, "home", undefined, "defense-fault"],
+      [14, 8, "home", undefined, "setting-fault"],
+    ];
+    const match = oldMatch();
+    const score = { home: 0, away: 0 };
+    match.result = null;
+    Object.assign(match.sets[0]!, {
+      result: null,
+      targetScore: 25,
+      lineups: { home: oldLineup(), away: awayLineup() },
+      entries: pairs.map(([ours, theirs, winner, home], seq) => {
+        score[winner] += 1;
+        return oldRally(
+          seq,
+          [score.home, score.away],
+          winner === "home",
+          [ours, types[ours]!, home ? p2 : undefined],
+          [theirs, types[theirs]!],
+        );
+      }),
+    });
+    await matches().insertOne(match);
+
+    const { code, output } = await convert();
+
+    assert.equal(code, 0, output);
+    const [stored] = await everything();
+    assert.deepEqual(
+      stored!.sets[0]!.entries.map(({ home, away }) => ({ home, away })),
+      pairs.map(([, , , home, away]) => ({
+        home: home && { action: home, gamePlayerId: p2 },
+        away: away && { action: away },
+      })),
+    );
+  });
+
+  it("keeps a match without a limit of sets and fills in the settings a match misses", async () => {
+    const unfinished = (scoring?: object) => {
+      const match = oldMatch();
+      match.result = null;
+      Object.assign(match.sets[0]!, { result: null, targetScore: 25 });
+      if (scoring) match.info.scoring = scoring;
+      else delete (match.info as { scoring?: object }).scoring;
+      return match;
+    };
+    await matches().insertMany([
+      unfinished({ setCount: null, targetScore: 5, decidingSetPoints: 7 }),
+      unfinished({ targetScore: 5 }),
+      unfinished(),
+    ]);
+
+    const { code, output } = await convert();
+
+    assert.equal(code, 0, output);
+    assert.deepEqual(
+      (await everything()).map(
+        ({ info }) => (info as { format?: object }).format,
+      ),
+      [
+        { maxSets: null, targetScore: 5, decidingSetTargetScore: 7 },
+        { maxSets: 3, targetScore: 5, decidingSetTargetScore: 15 },
+        { maxSets: 3, decidingSetTargetScore: 15 },
+      ],
+    );
+  });
+
+  it("compares the winner of every rally and the points table", () => {
+    const figures = () => oldFigures(oldMatch() as unknown as OldMatch);
+    const anotherWinner = figures();
+    anotherWinner.sets[0]!.winners[0] = "away";
+    const anotherTable = figures();
+    anotherTable.sets[0]!["points table"].away.serve = 2;
+
+    assert.deepEqual(differences(figures(), figures()), []);
+    assert.deepEqual(differences(figures(), anotherWinner), [
+      "set 1: the winners differs",
+    ]);
+    assert.deepEqual(differences(figures(), anotherTable), [
+      "set 1: the points table differs",
+    ]);
+  });
+
+  it("reports a converted match whose stored result is not the one the app derives", async () => {
+    await matches().insertOne(oldMatch());
+    assert.equal((await convert()).code, 0);
+    await matches().updateOne({}, { $set: { result: null } });
+    const [{ _id }] = (await everything()) as [StoredMatch];
+
+    const { code, output } = await run();
+
+    assert.equal(code, 1);
+    assert.match(output, new RegExp(`${_id}: the result of the match differs`));
+    assert.doesNotMatch(output, /The app reads all/);
+  });
+
+  it("does not restore a backup into another database", async () => {
+    await matches().insertOne(oldMatch());
+    assert.equal((await convert()).code, 0);
+    const other = `${name}-other`;
+
+    const { code, output } = await runWith(
+      { [VARIABLE]: server.getUri(other) },
+      folder,
+      ...[VARIABLE, "--restore", backup, "--apply", other],
+    );
+
+    assert.equal(code, 1);
+    assert.match(
+      output,
+      new RegExp(`The backup is of ${name}, but this is ${other}`),
+    );
+    assert.equal(
+      await client.db(other).collection("games").countDocuments(),
+      0,
+    );
+  });
+
   it("changes nothing on a second run and converts a match added in between", async () => {
     await matches().insertOne(oldMatch());
     assert.equal((await convert()).code, 0);
@@ -486,6 +632,118 @@ describe("converting stored matches to rally actions", () => {
         Object.assign(teams.home.players[0]!, { id: p1 });
       },
       /is in the old format but holds match player ids/,
+    ],
+    [
+      "an unknown scoring setting",
+      ({ info }) => {
+        info.scoring = {
+          setCount: 1,
+          targetScore: 5,
+          decidingSetPoints: 5,
+          winBy: 2,
+        };
+      },
+      /the scoring settings hold unknown fields: winBy/,
+    ],
+    [
+      "two match players with one id",
+      ({ teams }) => {
+        teams.home.players.push({ ...teams.home.players[0]! });
+      },
+      new RegExp(`two match players have the id ${p1}`),
+    ],
+    [
+      "a side without an action that names a player",
+      setEntry(3, oldRally(3, [2, 1], true, [9, UNFORCED, p1], [1, SERVING])),
+      /set 1, entry 4: a side without an action names a player/,
+    ],
+    [
+      "a side with an unknown field",
+      ({ sets }) => {
+        const rally = oldRally(0, [1, 0], true, [4, ATTACK, p4], [7, DEFENSE]);
+        Object.assign(rally.away, { note: "tip" });
+        sets[0]!.entries[0] = rally;
+      },
+      /set 1, entry 1: a side holds unknown fields: note/,
+    ],
+    [
+      "another type of move for the winner",
+      setEntry(0, oldRally(0, [1, 0], true, [4, BLOCKING, p4], [7, DEFENSE])),
+      /set 1, entry 1: the pair 4\/7 belongs to other types of move/,
+    ],
+    [
+      "another type of move for the loser",
+      setEntry(0, oldRally(0, [1, 0], true, [4, ATTACK, p4], [7, BLOCKING])),
+      /set 1, entry 1: the pair 4\/7 belongs to other types of move/,
+    ],
+    [
+      "a rotation fault that names a player",
+      setEntry(
+        8,
+        oldRally(8, [4, 3], true, [12, UNFORCED, p1], [6, RECEPTION]),
+      ),
+      /set 1, entry 9: a rotation fault names a player/,
+    ],
+    [
+      "an entry of an unknown team",
+      setEntry(4, { ...entry(4, "Timeout"), team: 2 }),
+      /set 1, entry 5: its team is 2/,
+    ],
+    [
+      "a substitution of the opponent that misses a player",
+      setEntry(4, {
+        ...entry(4, "Substitution"),
+        team: 0,
+        players: { in: recordedBy, out: null },
+      }),
+      /set 1, entry 5: a substitution misses a player/,
+    ],
+    [
+      "a starting lineup with a player who is not a match player",
+      ({ sets }) => {
+        const [set] = sets;
+        const liberos = [slot(recordedBy)];
+        Object.assign(set!.startingLineups.home, { liberos });
+        Object.assign(set!.lineups.home, { liberos });
+      },
+      new RegExp(`set 1, player ${recordedBy} is not a match player`),
+    ],
+    [
+      "a substitution with a player who is not a match player",
+      setEntry(4, {
+        ...entry(4, "Substitution"),
+        team: 1,
+        players: { in: recordedBy, out: p2 },
+      }),
+      new RegExp(`set 1, player ${recordedBy} is not a match player`),
+    ],
+    [
+      "a lineup of the match with a player who is not a match player",
+      ({ teams }) => {
+        teams.home.lineup.starting[0] = slot(recordedBy, "S");
+      },
+      new RegExp(`the lineup of the match names ${recordedBy}`),
+    ],
+    [
+      "a match in the new format that holds every old field",
+      ({ info }) => {
+        Object.assign(info, {
+          format: { maxSets: 1, targetScore: 5, decidingSetTargetScore: 5 },
+        });
+      },
+      /is in the new format but holds info\.scoring, stats, the current lineup, a lineup of team players, a rally with move numbers, a numbered side\n/,
+    ],
+    [
+      "a match in the old format that holds an entry of the new one",
+      setEntry(4, { ...entry(4, "Timeout"), team: "away" }),
+      /is in the old format but holds entries of the new format/,
+    ],
+    [
+      "a set the app could not read once converted",
+      ({ sets }) => {
+        delete (sets[0] as { targetScore?: number }).targetScore;
+      },
+      /the app cannot read it converted: .*sets\.0\.targetScore/,
     ],
   ];
 
