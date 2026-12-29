@@ -47,7 +47,10 @@ test("authorize validates the real PR, exact check sources and metadata through 
     ]),
   ];
   const statusCases = [
-    [[{ ...original.statuses[0], context: "Vercel Preview Comments" }]],
+    [[]],
+    ...["Vercel", "Vercel – volleybro-test", "Vercel Preview Comments"].map(
+      (context) => [[{ ...original.statuses[0], context }]],
+    ),
     [[{ ...original.statuses[0], state: "pending" }]],
     [
       [
