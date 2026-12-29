@@ -5,6 +5,11 @@ import { z } from "zod";
 import { artifactPage, escapeHtml } from "./shell.ts";
 
 import { changedFiles, comparison } from "./git-diff.ts";
+import {
+  renderFileTree,
+  renderChapterNav,
+  treeControls,
+} from "./code-tour-navigation.ts";
 
 const text = z.string().trim().min(1);
 const lineNumber = z.number().int().positive().safe();
@@ -12,7 +17,7 @@ const rangeSchema = z.tuple([lineNumber, lineNumber]);
 const annotationSchema = z
   .object({
     range: rangeSchema,
-    variant: z.enum(["primary", "destructive", "secondary", "warning"]),
+    variant: z.enum(["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"]),
     outline: z.boolean().optional(),
     text,
   })
@@ -222,11 +227,17 @@ export async function buildTour(input: unknown, base: string, head: string) {
       throw new Error("Invalid or duplicate omitted path");
     omissions.add(omission.path);
   }
-  let nav = "";
+  const navigation: Parameters<typeof renderChapterNav>[0] = [];
+  const fileStops = new Map<string, { id: string; title: string }[]>();
   let chapters = "";
   for (const [i, chapter] of tour.chapters.entries()) {
     const chapterId = `chapter-${i + 1}`;
-    nav += `<a href="#${chapterId}">${escapeHtml(chapter.title)}</a>`;
+    const chapterNav = {
+      id: chapterId,
+      title: chapter.title,
+      stops: [] as { id: string; title: string }[],
+    };
+    navigation.push(chapterNav);
     let stops = "";
     for (const [j, stop] of chapter.stops.entries()) {
       const id = `${chapterId}-stop-${j + 1}`;
@@ -304,10 +315,10 @@ export async function buildTour(input: unknown, base: string, head: string) {
         const outline = annotations.outline.get(index);
         const refs = annotations.refs.get(index);
         const noteId = (i: number) => `${id}-annotation-${i + 1}`;
-        rows += `<div class="line ${row.kind}${outline ? ` annotation-outline annotation-${outline.variant}${outline.start ? " annotation-outline-start" : ""}${outline.end ? " annotation-outline-end" : ""}` : ""}"${refs ? ` aria-describedby="${refs.map(noteId).join(" ")}"` : ""}><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
+        rows += `<div class="line ${row.kind}${outline ? ` annotation-outline annotation-${outline.variant.toLowerCase()}${outline.start ? " annotation-outline-start" : ""}${outline.end ? " annotation-outline-end" : ""}` : ""}"${refs ? ` aria-describedby="${refs.map(noteId).join(" ")}"` : ""}><span class="ln">${row.before ?? ""}</span><span class="ln">${row.after ?? ""}</span><span class="mark">${row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "}</span><code>${token}</code></div>`;
         for (const note of annotations.notes.get(index) ?? []) {
           const i = stop.annotations!.indexOf(note);
-          rows += `<aside id="${noteId(i)}" class="code-annotation annotation-${note.variant}" aria-label="Code annotation"><strong>${note.variant}</strong> · <a href="${sourceLink(note.range)}">${rangeLabel(note.range)}</a><div>${escapeHtml(note.text)}</div></aside>`;
+          rows += `<aside id="${noteId(i)}" class="code-annotation annotation-${note.variant.toLowerCase()}" aria-label="Code annotation"><strong>${note.variant}</strong> · <a href="${sourceLink(note.range)}">${rangeLabel(note.range)}</a><div>${escapeHtml(note.text)}</div></aside>`;
         }
       }
       if (previousLine < outerEnd)
@@ -317,7 +328,9 @@ export async function buildTour(input: unknown, base: string, head: string) {
           (range) => `<a href="${sourceLink(range)}">${rangeLabel(range)}</a>`,
         )
         .join(", ");
-      nav += `<a class="sub" href="#${id}">${escapeHtml(stop.title)}</a>`;
+      const stopLink = { id, title: stop.title };
+      chapterNav.stops.push(stopLink);
+      fileStops.set(stop.path, [...(fileStops.get(stop.path) ?? []), stopLink]);
       stops += `<section class="stop" id="${id}"><h3>${escapeHtml(stop.title)}</h3><p>${escapeHtml(stop.detail)}</p><span>${escapeHtml(sourcePath)} · ${stop.side} · ${sourceLinks}</span><div class="code" tabindex="0" role="region" aria-label="Diff excerpt">${rows}</div></section>`;
     }
     chapters += `<section id="${chapterId}"><h2>${escapeHtml(chapter.title)}</h2><p>${escapeHtml(chapter.intro)}</p>${stops}</section>`;
@@ -325,21 +338,20 @@ export async function buildTour(input: unknown, base: string, head: string) {
   for (const entry of entries)
     if (!coverage.has(entry.path) && !omissions.has(entry.path))
       throw new Error(`Uncovered changed path: ${entry.path}`);
-  const index = entries
-    .map((entry) => {
+  const index = renderFileTree(
+    entries.map((entry) => {
       const change = getComparison(entry.path);
-      const rows = change.rows;
       const nonText =
         (!change.before && entry.status[0] !== "A") ||
         (!change.after && entry.status[0] !== "D");
       const counts = nonText
         ? "non-text"
-        : `+${rows.filter((row) => row.kind === "add").length} / -${rows.filter((row) => row.kind === "del").length}`;
-      return `<li><strong>${escapeHtml(entry.status)}</strong> ${escapeHtml(entry.oldPath === entry.path ? entry.path : `${entry.oldPath} → ${entry.path}`)} <span>${counts}</span></li>`;
-    })
-    .join("");
-  const content = `<p>${escapeHtml(tour.summary)}</p><nav aria-label="Tour contents">${nav}</nav>
-<div class="index"><h2>Changed files (${entries.length})</h2><ul>${index}</ul></div>
+        : `+${change.rows.filter((row) => row.kind === "add").length} / -${change.rows.filter((row) => row.kind === "del").length}`;
+      return { ...entry, counts, stops: fileStops.get(entry.path) ?? [] };
+    }),
+  );
+  const content = `<p>${escapeHtml(tour.summary)}</p>${renderChapterNav(navigation)}
+${index}
 ${chapters}<h2>Risks</h2><ul>${tour.risks.map((r) => `<li>${escapeHtml(r)}</li>`).join("")}</ul>
 <h2>Omissions</h2><ul>${tour.omissions.map((o) => `<li>${escapeHtml(o.path)} — ${escapeHtml(o.reason)}</li>`).join("")}</ul>`;
   return artifactPage({
@@ -347,5 +359,6 @@ ${chapters}<h2>Risks</h2><ul>${tour.risks.map((r) => `<li>${escapeHtml(r)}</li>`
     commits: { before: base, after: head },
     css,
     content,
+    script: treeControls,
   });
 }

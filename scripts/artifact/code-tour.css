@@ -18,21 +18,143 @@ a {
   color: var(--accent-fg);
   overflow-wrap: anywhere;
 }
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.tour-contents,
+.index {
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
   margin: 10px 0;
+  min-width: 0;
 }
-nav .sub {
-  font-size: 12px;
+.tour-contents details {
+  border-top: 1px solid var(--divider);
+}
+.tour-contents summary {
+  padding: 8px 4px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tour-contents ol {
+  margin: 0 0 8px 14px;
+  padding: 0 0 0 18px;
+  border-left: 1px solid var(--border);
+}
+.tour-contents li {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.tree-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tree-heading h2 {
+  margin: 0;
+}
+.tree-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tree-controls button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.tree-branches,
+.file-stops {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tree-branches .tree-branches {
+  margin-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+.tree-branches .tree-branches > li {
+  position: relative;
+}
+.tree-branches .tree-branches > li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: -12px;
+  width: 8px;
+  border-top: 1px solid var(--border);
+}
+.tree-folder summary {
+  cursor: pointer;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  padding: 3px 0;
+}
+.file-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 3px 0;
+}
+.file-status {
+  font:
+    650 12px/1.45 ui-monospace,
+    monospace;
   color: var(--fg-muted);
 }
-.index li {
+.status-M {
+  color: var(--accent-fg);
+}
+.status-A {
+  color: var(--success-fg);
+}
+.status-D {
+  color: #b42318;
+}
+.status-R,
+.status-C {
+  color: #8250df;
+}
+.file-name {
+  flex: 1 1 120px;
+  min-width: 0;
   overflow-wrap: anywhere;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+}
+.file-origin,
+.file-counts,
+.file-stops {
+  color: var(--fg-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.file-counts {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.file-stops {
+  margin-top: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+@media (prefers-color-scheme: dark) {
+  .status-D {
+    color: #ff7b72;
+  }
+  .status-R,
+  .status-C {
+    color: #d2a8ff;
+  }
 }
 .stop {
   border: 1px solid var(--border);
@@ -127,15 +249,19 @@ nav .sub {
 .code-annotation a {
   color: inherit;
 }
-.annotation-primary {
+.annotation-note {
   --annotation-bg: var(--accent-bg);
   --annotation-border: var(--accent-fg);
 }
-.annotation-secondary {
-  --annotation-bg: var(--surface-inset);
-  --annotation-border: var(--fg-muted);
+.annotation-tip {
+  --annotation-bg: var(--success-bg);
+  --annotation-border: var(--success-fg);
 }
-.annotation-destructive {
+.annotation-important {
+  --annotation-bg: #fbefff;
+  --annotation-border: #8250df;
+}
+.annotation-caution {
   --annotation-bg: var(--deletion);
   --annotation-border: #b42318;
 }
@@ -144,7 +270,11 @@ nav .sub {
   --annotation-border: #9a6700;
 }
 @media (prefers-color-scheme: dark) {
-  .annotation-destructive {
+  .annotation-important {
+    --annotation-bg: #271739;
+    --annotation-border: #d2a8ff;
+  }
+  .annotation-caution {
     --annotation-border: #ff7b72;
   }
   .annotation-warning {

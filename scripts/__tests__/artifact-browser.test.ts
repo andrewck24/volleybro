@@ -17,7 +17,10 @@ test(
     initRepository(repo.path);
     const base = await commitFiles(
       repo.path,
-      { "sample.ts": "const item = 1;\n\nconst veryLongName = '<before>';\n" },
+      {
+        "sample.ts": "const item = 1;\n\nconst veryLongName = '<before>';\n",
+        "nested/deep/extra.ts": "const extra = 1;\n",
+      },
       "base",
     );
     const head = await commitFiles(
@@ -25,6 +28,7 @@ test(
       {
         "sample.ts":
           "const item = 2;\n\nconst veryLongName = '<after>' + 'abcdefghijklmnopqrstuvwxyz'.repeat(20);\n",
+        "nested/deep/extra.ts": "const extra = 2;\n",
       },
       "head",
     );
@@ -32,13 +36,16 @@ test(
     process.chdir(repo.path);
     let tour: string;
     let annotatedTour: string;
+    let navigationTour: string;
     try {
       tour = await buildTour(
         {
           title: "Artifact test",
           summary: "Before and after",
           risks: [],
-          omissions: [],
+          omissions: [
+            { path: "nested/deep/extra.ts", reason: "Separate fixture" },
+          ],
           chapters: [
             {
               title: "Changes",
@@ -64,7 +71,9 @@ test(
           title: "Annotated artifact",
           summary: "Review notes",
           risks: [],
-          omissions: [],
+          omissions: [
+            { path: "nested/deep/extra.ts", reason: "Separate fixture" },
+          ],
           chapters: [
             {
               title: "Changes",
@@ -82,24 +91,73 @@ test(
                   annotations: [
                     {
                       range: [1, 1],
-                      variant: "primary",
+                      variant: "NOTE",
                       outline: true,
                       text: "<Primary>",
                     },
-                    { range: [1, 1], variant: "secondary", text: "Secondary" },
+                    { range: [1, 1], variant: "TIP", text: "Secondary" },
+                    { range: [1, 1], variant: "IMPORTANT", text: "Important" },
                     {
                       range: [3, 3],
-                      variant: "warning",
+                      variant: "WARNING",
                       outline: true,
                       text: "Warning",
                     },
                     {
                       range: [3, 3],
-                      variant: "destructive",
+                      variant: "CAUTION",
                       outline: false,
                       text: "Destructive",
                     },
                   ],
+                },
+              ],
+            },
+          ],
+        },
+        base,
+        head,
+      );
+      navigationTour = await buildTour(
+        {
+          title: "Navigation fixture",
+          summary: "Tree and accordion",
+          risks: [],
+          omissions: [],
+          chapters: [
+            {
+              title: "First chapter",
+              intro: "Review",
+              stops: [
+                {
+                  title: "First stop",
+                  detail: "First change",
+                  path: "sample.ts",
+                  side: "after",
+                  start: 1,
+                  end: 1,
+                },
+                {
+                  title: "Second stop",
+                  detail: "Second change",
+                  path: "sample.ts",
+                  side: "after",
+                  start: 3,
+                  end: 3,
+                },
+              ],
+            },
+            {
+              title: "Second chapter",
+              intro: "Review",
+              stops: [
+                {
+                  title: "Nested stop",
+                  detail: "Nested change",
+                  path: "nested/deep/extra.ts",
+                  side: "after",
+                  start: 1,
+                  end: 1,
                 },
               ],
             },
@@ -251,7 +309,7 @@ test(
           );
           await page.setContent(annotatedTour);
           assert.equal(await page.locator(".line").count(), 4);
-          assert.equal(await page.locator(".code-annotation").count(), 4);
+          assert.equal(await page.locator(".code-annotation").count(), 5);
           assert.equal(await page.locator(".code-omission").count(), 1);
           assert.equal(
             await page
@@ -278,9 +336,9 @@ test(
           );
           assert.equal(
             await page
-              .locator(".code-annotation.annotation-primary")
+              .locator(".code-annotation.annotation-note")
               .textContent(),
-            "primary · L1<Primary>",
+            "NOTE · L1<Primary>",
           );
           assert.match(
             (await page.locator(".code-omission").textContent()) ?? "",
@@ -322,6 +380,64 @@ test(
             ),
             true,
           );
+          const networkRequests: string[] = [];
+          page.on("request", (request) => {
+            if (/^https?:/.test(request.url()))
+              networkRequests.push(request.url());
+          });
+          await page.setContent(navigationTour);
+          assert.equal(await page.locator(".index .tree-file").count(), 2);
+          assert.equal(await page.locator(".index .tree-folder").count(), 2);
+          assert.equal(
+            await page.locator(".index .tree-folder details[open]").count(),
+            2,
+          );
+          await page.locator('button[data-tree-open="false"]').click();
+          assert.equal(
+            await page.locator(".index .tree-folder details[open]").count(),
+            0,
+          );
+          await page.locator('button[data-tree-open="true"]').click();
+          assert.equal(
+            await page.locator(".index .tree-folder details[open]").count(),
+            2,
+          );
+          assert.equal(await page.locator(".index .file-stops a").count(), 2);
+          assert.equal(
+            await page.locator(".tour-contents > details").count(),
+            2,
+          );
+          assert.equal(
+            await page.locator(".tour-contents > details[open]").count(),
+            1,
+          );
+          await page.locator(".tour-contents summary").nth(1).click();
+          assert.equal(
+            await page
+              .locator(".tour-contents > details[open] summary")
+              .textContent(),
+            "Second chapter",
+          );
+          assert.equal(
+            await page
+              .locator(".tour-contents a[href='#chapter-2-stop-1']")
+              .isVisible(),
+            true,
+          );
+          for (const anchor of await page
+            .locator(".index a, .tour-contents a")
+            .all()) {
+            const href = await anchor.getAttribute("href");
+            assert.ok(href && href.startsWith("#"));
+            assert.equal(await page.locator(href).count(), 1);
+          }
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
+          assert.deepEqual(networkRequests, []);
           await page.setContent(visual);
           assert.equal(await page.locator(".mobile.frame").isVisible(), true);
           await page.locator("#desktop").check();

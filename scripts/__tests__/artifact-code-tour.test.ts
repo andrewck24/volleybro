@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { buildTour } from "../artifact/code-tour.ts";
 import { diffRows } from "../artifact/diff-rows.ts";
+import { changedFiles } from "../artifact/git-diff.ts";
 import { commitFiles, git, initRepository } from "./support/git-fixture.ts";
 
 const fixture = {
@@ -65,7 +66,7 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /class="line add"/);
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
-    assert.doesNotMatch(html, /<script>/);
+    assert.equal((html.match(/<script>/g) ?? []).length, 1);
     assert.match(
       html,
       /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%;[^}]*text-size-adjust:\s*100%;[^}]*\}/,
@@ -194,8 +195,8 @@ test("Code Tour validates renamed and deleted files, and explicit binary/symlink
       ],
     };
     const html = await buildTour(input, base, head);
-    assert.match(html, /old.ts → new.ts/);
-    assert.match(html, /original.txt → copy.txt/);
+    assert.match(html, /from old.ts/);
+    assert.match(html, /from original.txt/);
     assert.match(html, /class="line del"/);
     assert.match(html, /class="line add"/);
     assert.match(html, /non-text/);
@@ -245,23 +246,24 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
       annotations: [
         {
           range: [1, 2],
-          variant: "primary",
+          variant: "NOTE",
           outline: true,
           text: "<script>primary</script>",
         },
         {
           range: [2, 2],
-          variant: "secondary",
+          variant: "TIP",
           outline: false,
           text: "Secondary",
         },
         {
           range: [11, 11],
-          variant: "destructive",
+          variant: "CAUTION",
           outline: true,
           text: "Destructive",
         },
-        { range: [12, 13], variant: "warning", text: "Warning" },
+        { range: [12, 13], variant: "WARNING", text: "Warning" },
+        { range: [13, 13], variant: "IMPORTANT", text: "Important" },
       ],
     };
     const input = {
@@ -280,12 +282,12 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     assert.match(html, new RegExp(`/blob/${head}/sample.ts#L11">L11</a>`));
     assert.doesNotMatch(html, /hiddenBefore|hiddenAfter/);
     assert.match(html, /&lt;script&gt;primary&lt;\/script&gt;/);
-    assert.doesNotMatch(html, /<script>/);
-    assert.equal((html.match(/<aside id=/g) ?? []).length, 4);
+    assert.equal((html.match(/<script>/g) ?? []).length, 1);
+    assert.equal((html.match(/<aside id=/g) ?? []).length, 5);
     assert.equal(
       (
         html.match(
-          /class="line [^"]*annotation-outline annotation-primary[^"]*"/g,
+          /class="line [^"]*annotation-outline annotation-note[^"]*"/g,
         ) ?? []
       ).length,
       2,
@@ -293,14 +295,14 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
     assert.equal(
       (
         html.match(
-          /class="line [^"]*annotation-outline annotation-destructive[^"]*"/g,
+          /class="line [^"]*annotation-outline annotation-caution[^"]*"/g,
         ) ?? []
       ).length,
       1,
     );
     assert.doesNotMatch(
       html,
-      /class="line [^"]*annotation-outline annotation-(?:secondary|warning)[^"]*"/,
+      /class="line [^"]*annotation-outline annotation-(?:tip|warning|important)[^"]*"/,
     );
     assert.match(
       html,
@@ -364,7 +366,7 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
       {
         ...notes,
         annotations: [
-          { range: [2, 11], variant: "primary", text: "Hidden target" },
+          { range: [2, 11], variant: "NOTE", text: "Hidden target" },
         ],
       },
       /visible source rows/,
@@ -373,10 +375,19 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
       {
         ...notes,
         annotations: [
-          { range: [7, 7], variant: "warning", text: "Hidden target" },
+          { range: [7, 7], variant: "WARNING", text: "Hidden target" },
         ],
       },
       /visible source rows/,
+    );
+    await reject(
+      {
+        ...notes,
+        annotations: [
+          { range: [1, 2], variant: "primary", text: "Legacy alias" },
+        ],
+      },
+      /variant/,
     );
     await reject(
       {
@@ -389,8 +400,8 @@ test("Code Tour renders non-contiguous source, exact omissions and scoped annota
       {
         ...notes,
         annotations: [
-          { range: [1, 2], variant: "primary", outline: true, text: "A" },
-          { range: [2, 2], variant: "warning", outline: true, text: "B" },
+          { range: [1, 2], variant: "NOTE", outline: true, text: "A" },
+          { range: [2, 2], variant: "WARNING", outline: true, text: "B" },
         ],
       },
       /Overlapping annotation outlines/,
@@ -463,7 +474,7 @@ test("Code Tour marks absent source context between Git hunks even for contiguou
                   annotations: [
                     {
                       range: [15, 15],
-                      variant: "primary",
+                      variant: "NOTE",
                       text: "Absent context",
                     },
                   ],
@@ -476,6 +487,133 @@ test("Code Tour marks absent source context between Git hunks even for contiguou
         head,
       ),
       /visible source rows/,
+    );
+  } finally {
+    process.chdir(original);
+  }
+});
+
+test("Code Tour branch tree preserves real Git rename and copy identity and escapes old paths", async () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "code-tour-tree-"));
+  initRepository(repo.path);
+  const old = "old/<bad>&.ts";
+  const pure = "new/pure.ts";
+  const modified = "new/modified.ts";
+  const exact = "const exactRename = true;\n";
+  const lines = Array.from(
+    { length: 10 },
+    (_, i) => `const original${i} = 100;`,
+  );
+  const base = await commitFiles(
+    repo.path,
+    {
+      [old]: exact,
+      "old/modified.ts": lines.join("\n") + "\n",
+      "removed.txt": "deleted text\n",
+      "original.txt": "a distinct copy source\n",
+    },
+    "base",
+  );
+  mkdirSync(join(repo.path, "new"));
+  renameSync(join(repo.path, old), join(repo.path, pure));
+  renameSync(join(repo.path, "old/modified.ts"), join(repo.path, modified));
+  rmSync(join(repo.path, "removed.txt"));
+  lines[9] = "const original9 = 200;";
+  const head = await commitFiles(
+    repo.path,
+    {
+      [modified]: lines.join("\n") + "\n",
+      "new/copy.txt": "a distinct copy source\n",
+      "new/added.txt": "entirely new source\n",
+    },
+    "head",
+  );
+  const original = process.cwd();
+  process.chdir(repo.path);
+  try {
+    const entries = changedFiles(base, head);
+    assert.equal(entries.length, 5);
+    const raw = entries.find((entry) => entry.path === modified)!;
+    assert.match(raw.status, /^R0\d{2}$/);
+    assert.equal(entries.find((entry) => entry.path === pure)?.status, "R100");
+    assert.equal(
+      git(repo.path, "rev-parse", `${base}:${old}`),
+      git(repo.path, "rev-parse", `${head}:${pure}`),
+    );
+    const input = {
+      title: "Tree",
+      summary: "Paths",
+      risks: [],
+      chapters: [
+        {
+          title: "Changes",
+          intro: "Review",
+          stops: [
+            {
+              title: "Modified rename",
+              detail: "Actual changed source",
+              path: modified,
+              side: "after",
+              start: 10,
+              end: 10,
+            },
+            {
+              title: "Deleted",
+              detail: "Removed source",
+              path: "removed.txt",
+              side: "before",
+              start: 1,
+              end: 1,
+            },
+          ],
+        },
+      ],
+      omissions: [
+        { path: pure, reason: "Identical blob" },
+        { path: "new/copy.txt", reason: "Identical copy" },
+        { path: "new/added.txt", reason: "Separate" },
+      ],
+    };
+    const html = await buildTour(input, base, head);
+    assert.match(html, /Changed files \(5\)/);
+    assert.match(
+      html,
+      /class="file-status status-R">R100<\/span><div class="file-name"><span>pure.ts<\/span><div class="file-origin">from old\/&lt;bad&gt;&amp;.ts<\/div><\/div><span class="file-counts">\+0 \/ -0/,
+    );
+    assert.match(
+      html,
+      new RegExp(
+        `class="file-status status-R">R${Number(raw.status.slice(1))}</span><div class="file-name"><a href="#chapter-1-stop-1">modified.ts</a>`,
+      ),
+    );
+    assert.match(html, /class="file-status status-C">C100<\/span>/);
+    assert.match(html, /class="file-status status-D">D<\/span>/);
+    assert.match(html, /class="file-status status-A">A<\/span>/);
+    assert.doesNotMatch(html, /<bad>/);
+    assert.equal((html.match(/class="tree-file"/g) ?? []).length, 5);
+    assert.equal((html.match(/class="file-status status-R"/g) ?? []).length, 2);
+    const pureStop = {
+      ...input.chapters[0]!.stops[0]!,
+      path: pure,
+      start: 1,
+      end: 1,
+    };
+    await assert.rejects(
+      buildTour(
+        {
+          ...input,
+          chapters: [
+            {
+              ...input.chapters[0],
+              stops: [...input.chapters[0]!.stops, pureStop],
+            },
+          ],
+          omissions: input.omissions.slice(1),
+        },
+        base,
+        head,
+      ),
+      /Source range has no Git diff rows/,
     );
   } finally {
     process.chdir(original);
