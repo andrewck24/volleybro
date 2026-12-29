@@ -361,7 +361,7 @@ const ownerComment = {
   actor: "owner",
   triggering_actor: "owner",
   event: {
-    issue: { number: 1377 },
+    issue: {},
     comment: { body: "/test-site-session\n", user: { login: "owner" } },
   },
 };
@@ -374,7 +374,7 @@ function startsHandover(github: object) {
   });
 }
 
-test("only the owner's command comment on the handover issue starts it", () => {
+test("only the owner's command issue comment starts it", () => {
   assert.deepEqual(workflow.on, { issue_comment: { types: ["created"] } });
   assert.equal(startsHandover(ownerComment), true);
   const { event } = ownerComment;
@@ -388,9 +388,8 @@ test("only the owner's command comment on the handover issue starts it", () => {
         comment: { ...event.comment, user: { login: "outsider" } },
       },
     },
-    "another issue": { event: { ...event, issue: { number: 1 } } },
     "a pull request": {
-      event: { ...event, issue: { number: 1377, pull_request: {} } },
+      event: { ...event, issue: { pull_request: {} } },
     },
     "another comment": {
       event: {

@@ -51,7 +51,7 @@ The session secret is a bearer credential for the test account only: a read-only
 
 ## Test site session
 
-A cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the session of a test account. [`test-site-session.yml`](../.github/workflows/test-site-session.yml) hands it over encrypted: a comment of the repository owner, on the issue its job condition names, with `/test-site-session` as the first line and the PEM certificate below it. No keepalive runs, so the session ends after 7 days without use; the workflow then reports that `get-session` did not return the test account.
+A cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the session of a test account. [`test-site-session.yml`](../.github/workflows/test-site-session.yml) hands it over encrypted: the agent posts, as the repository owner, a comment on the issue it was told to use, with `/test-site-session` as the first line and the PEM certificate below it. No keepalive runs, so the session ends after 7 days without use; the workflow then reports that `get-session` did not return the test account.
 
 Create or replace the secrets:
 
