@@ -1,13 +1,101 @@
+import { GameReason, ValidationError } from "@/entities/errors";
 import {
   lineupAtEntry,
-  scoringMovesAtZone,
   substituteIdsAtEntry,
+  type Game,
+  validateLineupPlayers,
 } from "@/entities/game";
+import { Position as TeamPosition, type Lineup } from "@/entities/team";
 import { Position } from "@/entities/player";
 import {
   createLineupGame,
   homeRally,
 } from "@test/support/fixtures/lineup-game";
+
+type GamePlayer = NonNullable<Game["teams"]["home"]["players"]>[number];
+
+const player = (id: string | null): GamePlayer => ({
+  id: id as string,
+  name: "P",
+  number: 1,
+});
+
+const lineup = (overrides: Partial<Lineup> = {}): Lineup => ({
+  options: { liberoReplaceMode: 0, liberoReplacePosition: TeamPosition.NONE },
+  starting: [],
+  liberos: [],
+  substitutes: [],
+  ...overrides,
+});
+
+describe("validateLineupPlayers", () => {
+  const roster = [player("a"), player("b"), player("c")];
+
+  it("passes when every referenced id is on the roster", () => {
+    expect(() =>
+      validateLineupPlayers(
+        lineup({
+          starting: [{ id: "a" }, { id: "b" }],
+          liberos: [{ id: "c" }],
+        }),
+        roster,
+      ),
+    ).not.toThrow();
+  });
+
+  it("throws ValidationError when a referenced id is not on the roster", () => {
+    expect(() =>
+      validateLineupPlayers(
+        lineup({ starting: [{ id: "a" }, { id: "ghost" }] }),
+        roster,
+      ),
+    ).toThrow(ValidationError);
+  });
+
+  it("reports a stale lineup rather than a correctable field", () => {
+    expect(() =>
+      validateLineupPlayers(lineup({ starting: [{ id: "ghost" }] }), roster),
+    ).toThrow(
+      expect.objectContaining({
+        reason: GameReason.STALE_LINEUP,
+        details: undefined,
+      }),
+    );
+  });
+
+  it("validates nested sub ids", () => {
+    expect(() =>
+      validateLineupPlayers(
+        lineup({
+          starting: [{ id: "a", sub: { id: "ghost", entryIndex: {} } }],
+        }),
+        roster,
+      ),
+    ).toThrow(ValidationError);
+  });
+
+  it("skips null references (empty slots / unassigned subs)", () => {
+    expect(() =>
+      validateLineupPlayers(
+        lineup({
+          starting: [{ id: "a", sub: { id: null, entryIndex: {} } }],
+          substitutes: [{ id: null }],
+        }),
+        roster,
+      ),
+    ).not.toThrow();
+  });
+
+  it('never lets the literal "null" reference a null roster id', () => {
+    const rosterWithNullId = [player("a"), player(null)];
+    expect(() =>
+      validateLineupPlayers(
+        lineup({ starting: [{ id: "a" }, { id: "null" }] }),
+        rosterWithNullId,
+      ),
+    ).toThrow(ValidationError);
+  });
+});
 
 const setOf = (options: Parameters<typeof createLineupGame>[0]) =>
   createLineupGame(options).sets[0]!;
@@ -96,21 +184,5 @@ describe("substituteIdsAtEntry", () => {
     const set = setOf({ starting: replaced });
 
     expect(substituteIdsAtEntry(set, 0, "p1")).toEqual(["s2"]);
-  });
-});
-
-describe("scoringMovesAtZone", () => {
-  const frontRow = [2, 3, 4, 5, 6, 7, 8];
-  const backRow = [0, 1, 4, 5, 6, 7, 8];
-
-  it.each([
-    [1, backRow],
-    [2, frontRow],
-    [3, frontRow],
-    [4, frontRow],
-    [5, backRow],
-    [6, backRow],
-  ])("offers the moves of the row that zone %i is in", (zone, expected) => {
-    expect(scoringMovesAtZone(zone).map((move) => move.num)).toEqual(expected);
   });
 });

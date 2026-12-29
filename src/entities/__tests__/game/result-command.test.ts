@@ -1,16 +1,16 @@
 import {
   EntryType,
-  type MatchResult,
-  type SetResult,
   applyMatchResult,
-  prepareGameForNewSet,
-  isNewSetConfirmed,
-  newSetConfirmation,
   applySetResult,
   isExpectedMatchResult,
   isExpectedSetResult,
+  isNewSetConfirmed,
   matchResultExpectation,
+  newSetConfirmation,
+  prepareGameForNewSet,
   setResultExpectation,
+  type MatchResult,
+  type SetResult,
 } from "@/entities/game";
 
 type TestSet = {

@@ -459,7 +459,8 @@ tests:
   - src/applications/usecases/player/__tests__/update-role.usecase.test.ts
   - src/__tests__/helpers/index.ts
   - src/applications/usecases/game/__tests__/create-substitution.usecase.test.ts
-  - src/entities/__tests__/game.test.ts
+  - src/entities/__tests__/game/lineups.test.ts
+  - src/entities/__tests__/game/playing-format.test.ts
 -->
 
 ---
@@ -837,7 +838,8 @@ tests:
   - src/applications/usecases/player/__tests__/update-role.usecase.test.ts
   - src/__tests__/helpers/index.ts
   - src/applications/usecases/game/__tests__/create-substitution.usecase.test.ts
-  - src/entities/__tests__/game.test.ts
+  - src/entities/__tests__/game/lineups.test.ts
+  - src/entities/__tests__/game/playing-format.test.ts
 -->
 
 ---
