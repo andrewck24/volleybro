@@ -104,7 +104,6 @@ export {
   type SetLineupPlayer,
   type SetLineup,
   type SetLineups,
-  type CurrentLineup,
   type MatchWinner,
   type SetResult,
   type MatchResult,
