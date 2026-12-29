@@ -119,11 +119,13 @@ Details go in pull request artifacts, only when there is something to put there:
 
 Show Before and After at 390x844 and 1280x800 for every changed screen visible on both mobile and desktop. For a change to a shared component (`src/components/ui/`, `src/components/custom/` or a global token), also list every caller. For shared changes affecting more than 8 screens, capture every Storybook variant and the 3 most-used screens, and list the rest as not captured.
 
-Run `pnpm capture --label before` on `main` and `--label after` on the branch with the same data. In `screens` in each of `before.json` and `after.json`, use one entry per screen with `route` and `images.{mobile,desktop}` so the Visual Diff's Mobile/Desktop switch changes the displayed pair. Add entries for manually captured states in the same format, and include the theme and data in each screen's `route` label.
+Run `pnpm artifact visual-diff capture before` on `main` and `pnpm artifact visual-diff capture after` on the branch with the same data. In `screens` in each of `before.json` and `after.json`, use one entry per screen with `route` and `images.{mobile,desktop}` so the Visual Diff's Mobile/Desktop switch changes the displayed pair. Add entries for manually captured states in the same format, and include the theme and data in each screen's `route` label.
 
 Use an additional entry with `route`, `size.{width,height}` in CSS pixels and `image` only when a non-standard size is the point of the screenshot, such as a 340 px width. These entries stay visible at their own size under either setting of the switch.
 
-Check each screenshot against [Detail and alignment](DESIGN.md#detail-and-alignment), then run `pnpm capture --publish <PR>`.
+Check each screenshot against [Detail and alignment](DESIGN.md#detail-and-alignment), then run `pnpm artifact visual-diff publish <PR>`.
+
+A large diff needs a Code Tour. Its input, `.scratch/artifact/code-tour.json`, and its rules are described by `pnpm artifact code-tour build --help`. Fetch `origin/main`, run `pnpm artifact code-tour build`, and after pushing the reviewed head run `pnpm artifact code-tour publish <PR>`.
 
 When the developer needs to test, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
 
