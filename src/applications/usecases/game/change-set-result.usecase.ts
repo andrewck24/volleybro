@@ -8,8 +8,6 @@ import { NotFoundError, GameReason } from "@/entities/errors";
 import type { Game } from "@/entities/game";
 import type { SetResultCommand } from "@/entities/result-command";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IChangeSetResultInput {
   params: EntryRef;
@@ -20,13 +18,10 @@ export interface IChangeSetResultUseCase {
   execute(input: IChangeSetResultInput): Promise<Game>;
 }
 
-@injectable()
 export class ChangeSetResultUseCase implements IChangeSetResultUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

@@ -8,8 +8,6 @@ import {
   PlayerReason,
 } from "@/entities/errors";
 import { normalizeEmail } from "@/entities/user";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,12 +27,9 @@ export interface ISearchUserUseCase {
   execute(input: ISearchUserInput): Promise<Result<ISearchUserOutput>>;
 }
 
-@injectable()
 export class SearchUserUseCase implements ISearchUserUseCase {
   constructor(
-    @inject(TYPES.UserRepository)
     private userRepository: IUserRepository,
-    @inject(TYPES.AuthorizationService)
     private authService: IAuthorizationService,
   ) {}
 

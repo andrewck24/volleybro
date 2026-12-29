@@ -1,10 +1,11 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import { GET } from "@/app/api/users/route";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { NextRequest } from "next/server";
+import {
+  PlayerRepositoryImpl,
+  TeamRepositoryImpl,
+} from "@/infrastructure/db/repositories";
 
 vi.mock("@/infrastructure/auth/auth", () => ({
   auth: { api: { getSession: async () => ({ user: { id: "0".repeat(24) } }) } },
@@ -12,8 +13,8 @@ vi.mock("@/infrastructure/auth/auth", () => ({
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 
 it("restricts team-scoped user lookup to team admins", async () => {
-  const teams = container.get<ITeamRepository>(TYPES.TeamRepository);
-  const players = container.get<IPlayerRepository>(TYPES.PlayerRepository);
+  const teams = new TeamRepositoryImpl();
+  const players = new PlayerRepositoryImpl();
   const [adminTeam, memberTeam] = await Promise.all([
     teams.create({ name: "Admin Search", lineups: [] } as Parameters<
       ITeamRepository["create"]

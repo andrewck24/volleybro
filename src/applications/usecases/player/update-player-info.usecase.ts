@@ -2,8 +2,6 @@ import type { IPlayerRepository } from "@/applications/repositories/player.repos
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { NotFoundError, PlayerReason } from "@/entities/errors";
 import { type Player, type Position } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IUpdatePlayerInfoInput {
   playerId: string;
@@ -15,12 +13,9 @@ export interface IUpdatePlayerInfoUseCase {
   execute(input: IUpdatePlayerInfoInput): Promise<Player>;
 }
 
-@injectable()
 export class UpdatePlayerInfoUseCase implements IUpdatePlayerInfoUseCase {
   constructor(
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.AuthorizationService)
     private authService: IAuthorizationService,
   ) {}
 

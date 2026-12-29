@@ -54,7 +54,7 @@ It is a Progressive Web App — installable, offline-capable, and equally usable
 | Framework | Next.js 16 (App Router) · React 19 · TypeScript 6                           |
 | UI        | Tailwind CSS 4 · Shadcn/UI (Base UI) · Motion · Recharts                    |
 | State     | Redux Toolkit (recording UI) · SWR (server state) · React Hook Form (forms) |
-| Backend   | MongoDB Atlas · Mongoose · InversifyJS (DI)                                 |
+| Backend   | MongoDB Atlas · Mongoose                                                    |
 | Auth      | Better Auth with Google OAuth                                               |
 | PWA       | Serwist (`@serwist/turbopack`)                                              |
 | Quality   | Vitest · React Testing Library · Storybook · Oxlint · Oxfmt                 |
@@ -135,7 +135,7 @@ VolleyBro follows Clean Architecture: concentric layers where **source-code depe
   <img src="docs/diagrams/architecture.svg" alt="Clean Architecture layers: entities at the core, wrapped by use cases, interface adapters, and frameworks & drivers; infrastructure implements the interfaces declared by the use cases" width="800">
 </p>
 
-Crossing a boundary inward uses **dependency inversion**: the Use Cases layer declares repository and service _interfaces_, the infrastructure layer implements them, and InversifyJS injects the concrete implementation at runtime — so the domain and use cases stay free of MongoDB, Next.js, or auth details.
+Crossing a boundary inward uses **dependency inversion**: the Use Cases layer declares repository and service _interfaces_, the infrastructure layer implements them, and typed factory functions in the infrastructure layer pass the concrete implementation to each use case's constructor — so the domain and use cases stay free of MongoDB, Next.js, or auth details.
 
 ```txt
 src/
@@ -148,7 +148,7 @@ src/
 ├── infrastructure/   # Infrastructure layer
 │   ├── db/           #   Mongoose schemas & repository implementations
 │   ├── services/     #   Authentication & authorisation
-│   └── di/           #   InversifyJS container
+│   └── di/           #   Use case factory functions
 ├── app/              # Presentation — Next.js App Router (pages, layouts, API routes)
 ├── components/       # Presentation — React components by domain
 ├── lib/              # Client-side state, actions, helpers, hooks

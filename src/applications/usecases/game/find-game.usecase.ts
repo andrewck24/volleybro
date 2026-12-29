@@ -4,8 +4,6 @@ import type { IAuthorizationService } from "@/applications/services/auth/authori
 import { NotFoundError, GameReason } from "@/entities/errors";
 import type { Game } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IFindGameInput {
   params: { id: string };
@@ -17,13 +15,10 @@ export interface IFindGameUseCase {
   execute(input: IFindGameInput): Promise<IFindGameOutput | undefined>;
 }
 
-@injectable()
 export class FindGameUseCase implements IFindGameUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

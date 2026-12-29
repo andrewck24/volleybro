@@ -1,4 +1,3 @@
-import type { IPlayerRepository } from "@/applications/repositories/player.repository.interface";
 import {
   ConflictError,
   NotFoundError,
@@ -8,12 +7,11 @@ import {
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { normalizeEmail } from "@/entities/user";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import mongoose from "mongoose";
 import { oid } from "../support/seed";
+import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const players = () => container.get<IPlayerRepository>(TYPES.PlayerRepository);
+const players = () => new PlayerRepositoryImpl();
 
 describe("player reads and writes", () => {
   const teamId = oid();

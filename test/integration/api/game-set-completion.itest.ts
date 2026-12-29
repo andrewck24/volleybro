@@ -1,16 +1,14 @@
 import { PUT as writeEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { EntryType, MoveType } from "@/entities/game";
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { useFakeAuth } from "../support/auth";
 import { addSet, playSet, recordRally } from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 describe("set and match completion", () => {
   let seeded: SeededGame;
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
 
   beforeEach(async () => {
     useFakeAuth();

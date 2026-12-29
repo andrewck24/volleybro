@@ -119,6 +119,27 @@
       }
     },
     {
+      "files": ["src/applications/**"],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.{spec,test}.*",
+        "**/{spec,test}.*"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^(?:@/|(?:\\.\\.?/)+)(?:src/)?(?:app|components|hooks|infrastructure|interface|lib|proxy(?:\\.[^/]+)?|stories)(?:/|$)",
+                "message": "Applications may only import from applications, entities or shared."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": [
         "src/infrastructure/**",
         "src/interface/**",

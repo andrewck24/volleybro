@@ -3,8 +3,6 @@ import type { ITeamRepository } from "@/applications/repositories/team.repositor
 import type { ITransactionRunner } from "@/applications/services/transaction/transaction-runner.interface";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import type { Team } from "@/entities/team";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface ICreateTeamInput {
   name: string;
@@ -17,14 +15,10 @@ export interface ICreateTeamUseCase {
   execute(input: ICreateTeamInput): Promise<Team>;
 }
 
-@injectable()
 export class CreateTeamUseCase implements ICreateTeamUseCase {
   constructor(
-    @inject(TYPES.TeamRepository)
     private teamRepository: ITeamRepository,
-    @inject(TYPES.PlayerRepository)
     private playerRepository: IPlayerRepository,
-    @inject(TYPES.TransactionRunner)
     private transactionRunner: ITransactionRunner,
   ) {}
 

@@ -1,13 +1,11 @@
-import type { ITeamRepository } from "@/applications/repositories/team.repository.interface";
 import { Position, type Lineup } from "@/entities/team";
-import { container } from "@/infrastructure/di/inversify.config";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
-import { TYPES } from "@/infrastructure/di/types";
 import { Types } from "mongoose";
 
 import { lineupFor, oid } from "../support/seed";
+import { TeamRepositoryImpl } from "@/infrastructure/db/repositories";
 
-const repo = () => container.get<ITeamRepository>(TYPES.TeamRepository);
+const repo = () => new TeamRepositoryImpl();
 
 describe("removing a player from a team's lineups", () => {
   const removed = oid();

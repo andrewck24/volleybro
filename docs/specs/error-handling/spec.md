@@ -239,7 +239,7 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - src/components/game/sets/list.tsx
   - src/infrastructure/db/repositories/team.repository.mongo.ts
-  - src/infrastructure/di/inversify.config.ts
+  - src/infrastructure/di/usecases.ts
   - src/components/record/preview.tsx
   - src/applications/usecases/player/transfer-ownership.usecase.interface.ts
   - src/interface/controllers/record/rally.controller.ts
@@ -284,7 +284,6 @@ code:
   - src/components/game/options/edit/index.tsx
   - public/landing/features/game-demo-2-light.png
   - src/lib/features/game/helpers/optimistic/rally.helper.ts
-  - src/infrastructure/di/types.ts
   - src/components/team/lineup/panel/index.tsx
   - src/applications/usecases/player/create-invitation.usecase.interface.ts
   - src/components/game/match.tsx
@@ -618,7 +617,7 @@ code:
   - src/applications/usecases/player/transfer-ownership.usecase.ts
   - src/components/game/sets/list.tsx
   - src/infrastructure/db/repositories/team.repository.mongo.ts
-  - src/infrastructure/di/inversify.config.ts
+  - src/infrastructure/di/usecases.ts
   - src/components/record/preview.tsx
   - src/applications/usecases/player/transfer-ownership.usecase.interface.ts
   - src/interface/controllers/record/rally.controller.ts
@@ -663,7 +662,6 @@ code:
   - src/components/game/options/edit/index.tsx
   - public/landing/features/game-demo-2-light.png
   - src/lib/features/game/helpers/optimistic/rally.helper.ts
-  - src/infrastructure/di/types.ts
   - src/components/team/lineup/panel/index.tsx
   - src/applications/usecases/player/create-invitation.usecase.interface.ts
   - src/components/game/match.tsx

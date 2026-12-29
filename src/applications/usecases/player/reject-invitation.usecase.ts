@@ -6,8 +6,6 @@ import {
   PlayerReason,
 } from "@/entities/errors";
 import { PlayerStatus } from "@/entities/player";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IRejectInvitationInput {
   playerId: string;
@@ -18,12 +16,8 @@ export interface IRejectInvitationUseCase {
   execute(input: IRejectInvitationInput): Promise<void>;
 }
 
-@injectable()
 export class RejectInvitationUseCase implements IRejectInvitationUseCase {
-  constructor(
-    @inject(TYPES.PlayerRepository)
-    private playerRepository: IPlayerRepository,
-  ) {}
+  constructor(private playerRepository: IPlayerRepository) {}
 
   async execute({ playerId, userId }: IRejectInvitationInput): Promise<void> {
     const player = await this.playerRepository.findById(playerId);

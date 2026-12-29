@@ -7,8 +7,6 @@ import {
   type TeamMember,
 } from "@/entities/player";
 import { AuthorizationError, AuthReason } from "@/entities/errors";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 const notTeamMember = () =>
   new AuthorizationError(
@@ -22,11 +20,8 @@ const insufficientRole = () =>
     "Insufficient permissions for this action",
   );
 
-@injectable()
 export class AuthorizationService implements IAuthorizationService {
-  constructor(
-    @inject(TYPES.PlayerRepository) private playerRepository: IPlayerRepository,
-  ) {}
+  constructor(private playerRepository: IPlayerRepository) {}
 
   async verifyTeamRole(
     teamId: string,

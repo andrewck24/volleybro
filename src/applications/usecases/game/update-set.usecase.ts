@@ -5,8 +5,6 @@ import { NotFoundError, GameReason } from "@/entities/errors";
 import { type Game, type Set, validateLineupPlayers } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 import { type Lineup } from "@/entities/team";
-import { TYPES } from "@/infrastructure/di/types";
-import { inject, injectable } from "inversify";
 
 export interface IUpdateSetInput {
   params: { gameId: string; setIndex: number };
@@ -22,13 +20,10 @@ export interface IUpdateSetUseCase {
   execute(input: IUpdateSetInput): Promise<IUpdateSetOutput | undefined>;
 }
 
-@injectable()
 export class UpdateSetUseCase implements IUpdateSetUseCase {
   constructor(
-    @inject(TYPES.GameRepository) private gameRepository: IGameRepository,
-    @inject(TYPES.AuthenticationService)
+    private gameRepository: IGameRepository,
     private authenticationService: IAuthenticationService,
-    @inject(TYPES.AuthorizationService)
     private authorizationService: IAuthorizationService,
   ) {}
 

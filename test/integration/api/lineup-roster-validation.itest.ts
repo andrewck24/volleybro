@@ -1,6 +1,3 @@
-import type { IGameRepository } from "@/applications/repositories/game.repository.interface";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import {
   POST as createSet,
   PUT as updateSet,
@@ -8,6 +5,7 @@ import {
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { oid, seedGame, type SeededGame } from "../support/seed";
+import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
 const options = { serve: "home", time: { start: "10:00", end: "" } };
 
@@ -25,7 +23,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
     seeded = await seedGame();
   });
 
-  const repo = () => container.get<IGameRepository>(TYPES.GameRepository);
+  const repo = () => new GameRepositoryImpl();
 
   it("POST rejects a lineup referencing a non-roster player", async () => {
     const res = await callRoute(createSet, {

@@ -1,26 +1,28 @@
-import type { ITransferOwnershipUseCase } from "@/applications/usecases/player/transfer-ownership.usecase";
-import type { IUpdateRoleUseCase } from "@/applications/usecases/player/update-role.usecase";
 import { AuthorizationError, PlayerReason } from "@/entities/errors";
 import { PlayerRole } from "@/entities/player";
 import { PlayerModel } from "@/infrastructure/db/mongoose/schemas/player";
 import { Team as TeamModel } from "@/infrastructure/db/mongoose/schemas/team";
 import { PlayerRepositoryImpl } from "@/infrastructure/db/repositories/player.repository.mongo";
-import { container } from "@/infrastructure/di/inversify.config";
-import { TYPES } from "@/infrastructure/di/types";
 import { deferred, releaseGates } from "@test/support/gates";
 import mongoose from "mongoose";
 import { withFailPoint } from "../support/failpoint";
 import { createMembership } from "../support/membership";
+import {
+  makeTransferOwnershipUseCase,
+  makeUpdateRoleUseCase,
+} from "@/infrastructure/di/usecases";
 
 type Membership = Awaited<ReturnType<typeof createMembership>>;
 
 const transferToTarget = ({ teamId, playerId, ownerUserId }: Membership) =>
-  container
-    .get<ITransferOwnershipUseCase>(TYPES.TransferOwnershipUseCase)
-    .execute({ teamId, newOwnerId: playerId, userId: ownerUserId });
+  makeTransferOwnershipUseCase().execute({
+    teamId,
+    newOwnerId: playerId,
+    userId: ownerUserId,
+  });
 
 const demoteTarget = ({ playerId, ownerUserId }: Membership) =>
-  container.get<IUpdateRoleUseCase>(TYPES.UpdateRoleUseCase).execute({
+  makeUpdateRoleUseCase().execute({
     playerId,
     newRole: PlayerRole.MEMBER,
     userId: ownerUserId,
