@@ -25,5 +25,5 @@
   "revisitTriggers": [
     "A supported device cannot fit a step without scrolling or label overflow."
   ],
-  "originChange": "797-recording-page"
+  "originChange": "recording-page"
 }

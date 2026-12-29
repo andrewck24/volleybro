@@ -444,6 +444,15 @@ describe("a point without one of our players", () => {
     expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^00/);
   });
 
+  it("goes forward to the causes again after returning to the first step", async () => {
+    await open();
+    await tap(/不指定球員$/);
+    await tap("點選上方球員，或下方失分方");
+    await tap("我方失分原因");
+
+    expect(title()).toBe("我方失分原因");
+  });
+
   it("keeps the cause through a second tap on it", async () => {
     await open();
     await tap(/對方自己失誤$/);
