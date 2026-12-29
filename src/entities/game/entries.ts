@@ -103,7 +103,7 @@ export function upsertEntries<S extends WritableSet>(
   return { set: { ...set, entries: merged, lineups } };
 }
 
-export type EntryUpsertStep =
+type EntryUpsertStep =
   | { id: string; created: Entry }
   | { id: string; edited: Entry };
 

@@ -2,8 +2,8 @@ import { CommonReason, GameReason, ValidationError } from "@/entities/errors";
 import {
   EntryType,
   MoveType,
-  type GamePlayer,
   Side,
+  type Game,
   assertSetCanBeAdded,
   assertSetCountAllowed,
   isHomeServingAtEntry,
@@ -15,11 +15,14 @@ import {
   getPreviousRally,
   isMatchEndedEarly,
   isSetEndedEarly,
-  type ScoredSet,
+  toScoredSet,
   validateLineupPlayers,
 } from "@/entities/game";
 import { Position, type Lineup } from "@/entities/team";
 import { byScore } from "@test/support/fixtures/results";
+
+type GamePlayer = NonNullable<Game["teams"]["home"]["players"]>[number];
+type ScoredSet = ReturnType<typeof toScoredSet>;
 
 const player = (id: string | null): GamePlayer => ({
   id: id as string,

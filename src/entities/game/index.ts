@@ -2,7 +2,6 @@ export {
   isSeqChanged,
   type InvalidEntryWrite,
   upsertEntries,
-  type EntryUpsertStep,
   planEntryUpserts,
 } from "./entries";
 export { validateLineupPlayers } from "./lineups";
@@ -30,14 +29,10 @@ export {
 export {
   isManuallyEnded,
   isSameResult,
-  type ScoredSet,
-  type JudgedSet,
   toScoredSet,
-  deriveScoreBasedSetResult,
   deriveSetsWon,
   leaderOf,
   isMatchOver,
-  type ScoredGame,
   type GameResults,
   hasRallies,
   isSetEndedEarly,
@@ -69,18 +64,13 @@ export {
   isSetCountBelowStarted,
   assertSetCountAllowed,
 } from "./scoring";
-export {
-  type TeamStats,
-  type DerivedSetStats,
-  deriveSetStats,
-} from "./statistics";
+export { type TeamStats, deriveSetStats } from "./statistics";
 export {
   MatchPhase,
   MatchDivision,
   MatchCategory,
   type MatchScoring,
   MoveType,
-  type GamePlayer,
   Side,
   EntryType,
   type EntryIdentity,
@@ -97,6 +87,4 @@ export {
   type Game,
   type MatchInfoChange,
   type GameSummary,
-  type DerivableRally,
-  type DerivableEntry,
 } from "./types";

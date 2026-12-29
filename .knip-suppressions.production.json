@@ -6,21 +6,6 @@
         "TeamSchema": {}
       }
     },
-    "src/entities/game/index.ts": {
-      "exports": {
-        "deriveScoreBasedSetResult": {}
-      },
-      "types": {
-        "DerivableEntry": {},
-        "DerivableRally": {},
-        "DerivedSetStats": {},
-        "EntryUpsertStep": {},
-        "GamePlayer": {},
-        "JudgedSet": {},
-        "ScoredGame": {},
-        "ScoredSet": {}
-      }
-    },
     "src/lib/features/game/types.ts": {
       "exports": {
         "MatchInfoFormSchema": {}

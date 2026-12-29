@@ -62,7 +62,7 @@ class TeamStatsClass implements TeamStats {
     this.challenge = 2;
   }
 }
-export type DerivedSetStats = {
+type DerivedSetStats = {
   home: TeamStats;
   away: TeamStats;
   players: Record<string, PlayerStats>;

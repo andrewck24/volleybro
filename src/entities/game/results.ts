@@ -21,13 +21,13 @@ export const isSameResult = (
 
 type Score = { home: number; away: number };
 
-export type ScoredSet = {
+type ScoredSet = {
   lastScore: Score | null;
   targetScore?: number;
   result?: SetResult | null;
 };
 
-export type JudgedSet = {
+type JudgedSet = {
   result?: SetResult | null;
   targetScore?: number;
   entries?: readonly DerivableEntry[];
@@ -120,7 +120,7 @@ export const isMatchOver = (
   result: MatchResult | null | undefined,
 ): boolean => isManuallyEnded(result) || (setCount !== null && !!result);
 
-export type ScoredGame = {
+type ScoredGame = {
   setCount: number | null | undefined;
   result?: MatchResult | null;
   sets: readonly ScoredSet[];
