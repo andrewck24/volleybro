@@ -1,17 +1,14 @@
+import { DEFAULT_SET_COUNT } from "./playing-format";
 import {
-  DEFAULT_SET_COUNT,
   deriveGameResults,
   hasRallies,
-  isEndedByHand,
+  isManuallyEnded,
   isMatchOver,
   isSameResult,
-  scoreResult,
+  deriveScoreBasedSetResult,
   toScoredSet,
-  type MatchResult,
-  type MatchWinner,
-  type SetResult,
-  type SetWinner,
-} from "@/entities/game";
+} from "./results";
+import type { MatchResult, MatchWinner, SetResult, SetWinner } from "./types";
 
 type CommandSet = {
   result?: SetResult | null;
@@ -52,8 +49,8 @@ export type MatchResultCommand = {
   requested: MatchResultRequest;
 };
 
-const handResult = (result: MatchResult | null | undefined) =>
-  result && isEndedByHand(result) ? result : null;
+const getManualMatchResult = (result: MatchResult | null | undefined) =>
+  result && isManuallyEnded(result) ? result : null;
 
 export const withDerivedResults = <G extends CommandGame>(game: G): G => {
   const { sets, result } = deriveGameResults(game);
@@ -73,14 +70,14 @@ const withSet = <G extends CommandGame>(
   sets: game.sets.map((s, i) => (i === setIndex ? set : s)),
 });
 
-function chosenResult(
+function createManualSetResult(
   set: CommandSet,
   winner: SetWinner,
   current: SetResult | null,
 ): SetResult {
   const replaced =
     set.targetScore === undefined
-      ? scoreResult(toScoredSet(set))?.winner
+      ? deriveScoreBasedSetResult(toScoredSet(set))?.winner
       : undefined;
   return {
     winner,
@@ -89,9 +86,9 @@ function chosenResult(
   };
 }
 
-const restored = <S extends CommandSet>(set: S): S => ({
+const restoreScoreBasedSetResult = <S extends CommandSet>(set: S): S => ({
   ...set,
-  result: scoreResult(toScoredSet(set)),
+  result: deriveScoreBasedSetResult(toScoredSet(set)),
 });
 
 export function applySetResult<G extends CommandGame>(
@@ -107,15 +104,15 @@ export function applySetResult<G extends CommandGame>(
     return withDerivedResults(
       withSet(game, setIndex, {
         ...set,
-        result: chosenResult(set, requested, current),
+        result: createManualSetResult(set, requested, current),
       }),
     );
   }
 
-  if (!isEndedByHand(current)) return game;
-  const undone = restored(set);
+  if (!isManuallyEnded(current)) return game;
+  const undone = restoreScoreBasedSetResult(set);
   const next = withSet(game, setIndex, undone);
-  if (undone.result || !isEndedByHand(game.result))
+  if (undone.result || !isManuallyEnded(game.result))
     return withDerivedResults(next);
 
   return withDerivedResults({
@@ -142,14 +139,14 @@ export function applyMatchResult<G extends CommandGame>(
 ): G {
   if (requested === null) {
     const isUndoable =
-      isEndedByHand(game.result) ||
+      isManuallyEnded(game.result) ||
       game.sets.some((set) => set.result?.endedBy === "match");
     if (!isUndoable) return game;
     return withDerivedResults({
       ...game,
       result: null,
       sets: game.sets.map((set) =>
-        set.result?.endedBy === "match" ? restored(set) : set,
+        set.result?.endedBy === "match" ? restoreScoreBasedSetResult(set) : set,
       ),
     });
   }
@@ -160,7 +157,7 @@ export function applyMatchResult<G extends CommandGame>(
     const set = game.sets[setIndex];
     const result = current.sets[setIndex] ?? null;
     if (!set || result?.winner === winner) continue;
-    const chosen = chosenResult(set, winner, result);
+    const chosen = createManualSetResult(set, winner, result);
     next = withSet(next, setIndex, {
       ...set,
       result: result ? chosen : { ...chosen, endedBy: "match" },
@@ -187,7 +184,10 @@ export function isExpectedSetResult(
   const current = deriveGameResults(game);
   return (
     isSameResult(current.sets[setIndex], expected.set) &&
-    isSameResult(handResult(current.result), handResult(expected.match))
+    isSameResult(
+      getManualMatchResult(current.result),
+      getManualMatchResult(expected.match),
+    )
   );
 }
 
@@ -229,7 +229,7 @@ export const newSetConfirmation = (game: CommandGame): NewSetConfirmation => {
   return { setCount, result: isMatchOver(setCount, result) ? result : null };
 };
 
-export const isFormatExceeded = (game: CommandGame): boolean => {
+export const hasReachedSetLimit = (game: CommandGame): boolean => {
   const { setCount = DEFAULT_SET_COUNT } = game.info.scoring;
   return setCount !== null && game.sets.length >= setCount;
 };
@@ -241,16 +241,16 @@ export function isNewSetConfirmed(
   const current = newSetConfirmation(game);
   if (current.result && !isSameResult(current.result, confirmed?.result))
     return false;
-  return !isFormatExceeded(game) || confirmed?.setCount === current.setCount;
+  return !hasReachedSetLimit(game) || confirmed?.setCount === current.setCount;
 }
 
-export function applyNewSet<G extends CommandGame>(game: G): G {
-  const isHandResult = isEndedByHand(game.result);
-  if (!isHandResult && !isFormatExceeded(game)) return game;
+export function prepareGameForNewSet<G extends CommandGame>(game: G): G {
+  const isHandResult = isManuallyEnded(game.result);
+  if (!isHandResult && !hasReachedSetLimit(game)) return game;
 
   return withDerivedResults({
     ...game,
-    info: isFormatExceeded(game)
+    info: hasReachedSetLimit(game)
       ? { ...game.info, scoring: { ...game.info.scoring, setCount: null } }
       : game.info,
     result: null,

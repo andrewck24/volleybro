@@ -5,8 +5,7 @@ import type {
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { NotFoundError, GameReason } from "@/entities/errors";
-import type { Game } from "@/entities/game";
-import type { SetResultCommand } from "@/entities/result-command";
+import { type Game, type SetResultCommand } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 
 export interface IChangeSetResultInput {

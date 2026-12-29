@@ -1,7 +1,6 @@
 import { FOLDED_RALLIES } from "@/components/landing/demo-data";
-import { EntryType } from "@/entities/game";
+import { EntryType, scoringMoves } from "@/entities/game";
 import type { EntryView } from "@/lib/features/game/types";
-import { scoringMoves } from "@/entities/scoring-moves";
 
 export const entriesOf = (
   idPrefix: string,

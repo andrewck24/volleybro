@@ -1,7 +1,7 @@
 import {
   EntryType,
   deriveSetPhase,
-  deriveUnsavedResults,
+  deriveResultChanges,
   upsertEntries,
   type EntryIdentity,
   type SetPhase,
@@ -31,7 +31,7 @@ export const applyEntry = (
     asEntry(entryDraft),
   ]).set;
   const sets = game.sets.with(setIndex, written);
-  const unsaved = deriveUnsavedResults({ ...game, sets }, setIndex);
+  const unsaved = deriveResultChanges({ ...game, sets }, setIndex);
   if (!unsaved) return { ...game, sets };
 
   const { results } = unsaved;

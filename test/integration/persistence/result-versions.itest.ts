@@ -1,4 +1,4 @@
-import { setResultExpectation } from "@/entities/result-command";
+import { setResultExpectation } from "@/entities/game";
 import { useFakeAuth } from "../support/auth";
 import { playSets, storedGame } from "../support/recording";
 import { readRawGame, seedGame } from "../support/seed";

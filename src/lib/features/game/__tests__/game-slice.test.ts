@@ -1,7 +1,6 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType, MoveType, scoringMoves } from "@/entities/game";
 import gameReducer, { gameActions } from "@/lib/features/game/game-slice";
 import type { GameView } from "@/lib/features/game/types";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 
 describe("game-slice setEditingEntryStatus", () => {
