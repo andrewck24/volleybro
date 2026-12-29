@@ -42,7 +42,12 @@ nav .sub {
   min-width: 0;
 }
 .code {
+  min-width: 0;
+  max-width: 100%;
   overflow: auto;
+  /* Keep iOS text autosizing from enlarging individual long code rows. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   margin-top: 8px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -71,8 +76,12 @@ nav .sub {
   padding-right: 6px;
   user-select: none;
 }
-.line code {
+.code .line,
+.code .line code,
+.code .line code span {
   font: inherit;
+}
+.line code {
   padding-right: 8px;
 }
 .line code span {

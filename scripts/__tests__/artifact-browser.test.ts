@@ -87,7 +87,13 @@ test(
       );
       for (const viewport of Object.values(SIZES))
         for (const colorScheme of ["light", "dark"] as const) {
-          const page = await browser.newPage({ viewport, colorScheme });
+          const mobileViewport = viewport.width === SIZES.mobile.width;
+          const page = await browser.newPage({
+            viewport,
+            colorScheme,
+            isMobile: mobileViewport,
+            hasTouch: mobileViewport,
+          });
           await page.setContent(tour);
           const count = await page.locator(".line").count();
           assert.equal(count, 5);
@@ -100,6 +106,77 @@ test(
             "const veryLongName = '<before>';",
             "const veryLongName = '<after>' + 'abcdefghijklmnopqrstuvwxyz'.repeat(20);",
           ]);
+          const typography = await page.locator(".code").evaluate((box) => {
+            const rows = [...box.querySelectorAll(".line")];
+            const glyphs = rows.flatMap((row) => {
+              const code = row.querySelector("code");
+              if (!code?.textContent?.startsWith("const")) return [];
+              const text = document
+                .createTreeWalker(code, NodeFilter.SHOW_TEXT)
+                .nextNode();
+              if (!text?.textContent?.startsWith("const")) {
+                throw new Error("Expected unchanged first glyph");
+              }
+              const range = document.createRange();
+              range.setStart(text, 0);
+              range.setEnd(text, 1);
+              const glyph = range.getBoundingClientRect();
+              const token = code.querySelector("span");
+              if (!token) throw new Error("Expected syntax-highlight token");
+              return [
+                {
+                  width: glyph.width,
+                  height: glyph.height,
+                  font: getComputedStyle(code).font,
+                  tokenFont: getComputedStyle(token).font,
+                },
+              ];
+            });
+            box.scrollLeft = 100;
+            return {
+              glyphs,
+              rowHeights: rows.map((row) => row.getBoundingClientRect().height),
+              adjustment: getComputedStyle(box).getPropertyValue(
+                "-webkit-text-size-adjust",
+              ),
+              proseAdjustment: getComputedStyle(document.body).getPropertyValue(
+                "-webkit-text-size-adjust",
+              ),
+              scrollLeft: box.scrollLeft,
+              scrollWidth: box.scrollWidth,
+              clientWidth: box.clientWidth,
+            };
+          });
+          assert.equal(typography.glyphs.length, 4);
+          assert.equal(
+            new Set(typography.glyphs.map((glyph) => glyph.height)).size,
+            1,
+          );
+          const glyphWidths = typography.glyphs.map((glyph) => glyph.width);
+          assert.ok(Math.max(...glyphWidths) - Math.min(...glyphWidths) <= 1);
+          assert.equal(
+            new Set(typography.glyphs.map((glyph) => glyph.font)).size,
+            1,
+          );
+          for (const glyph of typography.glyphs) {
+            assert.equal(glyph.tokenFont, glyph.font);
+          }
+          assert.equal(new Set(typography.rowHeights).size, 1);
+          assert.equal(typography.adjustment, "100%");
+          assert.equal(typography.proseAdjustment, "auto");
+          if (mobileViewport) {
+            assert.ok(typography.scrollWidth > typography.clientWidth);
+            assert.ok(typography.scrollLeft > 0);
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("Emulation.setPageScaleFactor", {
+              pageScaleFactor: 2,
+            });
+            assert.equal(await page.evaluate(() => visualViewport?.scale), 2);
+            await cdp.send("Emulation.setPageScaleFactor", {
+              pageScaleFactor: 1,
+            });
+            await cdp.detach();
+          }
           const keyword = page.locator(".line.add code span").first();
           assert.equal(
             await keyword.evaluate((e) => getComputedStyle(e).color),

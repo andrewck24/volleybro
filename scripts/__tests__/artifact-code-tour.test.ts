@@ -66,6 +66,16 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
     assert.doesNotMatch(html, /<script>/);
+    assert.match(
+      html,
+      /\.code\s*\{[^}]*-webkit-text-size-adjust:\s*100%;[^}]*text-size-adjust:\s*100%;[^}]*\}/,
+    );
+    assert.match(
+      html,
+      /\.code \.line,\s*\.code \.line code,\s*\.code \.line code span\s*\{\s*font:\s*inherit;/,
+    );
+    assert.equal(html.match(/-webkit-text-size-adjust:/g)?.length, 1);
+    assert.doesNotMatch(html, /user-scalable|maximum-scale/);
     const duplicate = structuredClone(fixture);
     duplicate.chapters[0]!.stops.push({ ...duplicate.chapters[0]!.stops[0]! });
     await assert.rejects(
