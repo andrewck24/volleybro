@@ -1,4 +1,4 @@
-import { EntryType, type SetLineup } from "@/entities/game";
+import { currentLineups, EntryType, type SetLineup } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import {
@@ -43,9 +43,6 @@ describe("PUT /api/games/:id/sets", () => {
 
     const after = await repo().findById(seeded.gameId);
     expect(after!.sets[0]!.startingLineups.home.starting[5]!.position).toBe(
-      Position.OH,
-    );
-    expect(after!.sets[0]!.lineups.home.starting[5]!.position).toBe(
       Position.OH,
     );
   });
@@ -98,11 +95,11 @@ describe("PUT /api/games/:id/sets", () => {
 
       expect(res.status).toBe(200);
       const [set] = (await repo().findById(seeded.gameId))!.sets;
-      expect(set!.lineups.home.starting[0]).toMatchObject({
+      expect(currentLineups(set!).home.starting[0]).toMatchObject({
         gamePlayerId: benchId,
         sub: { gamePlayerId: seeded.playerIds[0], entryIndex: { in: 0 } },
       });
-      expect(set!.lineups.home.starting[5]!.position).toBe(Position.OP);
+      expect(currentLineups(set!).home.starting[5]!.position).toBe(Position.OP);
     });
 
     it("rejects a starting lineup that invalidates a substitution and changes nothing", async () => {
@@ -131,7 +128,6 @@ describe("PUT /api/games/:id/sets", () => {
       expect(res.status).toBe(400);
       const after = (await repo().findById(seeded.gameId))!.sets[0]!;
       expect(after.startingLineups).toEqual(before.startingLineups);
-      expect(after.lineups).toEqual(before.lineups);
     });
   });
 });

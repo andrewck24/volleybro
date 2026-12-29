@@ -199,7 +199,6 @@ export type Set = {
   result: SetResult | null;
   targetScore?: number;
   startingLineups: SetLineups;
-  lineups: CurrentLineups;
   options: {
     serve: TeamSide;
     time?: {

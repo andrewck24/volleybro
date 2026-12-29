@@ -21,6 +21,6 @@ describe("applySubstitution", () => {
     if (!("game" in result)) throw new Error("expected a game");
     const set = result.game.sets[0]!;
     expect(set.entries.map((e) => e.id)).toEqual(["sub-0"]);
-    expect(onCourt(set.lineups)).toEqual(["x", "b", "c", "d", "e", "f"]);
+    expect(onCourt(set)).toEqual(["x", "b", "c", "d", "e", "f"]);
   });
 });

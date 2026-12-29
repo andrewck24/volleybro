@@ -70,29 +70,6 @@ describe("rally.helper.ts", () => {
             substitutes: [{ gamePlayerId: "rival-2", position: Position.OH }],
           },
         },
-        lineups: {
-          home: {
-            options: {
-              liberoReplaceMode: 0,
-              liberoReplacePosition: Position.NONE,
-            },
-            starting: [
-              { gamePlayerId: "player-1", position: Position.OH },
-              { gamePlayerId: "player-2", position: Position.MB },
-            ],
-            liberos: [{ gamePlayerId: "player-7", position: Position.L }],
-            substitutes: [{ gamePlayerId: "player-8", position: Position.OH }],
-          },
-          away: {
-            options: {
-              liberoReplaceMode: 0,
-              liberoReplacePosition: Position.NONE,
-            },
-            starting: [{ gamePlayerId: "rival-1", position: Position.OH }],
-            liberos: [],
-            substitutes: [{ gamePlayerId: "rival-2", position: Position.OH }],
-          },
-        },
         entries: [
           {
             type: EntryType.RALLY,

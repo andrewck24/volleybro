@@ -41,7 +41,9 @@ describe("the lineup a read hands back", () => {
 
     const repo = new GameRepositoryImpl();
     const read = await repo.findById(seeded.gameId);
-    const lineup = asTheClientWouldSendItBack(read!.sets[0]!.lineups.home);
+    const lineup = asTheClientWouldSendItBack(
+      read!.sets[0]!.startingLineups.home,
+    );
 
     expect(() =>
       CreateSetSchema.parse({ lineup, options, targetScore: 25 }),

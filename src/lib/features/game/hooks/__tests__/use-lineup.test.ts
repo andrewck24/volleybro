@@ -77,35 +77,30 @@ describe("useLineup", () => {
       expect(numbers(result.current.liberos)).toEqual([10]);
     });
 
-    it("shows the substitute beside the starter they replaced", async () => {
+    it("shows the starter beside the substitute who replaced them", async () => {
       const game = createLineupGame({
-        starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 0 } } } },
+        swaps: [[0, "s1", "p2"]],
       });
       const { result } = renderLineup(game);
       await loaded(result);
 
       expect(result.current.starting[1]).toMatchObject({
-        number: 2,
-        sub: { id: "s1", number: 11, entryIndex: { in: 0 } },
+        number: 11,
+        sub: { id: "p2", number: 2, entryIndex: { in: 0 } },
       });
     });
 
-    it("shows a substitute beside the libero", async () => {
+    it("keeps the starter beside a substitute the libero stands in for", async () => {
       const game = createLineupGame({
-        liberos: [
-          {
-            gamePlayerId: "l1",
-            position: Position.L,
-            sub: { gamePlayerId: "s2", entryIndex: { in: 0 } },
-          },
-        ],
+        liberoReplacePosition: Position.MB,
+        swaps: [[0, "s2", "p5"]],
       });
       const { result } = renderLineup(game);
       await loaded(result);
 
       expect(result.current.liberos[0]).toMatchObject({
-        number: 10,
-        sub: { id: "s2", number: 12 },
+        number: 12,
+        sub: { id: "p5", number: 5 },
       });
     });
 
@@ -231,12 +226,7 @@ describe("useLineup", () => {
     it("shows the starter at a point before their replacement came on", async () => {
       const game = createLineupGame({
         entries: rallies,
-        starting: {
-          1: {
-            gamePlayerId: "s1",
-            sub: { gamePlayerId: "p2", entryIndex: { in: 2 } },
-          },
-        },
+        swaps: [[2, "s1", "p2"]],
       });
       const { result } = renderLineup(game, { editingEntryIndex: 1 });
       await loaded(result);
@@ -250,12 +240,7 @@ describe("useLineup", () => {
     it("shows the replacement on court and the starter beside them", async () => {
       const game = createLineupGame({
         entries: rallies,
-        starting: {
-          1: {
-            gamePlayerId: "s1",
-            sub: { gamePlayerId: "p2", entryIndex: { in: 2 } },
-          },
-        },
+        swaps: [[2, "s1", "p2"]],
       });
       const { result } = renderLineup(game, { editingEntryIndex: 3 });
       await loaded(result);
@@ -268,12 +253,10 @@ describe("useLineup", () => {
 
     const swappedBack = createLineupGame({
       entries: [0, 1, 2, 3, 4, 5].map((seq) => homeRally(true, seq)),
-      starting: {
-        1: {
-          gamePlayerId: "p2",
-          sub: { gamePlayerId: "s1", entryIndex: { in: 2, out: 4 } },
-        },
-      },
+      swaps: [
+        [2, "s1", "p2"],
+        [4, "p2", "s1"],
+      ],
     });
 
     it("shows the replacement on court while they were on", async () => {
@@ -299,12 +282,10 @@ describe("useLineup", () => {
     it("reads the marks as entry seq, which need not equal the entry's position", async () => {
       const game = createLineupGame({
         entries: [10, 11, 12, 13, 14, 15].map((seq) => homeRally(true, seq)),
-        starting: {
-          1: {
-            gamePlayerId: "p2",
-            sub: { gamePlayerId: "s1", entryIndex: { in: 11, out: 13 } },
-          },
-        },
+        swaps: [
+          [11, "s1", "p2"],
+          [13, "p2", "s1"],
+        ],
       });
       const { result } = renderLineup(game, { editingEntryIndex: 2 });
       await loaded(result);

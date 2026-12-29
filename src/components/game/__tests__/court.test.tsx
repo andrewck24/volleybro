@@ -22,7 +22,7 @@ describe("GameCourt", () => {
   it("marks a starter's replacement with a badge showing their number", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1 } } } },
+      swaps: [[1, "s1", "p2"]],
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
 
@@ -33,9 +33,10 @@ describe("GameCourt", () => {
   it("drops the badge once the replacement has gone off again", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: {
-        1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1, out: 2 } } },
-      },
+      swaps: [
+        [1, "s1", "p2"],
+        [2, "p2", "s1"],
+      ],
     });
     const { gameLoaded } = renderGame(
       <GameCourt gameId="game-1" mode="general" />,
@@ -47,27 +48,23 @@ describe("GameCourt", () => {
     expect(screen.queryByText("替補")).not.toBeInTheDocument();
   });
 
-  it("marks the libero's replacement with a badge showing their number", async () => {
+  it("marks a replacement the libero stands in for with a badge showing the starter's number", async () => {
     const game = createLineupGame({
-      liberos: [
-        {
-          gamePlayerId: "l1",
-          position: Position.L,
-          sub: { gamePlayerId: "s2", entryIndex: { in: 1 } },
-        },
-      ],
+      liberoReplacePosition: Position.MB,
+      swaps: [[0, "s2", "p5"]],
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
 
     expect(await screen.findByText("替補")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
   });
 
-  it("shows 0 on the badge of a replacement who has no shirt number", async () => {
+  it("shows 0 on the badge for a starter who has no shirt number", async () => {
     const game = createLineupGame({
       entries: [homeRally(true, 0), homeRally(true, 1)],
-      starting: { 1: { sub: { gamePlayerId: "s1", entryIndex: { in: 1 } } } },
-      numberless: ["s1"],
+      swaps: [[1, "s1", "p2"]],
+      numberless: ["p2"],
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
 
@@ -75,16 +72,11 @@ describe("GameCourt", () => {
     expect(screen.getByText("0")).toBeInTheDocument();
   });
 
-  it("shows 0 on the badge of a libero's replacement who has no shirt number", async () => {
+  it("shows 0 on that badge for a starter who has no shirt number", async () => {
     const game = createLineupGame({
-      liberos: [
-        {
-          gamePlayerId: "l1",
-          position: Position.L,
-          sub: { gamePlayerId: "s2", entryIndex: { in: 1 } },
-        },
-      ],
-      numberless: ["s2"],
+      liberoReplacePosition: Position.MB,
+      swaps: [[0, "s2", "p5"]],
+      numberless: ["p5"],
     });
     renderGame(<GameCourt gameId="game-1" mode="general" />, game);
 

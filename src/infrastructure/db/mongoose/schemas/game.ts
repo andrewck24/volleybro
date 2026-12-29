@@ -5,17 +5,13 @@ import {
   MatchPhase,
   MoveType,
   type MatchResult,
-  type CurrentLineups,
   type SetLineup,
   type SetLineups,
   type SetResult,
   type TeamSide,
 } from "@/entities/game";
 import { Position } from "@/entities/team";
-import {
-  entryIndexSchema,
-  lineupOptionsSchema,
-} from "@/infrastructure/db/mongoose/schemas/team";
+import { lineupOptionsSchema } from "@/infrastructure/db/mongoose/schemas/team";
 import {
   Schema,
   model,
@@ -217,42 +213,22 @@ const teamStatsSchema = new Schema<TeamStatsDocument>(
   { _id: false },
 );
 
-const setLineupPlayer = {
-  gamePlayerId: { type: Schema.Types.ObjectId, default: null },
-  position: { type: String, enum: Position },
-};
-
-const lineupSchemaOf = (player: Schema) =>
-  new Schema(
-    {
-      options: { type: lineupOptionsSchema },
-      starting: [{ type: player }],
-      liberos: [{ type: player }],
-      substitutes: [{ type: player }],
-    },
-    { _id: false },
-  );
-
-const setLineupSchema = lineupSchemaOf(
-  new Schema(setLineupPlayer, { _id: false }),
+const setLineupPlayerSchema = new Schema(
+  {
+    gamePlayerId: { type: Schema.Types.ObjectId, default: null },
+    position: { type: String, enum: Position },
+  },
+  { _id: false },
 );
 
-const currentLineupSchema = lineupSchemaOf(
-  new Schema(
-    {
-      ...setLineupPlayer,
-      sub: {
-        type: new Schema(
-          {
-            gamePlayerId: { type: Schema.Types.ObjectId, default: null },
-            entryIndex: { type: entryIndexSchema },
-          },
-          { _id: false },
-        ),
-      },
-    },
-    { _id: false },
-  ),
+const setLineupSchema = new Schema(
+  {
+    options: { type: lineupOptionsSchema },
+    starting: [{ type: setLineupPlayerSchema }],
+    liberos: [{ type: setLineupPlayerSchema }],
+    substitutes: [{ type: setLineupPlayerSchema }],
+  },
+  { _id: false },
 );
 
 interface TeamDocument extends Document {
@@ -401,7 +377,6 @@ interface SetDocument extends Document {
   result?: SetResult | null;
   targetScore?: number;
   startingLineups: SetLineups;
-  lineups: CurrentLineups;
   options: {
     serve: TeamSide;
     time: {
@@ -419,10 +394,6 @@ const setSchema = new Schema<SetDocument>({
   startingLineups: {
     home: { type: setLineupSchema },
     away: { type: setLineupSchema },
-  },
-  lineups: {
-    home: { type: currentLineupSchema },
-    away: { type: currentLineupSchema },
   },
   options: {
     serve: { type: String, enum: ["home", "away"] },

@@ -36,7 +36,9 @@ const game: GameView = {
   sets: [
     {
       result: null,
-      lineups: { home: { starting: [], substitutes: [], liberos: [] } },
+      startingLineups: {
+        home: { starting: [], substitutes: [], liberos: [] },
+      },
       options: { serve: "home" },
       entries: [{ type: EntryType.RALLY, ...rally("server-1", 0, 1) }],
     },

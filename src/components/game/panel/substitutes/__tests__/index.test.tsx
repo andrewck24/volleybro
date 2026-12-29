@@ -1,6 +1,6 @@
 import { Substitutes } from "@/components/game/panel/substitutes";
 import { Toaster } from "@/components/ui/toaster";
-import { EntryType, MoveType, upsertEntries } from "@/entities/game";
+import { EntryType, MoveType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -48,12 +48,6 @@ const gameWith = (entries: unknown[], startingLineups = lineups) => ({
     {
       options: { serve: "home" },
       startingLineups,
-      lineups: (
-        upsertEntries(
-          { startingLineups, entries: [] } as never,
-          entries as never,
-        ) as { set: { lineups: unknown } }
-      ).set.lineups,
       entries,
     },
   ],

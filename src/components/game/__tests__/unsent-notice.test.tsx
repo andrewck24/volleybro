@@ -37,11 +37,13 @@ const stop = (
     id = "e2",
     isEdit = false,
     status = 500,
+    reason = "UNKNOWN",
     retryable = false,
   }: {
     id?: string;
     isEdit?: boolean;
     status?: number;
+    reason?: string;
     retryable?: boolean;
   } = {},
 ) =>
@@ -60,7 +62,7 @@ const stop = (
         retryable,
         lastError: {
           code: status === 500 ? "TRANSIENT" : "VALIDATION",
-          reason: "UNKNOWN",
+          reason,
           status,
         } as never,
       }),
@@ -146,6 +148,23 @@ describe("a notice already due when it appears", () => {
 
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(await screen.findByText(title)).toBeVisible();
+  });
+});
+
+describe("a substitution the server refused", () => {
+  it("says why and offers to drop the edit", async () => {
+    const { store } = await openRecordingPage(ended);
+    stop(store, {
+      isEdit: true,
+      status: 400,
+      reason: "INVALID_SUBSTITUTION",
+    });
+
+    expect(await screen.findByText(title)).toBeVisible();
+    expect(
+      screen.getByText("換人與目前陣容不符，請捨棄這筆修改。"),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "捨棄" })).toBeVisible();
   });
 });
 

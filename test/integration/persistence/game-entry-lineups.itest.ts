@@ -1,5 +1,5 @@
 import { GameReason } from "@/entities/errors";
-import { type Entry } from "@/entities/game";
+import { currentLineups, type Entry } from "@/entities/game";
 import { Position } from "@/entities/team";
 import {
   createRecordedRally,
@@ -42,7 +42,7 @@ describe("the lineup a set stores with its entries", () => {
   const storedSet = async () =>
     (await repo().findById(seeded.gameId))!.sets[0]!;
   const onCourt = async () =>
-    (await storedSet()).lineups.home.starting.map((p) => p.gamePlayerId);
+    currentLineups(await storedSet()).home.starting.map((p) => p.gamePlayerId);
 
   afterEach(() => vi.restoreAllMocks());
 

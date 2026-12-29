@@ -11,10 +11,7 @@ const makeLineup = (marker: string): SetLineup => ({
 });
 
 const makeGame = (
-  sets: {
-    startingLineups: { home: SetLineup };
-    lineups?: { home: SetLineup };
-  }[],
+  sets: { startingLineups: { home: SetLineup } }[],
   teamLineup?: SetLineup,
 ): GameView =>
   ({
@@ -28,17 +25,9 @@ describe("getSetLineup", () => {
     expect(getSetLineup(game, 0)).toEqual(makeLineup("set0"));
   });
 
-  it("uses starting rather than current lineups for a new set", () => {
-    const starting = makeLineup("set0-starting");
-    const current = makeLineup("set0-current");
-    const game = makeGame([
-      {
-        startingLineups: { home: starting },
-        lineups: { home: current },
-      },
-    ]);
-
-    expect(getSetLineup(game, 1)).toEqual(starting);
+  it("starts a new set from the starting lineup of the set before", () => {
+    const game = makeGame([{ startingLineups: { home: makeLineup("set0") } }]);
+    expect(getSetLineup(game, 1)).toEqual(makeLineup("set0"));
   });
 
   it("falls back to the team default lineup for the first set", () => {

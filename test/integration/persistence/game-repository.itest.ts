@@ -18,7 +18,6 @@ const startedSet = (lineup: SetLineup) => {
     result: null,
     targetScore: 25,
     startingLineups: lineups,
-    lineups,
     options: { serve: "home", time: { start: "10:00", end: "" } },
     entries: [],
   } as unknown as Set;
@@ -119,7 +118,7 @@ describe("game reads and writes", () => {
     const stored = (await games().findById(gameId))!;
 
     expect(
-      added.sets[0]!.lineups.home.starting.map((s) => s.gamePlayerId),
+      added.sets[0]!.startingLineups.home.starting.map((s) => s.gamePlayerId),
     ).toEqual(playerIds.slice(0, 6));
     for (const entries of [written.sets[0]!.entries, stored.sets[0]!.entries]) {
       const [rally, substitution] = entries as unknown as [
@@ -406,8 +405,6 @@ describe("game reads and writes", () => {
     expect(stored?.teams?.home?.lineup).not.toHaveProperty("_id");
     expect(storedSet?.startingLineups?.home).not.toHaveProperty("_id");
     expect(storedSet?.startingLineups?.away).not.toHaveProperty("_id");
-    expect(storedSet?.lineups?.home).not.toHaveProperty("_id");
-    expect(storedSet?.lineups?.away).not.toHaveProperty("_id");
   });
 
   describe("adding a set", () => {

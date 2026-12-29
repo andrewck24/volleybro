@@ -1,9 +1,4 @@
-import {
-  EntryType,
-  type TeamSide,
-  MoveType,
-  upsertEntries,
-} from "@/entities/game";
+import { EntryType, type TeamSide, MoveType } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -66,12 +61,6 @@ const gameWith = (entries: unknown[]) => ({
     {
       options: { serve: "home" },
       startingLineups: lineups,
-      lineups: (
-        upsertEntries(
-          { startingLineups: lineups, entries: [] } as never,
-          entries as never,
-        ) as { set: { lineups: unknown } }
-      ).set.lineups,
       entries,
     },
   ],

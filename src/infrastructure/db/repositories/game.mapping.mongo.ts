@@ -14,7 +14,6 @@ type RawRef = Types.ObjectId | null | undefined;
 type RawLineupPlayer = {
   gamePlayerId?: RawRef;
   position?: string;
-  sub?: { gamePlayerId?: RawRef; entryIndex?: { in?: number; out?: number } };
 };
 type RawLineup = {
   options?: unknown;
@@ -47,7 +46,6 @@ type RawEntry = {
 export type RawSet = {
   result?: SetResult | null;
   startingLineups?: { home?: RawLineup; away?: RawLineup };
-  lineups?: { home?: RawLineup; away?: RawLineup };
   entries?: RawEntry[];
   ver?: number;
 } & Record<string, unknown>;
@@ -56,12 +54,6 @@ function mapLineupPlayerRead(p: RawLineupPlayer) {
   return {
     gamePlayerId: p?.gamePlayerId?.toString() ?? null,
     position: p?.position,
-    sub: p?.sub
-      ? {
-          gamePlayerId: p.sub.gamePlayerId?.toString() ?? null,
-          entryIndex: p.sub.entryIndex ?? {},
-        }
-      : undefined,
   };
 }
 
@@ -157,12 +149,6 @@ export function mapSetRead(rawSet: RawSet) {
       away: set.startingLineups.away
         ? toLineupRead(set.startingLineups.away)
         : set.startingLineups.away,
-    },
-    lineups: {
-      home: toLineupRead(set.lineups?.home),
-      away: set.lineups?.away
-        ? toLineupRead(set.lineups.away)
-        : set.lineups?.away,
     },
     entries: (set.entries ?? []).map((e) => mapEntryRead(e)),
   };

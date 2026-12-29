@@ -1,8 +1,8 @@
 import {
+  currentLineups,
   EntryType,
   type EntryContent,
   type SetLineup,
-  type SetLineups,
 } from "@/entities/game";
 import { Position } from "@/entities/team";
 
@@ -24,5 +24,5 @@ export const sub = (seq: number, out: string, into: string): EntryContent => ({
   players: { in: into, out },
 });
 
-export const onCourt = (l: SetLineups) =>
-  l.home.starting.map((p) => p.gamePlayerId);
+export const onCourt = (set: Parameters<typeof currentLineups>[0]) =>
+  currentLineups(set).home.starting.map((p) => p.gamePlayerId);

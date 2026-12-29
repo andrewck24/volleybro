@@ -1,4 +1,4 @@
-import { EntryType } from "@/entities/game";
+import { currentLineups, EntryType } from "@/entities/game";
 import {
   applyFlushedEntries,
   deriveSyncStatus,
@@ -388,7 +388,6 @@ describe("queued substitutions", () => {
       sets: [
         {
           startingLineups: { home: lineup },
-          lineups: { home: lineup },
           entries: [],
         },
       ],
@@ -402,7 +401,8 @@ describe("queued substitutions", () => {
     players,
   });
   const onCourt = (merged: GameView | undefined) =>
-    merged?.sets[0]?.lineups.home.starting.map((p) => p.gamePlayerId);
+    merged &&
+    currentLineups(merged.sets[0]!).home.starting.map((p) => p.gamePlayerId);
 
   it("keeps the confirmed lineup when a queued substitution cannot apply", () => {
     const merged = mergePendingEntries(

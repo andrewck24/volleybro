@@ -14,7 +14,7 @@ import {
   usePendingWrites,
   usePendingWritesContext,
 } from "@/hooks/use-pending-writes";
-import { EntryType, MoveType } from "@/entities/game";
+import { currentLineups, EntryType, MoveType } from "@/entities/game";
 import { PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS } from "@/lib/features/game/pending-writes";
 import { restorePendingWrites } from "@/lib/features/game/pending-writes-persistence";
 import { localStoragePendingWrites } from "@/lib/features/game/pending-writes-storage";
@@ -61,7 +61,6 @@ const lineup = {
 const emptySet = () => ({
   result: null,
   startingLineups: { home: lineup },
-  lineups: { home: lineup },
   entries: [],
 });
 
@@ -336,6 +335,74 @@ describe("usePendingWrites", () => {
       expect(sent(puts).at(-1)).toEqual({ si: 0, ids: ["e1", "e0"] });
       expect(pendingIds()).toEqual([]);
     });
+  });
+
+  it("shows what the server holds once a refused substitution is dropped", async () => {
+    const player = (gamePlayerId: string) => ({ gamePlayerId, position: "OH" });
+    const swap = (seq: number, into: string, out: string) =>
+      ({
+        type: EntryType.SUBSTITUTION,
+        id: `sub-${seq}`,
+        seq,
+        team: "home",
+        players: { in: into, out },
+      }) as PendingEntry["entry"];
+    const stored = [swap(0, "p3", "p1")];
+    server.use(
+      http.get("/api/games/game-1", () =>
+        HttpResponse.json({
+          ...storedGame(),
+          sets: [
+            {
+              result: null,
+              startingLineups: {
+                home: {
+                  ...lineup,
+                  starting: [player("p1"), player("p2")],
+                  substitutes: [player("p3"), player("p4")],
+                },
+              },
+              entries: stored,
+            },
+          ],
+        }),
+      ),
+    );
+    answerEntries(({ body }) => {
+      const entries = body as PendingEntry["entry"][];
+      if (entries.some(({ id }) => id === "sub-0"))
+        return HttpResponse.json(
+          { code: "VALIDATION", reason: "INVALID_SUBSTITUTION" },
+          { status: 400 },
+        );
+      stored.push(...entries);
+      return HttpResponse.json({ entries });
+    });
+    const { result } = await renderSignedIn();
+    await waitFor(() => expect(result.current.game.game).toBeDefined());
+    const onCourt = () =>
+      currentLineups(result.current.game.game!.sets[0]!).home.starting.map(
+        ({ gamePlayerId }) => gamePlayerId,
+      );
+    const send = async (entry: PendingEntry["entry"], isEdit: boolean) => {
+      act(() => result.current.queue.enqueue(0, entry, isEdit));
+      await act(async () => {
+        await result.current.queue.flush();
+      });
+    };
+
+    await send(swap(0, "p3", "nobody"), true);
+    await send(swap(1, "p4", "p2"), false);
+
+    expect(onCourt()).toEqual(["p1", "p4"]);
+    expect(store.getState().pendingWrites.pending).toMatchObject([
+      { entry: { id: "sub-0" }, lastError: { reason: "INVALID_SUBSTITUTION" } },
+    ]);
+
+    act(() => result.current.queue.discard("sub-0"));
+
+    await waitFor(() => expect(onCourt()).toEqual(["p3", "p4"]));
+    expect(result.current.game.game!.sets[0]!.entries).toEqual(stored);
   });
 
   it.each([

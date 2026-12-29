@@ -1,12 +1,11 @@
 import { ValidationError, CommonReason, GameReason } from "@/entities/errors";
 import { getPreviousRally } from "./rallies";
-import { recomputeLineups, type LineupEntry } from "./lineups";
+import { replayLineups, type LineupEntry } from "./lineups";
 import {
   EntryType,
   type Entry,
   type EntryIdentity,
   type EntryWrite,
-  type CurrentLineups,
   type DerivableEntry,
   type SetLineups,
 } from "./types";
@@ -81,16 +80,13 @@ export function upsertEntries<S extends WritableSet>(
   set: S,
   entries: readonly S["entries"][number][],
 ):
-  | { set: S & { entries: S["entries"][number][]; lineups: CurrentLineups } }
+  | { set: S & { entries: S["entries"][number][] } }
   | {
       invalid: InvalidEntryWrite;
       set: S & { entries: S["entries"][number][] };
     } {
   const merged = mergeEntries(set.entries, entries);
-  const { lineups, firstInvalid } = recomputeLineups(
-    set.startingLineups,
-    merged,
-  );
+  const { firstInvalid } = replayLineups(set.startingLineups, merged);
   if (firstInvalid) {
     const previous = getPreviousRally(merged, merged.indexOf(firstInvalid));
     const scoreBefore = previous
@@ -101,7 +97,7 @@ export function upsertEntries<S extends WritableSet>(
       set: { ...set, entries: merged },
     };
   }
-  return { set: { ...set, entries: merged, lineups } };
+  return { set: { ...set, entries: merged } };
 }
 
 type EntryUpsertStep =
@@ -116,7 +112,7 @@ export function planEntryUpserts<
   operator: string,
 ):
   | {
-      set: S & { entries: Entry[]; lineups: CurrentLineups };
+      set: S & { entries: Entry[] };
       steps: EntryUpsertStep[];
     }
   | {

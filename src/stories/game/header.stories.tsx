@@ -48,21 +48,18 @@ const game: GameView = {
     {
       result: { winner: "home", endedBy: "score" },
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
       result: { winner: "away", endedBy: "score" },
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
       result: null,
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [
         {

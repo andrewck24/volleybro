@@ -49,7 +49,7 @@ export type LineupEntry = {
   players?: { in: string; out: string };
 };
 
-type LineupRecomputation<T extends LineupEntry> = {
+type LineupReplay<T extends LineupEntry> = {
   lineups: CurrentLineups;
   firstInvalid?: T;
 };
@@ -97,28 +97,34 @@ function applySubstitution(
   };
 }
 
-export function recomputeLineups<T extends LineupEntry>(
+export function replayLineups<T extends LineupEntry>(
   startingLineups: SetLineups,
   entries: readonly T[],
-): LineupRecomputation<T> {
+): LineupReplay<T> {
   let lineups: CurrentLineups = startingLineups;
+  let firstInvalid: T | undefined;
 
   for (const entry of [...entries].sort((a, b) => a.seq - b.seq)) {
     if (entry.type !== EntryType.SUBSTITUTION || !entry.players) continue;
 
     const side = entry.team ?? "home";
     const next = applySubstitution(lineups[side], entry.players, entry.seq);
-    if (!next) return { lineups, firstInvalid: entry };
-    lineups = { ...lineups, [side]: next };
+    if (next) lineups = { ...lineups, [side]: next };
+    else firstInvalid ??= entry;
   }
 
-  return { lineups };
+  return { lineups, firstInvalid };
 }
+
+export const currentLineups = (set: {
+  startingLineups: SetLineups;
+  entries: readonly LineupEntry[];
+}): CurrentLineups => replayLineups(set.startingLineups, set.entries).lineups;
 
 type SetAtEntry = {
   options: { serve: TeamSide };
-  entries: readonly (DerivableEntry & { seq: number })[];
-  lineups: CurrentLineups;
+  entries: readonly (DerivableEntry & LineupEntry)[];
+  startingLineups: SetLineups;
 };
 
 type CourtPlayer = SetLineupPlayer & {
@@ -148,62 +154,44 @@ function rotate(
   return [...starting.slice(turns), ...starting.slice(0, turns)];
 }
 
-function recordedCourt(set: SetAtEntry) {
-  const { starting, liberos } = structuredClone(set.lineups.home);
-  return { starting: rotate(starting, set, set.entries), liberos };
-}
-
-function editedCourt(set: SetAtEntry, entryIndex: number) {
-  const seq = seqAt(set.entries, entryIndex);
-  const { starting, liberos } = structuredClone(set.lineups.home);
-
-  const playerThen = ({
-    gamePlayerId,
-    position,
-    sub,
-  }: CurrentLineupPlayer): CourtPlayer => {
-    const enteredAt = sub?.entryIndex?.in;
-    const leftAt = sub?.entryIndex?.out;
+const courtPlayerBefore =
+  (seq: number) =>
+  ({ gamePlayerId, position, sub }: CurrentLineupPlayer): CourtPlayer => {
+    const enteredAt = sub?.entryIndex.in;
+    const leftAt = sub?.entryIndex.out;
     const hasEntered = (enteredAt ?? Infinity) < seq;
     const isCurrentSubstitute = enteredAt !== undefined && leftAt === undefined;
     const isSubstituteThen = hasEntered && (leftAt ?? Infinity) >= seq;
-    const isAsStored = isCurrentSubstitute === isSubstituteThen;
-    const onCourt = isAsStored ? gamePlayerId : (sub?.gamePlayerId ?? null);
-    const offCourt = isAsStored ? (sub?.gamePlayerId ?? null) : gamePlayerId;
+    const isStillSo = isCurrentSubstitute === isSubstituteThen;
+    const other = sub?.gamePlayerId ?? null;
 
     return {
-      gamePlayerId: onCourt,
+      gamePlayerId: isStillSo ? gamePlayerId : other,
       position,
       sub: {
-        gamePlayerId: hasEntered ? offCourt : null,
+        gamePlayerId: hasEntered ? (isStillSo ? other : gamePlayerId) : null,
         entryIndex: sub?.entryIndex,
       },
     };
   };
-
-  return {
-    starting: rotate(
-      starting.map(playerThen),
-      set,
-      set.entries.slice(0, entryIndex),
-    ),
-    liberos: liberos.map(playerThen),
-  };
-}
 
 export function lineupAtEntry(
   set: SetAtEntry,
   entryIndex: number,
   isServing: boolean,
 ): { starting: CourtPlayer[]; liberos: CourtPlayer[] } {
-  const { starting, liberos } =
+  const { starting: current, liberos, options } = currentLineups(set).home;
+  const starting = rotate(
     entryIndex === set.entries.length
-      ? recordedCourt(set)
-      : editedCourt(set, entryIndex);
+      ? current
+      : current.map(courtPlayerBefore(seqAt(set.entries, entryIndex))),
+    set,
+    set.entries.slice(0, entryIndex),
+  );
 
   const replacedAt = starting.findIndex(
     (player, index) =>
-      player.position === set.lineups.home.options.liberoReplacePosition &&
+      player.position === options.liberoReplacePosition &&
       ((index === 0 && !isServing) || index >= 4),
   );
   const libero = liberos[0];
@@ -272,17 +260,15 @@ function substituteIdsWhileEditing(
 }
 
 export function substituteIdsAtEntry(
-  set: {
-    entries: readonly { seq: number }[];
-    lineups: CurrentLineups;
-  },
+  set: Pick<SetAtEntry, "entries" | "startingLineups">,
   entryIndex: number,
   playerId: string | null | undefined,
 ): (string | null | undefined)[] {
+  const lineup = currentLineups(set).home;
   return entryIndex === set.entries.length
-    ? substituteIdsWhileRecording(set.lineups.home, playerId)
+    ? substituteIdsWhileRecording(lineup, playerId)
     : substituteIdsWhileEditing(
-        set.lineups.home,
+        lineup,
         playerId,
         seqAt(set.entries, entryIndex),
       );

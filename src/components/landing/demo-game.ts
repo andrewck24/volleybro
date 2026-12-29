@@ -47,7 +47,6 @@ export const demoGame: GameView = {
       targetScore: NEW_PLAYING_FORMAT.targetScore,
       options: { serve: "home" },
       startingLineups,
-      lineups: startingLineups,
       entries: entriesOf("seed", SEED_COUNT),
     },
   ],

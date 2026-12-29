@@ -104,13 +104,6 @@ const isSameFormat = (
   a.targetScore === b.targetScore &&
   a.decidingSetTargetScore === b.decidingSetTargetScore;
 
-const lineupWrites = (path: string, lineups: Set["lineups"]) =>
-  Object.fromEntries(
-    Object.entries(lineups)
-      .filter(([, lineup]) => lineup)
-      .map(([side, lineup]) => [`${path}.lineups.${side}`, lineup]),
-  );
-
 const fromDocument = (doc: GameDocument): Game =>
   toGame(doc.toObject() as RawGame);
 
@@ -280,9 +273,7 @@ export class GameRepositoryImpl implements IGameRepository {
               GameReason.INVALID_SUBSTITUTION,
               "The starting lineup invalidates a recorded substitution",
             );
-          Object.assign(set, lineupWrites(path, result.set.lineups), {
-            [`${path}.startingLineups.home`]: lineup,
-          });
+          set[`${path}.startingLineups.home`] = lineup;
         }
         const result = await this.model.updateOne(
           {
@@ -332,9 +323,7 @@ export class GameRepositoryImpl implements IGameRepository {
             ? { id: step.id, created: toRawEntry(step.created) }
             : { id: step.id, edited: toRawEntry(step.edited) },
         );
-        const lineupSet = lineupWrites(path, planned.set.lineups);
 
-        const last = plan.length - 1;
         const ops = plan.map((step, i): AnyBulkWriteOperation<GameDocument> => {
           const filter = { ...guard, ...atVer(path, ver + i) };
           const bump = { [`${path}.ver`]: 1 };
@@ -353,7 +342,6 @@ export class GameRepositoryImpl implements IGameRepository {
                       },
                     },
                     $inc: bump,
-                    ...(i === last && { $set: lineupSet }),
                   },
                 },
               }
@@ -363,7 +351,6 @@ export class GameRepositoryImpl implements IGameRepository {
                   update: {
                     $set: {
                       [`${path}.entries.$[e]`]: step.edited,
-                      ...(i === last && lineupSet),
                     },
                     $inc: bump,
                   },

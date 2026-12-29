@@ -38,7 +38,7 @@ export interface LineupDocument extends Document {
   }[];
 }
 
-export const entryIndexSchema = new Schema(
+const entryIndexSchema = new Schema(
   {
     in: { type: Number },
     out: { type: Number },

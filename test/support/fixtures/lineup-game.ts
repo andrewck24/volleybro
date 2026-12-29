@@ -1,9 +1,9 @@
-import { MoveType, type CurrentLineup, upsertEntries } from "@/entities/game";
+import { MoveType, type Entry, type SetLineupPlayer } from "@/entities/game";
 import { Position } from "@/entities/player";
 import { createGame } from "./entities";
-import { createRecordedRally } from "./entries";
+import { createRecordedRally, createRecordedSubstitution } from "./entries";
 
-type Slot = Partial<CurrentLineup["starting"][number]>;
+type Slot = Partial<SetLineupPlayer>;
 
 const roster = [
   ...["p1", "p2", "p3", "p4", "p5", "p6"].map((id, i) => ({
@@ -34,10 +34,25 @@ export const homeRally = (win: boolean, seq: number) =>
     away: { score: 0, type: MoveType.RECEPTION, num: 1 },
   });
 
+export type Swap = [seq: number, into: string, out: string];
+
+const withSwaps = (rallies: Entry[], swaps: Swap[]): Entry[] =>
+  [
+    ...rallies.filter(({ seq }) => swaps.every(([at]) => at !== seq)),
+    ...swaps.map(([seq, into, out]) =>
+      createRecordedSubstitution({
+        id: `e${seq}`,
+        seq,
+        players: { in: into, out },
+      }),
+    ),
+  ].sort((a, b) => a.seq - b.seq);
+
 export const createLineupGame = ({
   starting = {},
   liberos = [{ gamePlayerId: "l1", position: Position.L }],
   entries = [],
+  swaps = [],
   liberoReplacePosition = Position.NONE,
   serve = "home",
   numberless = [],
@@ -45,6 +60,7 @@ export const createLineupGame = ({
   starting?: Record<number, Slot>;
   liberos?: Slot[];
   entries?: ReturnType<typeof homeRally>[];
+  swaps?: Swap[];
   liberoReplacePosition?:
     | Position.NONE
     | Position.OH
@@ -55,7 +71,7 @@ export const createLineupGame = ({
 } = {}) => {
   const base = createGame();
   const [firstSet] = base.sets;
-  const lineups = {
+  const startingLineups = {
     home: {
       options: { liberoReplaceMode: 0 as const, liberoReplacePosition },
       starting: defaultPositions.map((position, i) => ({
@@ -83,16 +99,8 @@ export const createLineupGame = ({
       {
         ...firstSet!,
         options: { serve },
-        startingLineups: lineups,
-        lineups: (
-          upsertEntries(
-            { startingLineups: lineups, entries } as never,
-            [],
-          ) as never as {
-            set: { lineups: never };
-          }
-        ).set.lineups,
-        entries,
+        startingLineups,
+        entries: withSwaps(entries, swaps),
       },
     ],
   });

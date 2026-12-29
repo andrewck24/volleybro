@@ -74,7 +74,6 @@ describe("game summaries", () => {
         result: null,
         targetScore: 25,
         startingLineups: lineups,
-        lineups,
         options: { serve: "home", time: { start: "10:00", end: "" } },
         entries: [],
       } as unknown as Set);
@@ -113,7 +112,6 @@ describe("game summaries", () => {
       result: null,
       targetScore: 25,
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home", time: { start: "10:00", end: "" } },
       entries: [],
     } as unknown as Set);

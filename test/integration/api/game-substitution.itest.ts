@@ -1,4 +1,4 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { currentLineups, EntryType, MoveType } from "@/entities/game";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -48,7 +48,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
   const storedSet = async () =>
     (await repo().findById(seeded.gameId))!.sets[0]!;
   const onCourt = async () =>
-    (await storedSet()).lineups.home.starting.map((p) => p.gamePlayerId);
+    currentLineups(await storedSet()).home.starting.map((p) => p.gamePlayerId);
 
   beforeEach(async () => {
     useFakeAuth();
@@ -119,11 +119,11 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
       EntryType.RALLY,
       EntryType.SUBSTITUTION,
     ]);
-    expect(set.lineups.home.starting[0]).toMatchObject({
+    expect(currentLineups(set).home.starting[0]).toMatchObject({
       gamePlayerId: bench[0],
       sub: { gamePlayerId: seeded.playerIds[0], entryIndex: { in: 1 } },
     });
-    expect(set.lineups.home.starting[1]).toMatchObject({
+    expect(currentLineups(set).home.starting[1]).toMatchObject({
       gamePlayerId: bench[1],
       sub: { gamePlayerId: seeded.playerIds[1], entryIndex: { in: 3 } },
     });
@@ -137,7 +137,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     expect((await send(body)).status).toBe(200);
     const twice = await storedSet();
 
-    expect(twice.lineups).toEqual(once.lineups);
+    expect(currentLineups(twice)).toEqual(currentLineups(once));
     expect(twice.entries).toHaveLength(1);
     expect((await onCourt())[0]).toBe(bench[0]);
   });
@@ -148,7 +148,6 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     expect(res.status).toBe(400);
     const set = await storedSet();
     expect(set.entries).toHaveLength(0);
-    expect(set.lineups).toEqual(set.startingLineups);
   });
 
   it("stores none of a request that holds one invalid substitution", async () => {

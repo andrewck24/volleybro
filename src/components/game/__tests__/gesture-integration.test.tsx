@@ -60,7 +60,6 @@ const makeMockGame = () => ({
       result: null,
       options: { serve: "home" },
       startingLineups: lineups,
-      lineups,
       entries: [
         {
           id: "e1",

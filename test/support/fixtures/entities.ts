@@ -111,7 +111,7 @@ function createDefaultGameTeam(overrides?: Partial<GameTeam>): GameTeam {
 }
 
 function createDefaultSet(): Set {
-  const lineups = () => ({
+  const startingLineups = {
     home: {
       options: {
         liberoReplaceMode: 0 as const,
@@ -121,12 +121,11 @@ function createDefaultSet(): Set {
       liberos: [],
       substitutes: [],
     },
-  });
+  };
   return {
     result: byScore(true),
     targetScore: 25,
-    startingLineups: lineups(),
-    lineups: lineups(),
+    startingLineups,
     options: { serve: "home" },
     entries: [
       createRecordedRally({

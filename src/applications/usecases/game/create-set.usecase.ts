@@ -6,8 +6,6 @@ import {
   type Game,
   type Set,
   type SetLineup,
-  type CurrentLineups,
-  upsertEntries,
   validateSetLineupPlayers,
   type NewSetConfirmation,
 } from "@/entities/game";
@@ -52,16 +50,12 @@ export class CreateSetUseCase implements ICreateSetUseCase {
 
     validateSetLineupPlayers(data.lineup, game.teams.home.players ?? []);
 
-    const startingLineups = { home: data.lineup };
-    const { lineups } = upsertEntries({ startingLineups, entries: [] }, [])
-      .set as { lineups: CurrentLineups };
     return this.gameRepository.addSet(
       params,
       {
         result: null,
         targetScore: data.targetScore,
-        startingLineups,
-        lineups,
+        startingLineups: { home: data.lineup },
         options: data.options,
         entries: [],
       },

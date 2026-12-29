@@ -48,7 +48,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
 
     expect(res.status).toBe(201);
     const after = await repo().findById(seeded.gameId);
-    expect(after!.sets[0]!.lineups.home.starting[0]!.gamePlayerId).toBe(
+    expect(after!.sets[0]!.startingLineups.home.starting[0]!.gamePlayerId).toBe(
       seeded.playerIds[0],
     );
   });
@@ -70,7 +70,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
 
     expect(res.status).toBe(400);
     const after = await repo().findById(seeded.gameId);
-    expect(after!.sets[0]!.lineups.home.starting[0]!.gamePlayerId).toBe(
+    expect(after!.sets[0]!.startingLineups.home.starting[0]!.gamePlayerId).toBe(
       seeded.playerIds[0],
     );
   });

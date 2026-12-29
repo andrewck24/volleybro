@@ -18,9 +18,9 @@ export const rally = createRecordedRally({
 const base = createGame();
 const [firstSet] = base.sets;
 
-const lineups = {
+const startingLineups = {
   home: {
-    ...firstSet!.lineups.home,
+    ...firstSet!.startingLineups.home,
     starting: [{ gamePlayerId: "p1", position: Position.OH }],
   },
 };
@@ -36,8 +36,7 @@ export const game = createGame({
   sets: [
     {
       ...firstSet!,
-      startingLineups: lineups,
-      lineups,
+      startingLineups,
       entries: [rally],
     },
   ],
