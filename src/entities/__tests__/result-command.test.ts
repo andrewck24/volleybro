@@ -1,7 +1,9 @@
-import { EntryType, type MatchResult, type SetResult } from "@/entities/game";
 import {
+  EntryType,
+  type MatchResult,
+  type SetResult,
   applyMatchResult,
-  applyNewSet,
+  prepareGameForNewSet,
   isNewSetConfirmed,
   newSetConfirmation,
   applySetResult,
@@ -9,7 +11,7 @@ import {
   isExpectedSetResult,
   matchResultExpectation,
   setResultExpectation,
-} from "@/entities/result-command";
+} from "@/entities/game";
 
 type TestSet = {
   result?: SetResult | null;
@@ -241,7 +243,7 @@ describe("adding a set", () => {
   });
 
   it("removes the set limit once the added set exceeds the format", () => {
-    const next = applyNewSet(gameOf([at(12, 8)], 1));
+    const next = prepareGameForNewSet(gameOf([at(12, 8)], 1));
 
     expect(next.info.scoring.setCount).toBeNull();
   });
@@ -253,7 +255,7 @@ describe("adding a set", () => {
       by("draw", "manual"),
     );
 
-    const next = applyNewSet(game);
+    const next = prepareGameForNewSet(game);
 
     expect(next.result).toBeNull();
     expect(winners(next)).toEqual(["home:set"]);

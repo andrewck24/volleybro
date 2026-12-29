@@ -2,11 +2,10 @@ import {
   OppoMoves,
   useSubmitEntryDraft,
 } from "@/components/game/panel/moves/oppo";
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType, MoveType, Side, scoringMoves } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
 import { Toaster } from "@/components/ui/toaster";

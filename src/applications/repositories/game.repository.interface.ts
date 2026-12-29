@@ -1,16 +1,14 @@
-import type { NewSetConfirmation } from "@/entities/result-command";
-import type {
-  EntryWrite,
-  Game,
-  GameSummary,
-  MatchInfoChange,
-  RequestedScoring,
-  Set,
+import {
+  type NewSetConfirmation,
+  type EntryWrite,
+  type Game,
+  type GameSummary,
+  type MatchInfoChange,
+  type RequestedScoring,
+  type Set,
+  type MatchResultCommand,
+  type SetResultCommand,
 } from "@/entities/game";
-import type {
-  MatchResultCommand,
-  SetResultCommand,
-} from "@/entities/result-command";
 import type { Lineup } from "@/entities/team";
 
 export interface EntryRef {

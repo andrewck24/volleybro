@@ -15,18 +15,16 @@ import {
 import {
   deriveGameResults,
   deriveSetsWon,
-  isEndedByHand,
+  isManuallyEnded,
   leaderOf,
   type MatchWinner,
   type SetWinner,
-} from "@/entities/game";
-import {
   applyMatchResult,
   matchResultExpectation,
   unfinishedSetIndexes,
   type MatchResultExpectation,
   type MatchResultRequest,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
@@ -98,10 +96,10 @@ export const MatchResultEditor = ({
   const choice =
     picked ?? (isOver && result ? result.winner : leaderOf(setsWon));
   const isPreview = !isOver || choice !== result!.winner || listed.length > 0;
-  const isHandMarked = !isPreview && isEndedByHand(result);
+  const isHandMarked = !isPreview && isManuallyEnded(result);
   const isSetMissing = chosenSets.length < listed.length;
   const teams = getTeamNames(game);
-  const isUndoable = isEndedByHand(game.result);
+  const isUndoable = isManuallyEnded(game.result);
   const undone = isUndoable ? matchStateOf(applyMatchResult(game, null)) : null;
   const reopened = game.sets.flatMap((set, i) =>
     set.result?.endedBy === "match" &&

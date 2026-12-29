@@ -1,7 +1,6 @@
-import type { NewSetConfirmation } from "@/entities/result-command";
+import { type NewSetConfirmation, EntryType, MoveType } from "@/entities/game";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
-import { EntryType, MoveType } from "@/entities/game";
 import { callRoute } from "./request";
 import type { SeededGame } from "./seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";

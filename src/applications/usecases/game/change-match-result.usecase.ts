@@ -2,8 +2,7 @@ import type { IGameRepository } from "@/applications/repositories/game.repositor
 import type { IAuthenticationService } from "@/applications/services/auth/authentication.service.interface";
 import type { IAuthorizationService } from "@/applications/services/auth/authorization.service.interface";
 import { NotFoundError, GameReason } from "@/entities/errors";
-import type { Game } from "@/entities/game";
-import type { MatchResultCommand } from "@/entities/result-command";
+import { type Game, type MatchResultCommand } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 
 export interface IChangeMatchResultInput {
