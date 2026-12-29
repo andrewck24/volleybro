@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { escapeHtml, artifactPage } from "../artifact/shell.ts";
@@ -111,7 +112,9 @@ export function publishRefusal({
   return null;
 }
 
-export function imageRefusal(pairs: ScreenPair[]): string | null {
+export async function imageRefusal(
+  pairs: ScreenPair[],
+): Promise<string | null> {
   for (const pair of pairs) {
     const frames = pair.size
       ? [{ size: pair.size, before: pair.before, after: pair.after }]
@@ -122,16 +125,29 @@ export function imageRefusal(pairs: ScreenPair[]): string | null {
         }));
     for (const { size, before, after } of frames) {
       for (const [side, png] of Object.entries({ before, after })) {
-        if (
-          png.length < 24 ||
-          !png
-            .subarray(0, 8)
-            .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ||
-          png.toString("ascii", 12, 16) !== "IHDR"
-        )
-          return `screen ${pair.route}: invalid ${side} PNG header`;
-        const width = png.readUInt32BE(16);
-        const height = png.readUInt32BE(20);
+        let width: number | undefined;
+        let height: number | undefined;
+        try {
+          if (
+            !png
+              .subarray(-12)
+              .equals(
+                Buffer.from([0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130]),
+              )
+          )
+            throw new Error("Missing PNG end");
+          const image = sharp(png, {
+            failOn: "warning",
+            limitInputPixels: 32_000_000,
+          });
+          const metadata = await image.metadata();
+          if (metadata.format !== "png") throw new Error("Not a PNG");
+          await image.raw().toBuffer();
+          width = metadata.width;
+          height = metadata.height;
+        } catch {
+          return `screen ${pair.route}: invalid ${side} PNG`;
+        }
         if (!width || !height || width * size.height !== height * size.width) {
           return `screen ${pair.route}: the ${side} image is ${width}×${height} pixels, not the shape of ${dimensions(size)}`;
         }

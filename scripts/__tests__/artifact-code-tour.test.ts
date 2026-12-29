@@ -66,6 +66,12 @@ test("Code Tour uses actual Git rows and colors, rejects uncovered and invalid s
     assert.match(html, /--light:#/);
     assert.match(html, new RegExp(head));
     assert.doesNotMatch(html, /<script>/);
+    const duplicate = structuredClone(fixture);
+    duplicate.chapters[0]!.stops.push({ ...duplicate.chapters[0]!.stops[0]! });
+    await assert.rejects(
+      buildTour(duplicate, base, head),
+      /Duplicate Code Tour stop/,
+    );
     await assert.rejects(
       buildTour({ ...fixture, omissions: [] }, base, head),
       /Uncovered changed path/,

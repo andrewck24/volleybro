@@ -187,7 +187,7 @@ function assertCleanTree() {
   }
 }
 
-function publish(number: string, out: string) {
+async function publish(number: string, out: string) {
   if (!/^[1-9]\d*$/.test(number)) {
     throw new Error("--publish takes a PR number\n\n" + HELP);
   }
@@ -227,7 +227,7 @@ function publish(number: string, out: string) {
       after: read(screen),
     };
   });
-  const misshapen = imageRefusal(pairs);
+  const misshapen = await imageRefusal(pairs);
   if (misshapen) throw new Error(`not published: ${misshapen}`);
   const body = comparisonPage(
     pairs,
@@ -341,7 +341,7 @@ export async function visualDiff(args: string[]) {
   try {
     const opts = readOptions(args);
     if (opts.help) console.log(HELP);
-    else if (opts.publish !== undefined) publish(opts.publish, opts.out);
+    else if (opts.publish !== undefined) await publish(opts.publish, opts.out);
     else await capture(opts);
   } catch (error) {
     console.error(withoutCookieLines((error as Error).message));

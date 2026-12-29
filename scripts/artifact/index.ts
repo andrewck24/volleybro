@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util";
 import { buildCodeTour } from "./code-tour-build.ts";
 import { publishCodeTour } from "./publish.ts";
 import { visualDiff } from "../capture/index.ts";
@@ -8,8 +9,27 @@ if (
   action === "capture" &&
   (value === "before" || value === "after")
 ) {
+  parseArgs({
+    args: flags,
+    options: {
+      game: { type: "string" },
+      screen: { type: "string", multiple: true },
+      set: { type: "string" },
+      out: { type: "string" },
+      "storage-state": { type: "string" },
+      help: { type: "boolean", short: "h" },
+    },
+    strict: true,
+    allowPositionals: false,
+  });
   await visualDiff(["--label", value, ...flags]);
 } else if (kind === "visual-diff" && action === "publish" && value) {
+  parseArgs({
+    args: flags,
+    options: { out: { type: "string" } },
+    strict: true,
+    allowPositionals: false,
+  });
   await visualDiff(["--publish", value, ...flags]);
 } else if (kind === "code-tour" && action === "build" && !value) {
   await buildCodeTour(

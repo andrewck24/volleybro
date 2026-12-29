@@ -90,7 +90,21 @@ test(
           const page = await browser.newPage({ viewport, colorScheme });
           await page.setContent(tour);
           const count = await page.locator(".line").count();
-          assert.ok(count >= 5);
+          assert.equal(count, 5);
+          assert.equal(await page.locator(".line.add").count(), 2);
+          assert.equal(await page.locator(".line.del").count(), 2);
+          assert.deepEqual(await page.locator(".line code").allTextContents(), [
+            "const item = 1;",
+            "const item = 2;",
+            "",
+            "const veryLongName = '<before>';",
+            "const veryLongName = '<after>' + 'abcdefghijklmnopqrstuvwxyz'.repeat(20);",
+          ]);
+          const keyword = page.locator(".line.add code span").first();
+          assert.equal(
+            await keyword.evaluate((e) => getComputedStyle(e).color),
+            colorScheme === "light" ? "rgb(215, 58, 73)" : "rgb(249, 117, 131)",
+          );
           assert.ok(await page.locator(".line.add").count());
           assert.ok(await page.locator(".line.del").count());
           const add = page.locator(".line.add").first();
