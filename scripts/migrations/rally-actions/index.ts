@@ -45,6 +45,9 @@ const plural = (count: number) => `${count} match${count === 1 ? "" : "es"}`;
 
 const toBytes = (match: object) => Buffer.from(BSON.serialize(match));
 
+const withStoredTypes = (bytes: Buffer) =>
+  BSON.deserialize(bytes, { promoteValues: false });
+
 const toStored = (bytes: Buffer): Stored => {
   const match = BSON.deserialize(bytes) as OldMatch;
   return { id: String(match._id), bytes, match };
@@ -207,9 +210,9 @@ async function write(before: Stored[], changes: Change[]) {
           const _id = new BSON.ObjectId(id);
           if (!to) await collection().deleteOne({ _id }, { session });
           else if (!from)
-            await collection().insertOne(BSON.deserialize(to), { session });
+            await collection().insertOne(withStoredTypes(to), { session });
           else
-            await collection().replaceOne({ _id }, BSON.deserialize(to), {
+            await collection().replaceOne({ _id }, withStoredTypes(to), {
               session,
             });
         }

@@ -1,4 +1,9 @@
-import type { Game, Set } from "@/entities/game";
+import {
+  EntryType,
+  type EntryWrite,
+  type Game,
+  type Set,
+} from "@/entities/game";
 import { ralliesTo } from "@test/support/fixtures/rallies";
 import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { byScore } from "@test/support/fixtures/results";
@@ -83,6 +88,40 @@ describe("game summaries", () => {
       sets: 1,
       scores: [0, 25, 23],
     });
+  });
+
+  it("scores a rally with a single fault for the other side", async () => {
+    const game = await createGame(teamId, "Faults");
+    const ref = { gameId: game.id, setIndex: 0 };
+    await games().addSet(ref, {
+      result: null,
+      targetScore: 25,
+      startingLineups: {
+        home: { starting: [], liberos: [], substitutes: [] },
+      },
+      options: { serve: "home", time: { start: "10:00", end: "" } },
+      entries: [],
+    } as unknown as Set);
+    const sides = [
+      { away: { action: "serve-fault" } },
+      { away: { action: "rotation-fault" } },
+      { away: { action: "penalty" } },
+      { home: { action: "serve-fault", gamePlayerId: oid() } },
+      { home: { action: "rotation-fault" } },
+    ];
+    await games().upsertEntries(
+      ref,
+      sides.map((side, seq) => ({
+        entry: { type: EntryType.RALLY, id: `fault-${seq}`, seq, ...side },
+        at: new Date("2026-03-01T10:00:00Z"),
+      })) as EntryWrite[],
+      oid(),
+    );
+
+    const [summary] = (await games().findGameSummaries(teamId)).data;
+
+    expect(summary!.teams.home.scores).toEqual([3]);
+    expect(summary!.teams.away.scores).toEqual([2]);
   });
 
   it("marks a match ended before the score decided it", async () => {

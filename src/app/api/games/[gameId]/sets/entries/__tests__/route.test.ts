@@ -129,6 +129,14 @@ describe("PUT /api/games/[gameId]/sets/entries", () => {
   it.each([
     ["names no action", { home: { gamePlayerId: VALID_OBJECT_ID } }],
     ["names an unknown action", { away: { action: "ace" } }],
+    [
+      "is in the format of move numbers",
+      {
+        win: true,
+        home: { score: 1, type: 3, num: 4 },
+        away: { score: 0, type: 5, num: 7 },
+      },
+    ],
     ["carries no time", { at: undefined }],
     [
       "carries an undeclared field nested in a side",

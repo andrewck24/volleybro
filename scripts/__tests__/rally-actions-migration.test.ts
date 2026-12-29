@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 
-import { MongoClient, ObjectId, type Db } from "mongodb";
+import { Double, MongoClient, ObjectId, type Db } from "mongodb";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 import { loadApp } from "../migrations/rally-actions/app.ts";
@@ -535,6 +535,11 @@ describe("converting stored matches to rally actions", () => {
 
   it("deletes only the named match and restores everything from the backup", async () => {
     const kept = oldMatch();
+    kept.info.scoring = {
+      setCount: 1,
+      targetScore: new Double(5),
+      decidingSetPoints: 5,
+    };
     const broken = oldMatch();
     setEntry(0, oldRally(0, [1, 0], true, [0, SERVING], [9, UNFORCED]))(broken);
     await matches().insertMany([kept, broken]);

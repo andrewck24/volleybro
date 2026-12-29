@@ -5,6 +5,7 @@ import {
   createRecordedSubstitution,
 } from "@test/support/fixtures/entries";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
+import { Types } from "mongoose";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
 import { oid, readRawGame, seedGame, type SeededGame } from "../support/seed";
@@ -50,6 +51,43 @@ describe("identity-keyed entry writes", () => {
       body: { lineup: seeded.lineup, options, targetScore: 25 },
     });
     expect(created.status).toBe(201);
+  });
+
+  it("stores only what the rally says, without a key for an absent side or player", async () => {
+    await write({ gameId: seeded.gameId, setIndex: 0 }, [
+      createRecordedRally({
+        id: "entry-1",
+        seq: 0,
+        home: undefined,
+        away: { action: "serve-fault" },
+      } as never),
+    ]);
+
+    expect((await readRawGame(seeded.gameId))!.sets[0].entries).toEqual([
+      {
+        type: "Rally",
+        id: "entry-1",
+        seq: 0,
+        away: { action: "serve-fault" },
+        recordedBy: new Types.ObjectId(operator),
+        recordedAt,
+      },
+    ]);
+  });
+
+  it("drops the side an edit leaves out", async () => {
+    const ref = { gameId: seeded.gameId, setIndex: 0 };
+    const fault = {
+      ...rally("entry-1", 0),
+      home: { action: "attack-fault", gamePlayerId: scorer },
+    };
+    await write(ref, [{ ...fault, away: { action: "block-point" } } as Entry]);
+
+    await write(ref, [{ ...fault, away: undefined } as Entry], editedAt);
+
+    const [stored] = (await readRawGame(seeded.gameId))!.sets[0].entries;
+    expect(stored).toHaveProperty("home.action", "attack-fault");
+    expect(stored).not.toHaveProperty("away");
   });
 
   it("keeps the edit when a create and an edit of one id share a batch", async () => {

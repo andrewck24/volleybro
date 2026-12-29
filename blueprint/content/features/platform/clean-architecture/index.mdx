@@ -16,7 +16,7 @@ Oxlint checks the import direction of production files across the browser and se
 - `src/infrastructure/`, `src/interface/`, `src/app/api/` and `src/proxy.ts` cannot import `src/lib/`, `src/hooks/` or `src/components/`.
 - `src/lib/` holds browser utilities, including the Better Auth client. It shares the import boundaries of `src/hooks/` and `src/components/`: they cannot import `src/applications/`, `src/infrastructure/` or `src/interface/`. The two exceptions within these browser layers are `src/components/team/players/create-form.tsx` and `src/components/team/players/edit-form.tsx`, which may import `@/interface/validations/player`.
 - Domain rules exported from entities declare only the structure they read, so a caller holding a domain shape and a caller holding a presentation shape both satisfy them without a cast and without either adopting the other's types.
-- A player is `id` above the repositories and `playerId` in storage, and no layer above the repositories sees `playerId`.
+- A team player is `id` above the repositories. A lineup template of a team stores that reference as `playerId`, and the repositories translate it. A match player has an `id` of the match in every layer, and `playerId` is its optional link to a team player.
 - Database syntax stays inside repository implementations.
 
 ## Constraints
