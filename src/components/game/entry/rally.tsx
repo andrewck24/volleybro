@@ -48,8 +48,10 @@ export const Rally = ({
       />
       <EntryText className="border-primary in-data-[on-primary]:border-primary-foreground">
         {!home && "--"}
-        {home?.gamePlayerId && (
-          <EntryPlayerNumber>{playerNumber}</EntryPlayerNumber>
+        {(ours || home?.gamePlayerId) && (
+          <EntryPlayerNumber isEmpty={!home?.gamePlayerId}>
+            {playerNumber}
+          </EntryPlayerNumber>
         )}
         {ours && (
           <>

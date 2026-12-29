@@ -112,11 +112,16 @@ export const EntryText = ({
 );
 
 export const EntryPlayerNumber = ({
+  isEmpty = false,
   children,
 }: {
+  isEmpty?: boolean;
   children: React.ReactNode;
 }) => (
-  <span className="flex size-6 items-center justify-center text-[1.375rem] font-semibold narrow:size-5 narrow:text-lg">
+  <span
+    aria-hidden={isEmpty || undefined}
+    className="flex size-6 shrink-0 items-center justify-center text-[1.375rem] font-semibold narrow:size-5 narrow:text-lg"
+  >
     {children}
   </span>
 );
