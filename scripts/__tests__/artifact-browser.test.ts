@@ -331,10 +331,10 @@ test(
           const additionBackground = await add.evaluate(
             (e) => getComputedStyle(e).backgroundColor,
           );
-          assert.notEqual(
-            additionBackground,
-            await del.evaluate((e) => getComputedStyle(e).backgroundColor),
+          const deletionBackground = await del.evaluate(
+            (e) => getComputedStyle(e).backgroundColor,
           );
+          assert.notEqual(additionBackground, deletionBackground);
           assert.equal(
             await page.evaluate(
               () => document.documentElement.scrollWidth <= innerWidth,
@@ -394,6 +394,99 @@ test(
               (row) => getComputedStyle(row).backgroundColor,
             ),
             additionBackground,
+          );
+          const alerts = await page
+            .locator(".code-annotation")
+            .evaluateAll((notes) => {
+              const canvas = document.createElement("canvas");
+              canvas.width = 1;
+              canvas.height = 1;
+              const ctx = canvas.getContext("2d");
+              if (!ctx) throw new Error("Expected color canvas");
+              const rgb = (color: string) => {
+                ctx.clearRect(0, 0, 1, 1);
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, 1, 1);
+                return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+              };
+              return notes.map((note) => {
+                const style = getComputedStyle(note);
+                const border = style.borderLeftColor;
+                const title = note.querySelector("strong")!;
+                const link = note.querySelector("a")!;
+                const body = note.querySelector("div")!;
+                return {
+                  variant: title.textContent,
+                  surface: rgb(style.backgroundColor),
+                  card: rgb(style.getPropertyValue("--card-bg").trim()),
+                  accent: rgb(border),
+                  titleColor: getComputedStyle(title).color,
+                  linkColor: getComputedStyle(link).color,
+                  borderColor: border,
+                  bodyColor: getComputedStyle(body).color,
+                  foreground: getComputedStyle(document.body).color,
+                  borderWidths: [
+                    style.borderTopWidth,
+                    style.borderRightWidth,
+                    style.borderBottomWidth,
+                    style.borderLeftWidth,
+                  ],
+                  shadow: style.boxShadow,
+                };
+              });
+            });
+          assert.deepEqual(
+            alerts.map((alert) => alert.variant),
+            ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"],
+          );
+          assert.equal(
+            new Set(alerts.map((alert) => alert.surface.join(","))).size,
+            5,
+          );
+          for (const alert of alerts) {
+            for (const [i, channel] of alert.surface.entries()) {
+              assert.ok(
+                Math.abs(
+                  channel -
+                    Math.round(alert.accent[i]! * 0.07 + alert.card[i]! * 0.93),
+                ) <= 1,
+              );
+            }
+            assert.equal(alert.titleColor, alert.borderColor);
+            assert.equal(alert.linkColor, alert.borderColor);
+            assert.equal(alert.bodyColor, alert.foreground);
+            assert.deepEqual(alert.borderWidths, ["0px", "0px", "0px", "3px"]);
+            assert.equal(alert.shadow, "none");
+          }
+          assert.equal(
+            await page
+              .locator(".line.del")
+              .first()
+              .evaluate((row) => getComputedStyle(row).backgroundColor),
+            deletionBackground,
+          );
+          const diffColors = await page.locator(".code").evaluate((box) => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 1;
+            canvas.height = 1;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("Expected color canvas");
+            return [".line.add", ".line.del"].map((selector) => {
+              ctx.clearRect(0, 0, 1, 1);
+              ctx.fillStyle = getComputedStyle(
+                box.querySelector(selector)!,
+              ).backgroundColor;
+              ctx.fillRect(0, 0, 1, 1);
+              return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+            });
+          });
+          assert.notDeepEqual(
+            alerts.find((alert) => alert.variant === "TIP")?.surface,
+            diffColors[0],
+          );
+          assert.notDeepEqual(
+            alerts.find((alert) => alert.variant === "CAUTION")?.surface,
+            diffColors[1],
           );
           const notesFit = await page.locator(".code").evaluate((box) => {
             box.scrollLeft = 100;

@@ -294,42 +294,37 @@ a {
 }
 .code-annotation {
   color: var(--fg);
-  background: var(--annotation-bg);
+  background: var(--card-bg);
+  background: color-mix(in srgb, var(--annotation-border) 7%, var(--card-bg));
   border-left: 3px solid var(--annotation-border);
 }
+.code-annotation strong,
 .code-annotation a {
-  color: inherit;
+  color: var(--annotation-border);
 }
 .annotation-note {
-  --annotation-bg: var(--accent-bg);
   --annotation-border: var(--accent-fg);
 }
 .annotation-tip {
-  --annotation-bg: var(--success-bg);
   --annotation-border: var(--success-fg);
 }
 .annotation-important {
-  --annotation-bg: #fbefff;
   --annotation-border: #8250df;
 }
 .annotation-caution {
-  --annotation-bg: var(--deletion);
   --annotation-border: #b42318;
 }
 .annotation-warning {
-  --annotation-bg: #fff8c5;
   --annotation-border: #9a6700;
 }
 @media (prefers-color-scheme: dark) {
   .annotation-important {
-    --annotation-bg: #271739;
     --annotation-border: #d2a8ff;
   }
   .annotation-caution {
     --annotation-border: #ff7b72;
   }
   .annotation-warning {
-    --annotation-bg: #341f00;
     --annotation-border: #d29922;
   }
 }
