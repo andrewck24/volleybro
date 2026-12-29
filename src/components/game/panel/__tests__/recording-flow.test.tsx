@@ -537,6 +537,13 @@ describe("editing a recorded rally", () => {
     expect(title()).toBe("11 號 王小明 得失分紀錄");
   });
 
+  it("shows -- on both sides after our player is taken off a fault of ours", async () => {
+    await open({ home: { action: "attack-fault", gamePlayerId: "p1" } });
+    await tapPlayer(BACK);
+
+    expect(screen.getAllByText("--")).toHaveLength(2);
+  });
+
   it("adds our player to a rally recorded without one", async () => {
     const puts = await open({ away: { action: "serve-point" } });
     await tapPlayer(BACK);

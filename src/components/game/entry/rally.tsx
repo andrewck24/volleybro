@@ -47,7 +47,7 @@ export const Rally = ({
         variant={winner === "away" ? "away" : "secondary"}
       />
       <EntryText className="border-primary in-data-[on-primary]:border-primary-foreground">
-        {winner && !home && "--"}
+        {!home && "--"}
         {home?.gamePlayerId && (
           <EntryPlayerNumber>{playerNumber}</EntryPlayerNumber>
         )}
