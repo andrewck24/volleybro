@@ -96,6 +96,7 @@ export async function buildTour(input: unknown, base: string, head: string) {
   const entries = changedFiles(base, head);
   const changes = new Map(entries.map((entry) => [entry.path, entry]));
   const coverage = new Set<string>();
+  const references = new Set<string>();
   const comparisons = new Map<string, ReturnType<typeof comparison>>();
   const getComparison = (path: string) => {
     const entry = changes.get(path);
@@ -120,6 +121,15 @@ export async function buildTour(input: unknown, base: string, head: string) {
     let stops = "";
     for (const [j, stop] of chapter.stops.entries()) {
       const id = `${chapterId}-stop-${j + 1}`;
+      const reference = JSON.stringify([
+        stop.path,
+        stop.side,
+        stop.start,
+        stop.end,
+      ]);
+      if (references.has(reference))
+        throw new Error("Duplicate Code Tour stop reference");
+      references.add(reference);
       const entry = changes.get(stop.path);
       if (!entry || omissions.has(stop.path))
         throw new Error("Stop must reference a changed, non-omitted path");

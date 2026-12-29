@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   symlinkSync,
@@ -105,4 +106,36 @@ esac`,
   );
   assert.notEqual(invoke().status, 0);
   assert.equal(git(repo.path, "rev-parse", "HEAD"), head);
+});
+
+test("artifact CLI refuses legacy overrides before any publish call", () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "artifact-options-"));
+  const marker = join(repo.path, "called");
+  const fake = join(repo.path, "gh");
+  writeFileSync(
+    fake,
+    `#!/bin/sh
+touch "${marker}"
+`,
+  );
+  chmodSync(fake, 0o755);
+  const cli = fileURLToPath(new URL("../artifact/index.ts", import.meta.url));
+  for (const args of [
+    ["visual-diff", "capture", "before", "--publish=9"],
+    ["visual-diff", "capture", "before", "--label=after"],
+    ["visual-diff", "publish", "1", "--publish=2"],
+    ["visual-diff", "publish", "1", "--game=unexpected"],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], {
+      cwd: repo.path,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${repo.path}${delimiter}${process.env.PATH}`,
+      },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Unknown option/);
+    assert.equal(existsSync(marker), false);
+  }
 });

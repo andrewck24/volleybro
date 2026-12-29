@@ -1,3 +1,5 @@
+import sharp from "sharp";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -46,21 +48,24 @@ const captureCli = fileURLToPath(
 const shotBytes = (label: string, size: string, route: string) =>
   `${label} ${size} ${route}`;
 
-const pngOfSize = (width: number, height: number, content = "") => {
-  const header = Buffer.alloc(24);
-  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(header);
-  header.write("IHDR", 12);
-  header.writeUInt32BE(width, 16);
-  header.writeUInt32BE(height, 20);
-  return Buffer.concat([header, Buffer.from(content)]);
-};
+const pngOfSize = (width: number, height: number, content = "") =>
+  sharp({
+    create: {
+      width,
+      height,
+      channels: 3,
+      background: `#${createHash("sha256").update(content).digest("hex").slice(0, 6)}`,
+    },
+  })
+    .png()
+    .toBuffer();
 
 const shortPhone = { width: 390, height: 600 };
 
 const sizedShot = (label: string, route: string, size = shortPhone) =>
   pngOfSize(size.width * 2, size.height * 2, shotBytes(label, "sized", route));
 
-function publishRuns(
+async function publishRuns(
   cwd: string,
   commits: { before: string; after: string },
   routes: string[],
@@ -72,26 +77,28 @@ function publishRuns(
   mkdirSync(out);
   mkdirSync(bin);
   for (const [label, commit] of Object.entries(commits)) {
-    const screens = routes.map((route, index) => {
-      const images = {
-        mobile: `${index}-mobile-${label}.png`,
-        desktop: `${index}-desktop-${label}.png`,
-      };
-      for (const [size, file] of Object.entries(images)) {
-        const dimensions = SIZES[size as keyof typeof SIZES];
-        writeFileSync(
-          join(out, file),
-          pngOfSize(
-            dimensions.width,
-            dimensions.height,
-            shotBytes(label, size, route),
-          ),
-        );
-      }
-      return { route, images };
-    });
+    const screens = await Promise.all(
+      routes.map(async (route, index) => {
+        const images = {
+          mobile: `${index}-mobile-${label}.png`,
+          desktop: `${index}-desktop-${label}.png`,
+        };
+        for (const [size, file] of Object.entries(images)) {
+          const dimensions = SIZES[size as keyof typeof SIZES];
+          writeFileSync(
+            join(out, file),
+            await pngOfSize(
+              dimensions.width,
+              dimensions.height,
+              shotBytes(label, size, route),
+            ),
+          );
+        }
+        return { route, images };
+      }),
+    );
     const image = `sized-${label}.png`;
-    writeFileSync(join(out, image), sizedShot(label, sizedRoute, size));
+    writeFileSync(join(out, image), await sizedShot(label, sizedRoute, size));
     writeFileSync(
       join(out, `${label}.json`),
       JSON.stringify({
@@ -178,7 +185,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
 
   git(repo.path, "switch", "--detach", head);
   const routes = ["/home", "/team/1 (connection lost)"];
-  const { status, stderr, request } = publishRuns(
+  const { status, stderr, request } = await publishRuns(
     repo.path,
     { before: main, after: head },
     routes,
@@ -200,7 +207,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     for (const label of ["before", "after"]) {
       for (const size of Object.keys(SIZES)) {
         const dimensions = SIZES[size as keyof typeof SIZES];
-        const bytes = pngOfSize(
+        const bytes = await pngOfSize(
           dimensions.width,
           dimensions.height,
           shotBytes(label, size, route),
@@ -210,7 +217,7 @@ test("publishing accepts a newer origin/main commit, refuses the PR head as befo
     }
   }
   for (const label of ["before", "after"]) {
-    const bytes = sizedShot(label, "/home (short phone)");
+    const bytes = await sizedShot(label, "/home (short phone)");
     assert.ok(payload.body.includes(bytes.toString("base64")));
   }
   assert.ok(payload.body.includes('alt="After, 390×600: /home (short phone)"'));
@@ -227,7 +234,7 @@ for (const size of [
     const before = await commitFiles(repo.path, { page: "base" }, "base");
     git(repo.path, "update-ref", "refs/remotes/origin/main", before);
     const after = await commitFiles(repo.path, { page: "PR" }, "PR");
-    const { status, stderr, request } = publishRuns(
+    const { status, stderr, request } = await publishRuns(
       repo.path,
       { before, after },
       ["/home"],
@@ -272,7 +279,7 @@ const sized = (commit: string, width: number, height: number): CaptureRun => ({
   screens: [{ route: "/home", size: { width, height }, image: "home.png" }],
 });
 
-test("publishing is refused when a screen's before and after sizes differ, naming the screen", () => {
+test("publishing is refused when a screen's before and after sizes differ, naming the screen", async () => {
   for (const [before, after] of [
     [sized("base", 390, 600), sized("head", 390, 700)],
     [run("base", "/home"), sized("head", 390, 600)],
@@ -298,15 +305,19 @@ test("publishing is refused when a screen's size is not in whole pixels", () => 
   }
 });
 
-test("publishing is refused when an image is not the shape of its screen's size, naming the screen", () => {
+test("publishing is refused when an image is not the shape of its screen's size, naming the screen", async () => {
   const size = { width: 390, height: 600 };
-  const fits = pngOfSize(780, 1200);
-  const tall = pngOfSize(780, 1688);
+  const fits = await pngOfSize(780, 1200);
+  const tall = await pngOfSize(780, 1688);
   const pair = { route: "/home", size, before: fits, after: fits };
-  assert.equal(imageRefusal([pair]), null);
+  assert.equal(await imageRefusal([pair]), null);
+  assert.match(
+    (await imageRefusal([{ ...pair, before: fits.subarray(0, 24) }])) ?? "",
+    /invalid before PNG/,
+  );
   for (const side of ["before", "after"]) {
     assert.match(
-      imageRefusal([{ ...pair, [side]: tall }]) ?? "",
+      (await imageRefusal([{ ...pair, [side]: tall }])) ?? "",
       new RegExp(`screen /home: the ${side} image is 780×1688 pixels`),
     );
   }
