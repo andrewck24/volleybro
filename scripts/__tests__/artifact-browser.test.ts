@@ -19,7 +19,6 @@ test(
       repo.path,
       {
         "sample.ts": "const item = 1;\n\nconst veryLongName = '<before>';\n",
-        "nested/deep/extra.ts": "const extra = 1;\n",
       },
       "base",
     );
@@ -28,7 +27,7 @@ test(
       {
         "sample.ts":
           "const item = 2;\n\nconst veryLongName = '<after>' + 'abcdefghijklmnopqrstuvwxyz'.repeat(20);\n",
-        "nested/deep/extra.ts": "const extra = 2;\n",
+        "nested/deep/extra.ts": `const a = 1;\nconst long = "${"x".repeat(180)}";\nconst b = 2;\n`,
       },
       "head",
     );
@@ -37,6 +36,7 @@ test(
     let tour: string;
     let annotatedTour: string;
     let navigationTour: string;
+    let outlineTour: string;
     try {
       tour = await buildTour(
         {
@@ -158,6 +158,40 @@ test(
                   side: "after",
                   start: 1,
                   end: 1,
+                },
+              ],
+            },
+          ],
+        },
+        base,
+        head,
+      );
+      outlineTour = await buildTour(
+        {
+          title: "Mixed width outline fixture",
+          summary: "Review",
+          risks: [],
+          omissions: [{ path: "sample.ts", reason: "Separate fixture" }],
+          chapters: [
+            {
+              title: "Group",
+              intro: "Review",
+              stops: [
+                {
+                  title: "Mixed row widths",
+                  detail: "Actual added source",
+                  path: "nested/deep/extra.ts",
+                  side: "after",
+                  start: 1,
+                  end: 3,
+                  annotations: [
+                    {
+                      range: [1, 3],
+                      variant: "NOTE",
+                      outline: true,
+                      text: "Group of three rows",
+                    },
+                  ],
                 },
               ],
             },
@@ -414,7 +448,7 @@ test(
           await page.locator(".tour-contents summary").nth(1).click();
           assert.equal(
             await page
-              .locator(".tour-contents > details[open] summary")
+              .locator(".tour-contents > details[open] .chapter-title")
               .textContent(),
             "Second chapter",
           );
@@ -438,6 +472,90 @@ test(
             true,
           );
           assert.deepEqual(networkRequests, []);
+          assert.deepEqual(
+            await page.locator(".chapter-count").allTextContents(),
+            ["2 stops", "1 stop"],
+          );
+          assert.equal(await page.locator(".tour-contents ol").count(), 0);
+          assert.equal(await page.locator(".tour-contents a").count(), 3);
+          const firstFile = page.locator(".tree-file").first();
+          assert.equal(
+            await firstFile.evaluate((file) => {
+              const name = file
+                .querySelector(".file-name")!
+                .getBoundingClientRect();
+              const status = file
+                .querySelector(".file-status")!
+                .getBoundingClientRect();
+              return status.left >= name.right;
+            }),
+            true,
+          );
+          assert.equal(
+            await page
+              .locator(".tree-branches .tree-branches > li:last-child")
+              .first()
+              .evaluate((item) => getComputedStyle(item, "::after").height),
+            "12px",
+          );
+          await page.setContent(outlineTour);
+          const frame = await page.locator(".code").evaluate((box) => {
+            const rows = [...box.querySelectorAll(".annotation-outline")];
+            const bounds = () =>
+              rows.map((row) => {
+                const b = row.getBoundingClientRect();
+                return [b.left, b.right, b.width];
+              });
+            const initial = bounds();
+            box.scrollLeft = box.scrollWidth;
+            const end = bounds();
+            const note = box
+              .querySelector(".code-annotation")!
+              .getBoundingClientRect();
+            const viewport = box.getBoundingClientRect();
+            return {
+              initial,
+              end,
+              scrollLeft: box.scrollLeft,
+              scrollWidth: box.scrollWidth,
+              clientWidth: box.clientWidth,
+              noteWidth: note.width,
+              noteFits:
+                note.left >= viewport.left - 1 &&
+                note.right <= viewport.right + 1,
+            };
+          });
+          assert.equal(frame.initial.length, 3);
+          assert.ok(
+            frame.initial.every((row) =>
+              row.every(
+                (value, i) => Math.abs(value - frame.initial[0]![i]!) <= 1,
+              ),
+            ),
+          );
+          assert.ok(
+            frame.end.every((row) =>
+              row.every((value, i) => Math.abs(value - frame.end[0]![i]!) <= 1),
+            ),
+          );
+          assert.ok(frame.scrollWidth > frame.clientWidth);
+          assert.ok(frame.scrollLeft > 0);
+          assert.equal(frame.noteFits, true);
+          assert.ok(Math.abs(frame.noteWidth - frame.clientWidth) <= 1);
+          assert.equal(
+            await page.locator(".annotation-outline-start").count(),
+            1,
+          );
+          assert.equal(
+            await page.locator(".annotation-outline-end").count(),
+            1,
+          );
+          assert.equal(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+            true,
+          );
           await page.setContent(visual);
           assert.equal(await page.locator(".mobile.frame").isVisible(), true);
           await page.locator("#desktop").check();

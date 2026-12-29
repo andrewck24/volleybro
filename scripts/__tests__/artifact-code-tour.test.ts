@@ -578,12 +578,12 @@ test("Code Tour branch tree preserves real Git rename and copy identity and esca
     assert.match(html, /Changed files \(5\)/);
     assert.match(
       html,
-      /class="file-status status-R">R100<\/span><div class="file-name"><span>pure.ts<\/span><div class="file-origin">from old\/&lt;bad&gt;&amp;.ts<\/div><\/div><span class="file-counts">\+0 \/ -0/,
+      /class="file-name"><span>pure.ts<\/span><div class="file-origin">from old\/&lt;bad&gt;&amp;.ts<\/div><\/div><span class="file-counts">\+0 \/ -0<\/span><span class="file-status status-R">R100/,
     );
     assert.match(
       html,
       new RegExp(
-        `class="file-status status-R">R${Number(raw.status.slice(1))}</span><div class="file-name"><a href="#chapter-1-stop-1">modified.ts</a>`,
+        `class="file-name"><a href="#chapter-1-stop-1">modified.ts</a><div class="file-origin">from old/modified.ts</div></div><span class="file-counts">[^<]+</span><span class="file-status status-R">R${Number(raw.status.slice(1))}</span>`,
       ),
     );
     assert.match(html, /class="file-status status-C">C100<\/span>/);

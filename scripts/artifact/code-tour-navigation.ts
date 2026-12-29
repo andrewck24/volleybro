@@ -29,7 +29,7 @@ function renderFile(entry: TreeEntry) {
     entry.oldPath !== entry.path
       ? `<div class="file-origin">from ${escapeHtml(entry.oldPath)}</div>`
       : "";
-  return `<li class="tree-file"><div class="file-line"><span class="file-status status-${/^[AMDRCT]$/.test(kind) ? kind : "other"}">${escapeHtml(status)}</span><div class="file-name">${filename}${from}${others}</div><span class="file-counts">${escapeHtml(entry.counts)}</span></div></li>`;
+  return `<li class="tree-file"><div class="file-line"><div class="file-name">${filename}${from}${others}</div><span class="file-counts">${escapeHtml(entry.counts)}</span><span class="file-status status-${/^[AMDRCT]$/.test(kind) ? kind : "other"}">${escapeHtml(status)}</span></div></li>`;
 }
 
 function renderFolder(node: Folder): string {
@@ -54,7 +54,7 @@ export function renderFileTree(entries: TreeEntry[]) {
 export function renderChapterNav(
   chapters: { id: string; title: string; stops: StopLink[] }[],
 ) {
-  return `<nav class="tour-contents" aria-label="Tour contents"><h2>Contents</h2>${chapters.map((chapter, i) => `<details name="tour-chapter"${i === 0 ? " open" : ""}><summary>${escapeHtml(chapter.title)}</summary><ol><li><a href="#${chapter.id}">Chapter overview</a></li>${chapter.stops.map((stop) => `<li><a href="#${stop.id}">${escapeHtml(stop.title)}</a></li>`).join("")}</ol></details>`).join("")}</nav>`;
+  return `<nav class="tour-contents" aria-label="Tour contents"><h2>Contents</h2>${chapters.map((chapter, i) => `<details name="tour-chapter"${i === 0 ? " open" : ""}><summary><span class="chapter-title">${escapeHtml(chapter.title)}</span><span class="chapter-count">${chapter.stops.length} stop${chapter.stops.length === 1 ? "" : "s"}</span></summary><ul>${chapter.stops.map((stop) => `<li><a href="#${stop.id}">${escapeHtml(stop.title)}</a></li>`).join("")}</ul></details>`).join("")}</nav>`;
 }
 
 export const treeControls = `document.querySelectorAll(".tree-controls button").forEach(button => {
