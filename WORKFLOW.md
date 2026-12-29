@@ -68,7 +68,7 @@ Status shows progress: Todo → In progress → In review. The project sets it w
 ## Implementation
 
 1. Read the issue, the decisions it touches, git state and any workpad comment.
-2. Follow `implement` and `docs/testing-strategy.md`. A bug fix keeps a regression test that fails before the repair.
+2. Follow `implement` and `docs/testing-strategy.md`, and `test-audit` to write, change, move or delete tests. A bug fix keeps a regression test that fails before the repair.
 3. Commit each slice with its tests. The agent may split, merge or reorder slices within the agreed scope.
 4. When a term is redefined, sweep every identifier, text, test and criterion. Ask before deleting files outside the agreed scope.
 
@@ -82,14 +82,15 @@ When work must wait or move to another session, push the branch and keep one wor
 2. Run `pnpm verify:all`.
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
-5. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
+5. When the change alters tests or program behavior, audit the tests once, as [Test audit](.agents/skills/pre-pr-review/SKILL.md#test-audit) in `pre-pr-review` says. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
+6. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
 
-| Finding      | Meaning                                                                                                                                                  | Action                                  |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, or wrong documentation added or caused by this pull request | Fix                                     |
-| Scope creep  | Behavior nobody asked for                                                                                                                                | Remove, or list as a deviation for G2   |
-| Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                           | Fix, dismiss or follow up; no new round |
-| Ask          | An unclear security, data or authorization question                                                                                                      | Stop and ask the developer              |
+| Finding      | Meaning                                                                                                                                                                                                                                          | Action                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Blocking     | Breaks a quotable `CODING_STANDARDS.md` rule or the spec, a demonstrable bug, a failed gate, a test-audit gap that [Test Value](docs/testing-strategy.md#test-value) calls blocking, or wrong documentation added or caused by this pull request | Fix                                     |
+| Scope creep  | Behavior nobody asked for                                                                                                                                                                                                                        | Remove, or list as a deviation for G2   |
+| Non-blocking | Smells, preferences, and existing problems the diff neither copies nor touches                                                                                                                                                                   | Fix, dismiss or follow up; no new round |
+| Ask          | An unclear security, data or authorization question                                                                                                                                                                                              | Stop and ask the developer              |
 
 When two rounds in a row find the same root cause, change the approach instead of patching.
 
@@ -100,9 +101,11 @@ The first round covers the whole diff against the verified integration base; a l
 | New behavior, redesign or new approach                          | Whole diff, both axes          |
 | Other fixes; merging `main` with conflicts or overlapping files | Only that change, both axes    |
 | A fix the review spelled out, or only report text               | None                           |
+| Fixes for the test audit that touch only tests                  | None                           |
+| A fix for a program error the test audit found                  | Only that fix, both axes       |
 | Merging `main` without conflicts or overlapping files           | None; wait for CI on that head |
 
-A reviewer may widen the scope; the author may not narrow it.
+A reviewer may widen the scope; the author may not narrow it. The test-audit rows override the other rows.
 
 ## Pull request and G2
 
@@ -115,7 +118,7 @@ The text holds only these and what another rule puts in the pull request, aiming
 - `## Merge Danger`: `Door` and `Blast Radius`;
 - `## 摘要`, last.
 
-Details go in pull request artifacts, only when there is something to put there: `assessment` (callers, noticeable differences, exclusions, unchanged knowledge), `verification` (runs, commits, what was not checked), `review` (rounds, findings, dispositions, measurements), `Visual Diff` (every Before and After), `code-tour` (large diffs). They belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data, show no account or invitation, and look at every image first.
+Details go in pull request artifacts, only when there is something to put there: `assessment` (callers, noticeable differences, exclusions, unchanged knowledge), `verification` (runs, commits, what was not checked), `review` (rounds, findings, dispositions, measurements; when the test audit ran, its findings and the commit it read), `Visual Diff` (every Before and After), `code-tour` (large diffs). They belong to one head commit, so attach them again after each push: `gh api --method PUT repos/<owner>/<repo>/pulls/<n>/artifacts/<name> --input <file.json>`, with `type` (`generic` or `embedded_html`), `commit_oid` and `body`. The repository is public: use test-team data, show no account or invitation, and look at every image first.
 
 Show Before and After at 390x844 and 1280x800 for every changed screen visible on both mobile and desktop. For a change to a shared component (`src/components/ui/`, `src/components/custom/` or a global token), also list every caller. For shared changes affecting more than 8 screens, capture every Storybook variant and the 3 most-used screens, and list the rest as not captured.
 

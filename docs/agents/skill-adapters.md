@@ -5,7 +5,7 @@ Most skills in `.agents/skills/` are vendored and written for any repository; an
 | Skill                           | Adapters                                                                                           |
 | ------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `ask-matt`                      | `docs/agents/domain.md`, `docs/agents/issue-tracker.md`                                            |
-| `code-review`                   | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`, `docs/agents/test-audit.md`            |
+| `code-review`                   | `docs/agents/issue-tracker.md`, `docs/agents/blueprint.md`                                         |
 | `codebase-design`               | `docs/agents/domain.md`                                                                            |
 | `diagnosing-bugs`               | `docs/agents/domain.md`, `docs/agents/test-audit.md`                                               |
 | `domain-modeling`               | `docs/agents/domain.md`                                                                            |
