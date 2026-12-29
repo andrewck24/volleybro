@@ -26,7 +26,7 @@
   "consequences": [
     "`flushingGameIds` loses its only consumer. The old model needed to know whether a request was in flight; the new one does not, so remove the field, the flushStarted action and reducer, its dispatch, and the two cleanup lines in flushSucceeded and flushFailed. This is behavior-neutral and the field was never persisted, so no migration is needed.",
     "Pressing manual retry leaves status unchanged, so there is no visible feedback. Use the component's own useState to show feedback on the button itself. Do not bring flushingGameIds back into the priority order: that would flash a spinner on every background retry, exactly the flicker the threshold is intended to remove.",
-    "Change the trigger for the SYNCED_ACK_MS acknowledgement animation to \"the preceding state was 送不出去 or 待送\". Every rally passes through syncing; returning from it to hidden should not show a checkmark.",
+    "Change the trigger for the SYNCED_ACK_MS acknowledgment animation to \"the preceding state was 送不出去 or 待送\". Every rally passes through syncing; returning from it to hidden should not show a checkmark.",
     "The spinner still shows offline during the approximately three seconds from the first failure until the threshold is reached. This is a deliberate trade-off: short enough to give an answer before the next rally, long enough to filter transient network hiccups that resolve themselves."
   ],
   "revisitTriggers": [
