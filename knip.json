@@ -9,6 +9,7 @@
         "scripts/{assert-sw,blueprint,check-workflow,design-document,generate-icons,pr-wait,preview-build,release-controls,release-pr-body,validate-pr-body,verify}.ts!",
         "scripts/artifact/index.ts!",
         "scripts/capture/visual-diff/page.css!",
+        "scripts/artifact/{shell,code-tour}.css!",
         ".changeset/changelog-postprocess.js!",
         ".storybook/{main,preview}.{ts,tsx}!",
         "src/**/*.stories.{js,jsx,mjs,ts,tsx}!",
