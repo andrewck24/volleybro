@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { createWriteStream, mkdirSync, readdirSync } from "node:fs";
+import { createWriteStream, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { MongoClient } from "mongodb";
@@ -55,6 +55,7 @@ async function main() {
   );
   if (envFile)
     throw new Error(`Run from a checkout without env files: found ${envFile}`);
+  rmSync(LOG_DIR, { recursive: true, force: true });
   const mongo = await MongoMemoryReplSet.create({
     replSet: { count: 1, ip: "127.0.0.1" },
     instanceOpts: [{ launchTimeout: 60_000 }],
