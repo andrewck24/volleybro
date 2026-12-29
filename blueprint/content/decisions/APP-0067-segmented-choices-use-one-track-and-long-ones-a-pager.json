@@ -25,7 +25,7 @@
   ],
   "consequences": [
     "The lineup switcher and the new-game lineup picker use SegmentedPicker; the stats set switcher moves to a pager.",
-    "Segments are equal width, so neighbours abut and their 44x44 tap areas do not overlap; no ancestor may clip the area `.touch-target` adds.",
+    "Segments are equal width, so neighbors abut and their 44x44 tap areas do not overlap; no ancestor may clip the area `.touch-target` adds.",
     "Card header rows that hold a picker wrap when the title and track cannot share a line.",
     "Decision APP-0064 is superseded; its still-valid rules are restated here."
   ],

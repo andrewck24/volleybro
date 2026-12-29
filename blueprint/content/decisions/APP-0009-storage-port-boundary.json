@@ -20,7 +20,7 @@
     },
     {
       "option": "Move the write into a Service Worker, or use Background Sync",
-      "reason": "A Service Worker is not a resident background process — browsers terminate idle ones aggressively — so handing the write to it adds a postMessage hop and widens the interruption window rather than narrowing it. Background Sync is unsupported on iOS, and `offline-recording` already decided against it in favour of an application-layer outbox."
+      "reason": "A Service Worker is not a resident background process — browsers terminate idle ones aggressively — so handing the write to it adds a postMessage hop and widens the interruption window rather than narrowing it. Background Sync is unsupported on iOS, and `offline-recording` already decided against it in favor of an application-layer outbox."
     },
     {
       "option": "Adopt `redux-persist`",

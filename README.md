@@ -147,7 +147,7 @@ src/
 ├── interface/        # Interface layer — controllers orchestrating use cases
 ├── infrastructure/   # Infrastructure layer
 │   ├── db/           #   Mongoose schemas & repository implementations
-│   ├── services/     #   Authentication & authorisation
+│   ├── services/     #   Authentication & authorization
 │   └── di/           #   Use case factory functions
 ├── app/              # Presentation — Next.js App Router (pages, layouts, API routes)
 ├── components/       # Presentation — React components by domain

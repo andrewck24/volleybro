@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "APP-0057",
-  "title": "Motion animates only transform and opacity, and honours reduced motion",
+  "title": "Motion animates only transform and opacity, and honors reduced motion",
   "capabilities": ["platform/design-system"],
   "context": "Landing scroll animation already runs on the compositor; the rest of the app had no stated motion rule.",
   "decision": "App motion animates transform and opacity only, never layout properties, and every animation has a reduced-motion form that shows the end state without movement. Landing motion values stay scoped to the landing.",

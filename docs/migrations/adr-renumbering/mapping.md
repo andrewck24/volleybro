@@ -58,7 +58,7 @@
 | ADR-0107 | APP-0054 | Production data compatibility follows database activation                                                                                              |
 | ADR-0108 | APP-0055 | DESIGN.md is the sole design authority; Blueprint presents it                                                                                          |
 | ADR-0109 | APP-0056 | Apple HIG is a guideline source, applied as pages are redesigned                                                                                       |
-| ADR-0110 | APP-0057 | Motion animates only transform and opacity, and honours reduced motion                                                                                 |
+| ADR-0110 | APP-0057 | Motion animates only transform and opacity, and honors reduced motion                                                                                  |
 | ADR-0111 | APP-0058 | Teal is the interface brand color; coral is the mark color, sourced from --court                                                                       |
 | ADR-0112 | APP-0059 | Text and icons take role tokens that pass contrast in both themes                                                                                      |
 | ADR-0113 | APP-0060 | Button size, shape and placement follow Apple HIG                                                                                                      |
