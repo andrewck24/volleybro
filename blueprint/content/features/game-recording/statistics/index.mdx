@@ -12,15 +12,15 @@ Rally and substitution entries are the source for per-skill statistics and score
 - On the recording page the whole score area is one button that opens 數據; the settings button opens 比賽設定, a separate sheet. The button's accessible name carries both teams' names, the score and the sets won. The sync indicator is drawn over the score area but is a control of its own.
 - A tip under the score introduces that button. It shows only when the page opens on a set in progress with no rally being entered. Any tap dismisses it for that visit and still does what it hits. Pressing 知道了 or opening the statistics ends it on this device, and an ignored tip is shown on at most three visits, counted in `localStorage`.
 - The match overview and the recording statistics window share a card. The overview starts at 全場數據, the sum of every set. The recording window starts at 第 N 局數據 for the set being recorded. Both let the reader page through every set and the whole match, and both count rallies still waiting to send from this device. The card reuses its derivation until the data or selected scope changes.
-- A rally naming a move outside `MoveType` has no tally to add to, so that rally's tally is skipped rather than throwing. Only the tally: the rotation count and the serve still follow from who won it, which is known regardless.
+- Actions are counted by their own name, for each side and for each match player of ours. A side that wins without a point action of its own counts the point under 對方失誤, a penalty of the other side included.
+- Rotation faults are counted on their own, and so are lost rallies without a recorded fault. No screen shows either count yet.
 - Substitution, timeout and challenge counters are **used counts**. The remaining allowance is the limit for that action minus the used count.
 
 ## Constraints
 
 - Derivation must not run per render. Cost may grow with the number of rallies recorded; it may not grow with the number of renders.
-- Skipping is silent. No total says a rally went uncounted, because the write side now refuses such a rally: one reaching a reader is a defect elsewhere, not a state to explain to the recorder.
 - Components must not reimplement or reach past the shared derivation. There is one implementation of the scoring rules, and a second one anywhere is the defect this capability exists to prevent.
-- Nothing writes the stored `stats` field. It is absent from the domain type and from the response schemas, and survives only in the Mongoose schema.
+- No total is stored, neither for a set nor for a match player.
 
 ## Implemented decisions
 

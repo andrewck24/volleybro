@@ -23,5 +23,6 @@
     "Existing references move through the audit-first migration of APP-0077.",
     "The shared lineup schema changes team and game documents together, so both repository mappings move in one change."
   ],
-  "originChange": "team-routes-clean-architecture"
+  "originChange": "team-routes-clean-architecture",
+  "supersededBy": "APP-0101"
 }

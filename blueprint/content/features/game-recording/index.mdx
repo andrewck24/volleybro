@@ -33,7 +33,7 @@ The recording flow guides the scorer through lineup setup, rally-by-rally input,
 
 <InteractiveFlowchart source={source} details={details} />
 
-Set and match completion normally follow the recorded entries and configurable scoring rules. The server writes results only when they change. The recorder can also end a set or match and choose a result, which stays until undone.
+Set and match completion normally follow the recorded entries and a configurable playing format. The server writes results only when they change. The recorder can also end a set or match and choose a result, which stays until undone.
 
 Entries record what happened rally by rally. Statistics, rotation and serve rights are computed from them; see [Statistics](/features/game-recording/statistics). How those writes reach the database is described in [Persistence](/features/game-recording/persistence), and the recording flow itself in [Rally recording](/features/game-recording/rally-recording).
 

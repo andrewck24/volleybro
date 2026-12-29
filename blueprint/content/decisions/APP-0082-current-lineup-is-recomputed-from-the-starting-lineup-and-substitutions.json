@@ -24,5 +24,6 @@
     "A set grows large enough that recomputing on every write is measurable.",
     "Timeouts or challenges start to change who is on court."
   ],
-  "originChange": "substitution-entries"
+  "originChange": "substitution-entries",
+  "supersededBy": "APP-0100"
 }

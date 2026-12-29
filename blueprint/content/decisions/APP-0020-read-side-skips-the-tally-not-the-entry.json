@@ -34,5 +34,6 @@
     "`TeamStats` keys are no longer a fixed set of `MoveType` values, requiring a new definition of a missing statistics bucket.",
     "Once the app has an error boundary, revisit how it and read-side tolerance share responsibility: tolerance handles \"do not count this entry\"; the boundary handles unforeseen cases. Neither replaces the other."
   ],
-  "originChange": "rally-entry-validation"
+  "originChange": "rally-entry-validation",
+  "supersededBy": "APP-0099"
 }
