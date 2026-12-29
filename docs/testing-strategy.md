@@ -93,6 +93,8 @@ Use a unique name for any collection no model owns: only model collections are e
 
 `test/signed-in/` proves only what narrower tests cannot: that the page, the session, the API and the database work together. It writes to a database that the run creates and deletes, through a production build on the machine that runs it, with users that Better Auth's test utilities sign in outside the app. The production check (`pnpm test:smoke`) instead reads the deployed app with a real session.
 
+CI runs this suite on every pull request that can affect the app. When the job takes longer than 3 minutes, split it: the one or two most critical flows stay on every pull request, and the rest run only on the release pull request.
+
 Run it from a checkout without env files:
 
 ```sh

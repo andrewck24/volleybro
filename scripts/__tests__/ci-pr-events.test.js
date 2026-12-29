@@ -62,7 +62,13 @@ test("Verify's job condition stops it on workflow cancellation", () => {
 });
 
 const gated = ci.jobs.verify.needs;
-const scopedJobs = ["workflow-tests", "blueprint"];
+const scopedJobs = {
+  "workflow-tests": "workflow-tests",
+  blueprint: "blueprint",
+  "signed-in": "app",
+};
+const everyScope = () =>
+  Object.fromEntries(Object.values(scopedJobs).map((key) => [key, "true"]));
 
 function runVerify({ results = {}, outputs, event = "pull_request" }) {
   const verify = ci.jobs.verify;
@@ -70,10 +76,7 @@ function runVerify({ results = {}, outputs, event = "pull_request" }) {
   const needs = Object.fromEntries(
     verify.needs.map((job) => [job, { result: results[job] ?? "success" }]),
   );
-  needs.scope.outputs = outputs ?? {
-    "workflow-tests": "true",
-    blueprint: "true",
-  };
+  needs.scope.outputs = outputs ?? everyScope();
   const context = {
     needs,
     results: Object.values(needs)
@@ -96,11 +99,11 @@ function runVerify({ results = {}, outputs, event = "pull_request" }) {
   return result;
 }
 
-test("Verify waits for every job but the reporting-only signed-in flow", () => {
+test("Verify waits for every other job and reports in a running workflow", () => {
   assert.deepEqual(
     [...gated].sort(),
     Object.keys(ci.jobs)
-      .filter((job) => job !== "verify" && job !== "signed-in")
+      .filter((job) => job !== "verify")
       .sort(),
   );
   assert.equal(
@@ -126,7 +129,7 @@ test("Verify fails on a needed job that failed, was cancelled, was skipped or is
 });
 
 test("Verify passes a scoped job only when its skip matches the scope decision", () => {
-  for (const job of scopedJobs) {
+  for (const [job, output] of Object.entries(scopedJobs)) {
     for (const [needed, result, status] of [
       ["true", "success", 0],
       ["false", "skipped", 0],
@@ -135,8 +138,7 @@ test("Verify passes a scoped job only when its skip matches the scope decision",
       ["", "skipped", 1],
       ["", "success", 1],
     ]) {
-      const outputs = { "workflow-tests": "true", blueprint: "true" };
-      outputs[job] = needed;
+      const outputs = { ...everyScope(), [output]: needed };
       assert.equal(
         runVerify({ results: { [job]: result }, outputs }).status,
         status,
@@ -157,12 +159,12 @@ test("Verify excuses commitlint only outside a pull request", () => {
 });
 
 test("a scoped job runs exactly when the scope job says so", () => {
-  for (const job of scopedJobs) {
+  for (const [job, output] of Object.entries(scopedJobs)) {
     assert.equal(ci.jobs[job].needs, "scope");
     for (const needed of ["true", "false"]) {
       assert.equal(
         evaluateActionsExpression(ci.jobs[job].if, {
-          needs: { scope: { outputs: { [job]: needed } } },
+          needs: { scope: { outputs: { [output]: needed } } },
         }),
         needed === "true",
       );
@@ -188,23 +190,10 @@ test("a dispatched run needs every scoped job", (t) => {
     readFileSync(outputPath, "utf8"),
     "workflow-tests=true\nblueprint=true\napp=true\n",
   );
-  for (const job of scopedJobs) {
+  for (const output of Object.values(scopedJobs)) {
     assert.equal(
-      ci.jobs.scope.outputs[job],
-      `\${{ steps.scope.outputs.${job} }}`,
-    );
-  }
-  assert.equal(ci.jobs.scope.outputs.app, "${{ steps.scope.outputs.app }}");
-});
-
-test("the signed-in flow runs exactly when a change can affect the app", () => {
-  assert.equal(ci.jobs["signed-in"].needs, "scope");
-  for (const app of ["true", "false"]) {
-    assert.equal(
-      evaluateActionsExpression(ci.jobs["signed-in"].if, {
-        needs: { scope: { outputs: { app } } },
-      }),
-      app === "true",
+      ci.jobs.scope.outputs[output],
+      `\${{ steps.scope.outputs.${output} }}`,
     );
   }
 });

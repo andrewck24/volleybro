@@ -239,7 +239,16 @@ jobs:
   verify:
     name: Verify
     needs:
-      [test, static, scope, workflow-tests, integration, blueprint, commitlint]
+      [
+        test,
+        static,
+        scope,
+        workflow-tests,
+        integration,
+        signed-in,
+        blueprint,
+        commitlint,
+      ]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -253,6 +262,8 @@ jobs:
           WORKFLOW_TESTS_NEEDED: ${{ needs.scope.outputs['workflow-tests'] }}
           WORKFLOW_TESTS_RESULT: ${{ needs['workflow-tests'].result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          SIGNED_IN_NEEDED: ${{ needs.scope.outputs.app }}
+          SIGNED_IN_RESULT: ${{ needs['signed-in'].result }}
           BLUEPRINT_NEEDED: ${{ needs.scope.outputs.blueprint }}
           BLUEPRINT_RESULT: ${{ needs.blueprint.result }}
           COMMITLINT_RESULT: ${{ needs.commitlint.result }}
@@ -264,6 +275,8 @@ jobs:
           echo "workflow-tests=$WORKFLOW_TESTS_RESULT needed=$WORKFLOW_TESTS_NEEDED"
           WORKFLOW_TESTS="$WORKFLOW_TESTS_NEEDED $WORKFLOW_TESTS_RESULT"
           echo "integration=$INTEGRATION_RESULT"
+          echo "signed-in=$SIGNED_IN_RESULT needed=$SIGNED_IN_NEEDED"
+          SIGNED_IN="$SIGNED_IN_NEEDED $SIGNED_IN_RESULT"
           echo "blueprint=$BLUEPRINT_RESULT needed=$BLUEPRINT_NEEDED"
           BLUEPRINT="$BLUEPRINT_NEEDED $BLUEPRINT_RESULT"
           echo "commitlint=$COMMITLINT_RESULT"
@@ -274,6 +287,7 @@ jobs:
                 "$INTEGRATION_RESULT" != success ||
                 "$SCOPE_RESULT" != success ||
                 ( "$WORKFLOW_TESTS" != "true success" && "$WORKFLOW_TESTS" != "false skipped" ) ||
+                ( "$SIGNED_IN" != "true success" && "$SIGNED_IN" != "false skipped" ) ||
                 ( "$BLUEPRINT" != "true success" && "$BLUEPRINT" != "false skipped" ) ||
                 ( "$EVENT_NAME" == pull_request && "$COMMITLINT_RESULT" != success ) ]]; then
             exit 1
