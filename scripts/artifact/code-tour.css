@@ -1,0 +1,344 @@
+:root {
+  --addition: #dafbe1;
+  --deletion: #ffebe9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --addition: #12261e;
+    --deletion: #321d20;
+  }
+}
+article {
+  min-width: 0;
+}
+a {
+  color: var(--accent-fg);
+  overflow-wrap: anywhere;
+}
+.tour-contents,
+.index {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.tour-contents details {
+  border-top: 1px solid var(--divider);
+}
+.tour-contents summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  padding: 8px 4px;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tour-contents summary::-webkit-details-marker {
+  display: none;
+}
+.tour-contents summary::after {
+  content: "";
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  transform: rotate(-45deg);
+}
+.tour-contents details[open] summary::after {
+  transform: rotate(45deg);
+}
+.chapter-title {
+  flex: 1;
+  min-width: 0;
+}
+.chapter-count {
+  color: var(--fg-muted);
+  font-size: 11px;
+  font-weight: normal;
+  white-space: nowrap;
+}
+.tour-contents ul {
+  list-style: none;
+  margin: 0 0 8px 8px;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--border);
+}
+.tour-contents li {
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.tree-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tree-heading h2 {
+  margin: 0;
+}
+.tree-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tree-controls button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.tree-branches {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tree-branches .tree-branches {
+  margin-left: 10px;
+  padding-left: 12px;
+}
+.tree-branches .tree-branches > li {
+  position: relative;
+}
+.tree-branches .tree-branches > li::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: -12px;
+  width: 8px;
+  border-top: 1px solid var(--border);
+}
+.tree-branches .tree-branches > li::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  border-left: 1px solid var(--border);
+}
+.tree-branches .tree-branches > li:last-child::after {
+  bottom: auto;
+  height: 12px;
+}
+.tree-folder summary {
+  cursor: pointer;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  padding: 3px 0;
+}
+.file-line {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 3px 0;
+}
+.file-status {
+  flex: 0 0 auto;
+  min-width: 2.4em;
+  text-align: right;
+  font:
+    650 12px/1.45 ui-monospace,
+    monospace;
+  color: var(--fg-muted);
+}
+.status-M {
+  color: var(--accent-fg);
+}
+.status-A {
+  color: var(--success-fg);
+}
+.status-D {
+  color: #b42318;
+}
+.status-R,
+.status-C {
+  color: #8250df;
+}
+.file-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+}
+.index .file-name a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+.file-origin,
+.file-counts {
+  color: var(--fg-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.file-counts {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+@media (prefers-color-scheme: dark) {
+  .status-D {
+    color: #ff7b72;
+  }
+  .status-R,
+  .status-C {
+    color: #d2a8ff;
+  }
+}
+.stop {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.code {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font:
+    12px/1.55 ui-monospace,
+    monospace;
+}
+.code-content {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+.line {
+  display: grid;
+  grid-template-columns: 3em 3em 1.5em max-content;
+  min-width: 0;
+  min-height: 1.55em;
+  white-space: pre;
+}
+.line.add {
+  background: var(--addition);
+}
+.line.del {
+  background: var(--deletion);
+}
+.ln,
+.mark {
+  color: var(--fg-muted);
+  text-align: right;
+  padding-right: 6px;
+  user-select: none;
+}
+.code .line,
+.code .line code,
+.code .line code span {
+  font: inherit;
+}
+.line code {
+  padding-right: 8px;
+}
+.line code span {
+  color: var(--light);
+}
+@media (prefers-color-scheme: dark) {
+  .line code span {
+    color: var(--dark);
+  }
+}
+@media (max-width: 640px) {
+  body {
+    padding: 8px;
+  }
+  article,
+  .stop {
+    padding: 8px;
+  }
+  .line {
+    grid-template-columns: 2.5em 2.5em 1em max-content;
+  }
+}
+
+.code-annotation,
+.code-omission {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+  max-width: 100%;
+  justify-self: start;
+  padding: 8px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.code-annotation {
+  color: var(--fg);
+  background: var(--card-bg);
+  background: color-mix(in srgb, var(--annotation-border) 7%, var(--card-bg));
+  border-left: 3px solid var(--annotation-border);
+}
+.code-annotation strong,
+.code-annotation a {
+  color: var(--annotation-border);
+}
+.annotation-note {
+  --annotation-border: var(--accent-fg);
+}
+.annotation-tip {
+  --annotation-border: var(--success-fg);
+}
+.annotation-important {
+  --annotation-border: #8250df;
+}
+.annotation-caution {
+  --annotation-border: #b42318;
+}
+.annotation-warning {
+  --annotation-border: #966400;
+}
+@media (prefers-color-scheme: dark) {
+  .annotation-important {
+    --annotation-border: #d2a8ff;
+  }
+  .annotation-caution {
+    --annotation-border: #ff7b72;
+  }
+  .annotation-warning {
+    --annotation-border: #d29922;
+  }
+}
+.code .annotation-outline {
+  --outline-top: transparent;
+  --outline-bottom: transparent;
+  box-shadow:
+    inset 1px 0 var(--annotation-border),
+    inset -1px 0 var(--annotation-border),
+    inset 0 1px var(--outline-top),
+    inset 0 -1px var(--outline-bottom);
+}
+.code .annotation-outline-start {
+  --outline-top: var(--annotation-border);
+}
+.code .annotation-outline-end {
+  --outline-bottom: var(--annotation-border);
+}
+.code-omission {
+  color: var(--fg-muted);
+  background: var(--surface-subtle);
+  border-block: 1px dashed var(--border);
+}
