@@ -372,7 +372,7 @@ Glass belongs only to floating header, back and close controls; other icon actio
 
 The new match window asks before it closes a layer with unsaved input, except 賽制. 繼續編輯 keeps that layer and its draft open.
 
-A dialog that carries an action closes only after the action succeeds. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header.
+A dialog that carries an action closes only after the action succeeds; the question of a setting editor also closes when the save fails, and the editor under it keeps the input. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header, or closes the sheet too when the change ends or opens the set on the recording page. A question that leads to another page stays visible and busy until that page has opened.
 
 ### Item-first data surfaces
 

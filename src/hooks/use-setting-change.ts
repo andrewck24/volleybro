@@ -1,11 +1,14 @@
 import { useToast } from "@/components/ui/use-toast";
+import { isManuallyEnded } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useFollowResult, type ResultRoute } from "@/hooks/use-follow-result";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
   describeResultChange,
   withKnownEntries,
   type ResultChange,
+  type ResultDestination,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useState } from "react";
@@ -20,6 +23,7 @@ export const useSettingChange = <T>({
   stored,
   conflictReason,
   apply,
+  route,
   onSavingChange,
   onSaved,
 }: {
@@ -28,16 +32,25 @@ export const useSettingChange = <T>({
   stored: T | null;
   conflictReason: string;
   apply: (game: GameView, value: T) => GameView;
+  route?: ResultRoute;
   onSavingChange: (isSaving: boolean) => void;
-  onSaved: () => void;
+  onSaved: (destination: ResultDestination) => void;
 }) => {
   const { game, mutate } = useGame(gameId);
   const { toast } = useToast();
   const [expected, setExpected] = useState(stored);
   const [question, setQuestion] = useState<Question<T> | null>(null);
 
-  const send = async (requested: T) => {
-    onSavingChange(true);
+  const settle = () =>
+    setQuestion((asked) => (asked?.kind === "result" ? null : asked));
+  const follow = useFollowResult({
+    route,
+    onSavingChange,
+    onSettled: settle,
+    onSaved,
+  });
+
+  const save = async (requested: T) => {
     try {
       const saved = await apiClient<GameView>(url, {
         method: "PUT",
@@ -47,27 +60,31 @@ export const useSettingChange = <T>({
       void mutate((known) => withKnownEntries(saved, known), {
         revalidate: false,
       });
-      onSaved();
+      return true;
     } catch (error) {
       if (error instanceof ApiClientError && error.reason === conflictReason) {
         const current = error.current as T;
         void mutate((known) => known && apply(known, current), {
-          revalidate: false,
+          revalidate:
+            isManuallyEnded(game?.result) ||
+            game?.sets.some(({ result }) => isManuallyEnded(result)),
         });
         setExpected(current);
         setQuestion({ kind: "conflict", requested, current });
-        return;
+        return false;
       }
       showErrorToast(error, toast);
-    } finally {
-      onSavingChange(false);
+      return false;
     }
   };
+
+  const send = (requested: T, change: ResultChange | null) =>
+    follow(change, () => save(requested));
 
   const submit = (requested: T) => {
     const change = game && describeResultChange(game, apply(game, requested));
     if (change) setQuestion({ kind: "result", requested, change });
-    else void send(requested);
+    else void send(requested, null);
   };
 
   return { question, submit, send, dismiss: () => setQuestion(null) };

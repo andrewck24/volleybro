@@ -51,7 +51,7 @@ function assertEntryTypeUnchanged(existing: Entry, incoming: EntryContent) {
 }
 
 type FinishableSet = Omit<JudgedSet, "entries"> & {
-  entries: readonly (DerivableEntry & Pick<EntryIdentity, "id">)[];
+  entries: readonly IdentifiedEntry[];
 };
 
 export const isWinnerCorrectable = (
@@ -61,15 +61,34 @@ export const isWinnerCorrectable = (
   set.entries.findLast(isRally)?.id === entryId &&
   !deriveSetPhase(set, set.entries.length).isSetInProgress;
 
+const isWinnerChanged = (
+  existing: DerivableEntry,
+  incoming: DerivableEntry,
+): boolean =>
+  existing.type === EntryType.RALLY &&
+  incoming.type === EntryType.RALLY &&
+  winnerOf(existing) !== winnerOf(incoming);
+
+type IdentifiedEntry = DerivableEntry & Pick<EntryIdentity, "id">;
+
+export const changesKnownWinner = (
+  known: readonly IdentifiedEntry[],
+  written: readonly IdentifiedEntry[],
+): boolean => {
+  const knownById = new Map(known.map((entry) => [entry.id, entry]));
+  return written.some((entry) => {
+    const existing = knownById.get(entry.id);
+    return existing !== undefined && isWinnerChanged(existing, entry);
+  });
+};
+
 function assertWinnerChangeAllowed(
   set: FinishableSet,
   existing: Entry,
   incoming: EntryContent,
 ) {
   if (
-    existing.type === EntryType.RALLY &&
-    incoming.type === EntryType.RALLY &&
-    winnerOf(existing) !== winnerOf(incoming) &&
+    isWinnerChanged(existing, incoming) &&
     !isWinnerCorrectable(set, existing.id)
   )
     throw new ValidationError(

@@ -16,6 +16,7 @@ import {
   isManuallyEnded,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import {
@@ -30,11 +31,13 @@ import type { ReactNode } from "react";
 export const SetSettings = ({
   gameId,
   setIndex,
+  route,
   onSaved,
   showSummary = false,
 }: {
   gameId: string;
   setIndex: number;
+  route: ResultRoute;
   onSaved: () => void;
   showSummary?: boolean;
 }) => {
@@ -55,7 +58,12 @@ export const SetSettings = ({
         </p>
       )}
       <ItemGroup>
-        <TargetScoreRow gameId={gameId} setIndex={setIndex} onSaved={onSaved} />
+        <TargetScoreRow
+          gameId={gameId}
+          setIndex={setIndex}
+          route={route}
+          onSaved={onSaved}
+        />
         <SettingRow
           label="先發陣容與發球權"
           value={set.options?.serve === "away" ? "對方先發球" : "我方先發球"}
@@ -66,6 +74,7 @@ export const SetSettings = ({
               gameId={gameId}
               setIndex={setIndex}
               isNewSet={false}
+              route={route}
               isSaving={isSaving}
               onSavingChange={setIsSaving}
             />
@@ -85,6 +94,7 @@ export const SetSettings = ({
               gameId={gameId}
               setIndex={setIndex}
               controls={controls}
+              route={route}
               onSaved={onSaved}
             />
           )}
@@ -96,9 +106,11 @@ export const SetSettings = ({
 
 export const MatchSettings = ({
   game,
+  route,
   onSaved,
 }: {
   game: GameView;
+  route?: ResultRoute;
   onSaved: () => void;
 }) => {
   const saveMatchInfo = useSaveMatchInfo(game.id, onSaved);
@@ -114,7 +126,7 @@ export const MatchSettings = ({
       </SettingsSection>
       <SettingsSection title="比賽規則">
         <ItemGroup>
-          <FormatRow game={game} onSaved={onSaved} />
+          <FormatRow game={game} route={route} onSaved={onSaved} />
         </ItemGroup>
       </SettingsSection>
       <SettingsSection title="比賽資訊 · 選填">
@@ -138,6 +150,7 @@ export const MatchSettings = ({
             <MatchResultEditor
               gameId={game.id}
               controls={controls}
+              route={route}
               onSaved={onSaved}
             />
           )}

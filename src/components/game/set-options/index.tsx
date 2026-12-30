@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { useState } from "react";
 
 export const SetOptions = ({
@@ -37,12 +38,14 @@ export const SetOptionsSheet = ({
   gameId,
   setIndex,
   isNewSet,
+  route,
   isSaving = false,
   onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  route?: ResultRoute;
   isSaving?: boolean;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
@@ -66,6 +69,7 @@ export const SetOptionsSheet = ({
           gameId={gameId}
           setIndex={setIndex}
           isNewSet={isNewSet}
+          route={route}
           onSaved={() => setIsSaved(true)}
           onSavingChange={onSavingChange}
         />

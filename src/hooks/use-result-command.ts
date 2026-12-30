@@ -1,10 +1,15 @@
 import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { useGame } from "@/hooks/use-data";
+import { useFollowResult, type ResultRoute } from "@/hooks/use-follow-result";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
-import { withKnownEntries } from "@/lib/features/game/helpers";
+import {
+  withKnownEntries,
+  type ResultChange,
+  type ResultDestination,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useState } from "react";
 
@@ -15,14 +20,18 @@ export const useResultCommand = <Expected, Requested>({
   gameId,
   url,
   expectationOf,
+  route,
   onSavingChange,
+  onSettled,
   onSaved,
 }: {
   gameId: string;
   url: string;
   expectationOf: (game: GameView) => Expected;
+  route?: ResultRoute;
   onSavingChange: (isSaving: boolean) => void;
-  onSaved: () => void;
+  onSettled: () => void;
+  onSaved: (destination: ResultDestination) => void;
 }) => {
   const { savedGame, mutate } = useGame(gameId);
   const { toast } = useToast();
@@ -34,8 +43,9 @@ export const useResultCommand = <Expected, Requested>({
     requested: Requested;
   } | null>(null);
 
-  const send = async (requested: Requested) => {
-    onSavingChange(true);
+  const follow = useFollowResult({ route, onSavingChange, onSettled, onSaved });
+
+  const save = async (requested: Requested) => {
     try {
       const saved = await apiClient<GameView>(url, {
         method: "PUT",
@@ -45,7 +55,7 @@ export const useResultCommand = <Expected, Requested>({
       void mutate((known) => withKnownEntries(saved, known), {
         revalidate: false,
       });
-      onSaved();
+      return true;
     } catch (error) {
       const reason = error instanceof ApiClientError ? error.reason : null;
       if (
@@ -57,7 +67,7 @@ export const useResultCommand = <Expected, Requested>({
           setExpected(expectationOf(current));
           if (reason === GameReason.RESULT_CHANGED) {
             setConflict({ current, requested });
-            return;
+            return false;
           }
         }
       }
@@ -69,10 +79,12 @@ export const useResultCommand = <Expected, Requested>({
         }),
         variant: "error",
       });
-    } finally {
-      onSavingChange(false);
+      return false;
     }
   };
+
+  const send = (requested: Requested, change: ResultChange) =>
+    follow(change, () => save(requested));
 
   return { conflict, send, dismiss: () => setConflict(null) };
 };
