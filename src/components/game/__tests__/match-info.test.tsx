@@ -107,6 +107,7 @@ it("sends only what was changed in the editor after the match is updated elsewhe
   await user.click(editor.getByRole("button", { name: "完成" }));
 
   await waitFor(() => expect(writes).toEqual([{ awayNickname: "山城" }]));
+  expect(await screen.findByText("已儲存")).toBeVisible();
 });
 
 it("refreshes the cached home match name, date and short name while the home list is unmounted", async () => {

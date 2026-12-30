@@ -664,6 +664,9 @@ describe("the target score of other sets", () => {
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ targetScore: 21 });
     expect(targetPuts).toHaveLength(0);
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/game/game-1/sets/1/entry"),
+    );
   });
 });
 
