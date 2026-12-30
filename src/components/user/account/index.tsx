@@ -44,7 +44,6 @@ export function Account() {
   const id = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const { popup, viewport } = useEditorViewport(window.isOpen);
   const [draft, setDraft] = useState("");
   const [initial, setInitial] = useState("");
@@ -195,7 +194,6 @@ export function Account() {
             <label htmlFor={id}>姓名</label>
             <Input
               id={id}
-              ref={inputRef}
               type="text"
               name="name"
               autoComplete="name"
@@ -258,7 +256,11 @@ export function Account() {
           if (!open) setNotice(null);
         }}
       >
-        <AlertDialogContent finalFocus={window.isOpen ? inputRef : rowRef}>
+        <AlertDialogContent
+          finalFocus={() =>
+            window.isOpen ? document.getElementById(id) : rowRef.current
+          }
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>{notice?.title}</AlertDialogTitle>
           </AlertDialogHeader>
