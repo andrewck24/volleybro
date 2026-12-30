@@ -4,13 +4,13 @@ import {
   createScoredGame,
   createScoredSet,
 } from "@test/support/fixtures/scored-game";
+import { exhaustPendingWriteRetries } from "@test/support/pending-writes";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { openOverviewPage } from "@test/support/react/open-game-page";
 import { button, move, tap } from "@test/support/react/record-rally";
 import { server } from "@test/support/msw/server";
 import { Toaster } from "@/components/ui/toaster";
 import { writeKey } from "@/lib/features/game/pending-writes";
-import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
@@ -248,7 +248,7 @@ describe("giving the last rally of a finished set to the other side", () => {
       sets: [{ ...set!, entries: [first, changed], result: null }, ...others],
     };
   };
-  const answerGame = (game: ReturnType<typeof storedGame>) =>
+  const answerGame = (game: object) =>
     server.use(http.get("/api/games/game-1", () => HttpResponse.json(game)));
 
   it("says at once that nothing is saved without a connection, and asks again with every choice kept", async () => {
@@ -307,20 +307,66 @@ describe("giving the last rally of a finished set to the other side", () => {
     ]);
   });
 
-  it("does not promise to send the edit after the session has ended, and leaves the way to the sign-in page free", async () => {
-    const pushState = vi.spyOn(window.history, "pushState");
-    const { store } = await confirmReopening(() =>
-      HttpResponse.json(
-        { code: "AUTHENTICATION", reason: "SESSION_REQUIRED" },
-        { status: 401 },
-      ),
+  const signedOut = () =>
+    HttpResponse.json(
+      { code: "AUTHENTICATION", reason: "SESSION_REQUIRED" },
+      { status: 401 },
+    );
+  it.each([
+    ["refuses the edit", signedOut],
+    [
+      "is only found when the match is read after a lost answer",
+      () => {
+        server.use(http.get("/api/games/game-1", signedOut));
+        return unavailable();
+      },
+    ],
+  ])(
+    "leaves the way to the sign-in page free, and promises nothing, when an ended session %s",
+    async (_name, answer) => {
+      const pushState = vi.spyOn(window.history, "pushState");
+      const { store } = await confirmReopening(answer);
+
+      expect(await findNotice()).toHaveTextContent(
+        "登入逾期，這次修改沒有儲存。請重新登入後再修改一次。",
+      );
+      expect(pushState).not.toHaveBeenCalled();
+      expect(store.getState().pendingWrites.pending).toEqual([]);
+    },
+  );
+
+  it("keeps an edit out of the queue when another recorder has fixed the winner meanwhile", async () => {
+    const opened = await confirmReopening(() => {
+      const game = FIRST_SET.game();
+      const [set, ...others] = game.sets;
+      const [, last] = set!.entries;
+      const added = { ...last!, id: "added", seq: 2 };
+      answerGame({
+        ...game,
+        sets: [
+          {
+            ...set!,
+            targetScore: 25,
+            entries: [...set!.entries, added],
+            result: null,
+          },
+          ...others,
+        ],
+      });
+      return refusal();
+    });
+    await returnToEditor(opened);
+
+    await opened.user.click(
+      within(opened.editor).getByTestId("preview-trigger"),
     );
 
-    expect(await findNotice()).toHaveTextContent(
-      "登入逾期，這次修改沒有儲存。請重新登入後再修改一次。",
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "目前無法變更這一球的得分方",
     );
-    expect(pushState).not.toHaveBeenCalled();
-    expect(store.getState().pendingWrites.pending).toEqual([]);
+    expect(opened.puts).toHaveLength(1);
+    expect(opened.store.getState().pendingWrites.pending).toEqual([]);
+    expect(opened.editor).toBeVisible();
   });
 
   it("opens the recording page when only the answer was lost", async () => {
@@ -437,21 +483,15 @@ describe("giving the last rally of a finished set to the other side", () => {
     await opened.user.click(
       within(opened.editor).getByTestId("preview-trigger"),
     );
-    await waitFor(
-      () =>
-        expect(opened.store.getState().pendingWrites.pending).toMatchObject([
-          { attempts: 1 },
-        ]),
-      slowly,
+    await waitFor(() =>
+      expect(opened.store.getState().pendingWrites.pending).toHaveLength(1),
     );
-    act(() => {
-      const { pending } = opened.store.getState().pendingWrites;
-      opened.store.dispatch(
-        pendingWritesActions.held({
-          keys: pending.map(({ entry }) => writeKey(entry)),
-        }),
-      );
-    });
+    act(() =>
+      exhaustPendingWriteRetries(
+        opened.store,
+        writeKey(opened.store.getState().pendingWrites.pending[0]!.entry),
+      ),
+    );
 
     await opened.user.click(button("關閉"));
 

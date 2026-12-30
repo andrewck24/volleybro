@@ -567,9 +567,15 @@ export function createPendingWriteQueue({
     );
     flight?.stop();
 
-    if (result.status === "refused") void game.cache.read(gameId);
+    if (result.status === "refused")
+      void game.cache.read(gameId).catch(directFailure);
     if (isSent && result.status === "unreachable") {
-      const current = await game.cache.read(gameId);
+      let current;
+      try {
+        current = await game.cache.read(gameId);
+      } catch (error) {
+        return directFailure(error);
+      }
       const stored = current?.sets[setIndex]?.entries.find(
         ({ id }) => id === entry.id,
       );

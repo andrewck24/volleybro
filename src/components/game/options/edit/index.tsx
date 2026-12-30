@@ -16,11 +16,14 @@ import {
   deriveSetPhase,
   EntryType,
   isManuallyEnded,
+  isWinnerCorrectable,
+  winnerOf,
   type RallySides,
 } from "@/entities/game";
 import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useGame } from "@/hooks/use-data";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
   applyEntry,
@@ -99,8 +102,24 @@ export const EntriesEdit = ({
     return isSetOpen(game) && lastRally?.id === id ? lastUnsaved : null;
   };
 
+  const changesLockedWinner = (rally: RallySides) => {
+    const set = game?.sets[setIndex];
+    const stored = set?.entries.find(({ id }) => id === draft.id);
+    return (
+      set !== undefined &&
+      stored?.type === EntryType.RALLY &&
+      winnerOf(stored) !== winnerOf(rally) &&
+      !isWinnerCorrectable(set, stored.id)
+    );
+  };
+
   const handleSubmit = () => {
     const rally = rallyOfDraft(draft);
+    if (rally && changesLockedWinner(rally)) {
+      setPreviewKey((key) => key + 1);
+      toast({ ...ERROR_MESSAGES.ENTRY_WINNER_CHANGED, variant: "error" });
+      return;
+    }
     const next = rally && questionFor(rally);
     if (!next) {
       onSendChange("idle");

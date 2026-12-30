@@ -2,7 +2,11 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import { useUser } from "@/hooks/use-data";
-import { apiClient } from "@/lib/api/api-client";
+import {
+  apiClient,
+  ApiClientError,
+  UNAUTHORIZED_STATUS,
+} from "@/lib/api/api-client";
 import { flushPendingWrites } from "@/lib/features/game/actions/flush-pending-writes";
 import { withKnownEntries } from "@/lib/features/game/helpers";
 import {
@@ -72,7 +76,12 @@ export function usePendingWriteCache() {
             { revalidate: false },
           );
           return saved;
-        } catch {
+        } catch (error) {
+          if (
+            error instanceof ApiClientError &&
+            error.status === UNAUTHORIZED_STATUS
+          )
+            throw error;
           return undefined;
         }
       },

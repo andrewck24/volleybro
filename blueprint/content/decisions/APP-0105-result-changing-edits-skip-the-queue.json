@@ -23,7 +23,7 @@
     }
   ],
   "consequences": [
-    "Something the server has not confirmed can exist outside the queue, but only while the confirmation is on screen.",
+    "Something the server has not confirmed can exist outside the queue, but only while that send is running.",
     "A direct send stops a queued send of the same match that is still waiting for an answer. That write stays queued and is stored once.",
     "A request that reaches the server after the last reading can still be stored although the recorder was told that it was not. Sending the same change again is safe."
   ],
