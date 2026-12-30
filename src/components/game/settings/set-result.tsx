@@ -1,4 +1,5 @@
 "use client";
+import { SettingEditor } from "@/components/custom/setting-editor";
 import {
   ResultBox,
   UndoButton,
@@ -8,10 +9,7 @@ import {
   ConflictQuestion,
   ResultQuestion,
 } from "@/components/game/settings/setting-question";
-import {
-  SettingEditor,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { type EditorControls } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
   isManuallyEnded,

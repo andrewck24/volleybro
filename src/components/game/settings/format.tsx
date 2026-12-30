@@ -1,9 +1,9 @@
 "use client";
+import { SettingEditor } from "@/components/custom/setting-editor";
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { PointsField } from "@/components/game/settings/points-field";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import {
-  SettingEditor,
   SettingRow,
   type EditorControls,
 } from "@/components/game/settings/setting-row";
