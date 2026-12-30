@@ -19,7 +19,11 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
   });
   afterEach(() => consoleSpy.mockRestore());
 
-  const giveToAway = (setIndex: number, seq: number) =>
+  const giveToAway = (
+    setIndex: number,
+    seq: number,
+    at = "2026-03-01T11:00:00.000Z",
+  ) =>
     callRoute(writeEntries, {
       gameId: seeded.gameId,
       method: "PUT",
@@ -29,7 +33,7 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
           type: EntryType.RALLY,
           id: `set-${setIndex}-e${seq + 1}`,
           seq,
-          at: "2026-03-01T11:00:00.000Z",
+          at,
           away: { action: "attack-point" },
         },
       ],
@@ -52,6 +56,22 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
     });
     expect(set!.entries.at(-1)).not.toHaveProperty("home");
     expect(set!.result).toEqual({ winner: "home", endedBy: "score" });
+  });
+
+  it("stores the same change once when it is sent again after a lost answer", async () => {
+    await playSets(seeded, [25, 23]);
+    await giveToAway(0, 47);
+
+    const again = await giveToAway(0, 47, "2026-03-01T11:01:00.000Z");
+
+    expect(again.status).toBe(200);
+    const [set] = (await storedGame(seeded)).sets;
+    expect(set!.entries).toHaveLength(48);
+    expect(set!.entries[47]).toMatchObject({
+      away: { action: "attack-point" },
+      editedAt: new Date("2026-03-01T11:01:00.000Z"),
+    });
+    expect(set!.result).toBeNull();
   });
 
   it("opens a set that is no longer over, and recording goes on", async () => {

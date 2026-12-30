@@ -82,7 +82,25 @@ describe("flushPendingWrites", () => {
     const send = flushPendingWrites("game-1", 0, entries, {
       userId: "recorder",
       canSend: () => isAllowed,
+      signal: new AbortController().signal,
     });
+    await advancePastRetryWait(PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS[0]!);
+    expect(await send).toBeUndefined();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("drops a request without an answer when the caller aborts it", async () => {
+    const controller = new AbortController();
+    const requests = answerEntries(() => new Promise<Response>(() => {}));
+    const send = flushPendingWrites("game-1", 0, entries, {
+      userId: "recorder",
+      canSend: () => !controller.signal.aborted,
+      signal: controller.signal,
+    });
+    await vi.waitFor(() => expect(requests).toHaveLength(1));
+
+    controller.abort();
+
     await advancePastRetryWait(PENDING_WRITE_IMMEDIATE_RETRY_DELAYS_MS[0]!);
     expect(await send).toBeUndefined();
     expect(requests).toHaveLength(1);

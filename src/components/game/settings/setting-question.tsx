@@ -74,27 +74,39 @@ export const SettingQuestion = <T,>({
 export const ResultQuestion = ({
   change,
   teams,
-  onConfirm,
+  notSaved,
   ...props
 }: Omit<QuestionProps, "title" | "action" | "children" | "cancel"> & {
   change: ResultChange;
   teams: TeamNames;
-}) => (
-  <Question
-    {...props}
-    title={`儲存並${change.action}？`}
-    action={change.action}
-    cancel="取消"
-    onConfirm={onConfirm}
-  >
-    {change.cards.map((card) => (
-      <ScoreCard key={card.label} card={card} teams={teams} />
-    ))}
-    <AlertDialogDescription className="text-subheadline">
-      {change.note}
-    </AlertDialogDescription>
-  </Question>
-);
+  notSaved?: string;
+}) =>
+  notSaved === undefined ? (
+    <Question
+      {...props}
+      title={`儲存並${change.action}？`}
+      action={change.action}
+      cancel="取消"
+    >
+      {change.cards.map((card) => (
+        <ScoreCard key={card.label} card={card} teams={teams} />
+      ))}
+      <AlertDialogDescription className="text-subheadline">
+        {change.note}
+      </AlertDialogDescription>
+    </Question>
+  ) : (
+    <Question
+      {...props}
+      title="尚未儲存"
+      action="返回編輯"
+      onConfirm={props.onCancel}
+    >
+      <AlertDialogDescription className="text-subheadline">
+        {notSaved}
+      </AlertDialogDescription>
+    </Question>
+  );
 
 export const ConflictQuestion = ({
   setting,
@@ -121,7 +133,7 @@ export const ConflictQuestion = ({
 type QuestionProps = {
   title: string;
   action: string;
-  cancel: string;
+  cancel?: string;
   returnFocusTo?: RefObject<HTMLElement | null>;
   isLoading?: boolean;
   loadingText?: string;
@@ -155,8 +167,12 @@ const Question = ({
       </AlertDialogHeader>
       <AlertDialogBody>{children}</AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={isLoading}>{cancel}</AlertDialogCancel>
+        {cancel !== undefined && (
+          <AlertDialogCancel disabled={isLoading}>{cancel}</AlertDialogCancel>
+        )}
         <Button
+          key={action}
+          autoFocus={cancel === undefined}
           loading={isLoading}
           loadingText={loadingText}
           onClick={onConfirm}

@@ -11,9 +11,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { deriveSetPhase, isManuallyEnded } from "@/entities/game";
+import {
+  deriveSetPhase,
+  EntryType,
+  isManuallyEnded,
+  type RallySides,
+} from "@/entities/game";
 import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useGame } from "@/hooks/use-data";
+import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import { gameActions } from "@/lib/features/game/game-slice";
 import {
   applyEntry,
   describeResultChange,
@@ -21,73 +28,103 @@ import {
   rallyOfDraft,
   type ResultChange,
 } from "@/lib/features/game/helpers";
-import { useAppSelector } from "@/lib/redux/hooks";
-import { useEffect, useRef, useState } from "react";
+import type { GameView } from "@/lib/features/game/types";
+import { unsavedEditText } from "@/lib/features/game/unsaved-edit-text";
+import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { useLayoutEffect, useRef, useState } from "react";
+
+type Question = {
+  change: ResultChange;
+  isSetReopening: boolean;
+};
 
 export const EntriesEdit = ({
   gameId,
   writing,
+  onUnsaved,
   onReopened,
 }: {
   gameId: string;
   writing: boolean;
+  onUnsaved: () => void;
   onReopened?: () => void;
 }) => {
-  const isMounted = useRef(false);
-  const isSetReopening = useRef(false);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
-  const submitEntryDraft = useSubmitEntryDraft(gameId, "editing", () => {
-    if (isMounted.current && isSetReopening.current) onReopened?.();
-  });
+  const dispatch = useAppDispatch();
+  const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
+  const { sendNow } = usePendingWritesContext();
   const { isOn: isPreselecting } = useCausePreselection();
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
   const draft = useAppSelector((state) => state.game.editing.entryDraft);
-  const [question, setQuestion] = useState<{
-    change: ResultChange;
-    isSetReopening: boolean;
-  } | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [lastUnsaved, setLastUnsaved] = useState<Question | null>(null);
+  const [notSaved, setNotSaved] = useState<string>();
+  const [isSending, setIsSending] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
+  const isMounted = useRef(false);
+  const isLeaving = useRef(false);
+
+  useLayoutEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+      if (isLeaving.current) dispatch(gameActions.closeEntryEdit());
+    };
+  }, [dispatch]);
+
+  const isSetOpen = (target: GameView) => {
+    const set = target.sets[setIndex]!;
+    return (
+      !isManuallyEnded(target.result) &&
+      deriveSetPhase(set, set.entries.length).isSetInProgress
+    );
+  };
+
+  const questionFor = (rally: RallySides): Question | null => {
+    if (!game) return null;
+    const { id, seq } = draft;
+    const after = applyEntry(game, setIndex, { id, seq, ...rally });
+    const change = describeResultChange(game, after);
+    if (change) return { change, isSetReopening: isSetOpen(after) };
+    return isSetOpen(game) ? lastUnsaved : null;
+  };
 
   const handleSubmit = () => {
     const rally = rallyOfDraft(draft);
-    if (game && rally) {
-      const after = applyEntry(game, setIndex, {
-        id: draft.id,
-        seq: draft.seq,
-        ...rally,
-      });
-      const change = describeResultChange(game, after);
-      if (change) {
-        const set = after.sets[setIndex]!;
-        setQuestion({
-          change,
-          isSetReopening:
-            !isManuallyEnded(after.result) &&
-            deriveSetPhase(set, set.entries.length).isSetInProgress,
-        });
-        return;
-      }
+    const next = rally && questionFor(rally);
+    if (!next) {
+      void submitEntryDraft();
+      return;
     }
-    void submitEntryDraft();
+    setPreviewKey((key) => key + 1);
+    setNotSaved(undefined);
+    setQuestion(next);
   };
 
   const handleConfirm = async () => {
-    if (!question || isSubmitting || writing) return;
-    isSetReopening.current = question.isSetReopening;
-    setIsSubmitting(true);
-    try {
-      await submitEntryDraft();
-    } finally {
-      setQuestion(null);
-      setIsSubmitting(false);
-      setPreviewKey((key) => key + 1);
+    const rally = rallyOfDraft(draft);
+    if (!question || !rally || isSending) return;
+    setIsSending(true);
+    const result = navigator.onLine
+      ? await sendNow(setIndex, {
+          type: EntryType.RALLY,
+          ...rally,
+          id: draft.id,
+          seq: draft.seq,
+          at: new Date().toISOString(),
+        })
+      : { status: "offline" as const };
+    if (!isMounted.current) return;
+    if (result.status !== "saved") {
+      setIsSending(false);
+      setLastUnsaved(question);
+      setNotSaved(unsavedEditText(result));
+      onUnsaved();
+    } else if (question.isSetReopening && onReopened) {
+      isLeaving.current = true;
+      onReopened();
+    } else {
+      dispatch(gameActions.closeEntryEdit());
     }
   };
 
@@ -117,13 +154,11 @@ export const EntriesEdit = ({
       {question && (
         <ResultQuestion
           change={question.change}
-          isLoading={isSubmitting || writing}
+          notSaved={notSaved}
+          isLoading={isSending}
           loadingText={question.isSetReopening ? "恢復中" : "儲存中"}
           teams={getTeamNames(game)}
-          onCancel={() => {
-            setQuestion(null);
-            setPreviewKey((key) => key + 1);
-          }}
+          onCancel={() => setQuestion(null)}
           onConfirm={() => void handleConfirm()}
         />
       )}

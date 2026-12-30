@@ -46,6 +46,7 @@ export async function flushPendingWrites(
               ...(attempt && { [EXPECTED_RECORDER_HEADER]: attempt.userId }),
             },
             body: JSON.stringify(entries),
+            signal: attempt?.signal,
           },
         );
       }),

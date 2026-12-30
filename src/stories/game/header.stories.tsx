@@ -22,6 +22,7 @@ const stubQueue: PendingWritesApi = {
   flush: fn(async () => ({ ok: true as const })),
   retry: fn(async () => ({ ok: true as const })),
   discard: fn(),
+  sendNow: fn(),
 };
 
 const gameId = "game-1";

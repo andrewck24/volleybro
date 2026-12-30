@@ -29,11 +29,7 @@ import type {
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
 
-export const useSubmitEntryDraft = (
-  gameId: string,
-  mode: GameDraftMode,
-  onWritten?: () => void,
-) => {
+export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const setIndex = useAppSelector((state) => state.game.setIndex);
@@ -65,7 +61,7 @@ export const useSubmitEntryDraft = (
       toast({ ...ERROR_MESSAGES.ENTRY_TYPE_CHANGED, variant: "error" });
       return;
     }
-    await edit(content, apply, onWritten);
+    await edit(content, apply);
   };
 };
 

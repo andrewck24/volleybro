@@ -4,11 +4,17 @@ import { deriveSyncStatus, writeKey } from "@/lib/features/game/pending-writes";
 import {
   createPendingWriteQueue,
   type CacheWriter,
+  type SendAttempt,
 } from "@/lib/features/game/pending-writes/queue";
-import type { EntryView, EntryWriteResponse } from "@/lib/features/game/types";
+import type {
+  EntryView,
+  EntryWriteResponse,
+  GameView,
+} from "@/lib/features/game/types";
 import type { RetryOutcome } from "@/shared/retry";
 import { makeStore } from "@/lib/redux/store";
 import { lastRally } from "@test/support/fixtures/finished-set";
+import { ApiClientError } from "@/lib/api/api-client";
 import { deferred } from "@test/support/gates";
 
 const rally = (id: string) => ({
@@ -17,7 +23,11 @@ const rally = (id: string) => ({
   id,
   at: "2026-10-27T01:02:03.000Z",
 });
-const cache: CacheWriter = { apply() {}, revalidate() {} };
+const cache: CacheWriter = {
+  apply() {},
+  revalidate() {},
+  read: async () => undefined,
+};
 const game = { gameId: "g", cache };
 const success: RetryOutcome<EntryWriteResponse> = {
   ok: true,
@@ -37,10 +47,12 @@ async function setup(confirmRecorder?: () => Promise<string | undefined>) {
     times: string[];
   }[] = [];
   const answers: Promise<RetryOutcome<EntryWriteResponse>>[] = [];
+  const attempts: SendAttempt[] = [];
   const queue = createPendingWriteQueue({
     store,
     transport: {
-      async send(gameId, setIndex, entries) {
+      async send(gameId, setIndex, entries, attempt) {
+        attempts.push(attempt);
         sent.push({
           gameId,
           setIndex,
@@ -64,7 +76,7 @@ async function setup(confirmRecorder?: () => Promise<string | undefined>) {
     return start;
   };
   await open();
-  return { store, queue, sent, answers, open };
+  return { store, queue, sent, answers, attempts, open };
 }
 
 beforeEach(() => {
@@ -577,4 +589,244 @@ it("reports an absent session like a 401 and sends only after sign-in", async ()
   await open({ ...game, cache: { ...cache } });
   await vi.advanceTimersByTimeAsync(0);
   expect(sent.map(({ ids }) => ids)).toEqual([["waiting"]]);
+});
+
+describe("an edit that changes a result, sent without the queue", () => {
+  const editedAt = "2026-10-27T02:00:00.000Z";
+  const edit = { ...rally("last"), seq: 9, at: editedAt };
+  const earlier = (id: string, seq = 3) => ({ ...rally(id), seq });
+  const failedWith = (status: number, reason = "NETWORK_ERROR") => ({
+    ok: false as const,
+    retryable: status >= 500,
+    error: new ApiClientError(reason, { code: "TRANSIENT", reason, status }),
+  });
+  const pendingOf = (store: ReturnType<typeof makeStore>) =>
+    store
+      .getState()
+      .pendingWrites.pending.map(({ entry, attempts, lastError }) => ({
+        id: entry.id,
+        attempts,
+        status: lastError?.status,
+      }));
+  const storing = (stored: Partial<EntryView>): CacheWriter => ({
+    ...cache,
+    read: async () =>
+      ({
+        sets: [{ entries: [{ ...edit, ...stored }] }],
+      }) as unknown as GameView,
+  });
+
+  it("applies the answer like the queue does, and leaves nothing to send later", async () => {
+    const { store, queue, sent, answers, attempts, open } = await setup();
+    const apply = vi.fn();
+    await open({ ...game, cache: { ...cache, apply } });
+    answers.push(
+      Promise.resolve({
+        ok: true,
+        value: { entries: [edit], setCompletionConfirmed: false },
+      }),
+    );
+
+    const result = await queue.sendNow(game, 0, edit);
+
+    expect(result).toEqual({ status: "saved" });
+    expect(apply).toHaveBeenCalledWith("g", 0, [edit]);
+    expect(store.getState().setCompletion).toEqual({ "g:0": false });
+    expect(attempts[0]!.userId).toBe("recorder");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent.map(({ ids }) => ids)).toEqual([["last"]]);
+  });
+
+  it("does not wait for a write of another set that gets no answer", async () => {
+    const { store, queue, sent, answers } = await setup();
+    const gate = deferred();
+    answers.push(gate.promise.then(() => failedWith(503)));
+    queue.enqueue(game, 1, earlier("other-set"), false);
+    void queue.flush(game);
+    await vi.advanceTimersByTimeAsync(0);
+
+    const sending = queue.sendNow(game, 0, edit);
+    gate.release();
+
+    expect(await sending).toEqual({ status: "saved" });
+    expect(pendingOf(store)).toEqual([
+      { id: "other-set", attempts: 0, status: undefined },
+    ]);
+    expect(sent.map(({ ids }) => ids)).toEqual([["other-set"], ["last"]]);
+  });
+
+  it.each([
+    ["an earlier rally", earlier("before")],
+    [
+      "an older edit of the same rally",
+      { ...edit, at: "2026-10-27T01:00:00.000Z" },
+    ],
+  ])(
+    "tries %s whose attempts have ended once more, and stops when it fails",
+    async (_name, waiting) => {
+      const { store, queue, sent, answers } = await setup();
+      queue.enqueue(game, 0, waiting, true);
+      store.dispatch(pendingWritesActions.held({ keys: [writeKey(waiting)] }));
+      answers.push(Promise.resolve(failedWith(503)));
+
+      expect(await queue.sendNow(game, 0, edit)).toEqual({
+        status: "unreachable",
+      });
+      expect(sent.map(({ times }) => times)).toEqual([[waiting.at]]);
+      expect(pendingOf(store)).toEqual([
+        { id: waiting.id, attempts: 1, status: 503 },
+      ]);
+
+      expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "saved" });
+      expect(sent.map(({ times }) => times)).toEqual([
+        [waiting.at],
+        [waiting.at],
+        [editedAt],
+      ]);
+      expect(pendingOf(store)).toEqual([]);
+    },
+  );
+
+  it("gives up after fifteen seconds and sends the queued write it stopped again", async () => {
+    const { store, queue, sent, answers, attempts } = await setup();
+    const gate = deferred();
+    answers.push(gate.promise.then(() => failedWith(503)));
+    queue.enqueue(game, 0, earlier("before"), false);
+    let result: unknown;
+    void queue.sendNow(game, 0, edit).then((settled) => {
+      result = settled;
+    });
+
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(result).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(result).toEqual({ status: "unreachable" });
+    expect(attempts[0]!.signal.aborted).toBe(true);
+    expect(attempts[0]!.canSend()).toBe(false);
+    expect(pendingOf(store)).toEqual([
+      { id: "before", attempts: 0, status: undefined },
+    ]);
+
+    gate.release();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent.map(({ ids }) => ids)).toEqual([["before"], ["before"]]);
+    expect(pendingOf(store)).toEqual([]);
+  });
+
+  it("is not sent after an earlier rally of the set that the server refused", async () => {
+    const { store, queue, sent, answers } = await setup();
+    queue.enqueue(game, 0, earlier("before"), false);
+    answers.push(Promise.resolve(failedWith(400, "RALLY_NOT_ALLOWED")));
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "blocked" });
+    expect(sent.map(({ ids }) => ids)).toEqual([["before"]]);
+    expect(pendingOf(store)).toEqual([
+      { id: "before", attempts: 1, status: 400 },
+    ]);
+  });
+
+  it("replaces a refused write of the same rally only once it is saved", async () => {
+    const { store, queue, sent, answers } = await setup();
+    const older = { ...edit, at: "2026-10-27T01:00:00.000Z" };
+    queue.enqueue(game, 0, older, false);
+    queue.enqueue(game, 0, { ...earlier("after", 10) }, false);
+    store.dispatch(
+      pendingWritesActions.flushFailed({
+        keys: [writeKey(older)],
+        retryable: false,
+        lastError: { code: "VALIDATION", reason: "X", status: 400 },
+      }),
+    );
+    answers.push(Promise.resolve(failedWith(503)));
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({
+      status: "unreachable",
+    });
+    expect(pendingOf(store).map(({ id }) => id)).toEqual(["last", "after"]);
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "saved" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent.map(({ ids }) => ids)).toEqual([["last"], ["last"], ["after"]]);
+    expect(pendingOf(store)).toEqual([]);
+  });
+
+  it.each([
+    [
+      "saved, when the match read afterwards holds this edit",
+      { editedAt },
+      "saved",
+    ],
+    [
+      "saved, when it holds this edit as the first write of the rally",
+      { recordedAt: editedAt },
+      "saved",
+    ],
+    [
+      "not saved, when it holds an older edit",
+      { recordedAt: editedAt, editedAt: "2026-10-27T01:30:00.000Z" },
+      "unreachable",
+    ],
+  ])("counts a lost answer as %s", async (_name, stored, status) => {
+    const { queue, sent, answers } = await setup();
+    answers.push(Promise.resolve(failedWith(503)));
+
+    const result = await queue.sendNow(
+      { ...game, cache: storing(stored) },
+      0,
+      edit,
+    );
+
+    expect(result).toEqual({ status });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each([
+    [
+      "a refusal with its reason",
+      failedWith(400, "ENTRY_WINNER_CHANGED"),
+      { status: "refused", reason: "ENTRY_WINNER_CHANGED" },
+    ],
+    [
+      "an ended session",
+      failedWith(401, "SESSION_REQUIRED"),
+      { status: "signed-out" },
+    ],
+  ])("reports %s and keeps nothing", async (_name, answer, expected) => {
+    const { store, queue, answers } = await setup();
+    answers.push(Promise.resolve(answer));
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual(expected);
+    expect(pendingOf(store)).toEqual([]);
+  });
+
+  it("reads the match again after a refusal", async () => {
+    const { queue, answers } = await setup();
+    const read = vi.fn(async () => undefined);
+    answers.push(Promise.resolve(failedWith(400, "ENTRY_WINNER_CHANGED")));
+
+    await queue.sendNow({ ...game, cache: { ...cache, read } }, 0, edit);
+
+    expect(read).toHaveBeenCalledWith("g");
+  });
+
+  it("stops for good when the recorder signs out during the send", async () => {
+    const { store, queue, sent, answers, attempts, open } = await setup();
+    const apply = vi.fn();
+    await open({ ...game, cache: { ...cache, apply } });
+    const gate = deferred();
+    answers.push(gate.promise.then(() => success));
+    const sending = queue.sendNow({ ...game, userId: "recorder" }, 0, edit);
+    await vi.advanceTimersByTimeAsync(0);
+
+    queue.forgetRecorder();
+    expect(attempts[0]!.canSend()).toBe(false);
+    gate.release();
+
+    expect(await sending).toEqual({ status: "unreachable" });
+    expect(apply).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(1);
+    expect(pendingOf(store)).toEqual([]);
+  });
 });

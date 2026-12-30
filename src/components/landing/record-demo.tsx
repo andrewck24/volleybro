@@ -38,6 +38,7 @@ const stubQueue: PendingWritesApi = {
   flush: async () => ({ ok: true }),
   retry: async () => ({ ok: true }),
   discard: () => {},
+  sendNow: async () => ({ status: "unreachable" }),
 };
 
 const makeDemoStore = () => {

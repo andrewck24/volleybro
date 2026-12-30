@@ -3,6 +3,7 @@ import type { EntryType } from "@/entities/game";
 import { toWriteError } from "@/lib/features/game/actions/flush-pending-writes";
 import {
   isQueuedBy,
+  isRejectedWrite,
   isRetryableStatus,
   writeKey,
   writesToSend,
@@ -25,6 +26,7 @@ import { setCompletionActions } from "@/lib/features/game/set-completion-slice";
 import type {
   EntryView,
   EntryWriteResponse,
+  GameView,
   PendingEntry,
   PendingEntryContent,
 } from "@/lib/features/game/types";
@@ -43,12 +45,21 @@ type Transport = {
 export type CacheWriter = {
   apply(gameId: string, setIndex: number, entries: EntryView[]): void;
   revalidate(gameId: string): void;
+  read(gameId: string): Promise<GameView | undefined>;
 };
 
 type GameScope = { gameId: string; userId?: string; cache: CacheWriter };
-export type SendAttempt = { userId: string; canSend: () => boolean };
+export type SendAttempt = {
+  userId: string;
+  canSend: () => boolean;
+  signal: AbortSignal;
+};
 type SendScope = GameScope & SendAttempt;
 export type FlushResult = { ok: true } | { ok: false; error: unknown };
+export type DirectSendResult =
+  | { status: "saved" }
+  | { status: "unreachable" | "blocked" | "signed-out" }
+  | { status: "refused"; reason: string };
 
 const SESSION_REQUIRED = new ApiClientError("No signed-in recorder", {
   status: UNAUTHORIZED_STATUS,
@@ -65,13 +76,22 @@ const SESSION_UNREACHABLE = new ApiClientError(
 );
 
 const SIGN_OUT_WAIT_MS = 10_000;
+const DIRECT_SEND_LIMIT_MS = 15_000;
 
-function waitAtMost(task: Promise<unknown>) {
+function waitAtMost(task: Promise<unknown>, limitMs = SIGN_OUT_WAIT_MS) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, SIGN_OUT_WAIT_MS);
+    timer = setTimeout(resolve, limitMs);
   });
   return Promise.race([task, deadline]).finally(() => clearTimeout(timer));
+}
+
+function directFailure(error: unknown): DirectSendResult {
+  if (!(error instanceof ApiClientError) || isRetryableStatus(error.status))
+    return { status: "unreachable" };
+  return error.status === UNAUTHORIZED_STATUS
+    ? { status: "signed-out" }
+    : { status: "refused", reason: error.reason };
 }
 
 export type PendingSignOut = {
@@ -90,15 +110,6 @@ export function createPendingWriteQueue({
 }) {
   const { dispatch } = store;
   const scopes = new Map<string, GameScope>();
-  const acknowledgements = new Map<string, () => void>();
-
-  function watchAcknowledgement(key: string, acknowledged: () => void) {
-    acknowledgements.set(key, acknowledged);
-    return () => {
-      if (acknowledgements.get(key) === acknowledged)
-        acknowledgements.delete(key);
-    };
-  }
 
   let currentRecorder: string | null | undefined;
   let confirmedUserId: string | undefined;
@@ -245,13 +256,17 @@ export function createPendingWriteQueue({
       );
   }
 
-  async function runFlush(game: SendScope): Promise<FlushResult> {
+  async function runFlush(
+    game: SendScope,
+    onlySet?: number,
+  ): Promise<FlushResult> {
     const { gameId, userId, canSend } = game;
     const bySetIndex = groupWrites(writesFor(userId)).get(gameId);
     if (!bySetIndex) return { ok: true };
 
     let failure: FlushResult = { ok: true };
     for (const [si, queued] of bySetIndex) {
+      if (onlySet !== undefined && si !== onlySet) continue;
       if (!canSend()) break;
       const items = sendableWrites(queued);
       if (items.length === 0) continue;
@@ -271,7 +286,6 @@ export function createPendingWriteQueue({
             result.value.entries,
             result.value.setCompletionConfirmed,
           );
-          for (const key of keys) acknowledgements.get(key)?.();
         }
         dispatch(pendingWritesActions.flushSucceeded({ keys }));
       } else if (canSend()) {
@@ -292,6 +306,7 @@ export function createPendingWriteQueue({
   type Flight = {
     kind: "flush" | "retry" | "completion" | "drain";
     isWaiting: boolean;
+    stop: () => void;
     result: Promise<FlushResult>;
   };
   const inFlight = new Map<string, Flight>();
@@ -317,9 +332,14 @@ export function createPendingWriteQueue({
 
     const expectedRecorder =
       confirmedUserId ?? (kind === "completion" ? game.userId : undefined);
+    const controller = new AbortController();
     const flight: Flight = {
       kind,
       isWaiting: true,
+      stop() {
+        if (kind !== "drain") controller.abort();
+        previous?.stop();
+      },
       result: Promise.resolve({ ok: true }),
     };
     async function resume(): Promise<FlushResult> {
@@ -351,6 +371,7 @@ export function createPendingWriteQueue({
       const canSend = () =>
         userId !== undefined &&
         userId === confirmedUserId &&
+        !controller.signal.aborted &&
         (drain
           ? userId === drain.userId && drain.isActive()
           : !signOutPause && !isPausedForSignOut());
@@ -372,7 +393,13 @@ export function createPendingWriteQueue({
         dispatch(pendingWritesActions.retryRequested({ gameId, userId }));
       }
       const cache = scopes.get(gameId)?.cache ?? sender?.cache ?? game.cache;
-      return send({ gameId, userId, cache, canSend });
+      return send({
+        gameId,
+        userId,
+        cache,
+        canSend,
+        signal: controller.signal,
+      });
     }
 
     inFlight.set(gameId, flight);
@@ -450,6 +477,93 @@ export function createPendingWriteQueue({
       dispatch(pendingWritesActions.flushSucceeded({ keys }));
       return { ok: true };
     });
+  }
+
+  async function sendNow(
+    game: GameScope,
+    setIndex: number,
+    entry: PendingEntryContent,
+  ): Promise<DirectSendResult> {
+    const { gameId } = game;
+    const isSameEntry = (item: PendingEntry) => item.entry.id === entry.id;
+    const setWrites = () =>
+      store
+        .getState()
+        .pendingWrites.pending.filter(
+          (item) => item.gameId === gameId && item.setIndex === setIndex,
+        );
+    let result = { status: "unreachable" } as DirectSendResult;
+    let isSent = false;
+
+    function saved(userId: string | undefined) {
+      result = { status: "saved" };
+      const keys = setWrites()
+        .filter(isSameEntry)
+        .map((item) => writeKey(item.entry));
+      if (keys.length === 0) return;
+      dispatch(pendingWritesActions.flushSucceeded({ keys }));
+      dispatch(pendingWritesActions.retryRequested({ gameId, userId }));
+    }
+
+    async function sendEntry(current: SendScope): Promise<FlushResult> {
+      const flushed = await runFlush(current, setIndex);
+      if (!flushed.ok && directFailure(flushed.error).status !== "refused")
+        return flushed;
+      const before = setWrites().filter(
+        (item) =>
+          isSameEntry(item) ||
+          (item.isEdit !== true &&
+            item.entry.seq < entry.seq &&
+            isQueuedBy(item, current.userId)),
+      );
+      if (
+        before.some(
+          (item) => !isRejectedWrite(item) || !isQueuedBy(item, current.userId),
+        )
+      )
+        return { ok: true };
+      if (before.some((item) => !isSameEntry(item))) {
+        result = { status: "blocked" };
+        return { ok: true };
+      }
+      isSent = current.canSend();
+      const answer = await transport.send(gameId, setIndex, [entry], current);
+      if (!answer) return { ok: true };
+      if (!answer.ok) return { ok: false, error: answer.error };
+      if (currentRecorder === current.userId) {
+        applySuccess(
+          current,
+          setIndex,
+          answer.value.entries,
+          answer.value.setCompletionConfirmed,
+        );
+        saved(current.userId);
+      }
+      return { ok: true };
+    }
+
+    inFlight.get(gameId)?.stop();
+    const sending = sendInOrder(game, "completion", sendEntry);
+    const flight = inFlight.get(gameId);
+    await waitAtMost(
+      sending.then((sent) => {
+        if (!sent.ok) result = directFailure(sent.error);
+      }),
+      DIRECT_SEND_LIMIT_MS,
+    );
+    flight?.stop();
+
+    if (result.status === "refused") void game.cache.read(gameId);
+    if (isSent && result.status === "unreachable") {
+      const current = await game.cache.read(gameId);
+      const stored = current?.sets[setIndex]?.entries.find(
+        ({ id }) => id === entry.id,
+      );
+      const writtenAt = stored?.editedAt ?? stored?.recordedAt;
+      if (writtenAt && Date.parse(writtenAt) === Date.parse(entry.at))
+        saved(recorder(game));
+    }
+    return result;
   }
 
   function discard({ gameId, cache }: GameScope, entryId: string) {
@@ -704,7 +818,7 @@ export function createPendingWriteQueue({
     flush,
     retry,
     retrySetCompletion,
-    watchAcknowledgement,
+    sendNow,
     discard,
     forgetRecorder,
   };

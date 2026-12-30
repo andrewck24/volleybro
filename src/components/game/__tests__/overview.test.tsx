@@ -5,9 +5,9 @@ import {
   createScoredSet,
 } from "@test/support/fixtures/scored-game";
 import { openOverviewPage } from "@test/support/react/open-game-page";
-import { move, tap } from "@test/support/react/record-rally";
+import { button, move, tap } from "@test/support/react/record-rally";
 import { server } from "@test/support/msw/server";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -78,6 +78,8 @@ it("saves the format from settings before the first set", async () => {
 });
 
 describe("giving the last rally of a finished set to the other side", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   const recordingPage = (setIndex: number) =>
     `/game/game-1/sets/${setIndex}/entry`;
   const slowly = { timeout: 5000 };
@@ -120,7 +122,7 @@ describe("giving the last rally of a finished set to the other side", () => {
     respond: Parameters<typeof answerEntries>[0],
   ) => {
     const puts = answerEntries(respond);
-    const { user } = await openOverviewPage(game());
+    const { user, store } = await openOverviewPage(game());
     push.mockClear();
     await user.click(
       screen.getByRole("button", {
@@ -132,25 +134,32 @@ describe("giving the last rally of a finished set to the other side", () => {
     );
     const editor = await screen.findByRole("dialog", { name: "編輯逐球紀錄" });
     await tap("我方得失分紀錄");
-    return { puts, user, editor };
+    return { puts, user, editor, store };
+  };
+
+  type Opened = Awaited<ReturnType<typeof openLastRally>>;
+
+  const sendAndConfirm = async (
+    { user, editor }: Pick<Opened, "user" | "editor">,
+    action = FIRST_SET.action,
+  ) => {
+    await user.click(within(editor).getByTestId("preview-trigger"));
+    const question = await screen.findByRole("alertdialog", {
+      name: `儲存並${action}？`,
+    });
+    await user.click(within(question).getByRole("button", { name: action }));
+    return question;
   };
 
   const confirmReopening = async (
     respond: Parameters<typeof answerEntries>[0],
     edited = FIRST_SET,
   ) => {
-    const { puts, user, editor } = await openLastRally(edited, respond);
+    const opened = await openLastRally(edited, respond);
     await move("loss", "攻擊");
     await tap("對方攔網");
-    await user.click(within(editor).getByTestId("preview-trigger"));
-    const question = await screen.findByRole("alertdialog", {
-      name: `儲存並${edited.action}？`,
-    });
-    await user.click(
-      within(question).getByRole("button", { name: edited.action }),
-    );
-    await waitFor(() => expect(puts).toHaveLength(1));
-    return { puts, user, editor, question };
+    const question = await sendAndConfirm(opened, edited.action);
+    return { ...opened, question };
   };
 
   it.each([
@@ -180,48 +189,183 @@ describe("giving the last rally of a finished set to the other side", () => {
       await waitFor(() =>
         expect(push).toHaveBeenCalledWith(recordingPage(edited.setIndex)),
       );
-      expect(question).not.toBeInTheDocument();
+      expect(question).toBeVisible();
+      expect(busy).toBeDisabled();
     },
   );
 
-  it("stays in the editor after a refusal, until a second attempt is saved", async () => {
-    const gate = deferred();
-    const { puts, user, editor, question } = await confirmReopening(
-      async (put, attempt) => {
-        if (attempt === 1)
-          return HttpResponse.json({ code: "VALIDATION" }, { status: 400 });
-        await gate.promise;
-        return saved(put);
-      },
-    );
-    await waitFor(() => expect(question).not.toBeInTheDocument());
-    expect(editor).toBeVisible();
+  const unavailable = () =>
+    HttpResponse.json({ code: "UNKNOWN" }, { status: 503 });
+  const goOffline = () =>
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  const findNotice = () =>
+    screen.findByRole("alertdialog", { name: "尚未儲存" }, slowly);
+  const returnToEditor = async ({ user }: Pick<Opened, "user">) => {
+    const notice = await findNotice();
+    await user.click(within(notice).getByRole("button", { name: "返回編輯" }));
+    await waitFor(() => expect(notice).not.toBeInTheDocument());
+  };
+  const storedGame = (at: string) => {
+    const game = FIRST_SET.game();
+    const [set, ...others] = game.sets;
+    const [first, last] = set!.entries;
+    const changed = {
+      ...last!,
+      home: { action: "attack-fault", gamePlayerId: "p1" },
+      away: { action: "block-point" },
+      editedAt: at,
+    };
+    return {
+      ...game,
+      sets: [{ ...set!, entries: [first, changed], result: null }, ...others],
+    };
+  };
+  const answerGame = (game: ReturnType<typeof storedGame>) =>
+    server.use(http.get("/api/games/game-1", () => HttpResponse.json(game)));
 
-    await user.click(within(editor).getByRole("img", { name: "送出" }));
-    await waitFor(() => expect(puts).toHaveLength(2));
-    expect(push).not.toHaveBeenCalled();
+  it("says at once that nothing is saved without a connection, and asks again with every choice kept", async () => {
+    const online = goOffline();
+    const opened = await confirmReopening(saved);
 
-    gate.release();
+    const notice = await findNotice();
+    expect(notice).toHaveTextContent("目前沒有網路，這次修改沒有儲存。");
+    expect(within(notice).getAllByRole("button")).toHaveLength(1);
+    expect(opened.puts).toHaveLength(0);
+    await returnToEditor(opened);
+    expect(button("對方攔網")).toHaveAttribute("aria-pressed", "true");
+
+    online.mockReturnValue(true);
+    await sendAndConfirm(opened);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0)));
+    expect(opened.puts).toHaveLength(1);
+    expect(opened.puts[0]!.body).toMatchObject([
+      { home: { action: "attack-fault" }, away: { action: "block-point" } },
+    ]);
   });
 
-  it("opens the recording page only once a retry in the background is saved", async () => {
-    const gate = deferred();
-    const { puts, question } = await confirmReopening(async (put, attempt) => {
-      if (attempt <= 3)
-        return HttpResponse.json({ code: "UNKNOWN" }, { status: 503 });
-      await gate.promise;
-      return saved(put);
-    });
-    await waitFor(() => expect(question).not.toBeInTheDocument(), slowly);
-    await waitFor(() => expect(puts).toHaveLength(4), slowly);
-    expect(push).not.toHaveBeenCalled();
+  it("says that the server cannot be reached, and never sends the edit later", async () => {
+    const opened = await confirmReopening(unavailable);
 
-    gate.release();
+    expect(await findNotice()).toHaveTextContent(
+      "無法連上伺服器，這次修改沒有儲存。",
+    );
+    expect(opened.puts).toHaveLength(3);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await returnToEditor(opened);
+
+    expect(opened.store.getState().pendingWrites.pending).toEqual([]);
+    expect(opened.puts).toHaveLength(3);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("gives the reason of a refusal and leaves the original side free to choose", async () => {
+    const opened = await confirmReopening((put, attempt) =>
+      attempt === 1
+        ? HttpResponse.json(
+            { code: "VALIDATION", reason: "ENTRY_WINNER_CHANGED" },
+            { status: 400 },
+          )
+        : saved(put),
+    );
+
+    expect(await findNotice()).toHaveTextContent(
+      "目前無法變更這一球的得分方，這次修改沒有儲存。",
+    );
+    await returnToEditor(opened);
+    await tap("我方得失分紀錄");
+    await move("win", "攔網");
+    await tap("對方攻擊");
+    await opened.user.click(
+      within(opened.editor).getByTestId("preview-trigger"),
+    );
+
+    await waitFor(() => expect(opened.editor).not.toBeInTheDocument());
+    expect(opened.puts[1]!.body).toMatchObject([
+      { home: { action: "block-point" } },
+    ]);
+  });
+
+  it("does not promise to send the edit after the session has ended", async () => {
+    const { store } = await confirmReopening(() =>
+      HttpResponse.json(
+        { code: "AUTHENTICATION", reason: "SESSION_REQUIRED" },
+        { status: 401 },
+      ),
+    );
+
+    expect(await findNotice()).toHaveTextContent(
+      "登入逾期，這次修改沒有儲存。請重新登入後再修改一次。",
+    );
+    expect(store.getState().pendingWrites.pending).toEqual([]);
+  });
+
+  it("opens the recording page when only the answer was lost", async () => {
+    const { puts } = await confirmReopening((put) => {
+      const [entry] = put.body as { at: string }[];
+      answerGame(storedGame(entry!.at));
+      return unavailable();
+    });
+
+    await waitFor(
+      () => expect(push).toHaveBeenCalledWith(recordingPage(0)),
+      slowly,
+    );
+    expect(puts).toHaveLength(3);
+    expect(
+      screen.queryByRole("alertdialog", { name: "尚未儲存" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks the same question again when the change turns out to be stored", async () => {
+    const opened = await confirmReopening((put, attempt) => {
+      if (attempt > 3) return saved(put);
+      answerGame(storedGame("2026-01-01T00:00:00.000Z"));
+      return unavailable();
+    });
+    await returnToEditor(opened);
+
+    await sendAndConfirm(opened);
 
     await waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0)));
-  }, 12000);
+    expect(opened.puts).toHaveLength(4);
+  });
+
+  it.each([
+    ["the close button", ({ user }: Opened) => user.click(button("關閉"))],
+    ["Escape", ({ user }: Opened) => user.keyboard("{Escape}")],
+    [
+      "going back",
+      async () =>
+        act(() => void window.dispatchEvent(new PopStateEvent("popstate"))),
+    ],
+  ])(
+    "asks before %s gives up an edit that was not saved",
+    async (_name, leave) => {
+      goOffline();
+      const opened = await confirmReopening(saved);
+      const { user, editor } = opened;
+      await returnToEditor(opened);
+      const findGivingUp = () =>
+        screen.findByRole("alertdialog", { name: "要捨棄這次修改嗎？" });
+
+      await leave(opened);
+      await user.click(
+        within(await findGivingUp()).getByRole("button", { name: "繼續編輯" }),
+      );
+      expect(editor).toBeVisible();
+      expect(button("對方攔網")).toHaveAttribute("aria-pressed", "true");
+
+      await leave(opened);
+      await user.click(
+        within(await findGivingUp()).getByRole("button", { name: "捨棄修改" }),
+      );
+      await waitFor(() => expect(editor).not.toBeInTheDocument());
+      expect(
+        screen.getByRole("dialog", { name: "第 1 局 · 2：0" }),
+      ).toBeVisible();
+    },
+  );
 
   it("stays on the overview when the match was ended by hand", async () => {
     const { editor } = await confirmReopening(saved, HAND_ENDED_MATCH);
