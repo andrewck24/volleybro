@@ -73,7 +73,7 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
                 )
               }
               className={cn(
-                "flex-col px-2 [&>svg]:size-8",
+                "gap-4 px-2 [&>svg]:size-8",
                 isLocked(winner) && "opacity-50",
               )}
             >
