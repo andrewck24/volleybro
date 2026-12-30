@@ -81,7 +81,7 @@ async function main() {
     ? parseEnv(readFileSync(".env.local", "utf8"))
     : {};
   const uri = process.env.MONGODB_URI ?? file.MONGODB_URI;
-  const email = process.env.TEST_SITE_USER_EMAIL ?? file.TEST_SITE_USER_EMAIL;
+  const email = file.TEST_SITE_USER_EMAIL;
   if (!uri) throw new Stop("MONGODB_URI is missing");
   if (!email) throw new Stop("TEST_SITE_USER_EMAIL is missing");
   const client = new MongoClient(uri, { appName: "clean-test-data" });
@@ -107,7 +107,7 @@ async function main() {
       results.push(await inspect(db, team, userId, cutoff));
     for (const { team, players, games, reason } of results)
       console.log(
-        `${team.name ?? "(unnamed)"} [${team._id}]: ${players.length} players, ${games.length} matches — ${reason}`,
+        `${team.name && !/@|mongodb/i.test(team.name) && !team.name.includes(email) ? team.name : "(redacted)"} [${team._id}]: ${players.length} players, ${games.length} matches — ${reason}`,
       );
     if (!values.delete) {
       console.log("Report only. Nothing was written.");

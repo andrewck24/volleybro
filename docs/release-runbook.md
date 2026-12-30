@@ -64,7 +64,7 @@ To revoke the session, delete it as in the first step of [Revoking a leaked smok
 
 ## Clean test-site data
 
-After UI tests, remove their old data from the `test` database on the developer's computer. Stop UI tests and wait for all writes to finish before using `--delete`. Set `MONGODB_URI` to the test database connection and `TEST_SITE_USER_EMAIL` to the test account in `.env.local` (or the environment). The script refuses a database not named `test` and never prints the address or connection string.
+After UI tests, remove their old data from the `test` database on the developer's computer. Stop UI tests and wait for all writes to finish before using `--delete`. Set `MONGODB_URI` to the test database connection in `.env.local` or the environment, and set `TEST_SITE_USER_EMAIL` to the test account in `.env.local`. The script refuses a database not named `test` and never prints the address or connection string.
 
 ```sh
 node scripts/clean-test-data.ts
