@@ -395,7 +395,7 @@ describe("changing the settings of a finished set", () => {
       () =>
         fireEvent(
           window,
-          Object.assign(new Event("pageshow"), { persisted: true }),
+          new PageTransitionEvent("pageshow", { persisted: true }),
         ),
     ],
   ])("opens nothing when %s during the save", async (_name, leave) => {

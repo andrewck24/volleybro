@@ -5,7 +5,7 @@ import { SettingRow } from "@/components/game/settings/setting-row";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { SaveReports } from "@/hooks/use-reported-save";
+import type { SavedHandler, SaveReports } from "@/hooks/use-reported-save";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
@@ -76,7 +76,7 @@ export const TargetScoreRow = ({
 }: {
   gameId: string;
   setIndex: number;
-  onSaved: SaveReports["onSaved"];
+  onSaved: SavedHandler;
 }) => {
   const { game } = useGame(gameId);
   const stored = game?.sets[setIndex]?.targetScore ?? null;

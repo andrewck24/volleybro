@@ -6,7 +6,7 @@ import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { isMaxSetsBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { SaveReports } from "@/hooks/use-reported-save";
+import type { SavedHandler, SaveReports } from "@/hooks/use-reported-save";
 import {
   matchFormatOf,
   MATCH_FORMATS,
@@ -127,7 +127,7 @@ export const FormatRow = ({
   onSaved,
 }: {
   game: GameView;
-  onSaved: SaveReports["onSaved"];
+  onSaved: SavedHandler;
 }) => (
   <SettingRow label={LABEL} value={describe(formatOf(game))} onSaved={onSaved}>
     {({ isSaving, setIsSaving, reportSaved }) => (

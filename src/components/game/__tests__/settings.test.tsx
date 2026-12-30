@@ -173,6 +173,38 @@ describe("editing a set's target score", () => {
     expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
   });
 
+  it("closes the sheet when a target changed in the lineup window ends the set", async () => {
+    const game = createScoredGame(createScoredSet(21, 13));
+    answerTarget(() => HttpResponse.json(withTarget(game, 0, 21, true)));
+    const { user } = await openRecordingPage(game);
+    await user.click(screen.getByRole("button", { name: "比賽設定" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+    );
+    await user.click(await targetRow());
+    await typeCustom(user, "21");
+    await user.click(done());
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "結束第 1 局",
+      }),
+    );
+
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "新的一局" })).toBeVisible();
+  });
+
+  it("sends an unchanged target on 完成 and closes", async () => {
+    const game = createScoredGame(createScoredSet(13, 9));
+    const puts = answerTarget(() => HttpResponse.json(game));
+    const { user } = await openRecordingPage(game);
+    await openEditor(user);
+    await user.click(done());
+
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(puts).toEqual([{ si: "0", body: { expected: 25, requested: 25 } }]);
+  });
+
   it("discards the input on 取消", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
     const { user } = await openRecordingPage(
@@ -714,6 +746,24 @@ describe("editing the match format", () => {
     );
     expect(within(settings()).getByText("已儲存")).toBeInTheDocument();
     expect(await targetRow()).toHaveAccessibleName("目標分數 25 分");
+  });
+
+  it("sends an unchanged format on 完成 and closes", async () => {
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
+    const puts = answerFormat(() => HttpResponse.json(game));
+    const { user } = await openRecordingPage(game);
+    await openFormat(user);
+    await user.click(done());
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "賽制" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(puts).toEqual([{ expected: bestOf(3), requested: bestOf(3) }]);
   });
 
   it("asks for a deciding-set target only when the format has a deciding set", async () => {
