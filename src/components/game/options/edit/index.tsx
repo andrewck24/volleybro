@@ -13,15 +13,14 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/use-toast";
 import {
-  deriveSetPhase,
   EntryType,
-  isManuallyEnded,
   isWinnerCorrectable,
   winnerOf,
   type RallySides,
 } from "@/entities/game";
 import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { gameActions } from "@/lib/features/game/game-slice";
@@ -29,10 +28,11 @@ import {
   applyEntry,
   describeResultChange,
   getTeamNames,
+  isSetRecordable,
   rallyOfDraft,
+  resultDestination,
   type ResultChange,
 } from "@/lib/features/game/helpers";
-import type { GameView } from "@/lib/features/game/types";
 import {
   UNSAVED_TITLE,
   unsavedEditText,
@@ -42,21 +42,16 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 export type SendState = "idle" | "sending" | "unsaved" | "signed-out";
 
-type Question = {
-  change: ResultChange;
-  isSetReopening: boolean;
-};
-
 export const EntriesEdit = ({
   gameId,
   writing,
   onSendChange,
-  onReopened,
+  route,
 }: {
   gameId: string;
   writing: boolean;
   onSendChange: (state: SendState) => void;
-  onReopened?: () => void;
+  route?: ResultRoute;
 }) => {
   const dispatch = useAppDispatch();
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
@@ -66,8 +61,8 @@ export const EntriesEdit = ({
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
   const draft = useAppSelector((state) => state.game.editing.entryDraft);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [lastUnsaved, setLastUnsaved] = useState<Question | null>(null);
+  const [question, setQuestion] = useState<ResultChange | null>(null);
+  const [lastUnsaved, setLastUnsaved] = useState<ResultChange | null>(null);
   const [notSaved, setNotSaved] = useState<string>();
   const [isSending, setIsSending] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
@@ -82,24 +77,18 @@ export const EntriesEdit = ({
     };
   }, [dispatch]);
 
-  const isSetOpen = (target: GameView) => {
-    const set = target.sets[setIndex]!;
-    return (
-      !isManuallyEnded(target.result) &&
-      deriveSetPhase(set, set.entries.length).isSetInProgress
-    );
-  };
-
-  const questionFor = (rally: RallySides): Question | null => {
+  const questionFor = (rally: RallySides): ResultChange | null => {
     if (!game) return null;
     const { id, seq } = draft;
     const after = applyEntry(game, setIndex, { id, seq, ...rally });
     const change = describeResultChange(game, after);
-    if (change) return { change, isSetReopening: isSetOpen(after) };
+    if (change) return change;
     const lastRally = game.sets[setIndex]!.entries.findLast(
       ({ type }) => type === EntryType.RALLY,
     );
-    return isSetOpen(game) && lastRally?.id === id ? lastUnsaved : null;
+    return isSetRecordable(game, setIndex) && lastRally?.id === id
+      ? lastUnsaved
+      : null;
   };
 
   const changesLockedWinner = (rally: RallySides) => {
@@ -160,12 +149,15 @@ export const EntriesEdit = ({
       setLastUnsaved(question);
       setNotSaved(text);
       onSendChange(isSignedOut ? "signed-out" : "unsaved");
-    } else if (question.isSetReopening && onReopened) {
-      onReopened();
-    } else {
-      isLeaving.current = false;
-      dispatch(gameActions.closeEntryEdit());
+      return;
     }
+    const destination = route ? resultDestination(question, route) : "stay";
+    if (destination !== "stay") {
+      route?.onLeave(destination);
+      return;
+    }
+    isLeaving.current = false;
+    dispatch(gameActions.closeEntryEdit());
   };
 
   return (
@@ -193,10 +185,9 @@ export const EntriesEdit = ({
       </div>
       {question && (
         <ResultQuestion
-          change={question.change}
+          change={question}
           notSaved={notSaved}
           isLoading={isSending}
-          loadingText={question.isSetReopening ? "恢復中" : "儲存中"}
           teams={getTeamNames(game)}
           onCancel={() => setQuestion(null)}
           onConfirm={() => void handleConfirm()}

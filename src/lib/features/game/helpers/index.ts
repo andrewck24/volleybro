@@ -13,6 +13,7 @@ import { getTeamsStats } from "@/lib/features/game/helpers/queries/team-stats.he
 import {
   describeResultChange,
   getSetScores,
+  isSetRecordable,
   matchStateOf,
   resultLabel,
   formatOf,
@@ -24,6 +25,11 @@ import {
   type ResultChange,
   type Format,
 } from "@/lib/features/game/helpers/game-settings.helper";
+import {
+  resultDestination,
+  type ResultDestination,
+  type ResultPage,
+} from "@/lib/features/game/helpers/result-destination.helper";
 import {
   applyEntry,
   deriveEntryPhase,
@@ -60,6 +66,8 @@ export {
   playerlessCausesOf,
   rallyOfDraft,
   getSetScores,
+  isSetRecordable,
+  resultDestination,
   matchStateOf,
   resultLabel,
   WINNER_LABELS,
@@ -75,6 +83,8 @@ export {
   withTargetScore,
   type ResultCard,
   type ResultChange,
+  type ResultDestination,
+  type ResultPage,
   type Format,
   type TeamNames,
 };

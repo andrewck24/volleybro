@@ -50,10 +50,13 @@ export function usePendingWriteCache() {
         const state = cache.get(key);
         if (!state) return;
         if (state.data !== undefined) {
+          const known = state.data as GameView;
+          const applied = applyFlushedEntries(known, setIndex, entries);
+          const isMatchOpened = applied?.result !== known.result;
           void mutate<GameView>(
             key,
             (current) => applyFlushedEntries(current, setIndex, entries),
-            { revalidate: Boolean(state.isValidating) },
+            { revalidate: Boolean(state.isValidating) || isMatchOpened },
           );
         } else if (state.isValidating) {
           void mutate(key);

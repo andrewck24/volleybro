@@ -1,4 +1,5 @@
 import {
+  applyTargetScore,
   deriveGameResults,
   isManuallyEnded,
   isMatchOver,
@@ -18,10 +19,7 @@ export const withTargetScore = (
   setIndex: number,
   targetScore: number,
 ): GameView =>
-  withDerivedResults({
-    ...game,
-    sets: game.sets.with(setIndex, { ...game.sets[setIndex]!, targetScore }),
-  });
+  withDerivedResults(applyTargetScore(game, setIndex, targetScore));
 
 export type Format = {
   maxSets: number | null;
@@ -77,6 +75,8 @@ export type ResultChange = {
   action: string;
   cards: ResultCard[];
   note: string;
+  opened: number[];
+  ended: number[];
 };
 
 export const getSetScores = (game: GameView, setIndex: number) => {
@@ -99,6 +99,11 @@ export const matchStateOf = (game: GameView) => {
   const { result } = deriveGameResults(game);
   const { maxSets } = game.info.format;
   return { result, isOver: isMatchOver(maxSets, result) };
+};
+
+export const isSetRecordable = (game: GameView, setIndex: number): boolean => {
+  const { sets, result } = deriveGameResults(game);
+  return sets[setIndex] === null && !isManuallyEnded(result);
 };
 
 const overResultOf = (game: GameView) => {
@@ -181,8 +186,18 @@ export function describeResultChange(
   if (scope && !isMatchAction && !from.sets[setIndex!] && !matchFrom && matchTo)
     action = `${action}和比賽`;
 
+  const setIndexes = [...after.sets.keys()];
+
   return {
     action,
+    opened: setIndexes.filter(
+      (i) => !isSetRecordable(before, i) && isSetRecordable(after, i),
+    ),
+    ended: setIndexes.filter(
+      (i) =>
+        (isSetRecordable(before, i) && !isSetRecordable(after, i)) ||
+        (from.sets[i] === null && to.sets[i] !== null),
+    ),
     cards: [
       ...changedSets.map((i) => ({
         label: `第 ${i + 1} 局`,

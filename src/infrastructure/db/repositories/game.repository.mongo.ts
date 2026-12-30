@@ -29,6 +29,9 @@ import {
   type MatchInfoChange,
   type Set,
   type SetLineup,
+  changesKnownWinner,
+  applyTargetScore,
+  openMatchWithSet,
   assertSetCanBeAdded,
   assertMaxSetsAllowed,
   deriveGameResults,
@@ -65,7 +68,10 @@ import {
 } from "@/infrastructure/db/repositories/game.version.mongo";
 import { translateRepositoryError } from "@/infrastructure/db/repositories/error-translation.mongo";
 import { OBJECT_ID_RE } from "@/shared/object-id";
-import mongoose, { type AnyBulkWriteOperation } from "mongoose";
+import mongoose, {
+  type AnyBulkWriteOperation,
+  type ClientSession,
+} from "mongoose";
 
 type RawEntry = NonNullable<RawSet["entries"]>[number];
 const toRawEntry = (entry: Entry) =>
@@ -222,9 +228,12 @@ export class GameRepositoryImpl implements IGameRepository {
     }
   }
 
-  private async findSnapshot(gameId: string) {
+  private async findSnapshot(gameId: string, session?: ClientSession) {
     const raw = requireFound(
-      await this.model.findById(gameId).lean<RawSnapshot>().exec(),
+      await this.model
+        .findById(gameId, null, { session })
+        .lean<RawSnapshot>()
+        .exec(),
       "game",
     );
     return {
@@ -350,14 +359,11 @@ export class GameRepositoryImpl implements IGameRepository {
       await this.retryOnConflict(async () => {
         const current = await this.findSet(ref);
         const ver = current.ver ?? 0;
-        const planned = planEntryUpserts(
-          mapSetRead(current) as unknown as Pick<
-            Set,
-            "startingLineups" | "entries" | "result" | "targetScore"
-          >,
-          writes,
-          operator,
-        );
+        const stored = mapSetRead(current) as unknown as Pick<
+          Set,
+          "startingLineups" | "entries" | "result" | "targetScore"
+        >;
+        const planned = planEntryUpserts(stored, writes, operator);
         if ("invalid" in planned)
           throw new ValidationError(
             GameReason.INVALID_SUBSTITUTION,
@@ -406,15 +412,36 @@ export class GameRepositoryImpl implements IGameRepository {
         });
 
         if (!ops.length) return true;
+        const { entries } = planned.set;
+        const canOpenMatch = changesKnownWinner(stored.entries, entries);
         const session = await this.model.db.startSession();
         const conflict = new Error("Entry batch lost a race");
         try {
           await session.withTransaction(async () => {
+            const before = canOpenMatch
+              ? (await this.findSnapshot(ref.gameId, session)).game
+              : null;
             const result = await this.model.bulkWrite(ops, {
               ordered: true,
               session,
             });
             if (result.matchedCount !== ops.length) throw conflict;
+            if (!before) return;
+
+            const after = {
+              ...before,
+              sets: before.sets.with(setIndex, {
+                ...before.sets[setIndex]!,
+                entries,
+              }),
+            };
+            const opened = openMatchWithSet(before, after, setIndex);
+            if (opened === after) return;
+            await this.model.updateOne(
+              { _id: ref.gameId },
+              { $set: resultWrites(deriveGameResults(opened)) },
+              { session },
+            );
           });
           return true;
         } catch (error) {
@@ -505,10 +532,7 @@ export class GameRepositoryImpl implements IGameRepository {
           );
 
         return {
-          game: {
-            ...game,
-            sets: game.sets.with(setIndex, { ...set, targetScore: requested }),
-          },
+          game: applyTargetScore(game, setIndex, requested),
           values: { [`sets.${setIndex}.targetScore`]: requested },
           setIndexes: [setIndex],
         };

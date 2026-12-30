@@ -3,9 +3,11 @@ import type { Entry } from "@/entities/game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { Types } from "mongoose";
+import { PUT as changeTarget } from "@/app/api/games/[gameId]/sets/target/route";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
-import { playSets } from "../support/recording";
+import { beforeNextBulkWrite } from "../support/race";
+import { endMatch, playSets, storedGame } from "../support/recording";
 import { oid, readRawGame, seedGame, type SeededGame } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
@@ -240,5 +242,41 @@ describe("identity-keyed entry writes", () => {
       reason: GameReason.GAME_NOT_FOUND,
       httpStatus: 404,
     });
+  });
+});
+
+describe("a last rally that opens a match while another set changes", () => {
+  it("writes the results of the match as it is when the entries are stored", async () => {
+    useFakeAuth();
+    const seeded = await seedGame();
+    await playSets(seeded, [25, 23], [25, 20]);
+    await endMatch(seeded, { winner: "draw", sets: [] });
+    beforeNextBulkWrite(() =>
+      callRoute(changeTarget, {
+        gameId: seeded.gameId,
+        method: "PUT",
+        query: { si: 1 },
+        body: { expected: 25, requested: 30 },
+      }),
+    );
+
+    await new GameRepositoryImpl().upsertEntries(
+      { gameId: seeded.gameId, setIndex: 0 },
+      [
+        {
+          entry: createRecordedRally({
+            id: "set-0-e48",
+            seq: 47,
+            away: { action: "attack-point" },
+          }),
+          at: editedAt,
+        },
+      ],
+      operator,
+    );
+
+    const { sets } = await storedGame(seeded);
+    expect(sets[0]!.entries.at(-1)).not.toHaveProperty("home");
+    expect(sets[1]).toMatchObject({ targetScore: 30, result: null });
   });
 });

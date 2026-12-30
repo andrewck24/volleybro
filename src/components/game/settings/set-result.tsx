@@ -21,6 +21,7 @@ import {
   type SetResultRequest,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
   describeResultChange,
@@ -28,6 +29,7 @@ import {
   getTeamNames,
   resultLabel,
   WINNER_LABELS,
+  type ResultChange,
 } from "@/lib/features/game/helpers";
 import { useRef, useState } from "react";
 
@@ -37,11 +39,13 @@ export const SetResultEditor = ({
   gameId,
   setIndex,
   controls: { isSaving, setIsSaving, close },
+  route,
   onSaved,
 }: {
   gameId: string;
   setIndex: number;
   controls: EditorControls;
+  route: ResultRoute;
   onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
@@ -49,6 +53,7 @@ export const SetResultEditor = ({
   const [picked, setPicked] = useState<TeamSide | null>(null);
   const [pending, setPending] = useState<{
     requested: SetResultRequest;
+    change: ResultChange;
   } | null>(null);
   const { conflict, send, dismiss } = useResultCommand<
     SetResultExpectation,
@@ -57,7 +62,9 @@ export const SetResultEditor = ({
     gameId,
     url: `/api/games/${gameId}/sets/result?si=${setIndex}`,
     expectationOf: (game) => setResultExpectation(game, setIndex),
+    route,
     onSavingChange: setIsSaving,
+    onSettled: () => setPending(null),
     onSaved: () => {
       close();
       onSaved();
@@ -79,14 +86,22 @@ export const SetResultEditor = ({
     ? deriveGameResults(applySetResult(game, setIndex, null)).sets[setIndex]
     : null;
 
-  const request = (requested: SetResultRequest) => setPending({ requested });
+  const request = (requested: SetResultRequest) =>
+    setPending({
+      requested,
+      change: describeResultChange(
+        game,
+        applySetResult(game, setIndex, requested),
+        { setIndex },
+      ),
+    });
 
   return (
     <SettingEditor
       title={title}
       description={`${name}的勝負`}
       isValid={choice !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !pending}
       submitRef={submitRef}
       onSubmit={() => (isPreview || !saved ? request(choice) : close())}
     >
@@ -123,18 +138,12 @@ export const SetResultEditor = ({
       </div>
       {pending && (
         <ResultQuestion
-          change={describeResultChange(
-            game,
-            applySetResult(game, setIndex, pending.requested),
-            { setIndex },
-          )}
+          change={pending.change}
+          isLoading={isSaving}
           teams={teams}
           returnFocusTo={submitRef}
           onCancel={() => setPending(null)}
-          onConfirm={() => {
-            setPending(null);
-            void send(pending.requested);
-          }}
+          onConfirm={() => void send(pending.requested, pending.change)}
         />
       )}
       {conflict && (
