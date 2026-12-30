@@ -8,6 +8,7 @@ import {
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
@@ -74,10 +75,12 @@ const DraftEditor = ({
 export const TargetScoreRow = ({
   gameId,
   setIndex,
+  route,
   onSaved,
 }: {
   gameId: string;
   setIndex: number;
+  route?: ResultRoute;
   onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
@@ -94,6 +97,7 @@ export const TargetScoreRow = ({
           setIndex={setIndex}
           stored={stored}
           controls={controls}
+          route={route}
           onSaved={onSaved}
         />
       )}
@@ -106,12 +110,14 @@ const SavedEditor = ({
   setIndex,
   stored,
   controls: { isSaving, setIsSaving, close },
+  route,
   onSaved,
 }: {
   gameId: string;
   setIndex: number;
   stored: number | null;
   controls: EditorControls;
+  route?: ResultRoute;
   onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
@@ -123,6 +129,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "TARGET_SCORE_CHANGED",
     apply: (game, value) => withTargetScore(game, setIndex, value),
+    route,
     onSavingChange: setIsSaving,
     onSaved: () => {
       close();
@@ -137,7 +144,7 @@ const SavedEditor = ({
       title={titleOf(setIndex)}
       description={RULE}
       isValid={points.value !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !change.question}
       submitRef={submitRef}
       onSubmit={() => change.submit(points.value!)}
     >
@@ -152,6 +159,7 @@ const SavedEditor = ({
       <SettingQuestion
         setting={LABEL}
         game={game}
+        isSaving={isSaving}
         change={change}
         describe={(points) => `${points} 分`}
         returnFocusTo={submitRef}

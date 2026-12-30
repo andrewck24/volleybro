@@ -2,6 +2,7 @@ import {
   EntryType,
   deriveSetPhase,
   deriveResultChanges,
+  openMatchWithEntries,
   upsertEntries,
   type EntryIdentity,
   type SetPhase,
@@ -30,14 +31,18 @@ export const applyEntry = (
   const written = upsertEntries(game.sets[setIndex]!, [
     asEntry(entryDraft),
   ]).set;
-  const sets = game.sets.with(setIndex, written);
-  const unsaved = deriveResultChanges({ ...game, sets }, setIndex);
-  if (!unsaved) return { ...game, sets };
+  const next = openMatchWithEntries(
+    game,
+    { ...game, sets: game.sets.with(setIndex, written) },
+    setIndex,
+  );
+  const unsaved = deriveResultChanges(next, setIndex);
+  if (!unsaved) return next;
 
   const { results } = unsaved;
   return {
-    ...game,
-    sets: sets.map((set, i) => ({ ...set, result: results.sets[i]! })),
+    ...next,
+    sets: next.sets.map((set, i) => ({ ...set, result: results.sets[i]! })),
     result: results.result,
   };
 };

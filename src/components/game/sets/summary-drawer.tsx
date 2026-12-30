@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { getSetScores } from "@/lib/features/game/helpers";
 import { useAppDispatch } from "@/lib/redux/hooks";
@@ -61,6 +62,11 @@ const SetSummaryContent = ({
   const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
+  const route: ResultRoute = {
+    page: "overview",
+    setIndex,
+    onLeave: onReopened,
+  };
   const scores = game && getSetScores(game, setIndex);
 
   const fixEntry = (entryId: string) => {
@@ -114,11 +120,12 @@ const SetSummaryContent = ({
           <SetSettings
             gameId={gameId}
             setIndex={setIndex}
+            route={route}
             onSaved={() => setIsSaved(true)}
           />
         </TabsContent>
       </Tabs>
-      <EntriesEditDialog gameId={gameId} onReopened={onReopened} />
+      <EntriesEditDialog gameId={gameId} route={route} />
     </>
   );
 };

@@ -12,7 +12,10 @@ import { server } from "@test/support/msw/server";
 import { Toaster } from "@/components/ui/toaster";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import { act, screen, waitFor, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+
+type User = ReturnType<typeof userEvent.setup>;
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -81,6 +84,236 @@ it("saves the format from settings before the first set", async () => {
   expect(writes).toEqual([expect.objectContaining({ requested })]);
 });
 
+describe("changing the settings of a finished set", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const byHand = { winner: "home", endedBy: "set" } as const;
+  const matchOf = (
+    set: ReturnType<typeof createScoredSet>,
+    result: ReturnType<typeof createScoredGame>["result"] = null,
+  ) => ({ ...createScoredGame(set), result });
+  const raise = async (user: User) => {
+    await user.click(await screen.findByRole("button", { name: /^目標分數/ }));
+    await user.click(screen.getByRole("button", { name: "25 分" }));
+    await user.click(screen.getByRole("button", { name: "完成" }));
+  };
+  const RAISED_TARGET = {
+    game: () =>
+      matchOf(createScoredSet(21, 10, { targetScore: 21, win: true })),
+    path: "/sets/target",
+    change: raise,
+    editor: "第 1 局目標分數",
+    action: "恢復第 1 局",
+  };
+  const RAISED_TARGET_IN_HAND_ENDED_MATCH = {
+    ...RAISED_TARGET,
+    game: () =>
+      matchOf(createScoredSet(21, 10, { targetScore: 21, win: true }), {
+        winner: "home",
+        endedBy: "manual",
+      }),
+    action: "恢復比賽",
+  };
+  const RAISED_TARGET_BESIDE_THE_LINEUP = {
+    ...RAISED_TARGET,
+    change: async (user: User) => {
+      await user.click(
+        screen.getByRole("button", { name: /^先發陣容與發球權/ }),
+      );
+      await raise(user);
+    },
+  };
+  const UNDONE_RESULT = {
+    game: () => matchOf({ ...createScoredSet(12, 8), result: byHand }),
+    path: "/sets/result",
+    change: async (user: User) => {
+      await user.click(
+        await screen.findByRole("button", { name: /^本局結果/ }),
+      );
+      await user.click(screen.getByRole("button", { name: "恢復本局" }));
+    },
+    editor: "本局結果",
+    action: "恢復第 1 局",
+  };
+  const CHANGED_WINNER = {
+    ...UNDONE_RESULT,
+    change: async (user: User) => {
+      await user.click(
+        await screen.findByRole("button", { name: /^本局結果/ }),
+      );
+      await user.click(screen.getByRole("button", { name: "落敗" }));
+      await user.click(screen.getByRole("button", { name: "完成" }));
+    },
+    action: "更改本局結果",
+  };
+
+  type Case = typeof RAISED_TARGET;
+
+  const confirmChange = async (
+    { game, path, change, action }: Case,
+    respond: () => Response | Promise<Response>,
+  ) => {
+    let puts = 0;
+    server.use(
+      http.put(`/api/games/game-1${path}`, () => {
+        puts += 1;
+        return respond();
+      }),
+    );
+    const { user, rerender } = await openOverviewPage(game());
+    push.mockClear();
+    await user.click(screen.getByRole("button", { name: /^第 1 局 獲勝/ }));
+    await user.click(await screen.findByRole("tab", { name: "本局設定" }));
+    await change(user);
+    const question = await screen.findByRole("alertdialog", {
+      name: `儲存並${action}？`,
+    });
+    await user.click(within(question).getByRole("button", { name: action }));
+    return { user, question, rerender, sent: () => puts };
+  };
+  const reopened = (game: ReturnType<Case["game"]>) =>
+    HttpResponse.json({
+      ...game,
+      result: null,
+      sets: [{ ...game.sets[0]!, targetScore: 25, result: null }],
+    });
+
+  it.each([
+    ["a raised target", RAISED_TARGET],
+    ["a raised target beside the lineup", RAISED_TARGET_BESIDE_THE_LINEUP],
+    [
+      "a raised target in a match ended by hand",
+      RAISED_TARGET_IN_HAND_ENDED_MATCH,
+    ],
+    ["恢復本局", UNDONE_RESULT],
+  ])(
+    "keeps the question busy until the recording page opens after %s",
+    async (_name, changed) => {
+      const gate = deferred();
+      const { user, question } = await confirmChange(changed, async () => {
+        await gate.promise;
+        return reopened(changed.game());
+      });
+
+      const busy = await within(question).findByRole("button", {
+        name: "恢復中",
+      });
+      expect(busy).toBeDisabled();
+      expect(
+        within(question).getByRole("button", { name: "取消" }),
+      ).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(question).toBeVisible();
+      expect(push).not.toHaveBeenCalled();
+
+      gate.release();
+
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry"),
+      );
+      expect(question).toBeVisible();
+      expect(question).toHaveAccessibleName(`儲存並${changed.action}？`);
+      expect(busy).toBeDisabled();
+    },
+  );
+
+  it("stays on the overview when only the winner changes", async () => {
+    await confirmChange(CHANGED_WINNER, () =>
+      HttpResponse.json(
+        matchOf({
+          ...createScoredSet(12, 8),
+          result: { winner: "away", endedBy: "set" },
+        }),
+      ),
+    );
+
+    expect(await screen.findByText("已儲存")).toBeVisible();
+    expect(
+      screen.queryByRole("dialog", { name: "本局結果" }),
+    ).not.toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  const refused = () => HttpResponse.json({ code: "UNKNOWN" }, { status: 500 });
+  const lost = () => HttpResponse.error();
+  it.each([
+    ["a refused target", RAISED_TARGET, refused],
+    ["a target without a connection", RAISED_TARGET, lost],
+    ["a refused 恢復本局", UNDONE_RESULT, refused],
+    ["恢復本局 without a connection", UNDONE_RESULT, lost],
+  ])(
+    "keeps the editor open and opens nothing after %s",
+    async (_name, changed, answer) => {
+      const { question } = await confirmChange(changed, answer);
+
+      await waitFor(() => expect(question).not.toBeInTheDocument());
+      expect(await screen.findByRole("alert")).toBeVisible();
+      expect(
+        screen.getByRole("dialog", { name: changed.editor }),
+      ).toBeVisible();
+      expect(screen.getByRole("button", { name: "完成" })).toBeEnabled();
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("asks about the target of another person and opens nothing", async () => {
+    await confirmChange(RAISED_TARGET, () =>
+      HttpResponse.json(
+        { code: "CONFLICT", reason: "TARGET_SCORE_CHANGED", current: 15 },
+        { status: 409 },
+      ),
+    );
+
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "目標分數剛被其他人變更",
+      }),
+    ).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows a match ended by hand as the server holds it when another person changed the target", async () => {
+    await confirmChange(RAISED_TARGET_IN_HAND_ENDED_MATCH, () => {
+      const game = RAISED_TARGET_IN_HAND_ENDED_MATCH.game();
+      const set = { ...game.sets[0]!, targetScore: 30, result: null };
+      server.use(
+        http.get("/api/games/game-1", () =>
+          HttpResponse.json({ ...game, sets: [set] }),
+        ),
+      );
+      return HttpResponse.json(
+        { code: "CONFLICT", reason: "TARGET_SCORE_CHANGED", current: 30 },
+        { status: 409 },
+      );
+    });
+
+    expect(
+      await screen.findByRole("button", {
+        name: /^第 1 局 已結束/,
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens nothing when the recorder has left the page during the save", async () => {
+    const gate = deferred();
+    const answered = vi.fn();
+    const { rerender, sent } = await confirmChange(RAISED_TARGET, async () => {
+      await gate.promise;
+      setTimeout(answered);
+      return reopened(RAISED_TARGET.game());
+    });
+    await waitFor(() => expect(sent()).toBe(1));
+
+    rerender(null);
+    gate.release();
+
+    await waitFor(() => expect(answered).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
 describe("giving the last rally of a finished set to the other side", () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -118,7 +351,7 @@ describe("giving the last rally of a finished set to the other side", () => {
   const HAND_ENDED_MATCH = {
     game: () => matchOf([closeSet()], { winner: "home", endedBy: "manual" }),
     setIndex: 0,
-    action: "恢復第 1 局",
+    action: "恢復比賽",
   };
 
   const openEditor = async ({
@@ -185,6 +418,7 @@ describe("giving the last rally of a finished set to the other side", () => {
   it.each([
     ["the set", FIRST_SET],
     ["the set and the match", LAST_SET],
+    ["the set and a match ended by hand", HAND_ENDED_MATCH],
   ])(
     "keeps the question busy until the write that reopens %s is saved, then opens the recording page of that set",
     async (_name, edited) => {
@@ -466,10 +700,9 @@ describe("giving the last rally of a finished set to the other side", () => {
     [
       "is saved",
       saved,
-      ({ editor }: Opened) =>
-        waitFor(() => expect(editor).not.toBeInTheDocument()),
+      () => waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0))),
     ],
-    ["is refused", refusal, findNotice],
+    ["is refused", refusal, (_opened: Opened) => findNotice()],
   ])(
     "does not offer to give up an edit while it is sent again, nor after it %s",
     async (_name, answer, settled) => {
@@ -478,7 +711,7 @@ describe("giving the last rally of a finished set to the other side", () => {
       const opened = await confirmReopening(async (put) => {
         await gate.promise;
         return answer(put);
-      }, HAND_ENDED_MATCH);
+      });
       await returnToEditor(opened);
       online.mockReturnValue(true);
       await sendAndConfirm(opened);
@@ -533,11 +766,22 @@ describe("giving the last rally of a finished set to the other side", () => {
     );
   });
 
-  it("stays on the overview when the match was ended by hand", async () => {
-    const { editor } = await confirmReopening(saved, HAND_ENDED_MATCH);
+  it("shows the match as the server holds it when another device has ended it once more", async () => {
+    await confirmReopening((put) => {
+      const game = HAND_ENDED_MATCH.game();
+      const [set] = game.sets;
+      const entries = [set!.entries[0], ...(put.body as object[])];
+      answerGame({ ...game, sets: [{ ...set!, entries, result: null }] });
+      return saved(put);
+    }, HAND_ENDED_MATCH);
 
-    await waitFor(() => expect(editor).not.toBeInTheDocument());
-    expect(push).not.toHaveBeenCalled();
+    await waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0)));
+    expect(
+      await screen.findByRole("button", {
+        name: /^第 1 局 已結束/,
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
   });
 
   it("stays on the overview when the edit keeps the winner", async () => {

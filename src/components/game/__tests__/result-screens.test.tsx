@@ -397,6 +397,92 @@ describe("a match result another device changed", () => {
 });
 
 describe("the recording page", () => {
+  const sheet = () =>
+    screen.queryByRole("dialog", { name: "比賽設定", hidden: true });
+  const manual = { winner: "home", endedBy: "manual" } as const;
+  const RECORDED = createScoredSet(20, 15);
+  const EMPTY = createScoredSet(0, 0);
+
+  it.each([
+    [
+      "結束本局",
+      "/sets/result",
+      /^結束本局/,
+      "結束第 1 局",
+      RECORDED,
+      createScoredGame(ended(RECORDED, "home")),
+    ],
+    [
+      "結束比賽",
+      "/result",
+      /^結束比賽/,
+      "結束比賽",
+      RECORDED,
+      withMatch(createScoredGame(ended(RECORDED, "home", "match")), manual),
+    ],
+    [
+      "結束比賽 before the first rally",
+      "/result",
+      /^結束比賽/,
+      "結束比賽",
+      EMPTY,
+      withMatch(createScoredGame(EMPTY), { ...manual, winner: "draw" }),
+    ],
+  ])(
+    "closes the settings and shows the between-sets screen after %s",
+    async (_name, path, row, action, set, saved) => {
+      capture(path, () => HttpResponse.json(saved));
+      const { user } = await openRecordingPage(createScoredGame(set));
+      await openSettingsRow(user, row);
+      await user.click(done());
+      await user.click(confirmation().getByRole("button", { name: action }));
+
+      await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+      expect(screen.getByRole("button", { name: "新的一局" })).toBeVisible();
+    },
+  );
+
+  it("closes the settings and goes on recording after 恢復比賽 opens its set", async () => {
+    capture("/result", () => HttpResponse.json(createScoredGame(RECORDED)));
+    const { user } = await openRecordingPage(
+      withMatch(createScoredGame(ended(RECORDED, "home", "match")), manual),
+    );
+    await openSettingsRow(user, /^比賽結果/);
+    await press(user, "恢復比賽");
+    await user.click(confirmation().getByRole("button", { name: "恢復比賽" }));
+
+    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    expect(screen.getByTestId("recording-controls")).toBeInTheDocument();
+  });
+
+  it("keeps the settings open when the match goes on and the set stays over", async () => {
+    const game = createScoredGame(
+      createScoredSet(25, 10, { win: true }),
+      createScoredSet(25, 20, { win: true }),
+    );
+    const bestOfThree = {
+      ...withMatch(game, { winner: "home", endedBy: "score" }),
+      info: { ...game.info, format: { ...game.info.format, maxSets: 3 } },
+    };
+    capture("/sets/result", () =>
+      HttpResponse.json({
+        ...withMatch(bestOfThree, null),
+        sets: [game.sets[0]!, ended(game.sets[1]!, "away")],
+      }),
+    );
+    const { user } = await openRecordingPage(bestOfThree, 1);
+    await openSettingsRow(user, /^本局結果/);
+    await press(user, "落敗");
+    await user.click(done());
+    await user.click(
+      confirmation().getByRole("button", { name: "更改本局結果" }),
+    );
+
+    expect(await screen.findByText("已儲存")).toBeVisible();
+    expect(sheet()).toBeVisible();
+    expect(screen.getByRole("button", { name: /^結束比賽/ })).toBeVisible();
+  });
+
   it("leaves recording for a set ended by hand", async () => {
     await openRecordingPage(
       createScoredGame(ended(createScoredSet(12, 8), "home")),
