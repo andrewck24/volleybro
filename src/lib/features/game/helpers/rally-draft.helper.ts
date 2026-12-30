@@ -1,6 +1,7 @@
 import {
   isAllowedRally,
   pointsBeside,
+  preselectedBeside,
   faultsBeside,
   causesWithoutPlayer,
   isPointAction,
@@ -47,6 +48,11 @@ export const autoCauseOf = (action: ScoringAction): SideAction | null => {
   const causes = causesOf(action);
   return !isPointAction(action) && causes.length === 1 ? causes[0]! : null;
 };
+
+export const preselectedCauseOf = (action: ScoringAction): SideAction | null =>
+  causesOf(action).find(
+    (cause) => cause.action === preselectedBeside(action),
+  ) ?? null;
 
 export const canClearCause = ({ choice }: RallyDraft): boolean =>
   choice !== null && !autoCauseOf(choice);

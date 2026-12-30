@@ -16,6 +16,7 @@ import {
   canClearCause,
   draftOfRally,
   draftSides,
+  preselectedCauseOf,
 } from "@/lib/features/game/helpers";
 import type {
   GameDraftMode,
@@ -117,14 +118,19 @@ const setEntryDraftPlayer: CaseReducer<
 
 const setEntryDraftChoice: CaseReducer<
   ReduxGameState,
-  PayloadAction<{ mode: GameDraftMode; choice: ScoringAction }>
+  PayloadAction<{
+    mode: GameDraftMode;
+    choice: ScoringAction;
+    isPreselecting?: boolean;
+  }>
 > = (state, action) => {
-  const { mode, choice } = action.payload;
+  const { mode, choice, isPreselecting } = action.payload;
   const draft = state[mode];
   draft.status.panel = "away";
   if (draft.entryDraft.choice === choice) return;
   draft.entryDraft.choice = choice;
-  draft.entryDraft.cause = autoCauseOf(choice);
+  draft.entryDraft.cause =
+    autoCauseOf(choice) ?? (isPreselecting ? preselectedCauseOf(choice) : null);
 };
 
 const setEntryDraftLoser: CaseReducer<

@@ -27,7 +27,13 @@ const LOSERS: { loser: TeamSide; title: string; hint: string }[] = [
   { loser: "home", title: "我方失分", hint: "不指定球員" },
 ];
 
-export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
+export const OursMoves = ({
+  mode,
+  isPreselecting = false,
+}: {
+  mode: GameDraftMode;
+  isPreselecting?: boolean;
+}) => {
   const dispatch = useAppDispatch();
   const { toast } = useToast();
   const id = useAppSelector((state) => state.game.id);
@@ -40,8 +46,9 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
     mode === "editing"
       ? game?.sets[setIndex]?.entries[status.entryIndex]
       : undefined;
-  const lockedWinner =
-    editedEntry?.type === EntryType.RALLY ? winnerOf(editedEntry) : undefined;
+  const editedRally =
+    editedEntry?.type === EntryType.RALLY ? editedEntry : undefined;
+  const lockedWinner = editedRally && winnerOf(editedRally);
   const row = draft.player?.row;
 
   const isLocked = (winner: TeamSide) =>
@@ -109,7 +116,12 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
             onClick={() =>
               choose(winner, () =>
                 dispatch(
-                  gameActions.setEntryDraftChoice({ mode, choice: action }),
+                  gameActions.setEntryDraftChoice({
+                    mode,
+                    choice: action,
+                    isPreselecting:
+                      isPreselecting && action !== editedRally?.home?.action,
+                  }),
                 ),
               )
             }

@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCausePreselection } from "@/hooks/use-cause-preselection";
 
 export const EntriesEdit = ({
   gameId,
@@ -19,6 +20,7 @@ export const EntriesEdit = ({
   writing: boolean;
 }) => {
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
+  const { isOn: isPreselecting } = useCausePreselection();
 
   return (
     <>
@@ -28,7 +30,12 @@ export const EntriesEdit = ({
       </DialogHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-1">
         <GameCourt gameId={gameId} mode="editing" />
-        <GamePanel gameId={gameId} mode="editing" className="pb-0" />
+        <GamePanel
+          gameId={gameId}
+          mode="editing"
+          className="pb-0"
+          isPreselecting={isPreselecting}
+        />
         <DialogFooter className="shrink-0 pt-0">
           <GamePreview
             gameId={gameId}
