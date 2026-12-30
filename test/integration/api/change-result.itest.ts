@@ -1,4 +1,3 @@
-import { PUT as putMatchResult } from "@/app/api/games/[gameId]/result/route";
 import { PUT as putSetResult } from "@/app/api/games/[gameId]/sets/result/route";
 import { GameReason } from "@/entities/errors";
 import {
@@ -9,7 +8,13 @@ import {
 } from "@/entities/game";
 import { useFakeAuth } from "../support/auth";
 import { beforeNextGuardedWrite } from "../support/race";
-import { addSet, playSets, recordUpTo, storedGame } from "../support/recording";
+import {
+  addSet,
+  endMatch as putMatchEnd,
+  playSets,
+  recordUpTo,
+  storedGame,
+} from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 
@@ -36,15 +41,8 @@ const endSet = async (
     },
   });
 
-const endMatch = async (requested: MatchResultRequest, expected?: unknown) =>
-  callRoute(putMatchResult, {
-    gameId: seeded.gameId,
-    method: "PUT",
-    body: {
-      expected: expected ?? matchResultExpectation(await storedGame(seeded)),
-      requested,
-    },
-  });
+const endMatch = (requested: MatchResultRequest, expected?: unknown) =>
+  putMatchEnd(seeded, requested, expected);
 
 const results = async () => {
   const game = await storedGame(seeded);

@@ -4,7 +4,13 @@ import { EntryType } from "@/entities/game";
 import { GameReason } from "@/entities/errors";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
-import { playSets, recordUpTo, storedGame } from "../support/recording";
+import { withFailPoint } from "../support/failpoint";
+import {
+  endMatch,
+  playSets,
+  recordUpTo,
+  storedGame,
+} from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 
@@ -96,6 +102,66 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
       "home",
       undefined,
     ]);
+  });
+
+  describe("in a match ended by hand", () => {
+    const manual = { winner: "home", endedBy: "manual" };
+    const endByHand = () =>
+      endMatch(seeded, {
+        winner: "home",
+        sets: [{ setIndex: 1, winner: "away" }],
+      });
+
+    beforeEach(async () => {
+      await playSets(seeded, [25, 23], [12, 8]);
+      await endByHand();
+    });
+
+    it("opens the match with the set and leaves the other sets over", async () => {
+      expect((await giveToAway(0, 47)).status).toBe(200);
+
+      const stored = await storedGame(seeded);
+      expect(stored.result).toBeNull();
+      expect(stored.sets.map(({ result }) => result)).toEqual([
+        null,
+        { winner: "away", endedBy: "set" },
+      ]);
+    });
+
+    it("leaves the match over when the same change is sent again after it was ended once more", async () => {
+      await giveToAway(0, 47);
+      await endMatch(seeded, {
+        winner: "home",
+        sets: [{ setIndex: 0, winner: "home" }],
+      });
+
+      const again = await giveToAway(0, 47, "2026-03-01T11:01:00.000Z");
+
+      expect(again.status).toBe(200);
+      expect((await storedGame(seeded)).result).toEqual(manual);
+    });
+
+    it("leaves the match over when a late new rally makes the set go on", async () => {
+      expect((await giveToAway(0, 48)).status).toBe(200);
+
+      const stored = await storedGame(seeded);
+      expect(stored.sets[0]!.entries).toHaveLength(49);
+      expect(stored.sets[0]!.result).toBeNull();
+      expect(stored.result).toEqual(manual);
+    });
+
+    it("stores neither the rally nor the results when the results cannot be written", async () => {
+      const before = await storedGame(seeded);
+
+      const res = await withFailPoint(
+        { skip: 1 },
+        { failCommands: ["update"], errorCode: 2 },
+        () => giveToAway(0, 47),
+      );
+
+      expect(res.status).toBe(500);
+      expect(await storedGame(seeded)).toEqual(before);
+    });
   });
 
   it("leaves the rallies of a next set as they were", async () => {

@@ -1,5 +1,6 @@
 export {
   isSeqChanged,
+  changesKnownWinner,
   isWinnerCorrectable,
   type InvalidEntryWrite,
   upsertEntries,
@@ -21,6 +22,8 @@ export {
   type MatchResultExpectation,
   type SetResultCommand,
   type MatchResultCommand,
+  openMatchWithEntries,
+  openMatchWithSet,
   withDerivedResults,
   applySetResult,
   unfinishedSetIndexes,

@@ -1,4 +1,4 @@
-import { ralliesTo } from "@test/support/fixtures/rallies";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
 import {
   applyMatchResult,
   applySetResult,
@@ -7,6 +7,8 @@ import {
   isNewSetConfirmed,
   matchResultExpectation,
   newSetConfirmation,
+  openMatchWithEntries,
+  openMatchWithSet,
   prepareGameForNewSet,
   setResultExpectation,
   type MatchResult,
@@ -130,6 +132,73 @@ describe("ending and undoing a set", () => {
     expect(applySetResult(chosen, 0, null).sets[0]!.result).toEqual(
       by("home", "score"),
     );
+  });
+});
+
+describe("opening a set of a match ended by hand", () => {
+  const handEnded = gameOf(
+    [
+      at(25, 23),
+      at(12, 8, { result: by("home", "match") }),
+      at(9, 11, { result: by("home", "set") }),
+    ],
+    5,
+    by("home", "manual"),
+  );
+  const withSet = (setIndex: number, change: Partial<TestSet>) => ({
+    ...handEnded,
+    sets: handEnded.sets.with(setIndex, {
+      ...handEnded.sets[setIndex]!,
+      ...change,
+    }),
+  });
+  const lost = (home: number, away: number) => ({
+    ...rallyTo(home, away),
+    home: undefined,
+    away: { action: "attack-point" as const },
+  });
+
+  it("opens the match with a raised target and leaves its other sets over", () => {
+    const opened = openMatchWithSet(
+      handEnded,
+      withSet(0, { targetScore: 30 }),
+      0,
+    );
+
+    expect(opened.result).toBeNull();
+    expect(winners(opened).slice(1)).toEqual(["home:set", "home:set"]);
+  });
+
+  it.each([
+    ["the set is still over", 0, { targetScore: 20 }],
+    ["the set was chosen by hand", 2, { targetScore: 30 }],
+  ])("leaves the match over when %s", (_name, setIndex, change) => {
+    const changed = withSet(setIndex, change);
+
+    expect(openMatchWithSet(handEnded, changed, setIndex)).toBe(changed);
+  });
+
+  it("leaves the match over when the set was already in progress", () => {
+    const before = withSet(0, { entries: ralliesTo(3, 2) });
+    const changed = withSet(0, { entries: ralliesTo(3, 2), targetScore: 30 });
+
+    expect(openMatchWithSet(before, changed, 0)).toBe(changed);
+  });
+
+  it("opens the match when the last rally goes to the other side", () => {
+    const entries = ralliesTo(25, 23).with(-1, lost(25, 23));
+
+    expect(
+      openMatchWithEntries(handEnded, withSet(0, { entries }), 0).result,
+    ).toBeNull();
+  });
+
+  it("leaves the match over when a late new rally makes the set go on", () => {
+    const entries = [...ralliesTo(25, 23), lost(25, 24)];
+
+    expect(
+      openMatchWithEntries(handEnded, withSet(0, { entries }), 0).result,
+    ).toEqual(by("home", "manual"));
   });
 });
 
