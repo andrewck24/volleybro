@@ -9,6 +9,8 @@ import { http, HttpResponse } from "msw";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/user/1" }));
 
+beforeEach(() => localStorage.clear());
+
 it("keeps the editor open during a save and updates both pages without a reload", async () => {
   const gate = deferred();
   let storedName = "原本";
@@ -263,7 +265,14 @@ it("explains when the account marker cannot confirm identity", async () => {
     </SwrIsolation>,
   );
   await screen.findByText("原本");
-  localStorage.setItem("active-team-sign-in", "invalid");
+  act(() => {
+    localStorage.setItem("active-team-sign-in", "invalid");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "active-team-sign-in" }),
+    );
+  });
+  expect(screen.queryByText("原本")).not.toBeInTheDocument();
+  expect(screen.queryByText("test@example.com")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /姓名/ }));
   const notice = screen.getByRole("alertdialog", { name: "登入逾期" });
   expect(notice).toHaveTextContent("請重新登入");

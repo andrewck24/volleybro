@@ -48,6 +48,8 @@ export function Account({ userId }: { userId: string }) {
     typeof signInMarker === "string" &&
     typeof activeMarker === "string" &&
     signInMarker !== activeMarker;
+  const isConfirmed =
+    typeof signInMarker === "string" && signInMarker === activeMarker;
   const id = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
@@ -154,14 +156,16 @@ export function Account({ userId }: { userId: string }) {
     <>
       {(!user || (user.id === userId && !isStale)) && (
         <Card className="w-full">
-          <Item>
-            <ItemAvatar
-              className="size-16"
-              src={user?.image}
-              alt={user?.name}
-              fallback={<RiUserLine />}
-            />
-          </Item>
+          {isConfirmed && (
+            <Item>
+              <ItemAvatar
+                className="size-16"
+                src={user?.image}
+                alt={user?.name}
+                fallback={<RiUserLine />}
+              />
+            </Item>
+          )}
           <Item
             render={
               <button
@@ -175,18 +179,20 @@ export function Account({ userId }: { userId: string }) {
             <ItemContent>
               <ItemTitle>姓名</ItemTitle>
               <ItemDescription className="line-clamp-none wrap-anywhere">
-                {user?.name}
+                {isConfirmed && user?.name}
               </ItemDescription>
             </ItemContent>
           </Item>
-          <Item>
-            <ItemContent>
-              <ItemTitle>電子郵件</ItemTitle>
-              <ItemDescription className="line-clamp-none wrap-anywhere">
-                {user?.email}
-              </ItemDescription>
-            </ItemContent>
-          </Item>
+          {isConfirmed && (
+            <Item>
+              <ItemContent>
+                <ItemTitle>電子郵件</ItemTitle>
+                <ItemDescription className="line-clamp-none wrap-anywhere">
+                  {user?.email}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
+          )}
         </Card>
       )}
       <Dialog open={window.isOpen} onOpenChange={handleOpenChange}>
