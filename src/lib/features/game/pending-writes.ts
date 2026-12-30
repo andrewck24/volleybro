@@ -1,4 +1,9 @@
-import { isSeqChanged, upsertEntries } from "@/entities/game";
+import {
+  isSeqChanged,
+  openMatchWithEntries,
+  upsertEntries,
+  withDerivedResults,
+} from "@/entities/game";
 import { UNAUTHORIZED_STATUS } from "@/lib/api/api-client";
 import type {
   GameView,
@@ -118,13 +123,18 @@ export const applyFlushedEntries = (
   game: GameView | undefined,
   setIndex: number,
   entries: GameView["sets"][number]["entries"],
-): GameView | undefined =>
-  game && {
+): GameView | undefined => {
+  if (!game?.sets[setIndex]) return game;
+  const written = {
     ...game,
-    sets: game.sets.map((set, i) =>
-      i === setIndex ? upsertEntries(set, entries).set : set,
+    sets: game.sets.with(
+      setIndex,
+      upsertEntries(game.sets[setIndex], entries).set,
     ),
   };
+  const next = openMatchWithEntries(game, written, setIndex);
+  return next === written ? written : withDerivedResults(next);
+};
 
 export const mergePendingEntries = (
   game: GameView | undefined,

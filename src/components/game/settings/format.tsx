@@ -9,6 +9,7 @@ import {
 } from "@/components/game/settings/setting-row";
 import { isMaxSetsBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { ResultRoute } from "@/hooks/use-follow-result";
 import {
   matchFormatOf,
   MATCH_FORMATS,
@@ -126,9 +127,11 @@ const DraftEditor = ({
 
 export const FormatRow = ({
   game,
+  route,
   onSaved,
 }: {
   game: GameView;
+  route?: ResultRoute;
   onSaved: () => void;
 }) => (
   <SettingRow label={LABEL} value={describe(formatOf(game))}>
@@ -137,6 +140,7 @@ export const FormatRow = ({
         gameId={game.id}
         stored={formatOf(game)}
         controls={controls}
+        route={route}
         onSaved={onSaved}
       />
     )}
@@ -147,11 +151,13 @@ const SavedEditor = ({
   gameId,
   stored,
   controls: { isSaving, setIsSaving, close },
+  route,
   onSaved,
 }: {
   gameId: string;
   stored: Format;
   controls: EditorControls;
+  route?: ResultRoute;
   onSaved: () => void;
 }) => {
   const { game } = useGame(gameId);
@@ -163,6 +169,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "FORMAT_CHANGED",
     apply: withFormat,
+    route,
     onSavingChange: setIsSaving,
     onSaved: () => {
       close();
@@ -175,7 +182,7 @@ const SavedEditor = ({
       title={LABEL}
       description={DESCRIPTION}
       isValid={draft.value !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !change.question}
       submitRef={submitRef}
       onSubmit={() => change.submit(draft.value!)}
     >
@@ -183,6 +190,7 @@ const SavedEditor = ({
       <SettingQuestion
         setting={LABEL}
         game={game}
+        isSaving={isSaving}
         change={change}
         describe={describe}
         returnFocusTo={submitRef}

@@ -1,4 +1,9 @@
-import type { NewSetConfirmation } from "@/entities/game";
+import { PUT as putMatchResult } from "@/app/api/games/[gameId]/result/route";
+import {
+  matchResultExpectation,
+  type MatchResultRequest,
+  type NewSetConfirmation,
+} from "@/entities/game";
 import { ralliesTo } from "@test/support/fixtures/rallies";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -10,6 +15,20 @@ type Score = [home: number, away: number];
 
 export const storedGame = async ({ gameId }: SeededGame) =>
   (await new GameRepositoryImpl().findById(gameId))!;
+
+export const endMatch = async (
+  seeded: SeededGame,
+  requested: MatchResultRequest,
+  expected?: unknown,
+) =>
+  callRoute(putMatchResult, {
+    gameId: seeded.gameId,
+    method: "PUT",
+    body: {
+      expected: expected ?? matchResultExpectation(await storedGame(seeded)),
+      requested,
+    },
+  });
 
 export const addSet = (
   { gameId, lineup }: SeededGame,

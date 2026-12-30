@@ -26,6 +26,7 @@ import type { ReactNode, RefObject } from "react";
 export const SettingQuestion = <T,>({
   setting,
   game,
+  isSaving,
   change: { question, submit, send, dismiss },
   describe,
   returnFocusTo,
@@ -33,6 +34,7 @@ export const SettingQuestion = <T,>({
 }: {
   setting: string;
   game: GameView | undefined;
+  isSaving: boolean;
   change: ReturnType<typeof useSettingChange<T>>;
   describe: (value: T) => string;
   returnFocusTo: RefObject<HTMLElement | null>;
@@ -46,11 +48,9 @@ export const SettingQuestion = <T,>({
         change={question.change}
         teams={getTeamNames(game)}
         returnFocusTo={returnFocusTo}
+        isLoading={isSaving}
         onCancel={dismiss}
-        onConfirm={() => {
-          dismiss();
-          void send(question.requested);
-        }}
+        onConfirm={() => void send(question.requested, question.change)}
       />
     );
 
@@ -77,7 +77,10 @@ export const ResultQuestion = ({
   teams,
   notSaved,
   ...props
-}: Omit<QuestionProps, "title" | "action" | "children" | "cancel"> & {
+}: Omit<
+  QuestionProps,
+  "title" | "action" | "children" | "cancel" | "loadingText"
+> & {
   change: ResultChange;
   teams: TeamNames;
   notSaved?: string;
@@ -87,6 +90,7 @@ export const ResultQuestion = ({
       {...props}
       title={`儲存並${change.action}？`}
       action={change.action}
+      loadingText={change.opened.length > 0 ? "恢復中" : "儲存中"}
       cancel="取消"
     >
       {change.cards.map((card) => (

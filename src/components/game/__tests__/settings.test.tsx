@@ -14,15 +14,17 @@ import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
   openOverviewPage,
+  querySettingsSheet,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { byScore } from "@test/support/fixtures/results";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/game/game-1",
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, back: vi.fn() }),
 }));
 
 const withTarget = (
@@ -166,7 +168,7 @@ describe("editing a set's target score", () => {
     expect(puts).toHaveLength(0);
   });
 
-  it("asks before a target ends the set, and stays on the list when the page moves to the interval", async () => {
+  it("asks before a target ends the set, then closes the sheet and shows the between-sets screen", async () => {
     const game = createScoredGame(createScoredSet(23, 10));
     const puts = answerTarget(() =>
       HttpResponse.json(withTarget(game, 0, 21, true)),
@@ -194,17 +196,40 @@ describe("editing a set's target score", () => {
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "結束第 1 局" }));
 
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
-    expect(
-      within(settings()).getByText("第 1 局 · 獲勝 23：10"),
-    ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(editor()).not.toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "新的一局" }),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "比賽設定" })).toHaveFocus(),
     );
+  });
+
+  it("closes the sheet after a target ends the set and its match", async () => {
+    const game = createScoredGame(
+      createScoredSet(25, 10, { win: true }),
+      createScoredSet(23, 10),
+    );
+    const bestOfThree = {
+      ...game,
+      info: { ...game.info, format: { ...game.info.format, maxSets: 3 } },
+    };
+    answerTarget(() =>
+      HttpResponse.json({
+        ...withTarget(bestOfThree, 1, 21, true),
+        result: byScore(true),
+      }),
+    );
+    const { user } = await openRecordingPage(bestOfThree, 1);
+    await openEditor(user);
+
+    await typeCustom(user, "21");
+    await user.click(done());
+    await user.click(screen.getByRole("button", { name: "結束比賽" }));
+
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(editor(1)).not.toBeInTheDocument();
   });
 
   it("closes only the question on Escape and keeps the input", async () => {
@@ -246,9 +271,6 @@ describe("editing a set's target score", () => {
     await user.click(screen.getByRole("button", { name: "25 分" }));
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "恢復第 1 局" }));
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
     expect(await screen.findByTestId("recording-controls")).toBeInTheDocument();
     await waitFor(() =>
       expect(
@@ -552,16 +574,10 @@ describe("the target score of other sets", () => {
       within(question).getByRole("button", { name: "恢復比賽" }),
     );
 
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry"),
+    );
     expect(puts).toEqual([{ si: "0", body: { expected: 21, requested: 25 } }]);
-    expect(
-      within(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).getByText(
-        "已儲存",
-      ),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^先發陣容與發球權/ }));
-    expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
   });
 
   it("starts a set with the chosen target, which survives a look at a player", async () => {

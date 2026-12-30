@@ -118,6 +118,19 @@ const useScrollAfterPullDown = (expanded: boolean) => {
   return listRef;
 };
 
+const useHasPainted = () => {
+  const [hasPainted, setHasPainted] = useState(false);
+
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setHasPainted(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return hasPainted;
+};
+
 export const SummaryDrawerCard = ({
   entries,
   players,
@@ -161,6 +174,7 @@ export const SummaryDrawerCard = ({
   const handleRef = useRef<HTMLButtonElement>(null);
   const listRef = useScrollAfterPullDown(expanded);
   const wasExpandedRef = useRef(expanded);
+  const isPlaced = useHasPainted();
 
   useLayoutEffect(() => {
     const hasToggled = expanded !== wasExpandedRef.current;
@@ -230,7 +244,7 @@ export const SummaryDrawerCard = ({
         onSnapPointChange={handleSnapChange}
       >
         <Drawer.Portal>
-          <Drawer.Viewport className="pointer-events-none fixed inset-0 z-50">
+          <Drawer.Viewport className="pointer-events-none fixed inset-0 z-40">
             <Drawer.Popup
               key={forcedBackCount}
               ref={drawerRef}
@@ -247,6 +261,7 @@ export const SummaryDrawerCard = ({
               className={cn(
                 DRAWER_SURFACE_CLASS_NAME,
                 "pointer-events-auto mx-auto max-w-160 translate-y-[calc(var(--drawer-snap-point-offset,0px)+var(--drawer-swipe-movement-y,0px))] pb-[max(0px,calc(var(--safe-area-inset-bottom)-1.5rem))]",
+                !isPlaced && "duration-0",
                 EXPANDED_HEIGHT,
                 className,
               )}
