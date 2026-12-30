@@ -1,14 +1,8 @@
 "use client";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogBody,
-  DialogClose,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
   type DialogRootChangeDetails,
-  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
@@ -20,14 +14,7 @@ import {
 } from "@/components/ui/item";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
 import { cn } from "@/lib/utils";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useState, type ReactNode } from "react";
 import { RiArrowRightSLine } from "react-icons/ri";
 
 export type EditorControls = {
@@ -111,89 +98,6 @@ export const SettingRow = ({
         {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
       </DialogContent>
     </Dialog>
-  );
-};
-
-export const SettingEditor = ({
-  title,
-  description,
-  isValid,
-  isSaving = false,
-  submitRef,
-  onSubmit,
-  children,
-}: {
-  title: string;
-  description: string;
-  isValid: boolean;
-  isSaving?: boolean;
-  submitRef?: RefObject<HTMLButtonElement | null>;
-  onSubmit: () => void;
-  children: ReactNode;
-}) => {
-  const fieldsRef = useRef<HTMLFieldSetElement>(null);
-  const returnFocusRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const button = submitRef?.current;
-    const focused = document.activeElement;
-    if (!button) return;
-    if (isSaving) {
-      const isInField =
-        focused instanceof HTMLElement && fieldsRef.current?.contains(focused);
-      returnFocusRef.current = isInField ? focused : button;
-      button.closest<HTMLElement>("[role=dialog]")?.focus();
-      return;
-    }
-    const isClosing = button.closest("[data-closed]") !== null;
-    if (!isClosing && focused?.contains(button))
-      returnFocusRef.current?.focus();
-    returnFocusRef.current = null;
-  }, [isSaving, submitRef]);
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (isValid && !isSaving) onSubmit();
-  };
-
-  return (
-    <form
-      noValidate
-      onSubmit={handleSubmit}
-      className="flex min-h-0 flex-1 flex-col"
-    >
-      <DialogHeader
-        leading={
-          <DialogClose
-            disabled={isSaving}
-            render={<Button variant="ghost" className="px-2 text-base" />}
-          >
-            取消
-          </DialogClose>
-        }
-        trailing={
-          <Button
-            ref={submitRef}
-            type="submit"
-            variant="ghost"
-            disabled={!isValid}
-            loading={isSaving}
-            className="px-2 text-base font-semibold text-primary-text"
-          >
-            完成
-          </Button>
-        }
-      >
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription srOnly>{description}</DialogDescription>
-      </DialogHeader>
-      <DialogBody>
-        <fieldset ref={fieldsRef} disabled={isSaving} className="contents">
-          {children}
-        </fieldset>
-      </DialogBody>
-    </form>
   );
 };
 

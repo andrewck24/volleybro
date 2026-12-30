@@ -1,7 +1,7 @@
 "use client";
+import { SettingEditor } from "@/components/custom/setting-editor";
 import { PointsField } from "@/components/game/settings/points-field";
 import {
-  SettingEditor,
   SettingRow,
   type EditorControls,
 } from "@/components/game/settings/setting-row";
