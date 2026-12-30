@@ -8,9 +8,12 @@ import {
   scoreAfter,
   scoreAt,
   winnerOf,
+  type ScoringAction,
+  type TeamSide,
 } from "@/entities/game";
 import {
-  causesOf,
+  autoCauseOf,
+  canClearCause,
   draftOfRally,
   draftSides,
 } from "@/lib/features/game/helpers";
@@ -41,6 +44,7 @@ const entryDraftState: ReduxEntryDraft = {
   id: "",
   seq: 0,
   player: null,
+  loser: null,
   choice: null,
   cause: null,
 };
@@ -113,13 +117,26 @@ const setEntryDraftPlayer: CaseReducer<
 
 const setEntryDraftChoice: CaseReducer<
   ReduxGameState,
-  PayloadAction<{ mode: GameDraftMode; choice: SideAction }>
+  PayloadAction<{ mode: GameDraftMode; choice: ScoringAction }>
 > = (state, action) => {
   const { mode, choice } = action.payload;
   const draft = state[mode];
   draft.status.panel = "away";
+  if (draft.entryDraft.choice === choice) return;
   draft.entryDraft.choice = choice;
-  draft.entryDraft.cause = causesOf(choice)[0] ?? null;
+  draft.entryDraft.cause = autoCauseOf(choice);
+};
+
+const setEntryDraftLoser: CaseReducer<
+  ReduxGameState,
+  PayloadAction<{ mode: GameDraftMode; loser: TeamSide }>
+> = (state, action) => {
+  const { mode, loser } = action.payload;
+  const draft = state[mode];
+  draft.status.panel = "away";
+  if (draft.entryDraft.loser === loser) return;
+  draft.entryDraft.loser = loser;
+  draft.entryDraft.cause = null;
 };
 
 const setEntryDraftCause: CaseReducer<
@@ -127,7 +144,12 @@ const setEntryDraftCause: CaseReducer<
   PayloadAction<{ mode: GameDraftMode; cause: SideAction }>
 > = (state, action) => {
   const { mode, cause } = action.payload;
-  state[mode].entryDraft.cause = cause;
+  const { entryDraft } = state[mode];
+  const isSameCause =
+    entryDraft.cause?.side === cause.side &&
+    entryDraft.cause.action === cause.action;
+  if (!isSameCause) entryDraft.cause = cause;
+  else if (canClearCause(entryDraft)) entryDraft.cause = null;
 };
 
 const confirmEntryDraftRally: CaseReducer<
@@ -259,6 +281,7 @@ const gameSlice = createSlice({
     editWriteStaged,
     setEntryDraftPlayer,
     setEntryDraftChoice,
+    setEntryDraftLoser,
     setEntryDraftCause,
     confirmEntryDraftRally,
     setEntryDraftSubstitution,

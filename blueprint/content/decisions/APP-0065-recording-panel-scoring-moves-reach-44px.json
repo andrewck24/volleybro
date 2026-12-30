@@ -26,5 +26,6 @@
   "revisitTriggers": [
     "A supported device cannot fit the two-column layout without scrolling or label overflow."
   ],
-  "originChange": "design-authority"
+  "originChange": "design-authority",
+  "supersededBy": "APP-0104"
 }

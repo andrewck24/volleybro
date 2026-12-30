@@ -106,7 +106,7 @@ describe("game-slice initialize discards the unsent draft of another game or set
       }),
       gameActions.setEntryDraftChoice({
         mode: "general",
-        choice: { side: "home", action: "serve-point" },
+        choice: "serve-point",
       }),
       gameActions.setEntryDraftSubstitution({
         mode: "general",
@@ -118,6 +118,7 @@ describe("game-slice initialize discards the unsent draft of another game or set
     id: "",
     seq: 0,
     player: null,
+    loser: null,
     choice: null,
     cause: null,
   };

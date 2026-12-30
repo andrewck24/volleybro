@@ -323,7 +323,8 @@ export type SideAction = { side: TeamSide; action: ScoringAction };
 
 export type ReduxEntryDraft = EntryIdentity & {
   player: { id: string; row?: CourtRow } | null;
-  choice: SideAction | null;
+  loser: TeamSide | null;
+  choice: ScoringAction | null;
   cause: SideAction | null;
   substitution?: SubstitutionView;
   timeout?: TimeoutView;
@@ -332,7 +333,7 @@ export type ReduxEntryDraft = EntryIdentity & {
 
 export type RallyDraftView = { type: EntryType.RALLY } & EntryIdentity & {
     [side in TeamSide]?: { action?: ScoringAction; gamePlayerId?: string };
-  };
+  } & { winner?: TeamSide };
 
 export type GameDraftMode = "general" | "editing";
 

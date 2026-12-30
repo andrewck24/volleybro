@@ -75,7 +75,7 @@ const roles: Role[] = [
     size: "0.875rem",
     px: "14px",
     weight: 500,
-    sample: "選擇球員或對方失誤 — prompts, buttons, list rows",
+    sample: "點選上方球員，或下方失分方 — prompts, buttons, list rows",
   },
   {
     role: "meta",

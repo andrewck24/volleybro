@@ -107,10 +107,10 @@ Installable with platform-specific splash screens, tab-based navigation with ind
 
 ### Recording a Rally
 
-A single rally moves through three tap-driven steps held in Redux as a draft; an opponent error skips our move. The preview's send action submits the draft.
+A rally is tapped in and held in Redux as a draft: a player, our move, then the cause. A point lost or won without naming a player takes the losing side and the cause. The preview's send action submits the draft as soon as the cause is known; after our point the opponent's fault is optional.
 
 <p align="center">
-  <img src="docs/diagrams/rally-draft.svg" alt="Entry draft: pick a player, our move, then the opponent move and outcome; an opponent error skips our move; the preview sends the draft" width="800">
+  <img src="docs/diagrams/rally-draft.svg" alt="Entry draft: pick a player, our move, then the cause; without a player, pick the losing side and then the cause; the preview sends the draft" width="800">
 </p>
 
 Sending never waits for the network: the rally appears on screen at once and is saved in a pending-writes queue on the device. While there is a connection and a valid session, the queue automatically sends its entries to the server in batches and the screen is updated from the server's response. See [Persistence][blueprint-persistence-url] for the full rules.

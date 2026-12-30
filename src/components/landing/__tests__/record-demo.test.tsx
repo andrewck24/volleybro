@@ -31,7 +31,7 @@ const waitToSee = (text: string) =>
 
 const mount = async () => {
   render(<RecordDemo intro={<h2>intro</h2>} />);
-  await waitToSee("選擇球員或對方失誤");
+  await waitToSee("點選上方球員，或下方失分方");
 };
 
 const scrollTo = (step: number) => {
@@ -45,10 +45,10 @@ describe("walkthrough demo", () => {
     const away = "防守";
 
     scrollTo(1);
-    await waitToSee("我方得失分紀錄");
+    await waitToSee("得失分紀錄");
 
     scrollTo(2);
-    await waitToSee("對方得失分紀錄");
+    await waitToSee("對方失誤（可略過）");
     expect(sees(away)).toBe(false);
 
     scrollTo(3);
@@ -61,12 +61,12 @@ describe("walkthrough demo", () => {
     await waitToSee("防守");
 
     scrollTo(1);
-    await waitToSee("我方得失分紀錄");
-    expect(sees("對方得失分紀錄")).toBe(false);
+    await waitToSee("得失分紀錄");
+    expect(sees("對方失誤（可略過）")).toBe(false);
 
     scrollTo(0);
-    await waitToSee("選擇球員或對方失誤");
-    expect(sees("我方得失分紀錄")).toBe(false);
+    await waitToSee("點選上方球員，或下方失分方");
+    expect(sees("得失分紀錄")).toBe(false);
   });
 
   it("rests on the unrecorded rally after a reload, whatever the mirrors hold", async () => {
@@ -75,14 +75,16 @@ describe("walkthrough demo", () => {
     await mount();
 
     await waitFor(() =>
-      expect(screen.getAllByText("對方得失分紀錄").length).toBeGreaterThan(0),
+      expect(screen.getAllByText("對方失誤（可略過）").length).toBeGreaterThan(
+        0,
+      ),
     );
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
-    expect(sees("選擇球員或對方失誤")).toBe(true);
-    expect(sees("我方得失分紀錄")).toBe(false);
-    expect(sees("對方得失分紀錄")).toBe(false);
+    expect(sees("點選上方球員，或下方失分方")).toBe(true);
+    expect(sees("得失分紀錄")).toBe(false);
+    expect(sees("對方失誤（可略過）")).toBe(false);
   });
 
   it("isolates the demo store and SWR cache from user app state", async () => {

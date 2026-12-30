@@ -102,7 +102,7 @@ const playTo = (
     dispatch(
       gameActions.setEntryDraftChoice({
         mode: "general",
-        choice: { side: "home", action: SENT_RALLY.point },
+        choice: SENT_RALLY.point,
       }),
     );
   if (tapCount >= 3)

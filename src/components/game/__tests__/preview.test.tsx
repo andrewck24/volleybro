@@ -135,7 +135,13 @@ describe("GamePreview send affordance", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -158,7 +164,13 @@ describe("GamePreview submission", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -413,7 +425,13 @@ describe("GamePreview empty-entries guard", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -561,7 +579,7 @@ describe("GamePreview editing write status", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -611,7 +629,13 @@ describe("GamePreview gesture split", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });

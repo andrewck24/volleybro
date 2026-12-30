@@ -2,52 +2,76 @@ import {
   isAllowedRally,
   pointsBeside,
   faultsBeside,
+  causesWithoutPlayer,
   isPointAction,
+  winnerOf,
   type CourtRow,
   type Rally,
   type RallySides,
   type ScoringAction,
+  type TeamSide,
   scoringActionsAt,
 } from "@/entities/game";
 import type { ReduxEntryDraft, SideAction } from "@/lib/features/game/types";
 
-type RallyDraft = Pick<ReduxEntryDraft, "player" | "choice" | "cause">;
+type RallyDraft = Pick<
+  ReduxEntryDraft,
+  "player" | "loser" | "choice" | "cause"
+>;
 
-export const causesOf = ({ side, action }: SideAction): SideAction[] => {
-  if (side === "away") return [{ side, action }];
+export const otherSide = (side: TeamSide): TeamSide =>
+  side === "home" ? "away" : "home";
+
+export const causesOf = (action: ScoringAction): SideAction[] => {
   if (isPointAction(action))
     return faultsBeside(action).map((fault) => ({
       side: "away",
       action: fault,
     }));
-  const fault = action === "reception-fault" ? "rotation-fault" : action;
   return [
     ...pointsBeside(action).map((point): SideAction => ({
       side: "away",
       action: point,
     })),
-    { side, action: fault },
+    { side: "home", action },
   ];
 };
 
+export const playerlessCausesOf = (loser: TeamSide): SideAction[] =>
+  causesWithoutPlayer(loser).map((action) => ({
+    side: isPointAction(action) ? "away" : loser,
+    action,
+  }));
+
+export const autoCauseOf = (action: ScoringAction): SideAction | null => {
+  const causes = causesOf(action);
+  return !isPointAction(action) && causes.length === 1 ? causes[0]! : null;
+};
+
+export const canClearCause = ({ choice }: RallyDraft): boolean =>
+  choice !== null && !autoCauseOf(choice);
+
 export const draftSides = ({ player, choice, cause }: RallyDraft) => {
-  const ours = [cause, choice].find((chosen) => chosen?.side === "home");
-  const theirs = [cause, choice].find((chosen) => chosen?.side === "away");
-  const isPlayerless = ours?.action === "rotation-fault";
-  const sides: RallySides = {
-    ...(ours && {
-      home: {
-        action: ours.action,
-        ...(player && !isPlayerless && { gamePlayerId: player.id }),
-      },
-    }),
-    ...(theirs && { away: { action: theirs.action } }),
-  };
+  const sides: RallySides = {};
+  if (choice) {
+    sides.home = {
+      action: choice,
+      ...(player && { gamePlayerId: player.id }),
+    };
+    if (cause?.side === "away") sides.away = { action: cause.action };
+  } else if (cause) {
+    sides[cause.side] = { action: cause.action };
+  }
   return sides;
 };
 
-export const isDraftSubmittable = ({ cause }: RallyDraft): boolean =>
-  cause !== null;
+export const draftWinner = (draft: RallyDraft): TeamSide | null => {
+  if (draft.choice || draft.cause) return winnerOf(draftSides(draft));
+  return draft.loser && otherSide(draft.loser);
+};
+
+export const isDraftSubmittable = ({ choice, cause }: RallyDraft): boolean =>
+  cause !== null || (choice !== null && isPointAction(choice));
 
 export const rallyOfDraft = (draft: RallyDraft): Rally | null => {
   const sides = draftSides(draft);
@@ -62,21 +86,29 @@ const rowOffering = (action: ScoringAction, row: CourtRow): CourtRow =>
       : "front";
 
 export const draftOfRally = (
-  { home, away }: RallySides,
+  sides: RallySides,
   row: CourtRow = "front",
 ): RallyDraft => {
+  const { home, away } = sides;
   const ours: SideAction | null = home
     ? { side: "home", action: home.action }
     : null;
   const theirs: SideAction | null = away
     ? { side: "away", action: away.action }
     : null;
+
+  if (home?.gamePlayerId === undefined)
+    return {
+      player: null,
+      loser: otherSide(winnerOf(sides)),
+      choice: null,
+      cause: ours ?? theirs,
+    };
+
   return {
-    player:
-      home?.gamePlayerId === undefined
-        ? null
-        : { id: home.gamePlayerId, row: rowOffering(home.action, row) },
-    choice: ours ?? theirs,
-    cause: theirs ?? (isPointAction(home?.action) ? null : ours),
+    player: { id: home.gamePlayerId, row: rowOffering(home.action, row) },
+    loser: null,
+    choice: home.action,
+    cause: theirs ?? (isPointAction(home.action) ? null : ours),
   };
 };

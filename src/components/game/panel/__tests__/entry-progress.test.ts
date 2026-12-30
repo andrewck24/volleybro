@@ -5,6 +5,7 @@ const baseDraft: ReduxEntryDraft = {
   id: "",
   seq: 0,
   player: null,
+  loser: null,
   choice: null,
   cause: null,
 };
@@ -12,19 +13,17 @@ const selected = { ...baseDraft, player: { id: "p1", row: "back" as const } };
 
 describe("getEntryProgress", () => {
   it("keeps the active step on player when the player step has no selection", () => {
-    expect(getEntryProgress(baseDraft)).toMatchObject({
+    expect(getEntryProgress(baseDraft, { panel: "home" })).toMatchObject({
       activeStep: 0,
       reachableSteps: [0],
       steps: { length: 3 },
-      submittable: false,
     });
   });
 
   it("advances to our step once a player is selected", () => {
-    expect(getEntryProgress(selected)).toMatchObject({
+    expect(getEntryProgress(selected, { panel: "home" })).toMatchObject({
       activeStep: 1,
       reachableSteps: [0, 1],
-      submittable: false,
     });
   });
 
@@ -32,47 +31,50 @@ describe("getEntryProgress", () => {
     [
       "a point of ours",
       {
-        choice: { side: "home", action: "serve-point" },
+        choice: "serve-point",
         cause: { side: "away", action: "reception-fault" },
       },
     ],
     [
       "a fault of ours beside the opponent's point",
       {
-        choice: { side: "home", action: "block-fault" },
+        choice: "block-fault",
         cause: { side: "away", action: "attack-point" },
       },
     ],
     [
       "a fault of ours alone",
       {
-        choice: { side: "home", action: "serve-fault" },
+        choice: "serve-fault",
         cause: { side: "home", action: "serve-fault" },
       },
     ],
   ])("keeps %s on the full three steps", (_name, chosen) => {
-    expect(getEntryProgress({ ...selected, ...chosen })).toMatchObject({
+    expect(
+      getEntryProgress({ ...selected, ...chosen }, { panel: "away" }),
+    ).toMatchObject({
       activeStep: 2,
       reachableSteps: [0, 1, 2],
       steps: { length: 3 },
-      submittable: true,
     });
   });
 
-  it.each<[string, ReduxEntryDraft["choice"]]>([
-    ["an opponent's fault", { side: "away", action: "block-fault" }],
+  it.each<[string, Partial<ReduxEntryDraft>]>([
     [
-      "a stored rotation fault of ours",
-      { side: "home", action: "rotation-fault" },
+      "an opponent's fault",
+      { loser: "away", cause: { side: "away", action: "block-fault" } },
     ],
-  ])("collapses %s to two steps", (_name, choice) => {
+    [
+      "a rotation fault of ours",
+      { loser: "home", cause: { side: "home", action: "rotation-fault" } },
+    ],
+  ])("collapses %s to two steps", (_name, chosen) => {
     expect(
-      getEntryProgress({ ...baseDraft, choice, cause: choice }),
+      getEntryProgress({ ...baseDraft, ...chosen }, { panel: "away" }),
     ).toMatchObject({
       activeStep: 1,
       reachableSteps: [0, 1],
       steps: { length: 2 },
-      submittable: true,
     });
   });
 });

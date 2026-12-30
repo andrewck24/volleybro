@@ -55,7 +55,7 @@ describe("EntriesEdit close control", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -90,7 +90,7 @@ describe("EntriesEdit rally submission", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -121,7 +121,7 @@ describe("EntriesEdit rally submission", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -155,7 +155,7 @@ describe("EntriesEdit after a write that first fails with a server error", () =>
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -198,7 +198,7 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -210,10 +210,9 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
     );
 
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
-    expect(store.getState().game.editing.entryDraft.choice).toEqual({
-      side: "home",
-      action: "attack-point",
-    });
+    expect(store.getState().game.editing.entryDraft.choice).toBe(
+      "attack-point",
+    );
     expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
 
     await user.click(await screen.findByTestId("preview-trigger"));

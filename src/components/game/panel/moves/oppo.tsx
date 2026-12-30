@@ -6,15 +6,17 @@ import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import {
   ACTION_TEXT,
   EntryType,
+  isPointAction,
   type EntryIdentity,
-  winnerOf,
+  type ScoringAction,
 } from "@/entities/game";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
   applyEntry,
   causesOf,
   deriveEntryPhase,
-  draftSides,
+  draftWinner,
+  playerlessCausesOf,
   rallyOfDraft,
 } from "@/lib/features/game/helpers";
 import { useEntryRecording } from "@/lib/features/game/hooks/use-entry-recording";
@@ -22,9 +24,10 @@ import type {
   GameDraftMode,
   GameView,
   RallyView,
+  SideAction,
 } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
-import { FiMinus, FiPlus } from "react-icons/fi";
+import { cn } from "@/lib/utils";
 
 export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
   const dispatch = useAppDispatch();
@@ -62,32 +65,65 @@ export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
   };
 };
 
+const STACKED_CELL_CLASS = "justify-between gap-1 px-3 py-0.5 leading-tight";
+
+const labelOf = ({ side, action }: SideAction) => {
+  if (side === "home") return `我方${ACTION_TEXT[action]}失誤`;
+  return isPointAction(action)
+    ? `對方${ACTION_TEXT[action]}`
+    : `對方${ACTION_TEXT[action]}失誤`;
+};
+
+const causeLabelOf = (choice: ScoringAction | null, cause: SideAction) =>
+  choice && cause.side === "away"
+    ? `對方${ACTION_TEXT[cause.action]}`
+    : labelOf(cause);
+
 export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
   const dispatch = useAppDispatch();
   const { entryDraft: draft } = useAppSelector((state) => state.game[mode]);
 
-  const { choice, cause: chosen } = draft;
-  const isPoint = winnerOf(draftSides(draft)) === "away";
+  const { choice, loser, cause: chosen } = draft;
+  const causes = choice
+    ? causesOf(choice)
+    : loser
+      ? playerlessCausesOf(loser)
+      : [];
+  const isPoint = draftWinner(draft) === "home";
+  const isStacked = !choice && loser === "away";
 
   return (
-    <Container data-move-grid="away" className="grid-cols-1">
-      {(choice ? causesOf(choice) : []).map((cause) => (
-        <MoveButton
-          key={`${cause.side}-${cause.action}`}
-          isPoint={isPoint}
-          toggled={
-            chosen?.side === cause.side && chosen.action === cause.action
-          }
-          onClick={() =>
-            dispatch(gameActions.setEntryDraftCause({ mode, cause }))
-          }
-        >
-          {cause.side === "home"
-            ? `我方${ACTION_TEXT[cause.action]}失誤`
-            : `對方${ACTION_TEXT[cause.action]}`}
-          {isPoint ? <FiPlus /> : <FiMinus />}
-        </MoveButton>
-      ))}
+    <Container
+      data-move-grid="away"
+      className={cn(!isStacked && "grid-cols-1")}
+    >
+      {causes.map((cause) => {
+        const label = causeLabelOf(choice, cause);
+        return (
+          <MoveButton
+            key={`${cause.side}-${cause.action}`}
+            isOurPoint={isPoint}
+            isScoringAction={isPointAction(cause.action)}
+            toggled={
+              chosen?.side === cause.side && chosen.action === cause.action
+            }
+            onClick={() =>
+              dispatch(gameActions.setEntryDraftCause({ mode, cause }))
+            }
+            className={cn(isStacked && STACKED_CELL_CLASS)}
+            {...(isStacked && { "aria-label": label })}
+          >
+            {isStacked ? (
+              <span className="flex flex-col items-start text-left">
+                <span>{label.slice(0, 2)}</span>
+                <span>{label.slice(2)}</span>
+              </span>
+            ) : (
+              label
+            )}
+          </MoveButton>
+        );
+      })}
     </Container>
   );
 };

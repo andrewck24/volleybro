@@ -5,6 +5,18 @@ import { cn } from "@/lib/utils";
 
 const LOCKED_TITLE = "上一步尚未完成，暫時無法切換";
 
+const CaptionText = ({ caption, name }: { caption: string; name?: string }) => {
+  if (!name) return caption;
+  const start = caption.indexOf(name);
+  return (
+    <>
+      <span>{caption.slice(0, start)}</span>
+      <span className="min-w-0 truncate">{name}</span>
+      <span>{caption.slice(start + name.length)}</span>
+    </>
+  );
+};
+
 export const EntryProgressBar = ({
   steps,
   activeStep,
@@ -16,7 +28,7 @@ export const EntryProgressBar = ({
   reachableSteps: number[];
   onStepChange: (index: number) => void;
 }) => {
-  const activeCaption = steps[activeStep]?.caption ?? "";
+  const { caption: activeCaption = "", name } = steps[activeStep] ?? {};
   const swipe = useStepSwipe({ activeStep, reachableSteps, onStepChange });
 
   return (
@@ -59,9 +71,9 @@ export const EntryProgressBar = ({
 
       <p
         key={activeCaption}
-        className="text-center text-sm text-muted-foreground duration-200 animate-in fade-in slide-in-from-bottom-1"
+        className="flex justify-center text-center text-sm whitespace-pre text-muted-foreground duration-200 animate-in fade-in slide-in-from-bottom-1"
       >
-        {activeCaption}
+        <CaptionText caption={activeCaption} name={name} />
       </p>
     </div>
   );

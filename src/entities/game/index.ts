@@ -54,7 +54,6 @@ export {
   POINT_ACTIONS,
   FAULT_ACTIONS,
   ACTION_TEXT,
-  OPPONENT_FAULTS,
   isPointAction,
   faultsBeside,
   pointsBeside,
@@ -63,6 +62,7 @@ export {
 export {
   type Score,
   isAllowedRally,
+  causesWithoutPlayer,
   winnerOf,
   scoreAfter,
   runningScores,

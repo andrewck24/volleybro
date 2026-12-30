@@ -1,9 +1,13 @@
 "use client";
 import { Entry } from "@/components/game/entry";
 import { Spinner } from "@/components/ui/spinner";
-import { EntryType, scoreAfter, winnerOf, type Score } from "@/entities/game";
+import { EntryType, scoreAfter, type Score } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { draftSides, isDraftSubmittable } from "@/lib/features/game/helpers";
+import {
+  draftSides,
+  draftWinner,
+  isDraftSubmittable,
+} from "@/lib/features/game/helpers";
 import {
   isPendingWrite,
   unscheduledWrite,
@@ -136,15 +140,20 @@ export const useEntryDraftPreview = (gameId: string, mode: GameDraftMode) => {
   const { players } = game.teams.home;
   const previousEntry =
     entryIndex > 0 ? game.sets[setIndex]?.entries[entryIndex - 1] : undefined;
-  const isEditing = draft.player !== null || draft.choice !== null;
+  const isEditing =
+    mode === "editing" ||
+    draft.player !== null ||
+    draft.loser !== null ||
+    draft.choice !== null;
 
   const identity = { id: draft.id, seq: draft.seq };
-  const sides = draftSides(draft);
+  const winner = draftWinner(draft);
   const draftRally: RallyDraftView = {
     type: EntryType.RALLY,
     ...identity,
     ...(draft.player && { home: { gamePlayerId: draft.player.id } }),
-    ...sides,
+    ...draftSides(draft),
+    ...(winner && { winner }),
   };
   const draftEntry: EntryView | RallyDraftView | undefined = draft.substitution
     ? { type: EntryType.SUBSTITUTION, ...identity, ...draft.substitution }
@@ -163,7 +172,7 @@ export const useEntryDraftPreview = (gameId: string, mode: GameDraftMode) => {
   return {
     hasPreview: true as const,
     entry,
-    score: draft.choice ? scoreAfter(scores, winnerOf(sides)) : scores,
+    score: winner ? scoreAfter(scores, winner) : scores,
     previousEntry,
     previousScore: scores,
     players,

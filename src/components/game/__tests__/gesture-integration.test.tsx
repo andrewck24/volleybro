@@ -193,7 +193,7 @@ describe("Game gesture split, wired through the real composition", () => {
     const settings = screen.getByRole("button", {
       name: "比賽設定",
     });
-    const opponentMove = screen.getByRole("button", { name: "對方發球失誤" });
+    const opponentMove = screen.getByRole("button", { name: /^對方失分/ });
     expect(recordingControls).toContainElement(settings);
     expect(recordingControls).toContainElement(opponentMove);
     expect(recordingControls).not.toContainElement(handle);
@@ -224,7 +224,13 @@ describe("Game gesture split, wired through the real composition", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -313,7 +319,13 @@ describe("Game rally edit started from the summary drawer", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -350,16 +362,15 @@ describe("Game rally edit started from the summary drawer", () => {
     await startEditing(user);
     const dialog = within(screen.getByRole("dialog", { name: /編輯逐球紀錄/ }));
 
-    await user.click(dialog.getByRole("button", { name: "我方得失分紀錄" }));
+    await user.click(dialog.getByRole("button", { name: /得失分紀錄$/ }));
     const winningAttack = dialog
       .getAllByRole("button", { name: "攻擊" })
       .find((button) => button.getAttribute("data-move-outcome") === "win");
     await user.click(winningAttack!);
 
-    expect(store.getState().game.editing.entryDraft.choice).toEqual({
-      side: "home",
-      action: "attack-point",
-    });
+    expect(store.getState().game.editing.entryDraft.choice).toBe(
+      "attack-point",
+    );
 
     await user.click(dialog.getByRole("button", { name: "對方防守" }));
 
@@ -379,7 +390,7 @@ describe("Game rally edit started from the summary drawer", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -420,7 +431,7 @@ describe("Game rally edit started from the summary drawer", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -438,10 +449,9 @@ describe("Game rally edit started from the summary drawer", () => {
       ).toBe("discard"),
     );
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
-    expect(store.getState().game.editing.entryDraft.choice).toEqual({
-      side: "home",
-      action: "attack-point",
-    });
+    expect(store.getState().game.editing.entryDraft.choice).toBe(
+      "attack-point",
+    );
     expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
     expect(store.getState().game.general.entryDraft).toEqual(recordingDraft);
     expect(store.getState().game.general.status.panel).toBe("away");
@@ -533,7 +543,7 @@ describe("Game rally edit started from the summary drawer", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "editing",
-          choice: { side: "home", action: "attack-point" },
+          choice: "attack-point",
         }),
       );
     });
@@ -641,7 +651,13 @@ describe("GamePanel moves gesture", () => {
       store.dispatch(
         gameActions.setEntryDraftChoice({
           mode: "general",
-          choice: { side: "home", action: "block-fault" },
+          choice: "block-fault",
+        }),
+      );
+      store.dispatch(
+        gameActions.setEntryDraftCause({
+          mode: "general",
+          cause: { side: "away", action: "attack-point" },
         }),
       );
       store.dispatch(gameActions.setPanel({ mode: "general", panel: "away" }));
