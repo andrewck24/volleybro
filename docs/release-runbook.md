@@ -62,6 +62,17 @@ Create or replace the secrets:
 
 To revoke the session, delete it as in the first step of [Revoking a leaked smoke session](#revoking-a-leaked-smoke-session), but in the `test` database. A browser that holds the cached session cookie can look signed in for 5 more minutes.
 
+## Clean test-site data
+
+After UI tests, remove their old data from the `test` database on the developer's computer. Stop UI tests and wait for all writes to finish before using `--delete`. Set `MONGODB_URI` to the test database connection and `TEST_SITE_USER_EMAIL` to the test account in `.env.local` (or the environment). The script refuses a database not named `test` and never prints the address or connection string.
+
+```sh
+node scripts/clean-test-data.ts
+node scripts/clean-test-data.ts --delete
+```
+
+The first command lists teams, counts and reasons without writing. Review the list; the first real deletion needs the developer's consent. The second deletes eligible teams and their players and matches. It keeps teams linked to another account, teams without a linked account, and teams with activity in the last three days. Use `--older-than 7d` to change the age or `--older-than 0d` to include recent teams. Users, accounts and sessions remain. Each team is deleted in a transaction, so after interruption run the report again and resume.
+
 ## Test project deployment
 
 Confirm the deployment project is the unprotected `volleybro-test`, not the formal `volleybro` project. Use the globally installed Vercel CLI when available; fall back to `pnpm dlx vercel` only when it is absent. Confirm authentication before deploying; `--prod` selects the test project's Production target, not the formal site's project.
