@@ -19,8 +19,8 @@ export const RecordingPreference = () => {
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
 
-  const handleChange = (next: boolean) => {
-    if (!save(next))
+  const handleChange = (isNextOn: boolean) => {
+    if (!save(isNextOn))
       toast({ ...ERROR_PAGE_MESSAGES.unexpected, variant: "error" });
   };
 

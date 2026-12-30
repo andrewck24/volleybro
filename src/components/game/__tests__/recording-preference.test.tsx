@@ -12,11 +12,13 @@ import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import {
   BACK,
   by,
-  chosen,
   FRONT,
   gameOf,
-  move,
   ourPoint,
+} from "@test/support/fixtures/record-rally";
+import {
+  chosen,
+  move,
   send,
   tap,
   tapPlayer,
@@ -409,6 +411,22 @@ describe("the tabs of 比賽設定", () => {
     await userEvent.click(screen.getByText(PREFERENCE));
 
     expect(toggle).toBeChecked();
+  });
+
+  it("drop 已儲存 of the match when the tab changes", async () => {
+    server.use(
+      http.put("/api/games/game-1/format", () => HttpResponse.json(gameOf())),
+    );
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "比賽設定" }));
+    await userEvent.click(screen.getByRole("button", { name: /^賽制/ }));
+    await userEvent.click(screen.getByRole("button", { name: "BO5" }));
+    await userEvent.click(screen.getByRole("button", { name: "完成" }));
+    await screen.findByText("已儲存");
+    act(() => screen.getByRole("tab", { name: "比賽" }).focus());
+    await userEvent.keyboard("{ArrowRight}");
+
+    expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
   });
 
   it("are on the overview page too, with the same preference", async () => {

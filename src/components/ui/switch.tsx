@@ -21,7 +21,7 @@ const Switch = ({
     )}
     {...props}
   >
-    <SwitchPrimitive.Thumb className="block size-7 rounded-full bg-card transition-transform data-checked:translate-x-5 motion-reduce:transition-none" />
+    <SwitchPrimitive.Thumb className="block size-7 rounded-full bg-card transition-transform data-checked:translate-x-5 data-checked:bg-primary-foreground motion-reduce:transition-none" />
   </SwitchPrimitive.Root>
 );
 

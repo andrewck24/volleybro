@@ -10,11 +10,13 @@ import { answerEntries } from "@test/support/msw/entries";
 import {
   BACK,
   by,
-  chosen,
   FRONT,
   gameOf,
-  move,
   ourPoint,
+} from "@test/support/fixtures/record-rally";
+import {
+  chosen,
+  move,
   send,
   tap,
   tapPlayer,

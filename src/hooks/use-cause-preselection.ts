@@ -12,6 +12,7 @@ export const useCausePreselection = () => {
   return {
     isOn,
     isAccountKnown: userId !== undefined,
-    save: (next: boolean) => userId !== undefined && storage.save(userId, next),
+    save: (isNextOn: boolean) =>
+      userId !== undefined && storage.save(userId, isNextOn),
   };
 };

@@ -72,7 +72,7 @@ export const Header = ({ game }: { game: GameView }) => {
               這場比賽的設定
             </DrawerDescription>
           </DialogHeader>
-          <SettingsTabs onClickCapture={() => setIsSaved(false)}>
+          <SettingsTabs onInteract={() => setIsSaved(false)}>
             <MatchSettings game={game} onSaved={() => setIsSaved(true)} />
           </SettingsTabs>
         </LargeDrawerContent>
