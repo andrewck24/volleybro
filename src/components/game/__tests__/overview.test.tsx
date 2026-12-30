@@ -78,59 +78,92 @@ it("saves the format from settings before the first set", async () => {
 });
 
 describe("giving the last rally of a finished set to the other side", () => {
-  const RECORDING_PAGE = "/game/game-1/sets/0/entry";
+  const recordingPage = (setIndex: number) =>
+    `/game/game-1/sets/${setIndex}/entry`;
   const slowly = { timeout: 5000 };
   const saved = (put: EntryPut) => HttpResponse.json({ entries: put.body });
 
-  const confirmReopening = async (
-    respond: Parameters<typeof answerEntries>[0],
-    isNextSetFinished = false,
+  const matchOf = (
+    sets: Parameters<typeof createScoredGame>,
+    result: ReturnType<typeof createScoredGame>["result"] = null,
   ) => {
-    const scored = createScoredGame(
-      createScoredSet(2, 0, { targetScore: 2, win: true }),
-      isNextSetFinished
-        ? createScoredSet(25, 10, { win: true })
-        : createScoredSet(15, 10),
-    );
-    const game = {
+    const scored = createScoredGame(...sets);
+    return {
       ...scored,
       info: { ...scored.info, format: { ...scored.info.format, maxSets: 3 } },
-      result: isNextSetFinished
-        ? { winner: "home" as const, endedBy: "score" as const }
-        : null,
+      result,
     };
+  };
+  const closeSet = () => createScoredSet(2, 0, { targetScore: 2, win: true });
+  const FIRST_SET = {
+    game: () => matchOf([closeSet(), createScoredSet(15, 10)]),
+    setIndex: 0,
+    action: "恢復第 1 局",
+  };
+  const LAST_SET = {
+    game: () =>
+      matchOf([createScoredSet(25, 10, { win: true }), closeSet()], {
+        winner: "home",
+        endedBy: "score",
+      }),
+    setIndex: 1,
+    action: "恢復比賽",
+  };
+  const HAND_ENDED_MATCH = {
+    game: () => matchOf([closeSet()], { winner: "home", endedBy: "manual" }),
+    setIndex: 0,
+    action: "恢復第 1 局",
+  };
+
+  const openLastRally = async (
+    { game, setIndex }: typeof FIRST_SET,
+    respond: Parameters<typeof answerEntries>[0],
+  ) => {
     const puts = answerEntries(respond);
-    const { user } = await openOverviewPage(game);
+    const { user } = await openOverviewPage(game());
     push.mockClear();
-    await user.click(screen.getByRole("button", { name: /^第 1 局 獲勝/ }));
+    await user.click(
+      screen.getByRole("button", {
+        name: new RegExp(`^第 ${setIndex + 1} 局 獲勝`),
+      }),
+    );
     await user.click(
       await screen.findByText("2", { selector: "[data-score-badge]" }),
     );
     const editor = await screen.findByRole("dialog", { name: "編輯逐球紀錄" });
     await tap("我方得失分紀錄");
+    return { puts, user, editor };
+  };
+
+  const confirmReopening = async (
+    respond: Parameters<typeof answerEntries>[0],
+    edited = FIRST_SET,
+  ) => {
+    const { puts, user, editor } = await openLastRally(edited, respond);
     await move("loss", "攻擊");
     await tap("對方攔網");
     await user.click(within(editor).getByTestId("preview-trigger"));
-    const action = isNextSetFinished ? "恢復比賽" : "恢復第 1 局";
     const question = await screen.findByRole("alertdialog", {
-      name: `儲存並${action}？`,
+      name: `儲存並${edited.action}？`,
     });
-    await user.click(within(question).getByRole("button", { name: action }));
+    await user.click(
+      within(question).getByRole("button", { name: edited.action }),
+    );
     await waitFor(() => expect(puts).toHaveLength(1));
     return { puts, user, editor, question };
   };
 
   it.each([
-    ["the set", false],
-    ["the set and the match", true],
+    ["the set", FIRST_SET],
+    ["the set and the match", LAST_SET],
   ])(
-    "keeps the question busy until the write that reopens %s is saved, then opens the recording page",
-    async (_name, isNextSetFinished) => {
+    "keeps the question busy until the write that reopens %s is saved, then opens the recording page of that set",
+    async (_name, edited) => {
       const gate = deferred();
       const { user, question } = await confirmReopening(async (put) => {
         await gate.promise;
         return saved(put);
-      }, isNextSetFinished);
+      }, edited);
 
       const busy = within(question).getByRole("button", { name: "恢復中" });
       expect(busy).toBeDisabled();
@@ -144,7 +177,9 @@ describe("giving the last rally of a finished set to the other side", () => {
 
       gate.release();
 
-      await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+      await waitFor(() =>
+        expect(push).toHaveBeenCalledWith(recordingPage(edited.setIndex)),
+      );
       expect(question).not.toBeInTheDocument();
     },
   );
@@ -168,7 +203,7 @@ describe("giving the last rally of a finished set to the other side", () => {
 
     gate.release();
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0)));
   });
 
   it("opens the recording page only once a retry in the background is saved", async () => {
@@ -185,6 +220,24 @@ describe("giving the last rally of a finished set to the other side", () => {
 
     gate.release();
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(recordingPage(0)));
   }, 12000);
+
+  it("stays on the overview when the match was ended by hand", async () => {
+    const { editor } = await confirmReopening(saved, HAND_ENDED_MATCH);
+
+    await waitFor(() => expect(editor).not.toBeInTheDocument());
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("stays on the overview when the edit keeps the winner", async () => {
+    const { puts, user, editor } = await openLastRally(FIRST_SET, saved);
+    await move("win", "攔網");
+    await tap("對方攻擊");
+    await user.click(within(editor).getByTestId("preview-trigger"));
+
+    await waitFor(() => expect(editor).not.toBeInTheDocument());
+    expect(puts).toHaveLength(1);
+    expect(push).not.toHaveBeenCalled();
+  });
 });

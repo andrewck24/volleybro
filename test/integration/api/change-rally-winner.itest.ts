@@ -35,7 +35,7 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
       ],
     });
 
-  it("saves the result again for a set that stays over", async () => {
+  it("keeps the result of a set that stays over", async () => {
     await playSets(seeded, [23, 10]);
     await callRoute(changeTarget, {
       gameId: seeded.gameId,

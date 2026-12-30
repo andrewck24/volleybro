@@ -18,7 +18,6 @@ import {
   applyEntry,
   describeResultChange,
   getTeamNames,
-  matchStateOf,
   rallyOfDraft,
   type ResultChange,
 } from "@/lib/features/game/helpers";
@@ -52,7 +51,6 @@ export const EntriesEdit = ({
   const [question, setQuestion] = useState<{
     change: ResultChange;
     isSetReopening: boolean;
-    isMatchReopening: boolean;
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
@@ -67,17 +65,12 @@ export const EntriesEdit = ({
       });
       const change = describeResultChange(game, after);
       if (change) {
-        const before = game.sets[setIndex]!;
         const set = after.sets[setIndex]!;
-        const isSetReopening =
-          !deriveSetPhase(before, before.entries.length).isSetInProgress &&
-          !isManuallyEnded(after.result) &&
-          deriveSetPhase(set, set.entries.length).isSetInProgress;
         setQuestion({
           change,
-          isSetReopening,
-          isMatchReopening:
-            matchStateOf(game).isOver && !matchStateOf(after).isOver,
+          isSetReopening:
+            !isManuallyEnded(after.result) &&
+            deriveSetPhase(set, set.entries.length).isSetInProgress,
         });
         return;
       }
@@ -125,11 +118,7 @@ export const EntriesEdit = ({
         <ResultQuestion
           change={question.change}
           isLoading={isSubmitting || writing}
-          loadingText={
-            question.isSetReopening || question.isMatchReopening
-              ? "恢復中"
-              : "儲存中"
-          }
+          loadingText={question.isSetReopening ? "恢復中" : "儲存中"}
           teams={getTeamNames(game)}
           onCancel={() => {
             setQuestion(null);
