@@ -358,6 +358,9 @@ describe("a point lost by our player", () => {
     async (action, label, stored) => {
       const puts = await open();
       await tapPlayer(BACK);
+
+      expect(actionButton("loss minus", action)).toBeDefined();
+
       await move("loss", action);
 
       expect(chosen()).toEqual([label]);
