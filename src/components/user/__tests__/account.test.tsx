@@ -155,3 +155,37 @@ it("asks before discarding a changed name", async () => {
   await user.click(screen.getByRole("button", { name: "繼續編輯" }));
   expect(within(dialog).getByLabelText("姓名")).toHaveValue("原本新");
 });
+
+it("keeps the draft and sends nothing if the account changes while editing", async () => {
+  let updates = 0;
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+    http.post("/api/auth/update-user", () => {
+      updates++;
+      return HttpResponse.json({ status: true });
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.type(input, "新");
+  const marker = crypto.randomUUID();
+  localStorage.setItem("active-team-sign-in", marker);
+  localStorage.setItem("active-team-account", `${marker}:1`);
+  window.dispatchEvent(
+    new StorageEvent("storage", { key: "active-team-sign-in" }),
+  );
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  expect(within(dialog).getByRole("alert")).toHaveTextContent("請重新登入");
+  expect(input).toHaveValue("原本新");
+  expect(updates).toBe(0);
+});

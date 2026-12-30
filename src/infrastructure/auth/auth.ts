@@ -38,7 +38,11 @@ const authOptions = {
         typeof ctx.body === "object" &&
         "image" in ctx.body
       ) {
-        throw new APIError("BAD_REQUEST");
+        throw new APIError("BAD_REQUEST", {
+          code: "VALIDATION",
+          reason: "INVALID_INPUT",
+          message: "Invalid input",
+        });
       }
     }),
   },
@@ -48,7 +52,12 @@ const authOptions = {
         before: async (data) => {
           if (data.name === undefined) return;
           const name = personName(data.name);
-          if (name === null) throw new APIError("BAD_REQUEST");
+          if (name === null)
+            throw new APIError("BAD_REQUEST", {
+              code: "VALIDATION",
+              reason: "INVALID_INPUT",
+              message: "Invalid input",
+            });
           return { data: { ...data, name } };
         },
       },

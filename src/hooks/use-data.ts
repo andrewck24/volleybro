@@ -89,7 +89,14 @@ const useCurrentUserRead = () =>
 
 export const useUser = () => {
   const { data, error, isLoading, isValidating, mutate } = useCurrentUserRead();
-  return { user: data?.user, error, isLoading, isValidating, mutate };
+  return {
+    user: data?.user,
+    signInMarker: data?.signInMarker,
+    error,
+    isLoading,
+    isValidating,
+    mutate,
+  };
 };
 
 export const userPlayersKey = (userId: string) =>

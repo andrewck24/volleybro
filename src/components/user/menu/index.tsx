@@ -28,8 +28,12 @@ const Menu = ({ className }: { className?: string }) => {
           />
         </ItemMedia>
         <ItemContent className="min-w-0">
-          <ItemTitle className="truncate">
-            {!user ? <Skeleton className="h-6 w-64" /> : user?.name}
+          <ItemTitle className="max-w-full min-w-0">
+            {!user ? (
+              <Skeleton className="h-6 w-64" />
+            ) : (
+              <span className="block min-w-0 truncate">{user.name}</span>
+            )}
           </ItemTitle>
         </ItemContent>
       </Item>

@@ -31,18 +31,24 @@ import { useUser } from "@/hooks/use-data";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
 import { usePageWindow } from "@/hooks/use-page-window";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
-import { authClient } from "@/lib/auth-client";
+import { apiClient } from "@/lib/api/api-client";
+import { resolveErrorDisplay } from "@/lib/api/error-toast";
+import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { personName } from "@/shared/person-name";
 import { useRef, useState } from "react";
 import { RiUserLine } from "react-icons/ri";
 
 export function Account() {
-  const { user, error: readError, mutate } = useUser();
+  const { user, signInMarker, error: readError, mutate } = useUser();
   const window = usePageWindow();
   const submitRef = useRef<HTMLButtonElement>(null);
   const { popup, viewport } = useEditorViewport(window.isOpen);
   const [draft, setDraft] = useState("");
   const [initial, setInitial] = useState("");
+  const [openedFor, setOpenedFor] = useState<{
+    id: string;
+    marker: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +57,13 @@ export function Account() {
   const validation = !draft.trim() ? "請輸入姓名" : "姓名最多 40 個字";
 
   function open() {
-    if (!user) return;
+    if (
+      !user ||
+      typeof signInMarker !== "string" ||
+      localStorageActiveTeamPreference.readSignInMarker() !== signInMarker
+    )
+      return;
+    setOpenedFor({ id: user.id, marker: signInMarker });
     setInitial(user.name);
     setDraft(user.name);
     setError("");
@@ -76,6 +88,15 @@ export function Account() {
       return;
     }
     if (!normalized) return;
+    if (
+      !openedFor ||
+      openedFor.id !== user?.id ||
+      openedFor.marker !== signInMarker ||
+      openedFor.marker !== localStorageActiveTeamPreference.readSignInMarker()
+    ) {
+      setError(ERROR_MESSAGES.SESSION_EXPIRED.description);
+      return;
+    }
     if (!navigator.onLine) {
       setError("目前沒有網路，連線後才能儲存");
       return;
@@ -83,17 +104,11 @@ export function Account() {
     setSaving(true);
     setError("");
     try {
-      const result = await authClient.updateUser({ name: normalized });
-      if (result.error) {
-        setError(
-          result.error.status === 401
-            ? ERROR_MESSAGES.SESSION_EXPIRED.description
-            : result.error.status >= 500
-              ? ERROR_MESSAGES.SERVER_ERROR.description
-              : ERROR_MESSAGES.UNKNOWN.description,
-        );
-        return;
-      }
+      await apiClient("/api/auth/update-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: normalized }),
+      });
       await mutate(
         (current) =>
           current && current.user.id === user?.id
@@ -103,10 +118,10 @@ export function Account() {
       );
       window.close();
       void fetch("/api/users").catch(() => {});
-    } catch {
+    } catch (err) {
       setError(
         navigator.onLine
-          ? ERROR_MESSAGES.CONNECTION_ERROR.description
+          ? resolveErrorDisplay(err).description
           : "目前沒有網路，連線後才能儲存",
       );
     } finally {
@@ -136,7 +151,7 @@ export function Account() {
         </Item>
         <Item>
           <ItemContent>
-            <ItemTitle>email</ItemTitle>
+            <ItemTitle>電子郵件</ItemTitle>
             <ItemDescription className="line-clamp-none wrap-anywhere">
               {user?.email}
             </ItemDescription>
@@ -151,7 +166,7 @@ export function Account() {
         >
           <SettingEditor
             title="姓名"
-            description="姓名"
+            description="修改你的帳號姓名"
             isValid={!changed || normalized !== null}
             isSaving={saving}
             submitRef={submitRef}
