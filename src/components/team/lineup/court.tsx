@@ -43,16 +43,15 @@ export const LineupCourt = ({ players }: LineupCourtProps) => {
                 player={lineupPlayer}
                 toggled={
                   status.editingMember.list === "liberos" &&
-                  status.editingMember.zone === index + 1
+                  status.editingMember.index === index
                 }
                 list="liberos"
-                zone={index + 1}
                 onClick={() =>
                   dispatch(
                     lineupActions.setEditingPlayer({
                       id: libero?.id || null,
                       list: "liberos",
-                      zone: index + 1,
+                      index,
                     }),
                   )
                 }
@@ -64,17 +63,16 @@ export const LineupCourt = ({ players }: LineupCourtProps) => {
             player={null}
             toggled={
               status.editingMember.list === "liberos" &&
-              status.editingMember.zone ===
-                (lineups[status.lineupIndex]?.liberos.length ?? 0) + 1
+              status.editingMember.index ===
+                (lineups[status.lineupIndex]?.liberos.length ?? 0)
             }
             list="liberos"
-            zone={(lineups[status.lineupIndex]?.liberos.length ?? 0) + 1}
             onClick={() =>
               dispatch(
                 lineupActions.setEditingPlayer({
                   id: null,
                   list: "liberos",
-                  zone: (lineups[status.lineupIndex]?.liberos.length ?? 0) + 1,
+                  index: lineups[status.lineupIndex]?.liberos.length ?? 0,
                 }),
               )
             }
@@ -97,16 +95,16 @@ export const LineupCourt = ({ players }: LineupCourtProps) => {
                 player={lineupPlayer}
                 toggled={
                   status.editingMember.list === "starting" &&
-                  status.editingMember.zone === index + 1
+                  status.editingMember.index === index
                 }
                 list="starting"
-                zone={index + 1}
+                courtPosition={index + 1}
                 onClick={() =>
                   dispatch(
                     lineupActions.setEditingPlayer({
                       id: starting?.id || null,
                       list: "starting",
-                      zone: index + 1,
+                      index,
                     }),
                   )
                 }

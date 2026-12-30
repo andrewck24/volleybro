@@ -64,7 +64,11 @@ const renderPanel = async (
   store.dispatch(gameActions.initialize({ game: game as never, setIndex }));
   if (editingEntryIndex === undefined) {
     store.dispatch(
-      gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
+      gameActions.setEntryDraftPlayer({
+        mode: "general",
+        id: "p1",
+        courtPosition: 1,
+      }),
     );
   } else {
     store.dispatch(

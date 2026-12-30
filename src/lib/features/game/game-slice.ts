@@ -4,7 +4,7 @@ import {
   deriveSetPhase,
   isManuallyEnded,
   lineupAtEntry,
-  rowOfZone,
+  rowOfCourtPosition,
   scoreAfter,
   scoreAt,
   winnerOf,
@@ -100,9 +100,9 @@ const editWriteStaged: CaseReducer<ReduxGameState, PayloadAction<string>> = (
 
 const setEntryDraftPlayer: CaseReducer<
   ReduxGameState,
-  PayloadAction<{ mode: GameDraftMode; id: string; zone: number }>
+  PayloadAction<{ mode: GameDraftMode; id: string; courtPosition: number }>
 > = (state, action) => {
-  const { mode, id, zone } = action.payload;
+  const { mode, id, courtPosition } = action.payload;
   const draft = state[mode];
   const isSamePlayer = id === draft.entryDraft.player?.id;
 
@@ -112,7 +112,9 @@ const setEntryDraftPlayer: CaseReducer<
     ...entryDraftState,
     id: entryId,
     seq,
-    player: isSamePlayer ? null : { id, row: rowOfZone(zone) },
+    player: isSamePlayer
+      ? null
+      : { id, row: rowOfCourtPosition(courtPosition) },
   };
 };
 
@@ -234,7 +236,7 @@ const rowOfPlayer = (
   gamePlayerId: string | undefined,
 ) => {
   const index = starting.findIndex((p) => p.gamePlayerId === gamePlayerId);
-  return index === -1 ? undefined : rowOfZone(index + 1);
+  return index === -1 ? undefined : rowOfCourtPosition(index + 1);
 };
 
 const setEditingEntryStatus: CaseReducer<

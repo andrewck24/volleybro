@@ -11,7 +11,7 @@ describe("Court", () => {
           player={player}
           toggled={false}
           list="starting"
-          zone={1}
+          courtPosition={1}
           onClick={() => {}}
         />
       </Court>,

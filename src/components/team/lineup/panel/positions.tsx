@@ -35,14 +35,14 @@ const positions = [
 export const Positions = () => {
   const dispatch = useAppDispatch();
   const { lineups, status } = useAppSelector((state) => state.lineup);
-  const { list, zone } = status.editingMember;
+  const { list, index } = status.editingMember;
   const activeList = (list || "starting") as
     | "starting"
     | "liberos"
     | "substitutes";
   const toggledPosition =
-    zone != null
-      ? lineups[status.lineupIndex]?.[activeList][zone - 1]?.position
+    index != null
+      ? lineups[status.lineupIndex]?.[activeList][index]?.position
       : undefined;
   const isEditingLiberos = list === "liberos";
 

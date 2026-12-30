@@ -516,3 +516,115 @@ describe("when a read has failed but the data is cached", () => {
     expect(await screen.findByText("替補名單 (1/6)")).toBeVisible();
   });
 });
+
+it.each([
+  { list: "starting", position: Position.OH },
+  { list: "liberos", position: Position.L },
+] as const)(
+  "selects and replaces the first $list player",
+  async ({ list, position }) => {
+    const lineup: LineupView = {
+      options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+      starting:
+        list === "starting"
+          ? [{ id: "first", position }, empty, empty, empty, empty, empty]
+          : [empty, empty, empty, empty, empty, empty],
+      liberos: list === "liberos" ? [{ id: "first", position }] : [],
+      substitutes: [{ id: "bench" }, { id: "replacement" }],
+    };
+    const team = createTeam({ lineups: [lineup] });
+    const players = [
+      createPlayer({ id: "first", name: "First", number: 11 }),
+      createPlayer({ id: "replacement", name: "Replacement", number: 22 }),
+      createPlayer({ id: "bench", name: "Bench", number: 33 }),
+      createPlayer({ id: "other", name: "Other", number: 44 }),
+    ];
+    answerTeamRequests({ teams: [team] });
+    server.use(
+      http.get(`/api/teams/${team.id}/players`, () =>
+        HttpResponse.json(players),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <Provider store={makeStore()}>
+        <SwrIsolation>
+          <Lineup teamId={team.id} />
+        </SwrIsolation>
+      </Provider>,
+    );
+    await user.click(await screen.findByText("11"));
+    expect(screen.getByText("First")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "編輯位置" }));
+    expect(
+      screen.getByRole("button", {
+        name: new RegExp(position === Position.L ? "自由" : "主攻"),
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    if (list === "starting") {
+      await user.click(screen.getByRole("button", { name: /舉球/ }));
+      expect(screen.getAllByText("S")).toHaveLength(2);
+    } else {
+      await user.click(screen.getByRole("button", { name: /自由/ }));
+    }
+    await user.click(screen.getByRole("button", { name: "更換球員" }));
+    await user.click(screen.getByText("Replacement"));
+    expect(screen.getByText("Replacement")).toBeVisible();
+    expect(screen.getAllByText("22")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "更換球員" }));
+    expect(screen.getByText("Bench")).toBeVisible();
+    expect(screen.queryByText("Replacement")).not.toBeInTheDocument();
+    await user.click(screen.getByText("Other"));
+    expect(screen.getByText("Other")).toBeVisible();
+    expect(screen.getAllByText("44")).toHaveLength(2);
+  },
+);
+
+it("fills the first empty libero slot", async () => {
+  const lineup: LineupView = {
+    options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+    starting: [empty, empty, empty, empty, empty, empty],
+    liberos: [],
+    substitutes: [{ id: "replacement" }],
+  };
+  const team = createTeam({ lineups: [lineup] });
+  let saved: unknown;
+  answerTeamRequests({ teams: [team] });
+  server.use(
+    http.patch(`/api/teams/${team.id}/lineups`, async ({ request }) => {
+      const lineups = (await request.json()) as LineupView[];
+      saved = lineups;
+      return HttpResponse.json(lineups);
+    }),
+    http.get(`/api/teams/${team.id}/players`, () =>
+      HttpResponse.json([
+        createPlayer({ id: "replacement", name: "Replacement", number: 22 }),
+      ]),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  await screen.findByText("Replacement");
+  await user.click(
+    screen.getAllByText((_text, card) => card?.textContent === "", {
+      selector: "[data-player-card]",
+    })[0]!,
+  );
+  await user.click(screen.getByText("Replacement"));
+  expect(screen.getAllByText("22")).toHaveLength(2);
+  await user.click(screen.getByRole("button", { name: "返回設定" }));
+  await user.click(screen.getByRole("button", { name: "儲存陣容" }));
+  await waitFor(() =>
+    expect(saved).toEqual([
+      expect.objectContaining({
+        liberos: [expect.objectContaining({ id: "replacement" })],
+      }),
+    ]),
+  );
+});

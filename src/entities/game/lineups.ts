@@ -138,8 +138,8 @@ const COURT_POSITIONS = 6;
 
 export type CourtRow = "front" | "back";
 
-export const rowOfZone = (zone: number): CourtRow =>
-  zone === 1 || zone >= 5 ? "back" : "front";
+export const rowOfCourtPosition = (courtPosition: number): CourtRow =>
+  courtPosition === 1 || courtPosition >= 5 ? "back" : "front";
 
 const seqAt = (entries: readonly { seq: number }[], index: number) =>
   entries[index]?.seq ?? index;
