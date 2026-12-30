@@ -2,7 +2,13 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import { useUser } from "@/hooks/use-data";
+import {
+  apiClient,
+  ApiClientError,
+  UNAUTHORIZED_STATUS,
+} from "@/lib/api/api-client";
 import { flushPendingWrites } from "@/lib/features/game/actions/flush-pending-writes";
+import { withKnownEntries } from "@/lib/features/game/helpers";
 import {
   applyFlushedEntries,
   isQueuedBy,
@@ -33,6 +39,8 @@ export function usePendingWriteQueue() {
   return queue;
 }
 
+const READ_BACK_LIMIT_MS = 5_000;
+
 export function usePendingWriteCache() {
   const { cache, mutate } = useSWRConfig();
   return useMemo<CacheWriter>(
@@ -53,6 +61,29 @@ export function usePendingWriteCache() {
       },
       revalidate(gameId) {
         void mutate(`/api/games/${gameId}`);
+      },
+      async read(gameId) {
+        const key = `/api/games/${gameId}`;
+        try {
+          const saved = await apiClient<GameView>(
+            key,
+            undefined,
+            READ_BACK_LIMIT_MS,
+          );
+          await mutate<GameView>(
+            key,
+            (known) => withKnownEntries(saved, known),
+            { revalidate: false },
+          );
+          return saved;
+        } catch (error) {
+          if (
+            error instanceof ApiClientError &&
+            error.status === UNAUTHORIZED_STATUS
+          )
+            throw error;
+          return undefined;
+        }
       },
     }),
     [cache, mutate],
@@ -95,6 +126,8 @@ export function usePendingWrites(gameId: string) {
         entry: PendingEntryContent,
         isEdit: boolean,
       ) => queue.enqueue(game, setIndex, entry, isEdit),
+      sendNow: (setIndex: number, entry: PendingEntryContent) =>
+        queue.sendNow(game, setIndex, entry),
       flush: () => queue.flush(game),
       retry: () => queue.retry(game),
       discard: (entryId: string) => queue.discard(game, entryId),

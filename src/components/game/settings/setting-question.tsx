@@ -19,6 +19,7 @@ import {
   type TeamNames,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
+import { UNSAVED_TITLE } from "@/lib/features/game/unsaved-edit-text";
 import { cn } from "@/lib/utils";
 import type { ReactNode, RefObject } from "react";
 
@@ -74,27 +75,39 @@ export const SettingQuestion = <T,>({
 export const ResultQuestion = ({
   change,
   teams,
-  onConfirm,
+  notSaved,
   ...props
 }: Omit<QuestionProps, "title" | "action" | "children" | "cancel"> & {
   change: ResultChange;
   teams: TeamNames;
-}) => (
-  <Question
-    {...props}
-    title={`儲存並${change.action}？`}
-    action={change.action}
-    cancel="取消"
-    onConfirm={onConfirm}
-  >
-    {change.cards.map((card) => (
-      <ScoreCard key={card.label} card={card} teams={teams} />
-    ))}
-    <AlertDialogDescription className="text-subheadline">
-      {change.note}
-    </AlertDialogDescription>
-  </Question>
-);
+  notSaved?: string;
+}) =>
+  notSaved === undefined ? (
+    <Question
+      {...props}
+      title={`儲存並${change.action}？`}
+      action={change.action}
+      cancel="取消"
+    >
+      {change.cards.map((card) => (
+        <ScoreCard key={card.label} card={card} teams={teams} />
+      ))}
+      <AlertDialogDescription className="text-subheadline">
+        {change.note}
+      </AlertDialogDescription>
+    </Question>
+  ) : (
+    <Question
+      {...props}
+      title={UNSAVED_TITLE}
+      action="返回編輯"
+      onConfirm={props.onCancel}
+    >
+      <AlertDialogDescription className="text-subheadline">
+        {notSaved}
+      </AlertDialogDescription>
+    </Question>
+  );
 
 export const ConflictQuestion = ({
   setting,
@@ -121,8 +134,10 @@ export const ConflictQuestion = ({
 type QuestionProps = {
   title: string;
   action: string;
-  cancel: string;
-  returnFocusTo: RefObject<HTMLElement | null>;
+  cancel?: string;
+  returnFocusTo?: RefObject<HTMLElement | null>;
+  isLoading?: boolean;
+  loadingText?: string;
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -133,14 +148,19 @@ const Question = ({
   action,
   cancel,
   returnFocusTo,
+  isLoading = false,
+  loadingText,
   onConfirm,
   onCancel,
   children,
 }: QuestionProps) => (
   <AlertDialog
     open
-    canCloseWithEscape
-    onOpenChange={(open) => !open && onCancel()}
+    canCloseWithEscape={!isLoading}
+    onOpenChange={(open, details) => {
+      if (isLoading) details.cancel();
+      else if (!open) onCancel();
+    }}
   >
     <AlertDialogContent finalFocus={returnFocusTo}>
       <AlertDialogHeader>
@@ -148,8 +168,18 @@ const Question = ({
       </AlertDialogHeader>
       <AlertDialogBody>{children}</AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogCancel>{cancel}</AlertDialogCancel>
-        <Button onClick={onConfirm}>{action}</Button>
+        {cancel !== undefined && (
+          <AlertDialogCancel disabled={isLoading}>{cancel}</AlertDialogCancel>
+        )}
+        <Button
+          key={action}
+          autoFocus={cancel === undefined}
+          loading={isLoading}
+          loadingText={loadingText}
+          onClick={onConfirm}
+        >
+          {action}
+        </Button>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

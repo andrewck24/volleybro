@@ -42,6 +42,21 @@ function normalizeNetworkError(error: unknown): ApiClientError {
   return new ApiClientError(reason, { code: "TRANSIENT", reason, status: 503 });
 }
 
+function timeoutWith(
+  signal: AbortSignal | null | undefined,
+  timeoutMs: number,
+) {
+  const timeout = AbortSignal.timeout(timeoutMs);
+  if (!signal) return timeout;
+  const controller = new AbortController();
+  for (const source of [signal, timeout]) {
+    const abort = () => controller.abort(source.reason);
+    if (source.aborted) abort();
+    else source.addEventListener("abort", abort, { once: true });
+  }
+  return controller.signal;
+}
+
 export async function apiClient<T = unknown>(
   url: string,
   options?: RequestInit,
@@ -54,7 +69,7 @@ export async function apiClient<T = unknown>(
   try {
     res = await fetch(url, {
       ...options,
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: timeoutWith(options?.signal, timeoutMs),
     });
   } catch (error) {
     throw normalizeNetworkError(error);

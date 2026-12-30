@@ -1,5 +1,6 @@
 export {
   isSeqChanged,
+  isWinnerCorrectable,
   type InvalidEntryWrite,
   upsertEntries,
   planEntryUpserts,

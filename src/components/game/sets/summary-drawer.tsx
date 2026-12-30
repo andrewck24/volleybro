@@ -28,16 +28,23 @@ export const SetSummaryDrawer = ({
   open,
   onOpenChange,
   finalFocus,
+  onReopened,
 }: {
   gameId: string;
   setIndex: number;
   open: boolean;
   onOpenChange: () => void;
   finalFocus: RefObject<HTMLButtonElement | null>;
+  onReopened: () => void;
 }) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <LargeDrawerContent bottomSpacing={24} finalFocus={finalFocus}>
-      <SetSummaryContent key={setIndex} gameId={gameId} setIndex={setIndex} />
+      <SetSummaryContent
+        key={setIndex}
+        gameId={gameId}
+        setIndex={setIndex}
+        onReopened={onReopened}
+      />
     </LargeDrawerContent>
   </Drawer>
 );
@@ -45,9 +52,11 @@ export const SetSummaryDrawer = ({
 const SetSummaryContent = ({
   gameId,
   setIndex,
+  onReopened,
 }: {
   gameId: string;
   setIndex: number;
+  onReopened: () => void;
 }) => {
   const dispatch = useAppDispatch();
   const { game } = useGame(gameId);
@@ -109,7 +118,7 @@ const SetSummaryContent = ({
           />
         </TabsContent>
       </Tabs>
-      <EntriesEditDialog gameId={gameId} />
+      <EntriesEditDialog gameId={gameId} onReopened={onReopened} />
     </>
   );
 };
