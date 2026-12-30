@@ -35,12 +35,13 @@ import { apiClient } from "@/lib/api/api-client";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
 import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { personName } from "@/shared/person-name";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { RiUserLine } from "react-icons/ri";
 
 export function Account() {
   const { user, signInMarker, error: readError, mutate } = useUser();
   const window = usePageWindow();
+  const id = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const { popup, viewport } = useEditorViewport(window.isOpen);
   const [draft, setDraft] = useState("");
@@ -186,24 +187,25 @@ export function Account() {
             submitRef={submitRef}
             onSubmit={save}
           >
-            <label htmlFor="account-name">姓名</label>
+            <label htmlFor={id}>姓名</label>
             <Input
-              id="account-name"
+              id={id}
+              type="text"
+              name="name"
+              autoComplete="name"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               aria-invalid={changed && !normalized}
               aria-describedby={
                 changed && !normalized
-                  ? "account-name-description account-name-error"
-                  : "account-name-description"
+                  ? `${id}-description ${id}-error`
+                  : `${id}-description`
               }
             />
-            <p id="account-name-description">
-              隊伍管理員邀請你時，會看到這個姓名。
-            </p>
+            <p id={`${id}-description`}>隊伍管理員邀請你時，會看到這個姓名。</p>
             {changed && !normalized && (
               <p
-                id="account-name-error"
+                id={`${id}-error`}
                 role="alert"
                 className="text-sm text-error-text"
               >
