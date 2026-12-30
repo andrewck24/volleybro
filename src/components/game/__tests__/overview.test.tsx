@@ -214,6 +214,7 @@ describe("changing the settings of a finished set", () => {
       expect(question).toBeVisible();
       expect(question).toHaveAccessibleName(`儲存並${changed.action}？`);
       expect(busy).toBeDisabled();
+      expect(busy).toHaveAccessibleName("恢復中");
     },
   );
 

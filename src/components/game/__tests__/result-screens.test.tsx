@@ -6,6 +6,7 @@ import {
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
 import { rallyTo } from "@test/support/fixtures/rallies";
+import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
@@ -34,7 +35,7 @@ const withMatch = (game: ScoredGame, result: MatchResult | null) => ({
   result,
 });
 
-const capture = (path: string, respond: () => Response) => {
+const capture = (path: string, respond: () => Response | Promise<Response>) => {
   const puts: { expected: unknown; requested: unknown }[] = [];
   server.use(
     http.put(`/api/games/game-1${path}`, async ({ request }) => {
@@ -440,6 +441,27 @@ describe("the recording page", () => {
       expect(screen.getByRole("button", { name: "新的一局" })).toBeVisible();
     },
   );
+
+  it("keeps the question of 結束比賽 busy while it is saved", async () => {
+    const gate = deferred();
+    capture("/result", async () => {
+      await gate.promise;
+      return HttpResponse.json(
+        withMatch(createScoredGame(ended(RECORDED, "home", "match")), manual),
+      );
+    });
+    const { user } = await openRecordingPage(createScoredGame(RECORDED));
+    await openSettingsRow(user, /^結束比賽/);
+    await user.click(done());
+    await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
+
+    expect(
+      await confirmation().findByRole("button", { name: "儲存中" }),
+    ).toBeDisabled();
+    expect(confirmation().getByRole("button", { name: "取消" })).toBeDisabled();
+    gate.release();
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+  });
 
   it("closes the settings and goes on recording after 恢復比賽 opens its set", async () => {
     capture("/result", () => HttpResponse.json(createScoredGame(RECORDED)));
