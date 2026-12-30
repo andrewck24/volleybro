@@ -13,8 +13,10 @@ export const GameMoves = ({
   mode,
   className,
   swipe,
+  isPreselecting,
 }: {
   mode: GameDraftMode;
+  isPreselecting?: boolean;
   className?: string;
   swipe?: ReturnType<typeof useStepSwipe>;
 }) => {
@@ -49,7 +51,7 @@ export const GameMoves = ({
         )}
       >
         {status.panel === "home" ? (
-          <OursMoves mode={mode} />
+          <OursMoves mode={mode} isPreselecting={isPreselecting} />
         ) : (
           <OppoMoves mode={mode} />
         )}

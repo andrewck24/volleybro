@@ -57,6 +57,7 @@ export {
   isPointAction,
   faultsBeside,
   pointsBeside,
+  preselectedBeside,
   scoringActionsAt,
 } from "./scoring-actions";
 export {

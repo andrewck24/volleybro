@@ -15,10 +15,12 @@ export const GamePanel = ({
   gameId,
   mode,
   className,
+  isPreselecting,
 }: {
   gameId: string;
   mode: GameDraftMode;
   className?: string;
+  isPreselecting?: boolean;
 }) => {
   const dispatch = useAppDispatch();
   const { status, entryDraft: draft } = useAppSelector(
@@ -64,7 +66,12 @@ export const GamePanel = ({
       {status.panel === "substitutes" ? (
         <Substitutes gameId={gameId} mode={mode} className={className} />
       ) : (
-        <GameMoves mode={mode} className={className} swipe={swipe} />
+        <GameMoves
+          mode={mode}
+          className={className}
+          swipe={swipe}
+          isPreselecting={isPreselecting}
+        />
       )}
     </Panel>
   );

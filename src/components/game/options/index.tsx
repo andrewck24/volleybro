@@ -4,6 +4,7 @@ import {
   SetSettings,
   SettingsSection,
 } from "@/components/game/settings";
+import { SettingsTabs } from "@/components/game/settings/settings-tabs";
 import { SavedStatus } from "@/components/game/settings/setting-row";
 import { Stats } from "@/components/game/stats";
 import {
@@ -78,7 +79,7 @@ const SettingsSheet = ({
         <DialogTitle>比賽設定</DialogTitle>
         <DialogDescription srOnly>這場比賽的設定</DialogDescription>
       </DialogHeader>
-      <DialogBody onClickCapture={() => setIsSaved(false)}>
+      <SettingsTabs onClickCapture={() => setIsSaved(false)}>
         <SettingsSection title="本局設定">
           <SetSettings
             gameId={gameId}
@@ -88,7 +89,7 @@ const SettingsSheet = ({
           />
         </SettingsSection>
         {game && <MatchSettings game={game} onSaved={onSaved} />}
-      </DialogBody>
+      </SettingsTabs>
     </>
   );
 };

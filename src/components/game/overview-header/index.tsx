@@ -1,9 +1,10 @@
 "use client";
 import { LargeDrawerContent } from "@/components/game/large-drawer";
 import { MatchSettings } from "@/components/game/settings";
+import { SettingsTabs } from "@/components/game/settings/settings-tabs";
 import { SavedStatus } from "@/components/game/settings/setting-row";
 import { Button } from "@/components/ui/button";
-import { DialogBody, DialogHeader } from "@/components/ui/dialog";
+import { DialogHeader } from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerClose,
@@ -71,9 +72,9 @@ export const Header = ({ game }: { game: GameView }) => {
               這場比賽的設定
             </DrawerDescription>
           </DialogHeader>
-          <DialogBody onClickCapture={() => setIsSaved(false)}>
+          <SettingsTabs onClickCapture={() => setIsSaved(false)}>
             <MatchSettings game={game} onSaved={() => setIsSaved(true)} />
-          </DialogBody>
+          </SettingsTabs>
         </LargeDrawerContent>
       </Drawer>
     </header>
