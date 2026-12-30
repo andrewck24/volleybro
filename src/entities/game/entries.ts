@@ -1,5 +1,6 @@
 import { ValidationError, CommonReason, GameReason } from "@/entities/errors";
-import { isAllowedRally, scoreAt, winnerOf } from "./rallies";
+import { isAllowedRally, isRally, scoreAt, winnerOf } from "./rallies";
+import { deriveSetPhase, type JudgedSet } from "./results";
 import { replayLineups, type LineupEntry } from "./lineups";
 import {
   EntryType,
@@ -41,23 +42,39 @@ function allowedContent(entry: SubmittedEntry): EntryContent {
   return { type, id, seq, ...sides };
 }
 
-function assertEntryTypeAndWinnerUnchanged(
-  existing: Entry,
-  incoming: EntryContent,
-) {
+function assertEntryTypeUnchanged(existing: Entry, incoming: EntryContent) {
   if (existing.type !== incoming.type)
     throw new ValidationError(
       GameReason.ENTRY_TYPE_CHANGED,
       "An entry's type is fixed once it is created",
     );
+}
+
+type FinishableSet = Omit<JudgedSet, "entries"> & {
+  entries: readonly (DerivableEntry & Pick<EntryIdentity, "id">)[];
+};
+
+export const isWinnerCorrectable = (
+  set: FinishableSet,
+  entryId: string,
+): boolean =>
+  set.entries.findLast(isRally)?.id === entryId &&
+  !deriveSetPhase(set, set.entries.length).isSetInProgress;
+
+function assertWinnerChangeAllowed(
+  set: FinishableSet,
+  existing: Entry,
+  incoming: EntryContent,
+) {
   if (
     existing.type === EntryType.RALLY &&
     incoming.type === EntryType.RALLY &&
-    winnerOf(existing) !== winnerOf(incoming)
+    winnerOf(existing) !== winnerOf(incoming) &&
+    !isWinnerCorrectable(set, existing.id)
   )
     throw new ValidationError(
       GameReason.ENTRY_WINNER_CHANGED,
-      "The side that won a rally is fixed once it is recorded",
+      "Only the last rally of a finished set can change its winner",
     );
 }
 
@@ -117,7 +134,10 @@ type EntryUpsertStep =
   | { id: string; edited: Entry };
 
 export function planEntryUpserts<
-  S extends { startingLineups: SetLineups; entries: readonly Entry[] },
+  S extends Omit<JudgedSet, "entries"> & {
+    startingLineups: SetLineups;
+    entries: readonly Entry[];
+  },
 >(
   set: S,
   writes: readonly EntryWrite[],
@@ -158,9 +178,15 @@ export function planEntryUpserts<
       }
 
       assertEntrySequenceUnchanged(existing, entry);
-      assertEntryTypeAndWinnerUnchanged(existing, entry);
+      assertEntryTypeUnchanged(existing, entry);
 
       if (existing.recordedAt?.getTime() === at.getTime()) return [];
+
+      assertWinnerChangeAllowed(
+        { ...set, entries: [...stored.values()].sort((a, b) => a.seq - b.seq) },
+        existing,
+        entry,
+      );
 
       const edited: Entry = {
         ...entry,

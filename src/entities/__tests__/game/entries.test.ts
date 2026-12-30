@@ -101,6 +101,11 @@ describe("upsertEntries", () => {
 });
 
 describe("planEntryUpserts", () => {
+  const setTo = (targetScore: number, ...entries: EntryContent[]) => ({
+    ...setOf(...entries),
+    targetScore,
+  });
+
   it("creates an unknown id, stamping the recorder and the client's action time", () => {
     const result = planEntryUpserts(emptySet, [{ entry: rally(1), at }], "p1");
     if ("invalid" in result) throw new Error("expected a set");
@@ -196,10 +201,62 @@ describe("planEntryUpserts", () => {
         { entry: rally(1, "away"), at: later },
       ],
     ],
+    [
+      "an earlier rally of a set that is over",
+      setTo(2, rally(1), rally(2)),
+      [{ entry: rally(1, "away"), at: later }],
+    ],
   ])("rejects an edit of %s that changes the winner", (_, set, writes) => {
     expect(() => planEntryUpserts(set, writes, "p1")).toThrow(
       expect.objectContaining({ reason: GameReason.ENTRY_WINNER_CHANGED }),
     );
+  });
+
+  it.each([
+    ["that the score ended", setTo(2, rally(1), rally(2))],
+    [
+      "with a substitution after that rally",
+      setTo(2, rally(1), rally(2), sub(3, "a", "x")),
+    ],
+    [
+      "ended by hand",
+      {
+        ...setTo(25, rally(1), rally(2)),
+        result: { winner: "home" as const, endedBy: "set" as const },
+      },
+    ],
+  ])("accepts a new winner for the last rally of a set %s", (_, set) => {
+    const result = planEntryUpserts(
+      set,
+      [{ entry: rally(2, "away"), at: later }],
+      "p1",
+    );
+    expect(result).toMatchObject({
+      steps: [{ id: "rally-2", edited: rallyWonBy("away") }],
+    });
+  });
+
+  it("judges a new winner by the set as the earlier writes of its batch left it", () => {
+    const result = planEntryUpserts(
+      setTo(3, rally(1), rally(3)),
+      [
+        { entry: rally(2), at },
+        { entry: rally(3, "away"), at: later },
+      ],
+      "p1",
+    );
+    expect(result).toMatchObject({
+      steps: [
+        { id: "rally-2", created: {} },
+        { id: "rally-3", edited: rallyWonBy("away") },
+      ],
+    });
+  });
+
+  it("ignores a resent creation whose winner was changed after it was stored", () => {
+    const set = setTo(2, rally(1), rally(2, "away"));
+    const result = planEntryUpserts(set, [{ entry: rally(2), at }], "p1");
+    expect(result).toMatchObject({ steps: [], set: { entries: set.entries } });
   });
 
   it.each([

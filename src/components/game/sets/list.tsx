@@ -219,6 +219,9 @@ export const SetsList = ({ game }: { game: GameView }) => {
         open={summary.isOpen}
         onOpenChange={summary.close}
         finalFocus={rowOpener}
+        onReopened={() =>
+          router.push(`/game/${gameId}/sets/${selectedSet}/entry`)
+        }
       />
     </div>
   );

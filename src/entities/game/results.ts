@@ -26,7 +26,7 @@ type ScoredSet = {
   result?: SetResult | null;
 };
 
-type JudgedSet = {
+export type JudgedSet = {
   result?: SetResult | null;
   targetScore?: number;
   entries?: readonly DerivableEntry[];

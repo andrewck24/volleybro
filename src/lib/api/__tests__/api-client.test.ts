@@ -126,6 +126,41 @@ describe("apiClient", () => {
     });
   });
 
+  describe("with the caller's own signal", () => {
+    const hangUntilAborted = () =>
+      vi.spyOn(global, "fetch").mockImplementation(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            const signal = options!.signal!;
+            const abort = () => reject(signal.reason);
+            if (signal.aborted) abort();
+            else signal.addEventListener("abort", abort);
+          }),
+      );
+
+    it.each([
+      ["during the request", false],
+      ["before the request", true],
+    ])("stops when the caller aborts %s", async (_name, isEarly) => {
+      hangUntilAborted();
+      const controller = new AbortController();
+      if (isEarly) controller.abort();
+
+      const request = apiClient("/api/test", { signal: controller.signal });
+      controller.abort();
+
+      await expect(request).rejects.toMatchObject({ reason: "NETWORK_ERROR" });
+    });
+
+    it("still stops at the time limit", async () => {
+      hangUntilAborted();
+
+      await expect(
+        apiClient("/api/test", { signal: new AbortController().signal }, 5),
+      ).rejects.toMatchObject({ code: "TRANSIENT" });
+    });
+  });
+
   describe("on network failure", () => {
     it("normalises a fetch rejection into the same ApiClientError shape as an HTTP failure", async () => {
       server.use(http.get("/api/test", () => HttpResponse.error()));

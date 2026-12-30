@@ -248,7 +248,7 @@ const setEditingEntryStatus: CaseReducer<
   const set = game.sets[setIndex];
   const entry = set?.entries[entryIndex];
   if (!entry) return;
-  const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
+  const { isSetPoint } = deriveSetPhase(set, entryIndex);
   const isServing = isHomeServingAtEntry(set, entryIndex);
 
   state.editing.editWriteKey = null;
@@ -274,7 +274,7 @@ const setEditingEntryStatus: CaseReducer<
     isServing,
     scores: scoreAt(set.entries, entryIndex),
     entryIndex,
-    isSetInProgress,
+    isSetInProgress: true,
     isSetPoint: isSetPoint,
     panel: entry.type === EntryType.SUBSTITUTION ? "substitutes" : "away",
   };

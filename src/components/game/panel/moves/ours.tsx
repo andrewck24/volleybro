@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import {
   ACTION_TEXT,
   EntryType,
+  isWinnerCorrectable,
   scoringActionsAt,
   winnerOf,
   type TeamSide,
@@ -42,13 +43,15 @@ export const OursMoves = ({
   const { entryDraft: draft, status } = useAppSelector(
     (state) => state.game[mode],
   );
+  const set = game?.sets[setIndex];
   const editedEntry =
-    mode === "editing"
-      ? game?.sets[setIndex]?.entries[status.entryIndex]
-      : undefined;
+    mode === "editing" ? set?.entries[status.entryIndex] : undefined;
   const editedRally =
     editedEntry?.type === EntryType.RALLY ? editedEntry : undefined;
-  const lockedWinner = editedRally && winnerOf(editedRally);
+  const lockedWinner =
+    set && editedRally && !isWinnerCorrectable(set, editedRally.id)
+      ? winnerOf(editedRally)
+      : undefined;
   const row = draft.player?.row;
 
   const isLocked = (winner: TeamSide) =>

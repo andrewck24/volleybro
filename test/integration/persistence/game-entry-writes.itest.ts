@@ -5,6 +5,7 @@ import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
 import { Types } from "mongoose";
 import { useFakeAuth } from "../support/auth";
 import { callRoute } from "../support/request";
+import { playSets } from "../support/recording";
 import { oid, readRawGame, seedGame, type SeededGame } from "../support/seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
 
@@ -140,6 +141,37 @@ describe("identity-keyed entry writes", () => {
       editedBy: operator,
       editedAt,
     });
+  });
+
+  it("refuses a new winner for the last rally of a finished set after another recorder added a rally", async () => {
+    const played = await seedGame();
+    await playSets(played, [25, 23]);
+    const ref = { gameId: played.gameId, setIndex: 0 };
+    const instance = repo();
+    const internals = instance as unknown as {
+      findSet: (ref: unknown) => Promise<object>;
+    };
+    const finished = await internals.findSet(ref);
+    const wonByAway = (id: string, seq: number) =>
+      createRecordedRally({
+        id,
+        seq,
+        home: undefined,
+        away: { action: "attack-point" },
+      } as never);
+    await write(ref, [wonByAway("set-0-e49", 48)]);
+    vi.spyOn(internals, "findSet").mockResolvedValueOnce(finished);
+
+    await expect(
+      instance.upsertEntries(
+        ref,
+        [{ entry: wonByAway("set-0-e48", 47), at: editedAt }],
+        operator,
+      ),
+    ).rejects.toMatchObject({ reason: GameReason.ENTRY_WINNER_CHANGED });
+
+    const { entries } = (await readRawGame(played.gameId))!.sets[0];
+    expect(entries[47]).toHaveProperty("home");
   });
 
   it("stores a lower-sequence entry ahead of a higher one that arrived first", async () => {
