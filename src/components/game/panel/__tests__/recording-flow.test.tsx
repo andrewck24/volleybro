@@ -120,7 +120,8 @@ const send = async (puts: ReturnType<typeof answerEntries>) => {
 
 const by = (action: string, gamePlayerId = "p1") => ({ action, gamePlayerId });
 
-type Cause = [label: string, stored: object];
+type Look = "win plus" | "win minus" | "loss plus" | "loss minus";
+type Cause = [label: string, stored: object, look: Look];
 type Row = [player: number, action: string, causes: Cause[]];
 
 const ourPoint = (action: string, gamePlayerId: string, fault?: string) => ({
@@ -132,19 +133,29 @@ const PLAYER_ROWS: Row[] = [
   [
     BACK,
     "發球",
-    [["對方接發", ourPoint("serve-point", "p1", "reception-fault")]],
+    [
+      [
+        "對方接發",
+        ourPoint("serve-point", "p1", "reception-fault"),
+        "win minus",
+      ],
+    ],
   ],
   [
     FRONT,
     "攔網",
-    [["對方攻擊", ourPoint("block-point", "p3", "attack-fault")]],
+    [["對方攻擊", ourPoint("block-point", "p3", "attack-fault"), "win minus"]],
   ],
   [
     BACK,
     "攻擊",
     [
-      ["對方攔網", ourPoint("attack-point", "p1", "block-fault")],
-      ["對方防守", ourPoint("attack-point", "p1", "defense-fault")],
+      ["對方攔網", ourPoint("attack-point", "p1", "block-fault"), "win minus"],
+      [
+        "對方防守",
+        ourPoint("attack-point", "p1", "defense-fault"),
+        "win minus",
+      ],
     ],
   ],
 ];
@@ -157,8 +168,9 @@ const LOSS_ROWS: Row[] = [
       [
         "對方攔網",
         { home: by("attack-fault"), away: { action: "block-point" } },
+        "loss plus",
       ],
-      ["我方攻擊失誤", { home: by("attack-fault") }],
+      ["我方攻擊失誤", { home: by("attack-fault") }, "loss minus"],
     ],
   ],
   [
@@ -171,8 +183,9 @@ const LOSS_ROWS: Row[] = [
           home: by("block-fault", "p3"),
           away: { action: "attack-point" },
         },
+        "loss plus",
       ],
-      ["我方攔網失誤", { home: by("block-fault", "p3") }],
+      ["我方攔網失誤", { home: by("block-fault", "p3") }, "loss minus"],
     ],
   ],
   [
@@ -182,8 +195,9 @@ const LOSS_ROWS: Row[] = [
       [
         "對方發球",
         { home: by("reception-fault"), away: { action: "serve-point" } },
+        "loss plus",
       ],
-      ["我方接發失誤", { home: by("reception-fault") }],
+      ["我方接發失誤", { home: by("reception-fault") }, "loss minus"],
     ],
   ],
   [
@@ -193,8 +207,9 @@ const LOSS_ROWS: Row[] = [
       [
         "對方攻擊",
         { home: by("defense-fault"), away: { action: "attack-point" } },
+        "loss plus",
       ],
-      ["我方防守失誤", { home: by("defense-fault") }],
+      ["我方防守失誤", { home: by("defense-fault") }, "loss minus"],
     ],
   ],
 ];
@@ -206,11 +221,17 @@ const move = (outcome: "win" | "loss", action: string) =>
       .find((b) => b.getAttribute("data-move-outcome") === outcome)!,
   );
 
-const outcomes = () =>
+const lookOf = (element: HTMLElement) =>
+  `${element.getAttribute("data-move-outcome")} ${element.getAttribute("data-move-sign")}`;
+const looks = () =>
   screen
     .getAllByRole("button")
     .filter((element) => element.hasAttribute("aria-pressed"))
-    .map((element) => element.getAttribute("data-move-outcome"));
+    .map(lookOf);
+const actionButton = (look: Look, action: string) =>
+  screen
+    .getAllByRole("button", { name: action })
+    .find((b) => lookOf(b) === look);
 
 const flat = (rows: Row[]) =>
   rows.flatMap(([player, action, causes]) =>
@@ -230,12 +251,15 @@ describe("a point of ours", () => {
     async (player, action, causes) => {
       await open();
       await tapPlayer(player);
+
+      expect(actionButton("win plus", action)).toBeDefined();
+
       await move("win", action);
 
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方失誤（可略過）");
-      expect(outcomes()).toEqual(causes.map(() => "win"));
+      expect(looks()).toEqual(causes.map(([, , look]) => look));
       expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^10/);
     },
   );
@@ -300,12 +324,15 @@ describe("a point lost by our player", () => {
     async (player, action, causes) => {
       await open();
       await tapPlayer(player);
+
+      expect(actionButton("loss minus", action)).toBeDefined();
+
       await move("loss", action);
 
       expect(offered()).toEqual(causes.map(([label]) => label));
       expect(chosen()).toEqual([]);
       expect(title()).toBe("對方得分");
-      expect(outcomes()).toEqual(causes.map(() => "loss"));
+      expect(looks()).toEqual(causes.map(([, , look]) => look));
       expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^01/);
       expect(sendIcon()).not.toBeInTheDocument();
     },
@@ -334,6 +361,7 @@ describe("a point lost by our player", () => {
       await move("loss", action);
 
       expect(chosen()).toEqual([label]);
+      expect(looks()).toEqual(["loss minus"]);
 
       await tap(label);
 
@@ -374,12 +402,17 @@ describe("a point without one of our players", () => {
   it("starts with the two sides that can lose it", async () => {
     await open();
 
-    expect(offered()).toEqual(["我方失分不指定球員", "對方失分對方自己失誤"]);
+    expect(offered()).toEqual(["對方失分對方自己失誤", "我方失分不指定球員"]);
+    expect(looks()).toEqual(["win minus", "loss minus"]);
     expect(title()).toBe("點選上方球員，或下方失分方");
   });
 
   it.each([
-    ["我方失分", ["對方發球", "對方攻擊", "我方輪轉失誤"]],
+    [
+      "我方失分",
+      ["對方發球", "對方攻擊", "我方輪轉失誤"],
+      ["loss plus", "loss plus", "loss minus"],
+    ],
     [
       "對方失分",
       [
@@ -390,17 +423,16 @@ describe("a point without one of our players", () => {
         "對方二傳失誤",
         "對方輪轉失誤",
       ],
+      Array(6).fill("win minus"),
     ],
-  ])("offers the causes of %s with none chosen", async (side, causes) => {
+  ])("offers the causes of %s with none chosen", async (side, causes, look) => {
     await open();
     await tap(new RegExp(`^${side}\\s*(不指定|對方自己)`));
 
     expect(offered()).toEqual(causes);
     expect(chosen()).toEqual([]);
     expect(title()).toBe(`${side}原因`);
-    expect(outcomes()).toEqual(
-      causes.map(() => (side === "對方失分" ? "win" : "loss")),
-    );
+    expect(looks()).toEqual(look);
     expect(sendIcon()).not.toBeInTheDocument();
   });
 

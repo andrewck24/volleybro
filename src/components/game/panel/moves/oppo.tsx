@@ -28,7 +28,6 @@ import type {
 } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
-import { FiMinus, FiPlus } from "react-icons/fi";
 
 export const useSubmitEntryDraft = (gameId: string, mode: GameDraftMode) => {
   const dispatch = useAppDispatch();
@@ -92,7 +91,6 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
       : [];
   const isPoint = draftWinner(draft) === "home";
   const isStacked = !choice && loser === "away";
-  const Icon = isPoint ? FiPlus : FiMinus;
 
   return (
     <Container
@@ -104,7 +102,9 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
         return (
           <MoveButton
             key={`${cause.side}-${cause.action}`}
-            isPoint={isPoint}
+            isOurPoint={isPoint}
+            isScoringAction={isPointAction(cause.action)}
+            iconClassName={isStacked ? "size-6" : undefined}
             toggled={
               chosen?.side === cause.side && chosen.action === cause.action
             }
@@ -115,18 +115,12 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
             {...(isStacked && { "aria-label": label })}
           >
             {isStacked ? (
-              <>
-                <span className="flex flex-col items-start text-left">
-                  <span>{label.slice(0, 2)}</span>
-                  <span>{label.slice(2)}</span>
-                </span>
-                <Icon className="size-6" />
-              </>
+              <span className="flex flex-col items-start text-left">
+                <span>{label.slice(0, 2)}</span>
+                <span>{label.slice(2)}</span>
+              </span>
             ) : (
-              <>
-                {label}
-                <Icon />
-              </>
+              label
             )}
           </MoveButton>
         );

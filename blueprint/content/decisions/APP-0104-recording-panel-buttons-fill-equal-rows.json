@@ -4,7 +4,7 @@
   "title": "Recording-panel buttons fill equal rows of at least 44px",
   "capabilities": ["game-recording/rally-recording"],
   "context": "The buttons of the recording panel now depend on the step: the two losing sides, the actions of our player, or the causes of the rally. A step holds from one button to eight, and the six faults of the opponent stacked in one column fell below 44px on most phones.",
-  "decision": "Every step fills the panel with rows of equal height, at least 44px. The actions of our player use two columns. The two losing sides use two columns. Causes use one column, except the six faults of the opponent after our point without a chosen player action, which use two columns of three rows with each label on two left-aligned lines, \"對方\" over the fault, and the icon on the right. A zone whose rows do not fit scrolls inside the panel. The labels of actions and causes scale down on narrow screens.",
+  "decision": "Every step fills the panel with rows of equal height, at least 44px. The actions of our player use two columns. The two losing sides use one column, 對方失分 above 我方失分. Causes use one column, except the six faults of the opponent after our point without a chosen player action, which use two columns of three rows with each label on two left-aligned lines, \"對方\" over the fault, and the icon on the right. A zone whose rows do not fit scrolls inside the panel. The labels of actions and causes scale down on narrow screens.",
   "alternatives": [
     {
       "option": "One column for the six faults",

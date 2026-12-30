@@ -20,12 +20,11 @@ import { otherSide } from "@/lib/features/game/helpers";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
-import { FiMinus, FiPlus } from "react-icons/fi";
 import { RiRepeat2Line } from "react-icons/ri";
 
 const LOSERS: { loser: TeamSide; title: string; hint: string }[] = [
-  { loser: "home", title: "我方失分", hint: "不指定球員" },
   { loser: "away", title: "對方失分", hint: "對方自己失誤" },
+  { loser: "home", title: "我方失分", hint: "不指定球員" },
 ];
 
 export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
@@ -58,15 +57,15 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
 
   if (!row) {
     return (
-      <Container data-move-grid="home">
+      <Container data-move-grid="home" className="grid-cols-1">
         {LOSERS.map(({ loser, title, hint }) => {
           const winner = otherSide(loser);
           const toggled = draft.loser === loser;
-          const Icon = loser === "away" ? FiPlus : FiMinus;
           return (
             <MoveButton
               key={loser}
-              isPoint={loser === "away"}
+              isOurPoint={loser === "away"}
+              isScoringAction={false}
               toggled={toggled}
               onClick={() =>
                 choose(winner, () =>
@@ -89,7 +88,6 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
                   {hint}
                 </span>
               </span>
-              <Icon />
             </MoveButton>
           );
         })}
@@ -102,11 +100,11 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
       {scoringActionsAt(row).map((action) => {
         const winner = winnerOf({ home: { action } });
         const isPoint = winner === "home";
-        const Icon = isPoint ? FiPlus : FiMinus;
         return (
           <MoveButton
             key={action}
-            isPoint={isPoint}
+            isOurPoint={isPoint}
+            isScoringAction={isPoint}
             toggled={draft.choice === action}
             onClick={() =>
               choose(winner, () =>
@@ -118,7 +116,6 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
             className={cn(isLocked(winner) && "opacity-50")}
           >
             {ACTION_TEXT[action]}
-            <Icon />
           </MoveButton>
         );
       })}
