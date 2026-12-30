@@ -20,7 +20,7 @@ export const COPY = {
 export const STEPS = [
   { title: "選擇球員", body: "點選場上球員的背號。" },
   { title: "我方動作", body: "記下攻擊、攔網、接發等得失分動作。" },
-  { title: "對方失誤", body: "點選對方的失誤，沒看清楚可以略過。" },
+  { title: "對方失誤", body: "點選對方的失誤。" },
   { title: "確認並送出", body: "確認這一球的內容，送出後就能記下一球。" },
 ];
 
