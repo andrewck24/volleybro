@@ -83,7 +83,11 @@ afterEach(() => vi.useRealTimers());
 const draftRally = (dispatch: (action: unknown) => unknown) =>
   act(() => {
     dispatch(
-      gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
+      gameActions.setEntryDraftPlayer({
+        mode: "general",
+        id: "p1",
+        courtPosition: 1,
+      }),
     );
     dispatch(
       gameActions.setEntryDraftChoice({

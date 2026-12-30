@@ -1,7 +1,7 @@
 import { GameReason, ValidationError } from "@/entities/errors";
 import {
   lineupAtEntry,
-  rowOfZone,
+  rowOfCourtPosition,
   substituteIdsAtEntry,
   validateLineupPlayers,
 } from "@/entities/game";
@@ -122,7 +122,7 @@ describe("lineupAtEntry", () => {
     expect(ids(liberos)).toEqual(["s1"]);
   });
 
-  it("swaps the libero into zone 1 only while the home side receives", () => {
+  it("swaps the libero into courtPosition 1 only while the home side receives", () => {
     const set = setOf({ liberoReplacePosition: Position.MB });
 
     const { starting } = lineupAtEntry(set, 0, false);
@@ -209,7 +209,7 @@ describe("substituteIdsAtEntry", () => {
   });
 });
 
-describe("rowOfZone", () => {
+describe("rowOfCourtPosition", () => {
   it.each([
     [1, "back"],
     [2, "front"],
@@ -217,7 +217,7 @@ describe("rowOfZone", () => {
     [4, "front"],
     [5, "back"],
     [6, "back"],
-  ])("places zone %i in the %s row", (zone, row) => {
-    expect(rowOfZone(zone)).toBe(row);
+  ])("places courtPosition %i in the %s row", (courtPosition, row) => {
+    expect(rowOfCourtPosition(courtPosition)).toBe(row);
   });
 });

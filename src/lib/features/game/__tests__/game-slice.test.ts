@@ -102,7 +102,7 @@ describe("game-slice initialize discards the unsent draft of another game or set
       gameActions.setEntryDraftPlayer({
         mode: "general",
         id: "player-1",
-        zone: 1,
+        courtPosition: 1,
       }),
       gameActions.setEntryDraftChoice({
         mode: "general",

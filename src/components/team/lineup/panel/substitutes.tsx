@@ -23,7 +23,7 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
   const substituteCount = lineup?.substitutes.length ?? 0;
   const limit = substituteLimit(liberoCount);
   const isSubstituteFull = substituteCount >= limit;
-  const isEditingStarting = !!status.editingMember.zone;
+  const isEditingStarting = status.editingMember.index != null;
 
   const handleSubstituteClick = (player: PlayerView, index: number) => {
     if (isEditingStarting) {
@@ -31,7 +31,7 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
         lineupActions.replaceEditingPlayer({
           id: player.id,
           list: "substitutes",
-          zone: index + 1,
+          index,
         }),
       );
     } else {
@@ -39,13 +39,12 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
     }
   };
 
-  const handleOtherClick = (player: PlayerView, index: number) => {
+  const handleOtherClick = (player: PlayerView) => {
     if (isEditingStarting) {
       dispatch(
         lineupActions.replaceEditingPlayer({
           id: player.id,
           list: "",
-          zone: index + 1,
         }),
       );
     } else if (!isSubstituteFull) {
@@ -81,14 +80,14 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
         );
       })}
       <Separator content="以上為正式比賽 12 + 2 人名單" />
-      {others.map((player, index) => {
+      {others.map((player) => {
         return (
           <PickerRow
             key={player.id}
             icon={<RiUserLine className="size-6" />}
             code={player.number}
             label={player.name}
-            onClick={() => handleOtherClick(player, index)}
+            onClick={() => handleOtherClick(player)}
           />
         );
       })}

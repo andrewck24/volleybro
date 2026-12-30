@@ -18,7 +18,7 @@ import { game } from "@test/support/fixtures/editing-game";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 
 const OID = "507f1f77bcf86cd799439011";
-const ZONE = { back: 1, front: 3 };
+const COURT_POSITION = { back: 1, front: 3 };
 
 const passesSchema = (rally: Rally | null) =>
   RecordEntriesSchema.safeParse([
@@ -31,11 +31,15 @@ const passesSchema = (rally: Rally | null) =>
     },
   ]).success;
 
-const draftFor = (choice: ScoringAction, zone?: number) => {
+const draftFor = (choice: ScoringAction, courtPosition?: number) => {
   const store = makeStore();
-  if (zone)
+  if (courtPosition)
     store.dispatch(
-      gameActions.setEntryDraftPlayer({ mode: "general", id: OID, zone }),
+      gameActions.setEntryDraftPlayer({
+        mode: "general",
+        id: OID,
+        courtPosition,
+      }),
     );
   store.dispatch(gameActions.setEntryDraftChoice({ mode: "general", choice }));
   return store;
@@ -47,8 +51,10 @@ const rallyWith = (store: ReturnType<typeof makeStore>, cause: SideAction) => {
   return rallyOfDraft(store.getState().game.general.entryDraft);
 };
 
-const recordedByPlayer = (choice: ScoringAction, zone: number) =>
-  causesOf(choice).map((cause) => rallyWith(draftFor(choice, zone), cause));
+const recordedByPlayer = (choice: ScoringAction, courtPosition: number) =>
+  causesOf(choice).map((cause) =>
+    rallyWith(draftFor(choice, courtPosition), cause),
+  );
 
 const recordedWithout = (loser: TeamSide) =>
   playerlessCausesOf(loser).map((cause) => {
@@ -63,7 +69,7 @@ describe("the rally a finished draft is recorded as", () => {
       scoringActionsAt(row).map((action) => [row, action] as const),
     ),
   )("passes validation for every cause of a %s-row %s", (row, action) => {
-    const rallies = recordedByPlayer(action, ZONE[row]);
+    const rallies = recordedByPlayer(action, COURT_POSITION[row]);
 
     expect(rallies.length).toBeGreaterThan(0);
     expect(rallies).not.toContain(null);

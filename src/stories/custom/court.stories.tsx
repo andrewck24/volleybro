@@ -54,7 +54,7 @@ export const Default: Story = {
             player={p}
             toggled={false}
             list="libero"
-            zone={0}
+
             onClick={fn()}
           />
         ))}
@@ -66,7 +66,7 @@ export const Default: Story = {
             player={p}
             toggled={false}
             list="starting"
-            zone={i + 1}
+            courtPosition={i + 1}
             onClick={fn()}
           />
         ))}
@@ -88,7 +88,7 @@ export const EmptySlots: Story = {
           player={null}
           toggled={false}
           list="libero"
-          zone={0}
+
           onClick={fn()}
         />
         <PlaceholderCard />
@@ -100,7 +100,7 @@ export const EmptySlots: Story = {
             player={p}
             toggled={false}
             list="starting"
-            zone={i + 1}
+            courtPosition={i + 1}
             onClick={fn()}
           />
         ))}
@@ -110,7 +110,7 @@ export const EmptySlots: Story = {
             player={null}
             toggled={false}
             list="starting"
-            zone={i + 4}
+            courtPosition={i + 4}
             onClick={fn()}
           />
         ))}

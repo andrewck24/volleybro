@@ -731,7 +731,11 @@ describe("SummaryDrawer", () => {
     const store = initializedStore();
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
     renderDrawer(

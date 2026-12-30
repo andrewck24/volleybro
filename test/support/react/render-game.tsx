@@ -36,7 +36,7 @@ function gameProviders(game: Game, options: Options) {
       gameActions.setEntryDraftPlayer({
         mode: editingEntryIndex === undefined ? "general" : "editing",
         id: selectedPlayerId,
-        zone: 1,
+        courtPosition: 1,
       }),
     );
   const wrapper = ({ children }: { children: ReactNode }) => (
