@@ -110,7 +110,7 @@ describe("SetOptionsPanel submitting state", () => {
       options: { serve: "away", time: expect.any(Object) },
       targetScore: 21,
     });
-    expect(await screen.findByText("新一局已開始")).toBeInTheDocument();
+    expect(screen.queryByText("新一局已開始")).not.toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");
   });
 

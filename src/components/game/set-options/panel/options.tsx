@@ -104,10 +104,7 @@ export const Options = ({
       void mutate((known) => withKnownEntries(result, known), {
         revalidate: false,
       });
-      toast({
-        title: "成功",
-        description: isNewSet ? "新一局已開始" : "本局設定已儲存",
-      });
+      if (!isNewSet) toast({ title: "成功", description: "本局設定已儲存" });
       if (isNewSet) router.push(`/game/${gameId}/sets/${setIndex}/entry`);
     } catch (error) {
       if (
