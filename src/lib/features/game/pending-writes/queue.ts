@@ -3,6 +3,7 @@ import type { EntryType } from "@/entities/game";
 import { toWriteError } from "@/lib/features/game/actions/flush-pending-writes";
 import {
   isQueuedBy,
+  isRejectedCreation,
   isRejectedWrite,
   isRetryableStatus,
   writeKey,
@@ -256,9 +257,17 @@ export function createPendingWriteQueue({
       );
   }
 
+  function writesBefore(entry: PendingEntryContent, queued: PendingEntry[]) {
+    return queued.some(
+      (item) => item.entry.id === entry.id && isRejectedCreation(item),
+    )
+      ? queued.filter((item) => item.entry.seq < entry.seq)
+      : queued;
+  }
+
   async function runFlush(
     game: SendScope,
-    onlySet?: number,
+    only?: { setIndex: number; before: PendingEntryContent },
   ): Promise<FlushResult> {
     const { gameId, userId, canSend } = game;
     const bySetIndex = groupWrites(writesFor(userId)).get(gameId);
@@ -266,9 +275,11 @@ export function createPendingWriteQueue({
 
     let failure: FlushResult = { ok: true };
     for (const [si, queued] of bySetIndex) {
-      if (onlySet !== undefined && si !== onlySet) continue;
+      if (only && si !== only.setIndex) continue;
       if (!canSend()) break;
-      const items = sendableWrites(queued);
+      const items = sendableWrites(
+        only ? writesBefore(only.before, queued) : queued,
+      );
       if (items.length === 0) continue;
       const keys = items.map((p) => writeKey(p.entry));
       const result = await transport.send(
@@ -506,7 +517,10 @@ export function createPendingWriteQueue({
     }
 
     async function sendEntry(current: SendScope): Promise<FlushResult> {
-      const flushed = await runFlush(current, setIndex);
+      const flushed = await runFlush(current, {
+        setIndex,
+        before: entry,
+      });
       if (!flushed.ok && directFailure(flushed.error).status !== "refused")
         return flushed;
       const before = setWrites().filter(
@@ -516,16 +530,16 @@ export function createPendingWriteQueue({
             item.entry.seq < entry.seq &&
             isQueuedBy(item, current.userId)),
       );
+      if (before.some((item) => !isSameEntry(item) && isRejectedWrite(item))) {
+        result = { status: "blocked" };
+        return { ok: true };
+      }
       if (
         before.some(
           (item) => !isRejectedWrite(item) || !isQueuedBy(item, current.userId),
         )
       )
         return { ok: true };
-      if (before.some((item) => !isSameEntry(item))) {
-        result = { status: "blocked" };
-        return { ok: true };
-      }
       isSent = current.canSend();
       const answer = await transport.send(gameId, setIndex, [entry], current);
       if (!answer) return { ok: true };

@@ -1,3 +1,4 @@
+import { deferred } from "@test/support/gates";
 import { HttpResponse } from "msw";
 import { ApiClientError } from "@/lib/api/api-client";
 import {
@@ -91,7 +92,8 @@ describe("flushPendingWrites", () => {
 
   it("drops a request without an answer when the caller aborts it", async () => {
     const controller = new AbortController();
-    const requests = answerEntries(() => new Promise<Response>(() => {}));
+    const gate = deferred();
+    const requests = answerEntries(() => gate.promise.then(unavailable));
     const send = flushPendingWrites("game-1", 0, entries, {
       userId: "recorder",
       canSend: () => !controller.signal.aborted,

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0105",
+  "title": "An edit that changes a set or match result is sent directly and never enters the pending-write queue",
+  "capabilities": [
+    "game-recording/rally-recording",
+    "game-recording/persistence"
+  ],
+  "context": "APP-0008 makes the pending-write queue the single source of truth for what the server has not confirmed, so that a rally advances at once and sends itself later. An edit that gives the last rally of a finished set to the other side is different: it opens the set, and perhaps the match, again. In the queue, an offline edit locked the edit window without a message, showed a result the server did not have, and could open the set again much later, when nobody expected it.",
+  "decision": "An edit that changes a set or match result needs a connection. It is sent directly, alone, after the unsent writes of its set, in the same order of sends, and with the same recorder checks, write lock and handling of the answer as the queue. It has 15 seconds; when the answer is unknown, the match is read once more for up to 5 seconds, and the edit counts as saved when that reading shows it. Otherwise the app changes nothing, sends nothing later and tells the recorder. The rule of APP-0008 stays for every other write: new rallies, substitutions and edits that change no result.",
+  "alternatives": [
+    {
+      "option": "Queue the edit like every other write and explain the wait",
+      "reason": "The set could open again minutes later on another page, and the app would show a result that the server may still refuse."
+    },
+    {
+      "option": "Queue the edit and withdraw it when it fails",
+      "reason": "A withdrawn write may already be on its way or stored on the device by another tab, so the message that nothing was saved could be wrong more often."
+    },
+    {
+      "option": "Send the edit without sending the unsent writes of the set first",
+      "reason": "The server judges the winner on the rallies it has. An unsent rally of the same set would change the score and which rally is the last."
+    }
+  ],
+  "consequences": [
+    "Something the server has not confirmed can exist outside the queue, but only while the confirmation is on screen.",
+    "A direct send stops a queued send of the same match that is still waiting for an answer. That write stays queued and is stored once.",
+    "A request that reaches the server after the last reading can still be stored although the recorder was told that it was not. Sending the same change again is safe."
+  ],
+  "revisitTriggers": [
+    "Another kind of write must not wait in the queue.",
+    "The server can confirm or cancel a write by its identity, which would remove the late case."
+  ],
+  "originChange": "last-rally-winner"
+}

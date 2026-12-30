@@ -19,6 +19,7 @@ import {
   type TeamNames,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
+import { UNSAVED_TITLE } from "@/lib/features/game/unsaved-edit-text";
 import { cn } from "@/lib/utils";
 import type { ReactNode, RefObject } from "react";
 
@@ -98,7 +99,7 @@ export const ResultQuestion = ({
   ) : (
     <Question
       {...props}
-      title="尚未儲存"
+      title={UNSAVED_TITLE}
       action="返回編輯"
       onConfirm={props.onCancel}
     >

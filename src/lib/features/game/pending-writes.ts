@@ -20,7 +20,7 @@ export const isRejectedWrite = ({
   lastError.status !== UNAUTHORIZED_STATUS &&
   !isRetryableStatus(lastError.status);
 
-const isRejectedCreation = (
+export const isRejectedCreation = (
   item: Pick<PendingEntry, "lastError" | "isEdit">,
 ): boolean => isRejectedWrite(item) && item.isEdit !== true;
 

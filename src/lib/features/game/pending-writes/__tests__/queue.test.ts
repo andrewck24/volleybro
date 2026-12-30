@@ -725,18 +725,53 @@ describe("an edit that changes a result, sent without the queue", () => {
     ]);
   });
 
-  it("replaces a refused write of the same rally only once it is saved", async () => {
-    const { store, queue, sent, answers } = await setup();
-    const older = { ...edit, at: "2026-10-27T01:00:00.000Z" };
-    queue.enqueue(game, 0, older, false);
-    queue.enqueue(game, 0, { ...earlier("after", 10) }, false);
-    store.dispatch(
+  const refuse = (
+    { dispatch }: ReturnType<typeof makeStore>,
+    entry: Parameters<typeof writeKey>[0],
+  ) =>
+    dispatch(
       pendingWritesActions.flushFailed({
-        keys: [writeKey(older)],
+        keys: [writeKey(entry)],
         retryable: false,
         lastError: { code: "VALIDATION", reason: "X", status: 400 },
       }),
     );
+  const unsentEdited = { ...edit, at: "2026-10-27T01:00:00.000Z" };
+
+  it("names the refused earlier rally while the edited rally itself waits behind it", async () => {
+    const { store, queue, sent } = await setup();
+    const refused = earlier("before");
+    queue.enqueue(game, 0, refused, false);
+    queue.enqueue(game, 0, unsentEdited, false);
+    refuse(store, refused);
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "blocked" });
+    expect(sent).toEqual([]);
+    expect(pendingOf(store).map(({ id }) => id)).toEqual(["before", "last"]);
+  });
+
+  it("sends a corrected earlier rally before the edit of a rally that was refused too", async () => {
+    const { store, queue, sent } = await setup();
+    queue.enqueue(game, 0, earlier("corrected"), false);
+    queue.enqueue(game, 0, unsentEdited, false);
+    queue.enqueue(game, 0, earlier("after", 10), false);
+    refuse(store, unsentEdited);
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "saved" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent.map(({ ids }) => ids)).toEqual([
+      ["corrected"],
+      ["last"],
+      ["after"],
+    ]);
+    expect(pendingOf(store)).toEqual([]);
+  });
+
+  it("replaces a refused write of the same rally only once it is saved", async () => {
+    const { store, queue, sent, answers } = await setup();
+    queue.enqueue(game, 0, unsentEdited, false);
+    queue.enqueue(game, 0, { ...earlier("after", 10) }, false);
+    refuse(store, unsentEdited);
     answers.push(Promise.resolve(failedWith(503)));
 
     expect(await queue.sendNow(game, 0, edit)).toEqual({

@@ -5,6 +5,8 @@ export type UnsavedEdit =
   | Exclude<DirectSendResult, { status: "saved" }>
   | { status: "offline" };
 
+export const UNSAVED_TITLE = "尚未儲存";
+
 const RESEND = "請確認連線後再送出一次。";
 
 const TEXT = {

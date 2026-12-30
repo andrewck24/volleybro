@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/use-toast";
 import {
   deriveSetPhase,
   EntryType,
@@ -29,9 +30,14 @@ import {
   type ResultChange,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
-import { unsavedEditText } from "@/lib/features/game/unsaved-edit-text";
+import {
+  UNSAVED_TITLE,
+  unsavedEditText,
+} from "@/lib/features/game/unsaved-edit-text";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { useLayoutEffect, useRef, useState } from "react";
+
+export type SendState = "idle" | "sending" | "unsaved" | "signed-out";
 
 type Question = {
   change: ResultChange;
@@ -41,17 +47,18 @@ type Question = {
 export const EntriesEdit = ({
   gameId,
   writing,
-  onUnsaved,
+  onSendChange,
   onReopened,
 }: {
   gameId: string;
   writing: boolean;
-  onUnsaved: () => void;
+  onSendChange: (state: SendState) => void;
   onReopened?: () => void;
 }) => {
   const dispatch = useAppDispatch();
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
   const { sendNow } = usePendingWritesContext();
+  const { toast } = useToast();
   const { isOn: isPreselecting } = useCausePreselection();
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
@@ -86,13 +93,17 @@ export const EntriesEdit = ({
     const after = applyEntry(game, setIndex, { id, seq, ...rally });
     const change = describeResultChange(game, after);
     if (change) return { change, isSetReopening: isSetOpen(after) };
-    return isSetOpen(game) ? lastUnsaved : null;
+    const lastRally = game.sets[setIndex]!.entries.findLast(
+      ({ type }) => type === EntryType.RALLY,
+    );
+    return isSetOpen(game) && lastRally?.id === id ? lastUnsaved : null;
   };
 
   const handleSubmit = () => {
     const rally = rallyOfDraft(draft);
     const next = rally && questionFor(rally);
     if (!next) {
+      onSendChange("idle");
       void submitEntryDraft();
       return;
     }
@@ -105,6 +116,8 @@ export const EntriesEdit = ({
     const rally = rallyOfDraft(draft);
     if (!question || !rally || isSending) return;
     setIsSending(true);
+    onSendChange("sending");
+    isLeaving.current = true;
     const result = navigator.onLine
       ? await sendNow(setIndex, {
           type: EntryType.RALLY,
@@ -114,16 +127,24 @@ export const EntriesEdit = ({
           at: new Date().toISOString(),
         })
       : { status: "offline" as const };
-    if (!isMounted.current) return;
-    if (result.status !== "saved") {
+    const text =
+      result.status === "saved" ? undefined : unsavedEditText(result);
+    if (!isMounted.current) {
+      if (text)
+        toast({ title: UNSAVED_TITLE, description: text, variant: "error" });
+      return;
+    }
+    if (text) {
+      const isSignedOut = result.status === "signed-out";
+      isLeaving.current = isSignedOut;
       setIsSending(false);
       setLastUnsaved(question);
-      setNotSaved(unsavedEditText(result));
-      onUnsaved();
+      setNotSaved(text);
+      onSendChange(isSignedOut ? "signed-out" : "unsaved");
     } else if (question.isSetReopening && onReopened) {
-      isLeaving.current = true;
       onReopened();
     } else {
+      isLeaving.current = false;
       dispatch(gameActions.closeEntryEdit());
     }
   };
