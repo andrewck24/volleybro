@@ -69,7 +69,7 @@ What a batch of entry writes makes of a set is decided by two pure functions in 
 - Whether another attempt is worth making has exactly one home. The flush, the restore and the expiry rule read the same threshold, so none of them can disagree about which failures are worth carrying.
 - Storage that cannot be read or cannot be understood is cleared rather than left to be re-read on every start. The single exception is a snapshot from a newer version, which may belong to a build the user is also running.
 - The Mongoose schema marks the action of a rally side as required and lists its values, and neither mark runs on an entry write. Every entry is written through `bulkWrite`, and Mongoose validates only the `insertOne` and `replaceOne` operations in one — `runValidators` is ignored for the rest. Casting still applies, so a value of the wrong type is refused while a missing one and one outside an enum are not. The marks are a record of what a rally cannot do without, not a guard; the guard is in the domain layer.
-- Matches of the earlier format are converted once for each database by a script in `scripts/migrations/`. The app reads only the current format.
+- Every stored match has the current format, and the app reads no other. A match in an earlier format has to be converted before the app can open it.
 
 ## Constraints
 
