@@ -4,7 +4,7 @@ import {
   type ResultDestination,
   type ResultPage,
 } from "@/lib/features/game/helpers";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 export type ResultRoute = {
   page: ResultPage;
@@ -31,24 +31,20 @@ export const useFollowResult = ({
     };
   }, []);
 
-  return useCallback(
-    async (change: ResultChange | null, save: () => Promise<boolean>) => {
-      onSavingChange(true);
-      const isSaved = await save();
-      if (!isMounted.current) return;
+  return async (change: ResultChange | null, save: () => Promise<boolean>) => {
+    onSavingChange(true);
+    const isSaved = await save();
+    if (!isMounted.current) return;
 
-      const destination =
-        route && isSaved ? resultDestination(change, route) : "stay";
-      const isPageOpening =
-        destination !== "stay" && route?.page === "overview";
-      if (!isPageOpening) {
-        onSavingChange(false);
-        onSettled();
-      }
-      if (!isSaved) return;
-      if (!isPageOpening) onSaved(destination);
-      if (destination !== "stay") route?.onLeave(destination);
-    },
-    [onSavingChange, onSettled, onSaved, route],
-  );
+    const destination =
+      route && isSaved ? resultDestination(change, route) : "stay";
+    const isPageOpening = destination !== "stay" && route?.page === "overview";
+    if (!isPageOpening) {
+      onSavingChange(false);
+      onSettled();
+    }
+    if (!isSaved) return;
+    if (!isPageOpening) onSaved(destination);
+    if (destination !== "stay") route?.onLeave(destination);
+  };
 };

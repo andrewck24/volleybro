@@ -45,6 +45,17 @@ describe("describeResultChange", () => {
     ).toMatchObject({ opened: [], ended: [1] });
   });
 
+  it("names a set that ends in a match ended by hand", () => {
+    const before = gameOf(
+      { winner: "home", endedBy: "manual" },
+      createScoredSet(21, 10),
+    );
+
+    expect(
+      describeResultChange(before, withTargetScore(before, 0, 21)),
+    ).toMatchObject({ opened: [], ended: [0] });
+  });
+
   it("leaves out a set that was in progress before the change", () => {
     const before = gameOf(null, won(), createScoredSet(15, 10));
 

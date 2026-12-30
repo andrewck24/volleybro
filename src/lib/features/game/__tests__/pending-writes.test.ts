@@ -438,11 +438,6 @@ describe("queued substitutions", () => {
 
 describe("applyFlushedEntries in a match ended by hand", () => {
   const manual = { winner: "home", endedBy: "manual" };
-  const lost = (home: number, away: number) => ({
-    ...rallyTo(home, away),
-    home: undefined,
-    away: { action: "attack-point" },
-  });
   const flushed = (entries: object[]) =>
     applyFlushedEntries(
       {
@@ -454,13 +449,14 @@ describe("applyFlushedEntries in a match ended by hand", () => {
     );
 
   it("opens the match when the last rally went to the other side", () => {
-    expect(
-      flushed(ralliesTo(25, 23).with(-1, lost(25, 23) as never)),
-    ).toMatchObject({ result: null, sets: [{ result: null }] });
+    expect(flushed(ralliesTo(25, 23).with(-1, rallyTo(23, 25)))).toMatchObject({
+      result: null,
+      sets: [{ result: null }],
+    });
   });
 
   it("leaves the match over when the answer holds a late rally of another device", () => {
-    expect(flushed([...ralliesTo(25, 23), lost(25, 24)])!.result).toEqual(
+    expect(flushed([...ralliesTo(25, 23), rallyTo(24, 25)])!.result).toEqual(
       manual,
     );
   });

@@ -14,6 +14,7 @@ import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
   openOverviewPage,
+  querySettingsSheet,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -64,8 +65,6 @@ type User = ReturnType<typeof userEvent.setup>;
 const dialog = () => within(screen.getByRole("dialog"));
 const settings = () =>
   screen.getByRole("dialog", { name: "比賽設定", hidden: true });
-const settingsSheet = () =>
-  screen.queryByRole("dialog", { name: "比賽設定", hidden: true });
 const targetRow = () => screen.findByRole("button", { name: /^目標分數/ });
 const editor = (setIndex = 0) =>
   screen.queryByRole("dialog", { name: `第 ${setIndex + 1} 局目標分數` });
@@ -197,7 +196,7 @@ describe("editing a set's target score", () => {
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "結束第 1 局" }));
 
-    await waitFor(() => expect(settingsSheet()).not.toBeInTheDocument());
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
     expect(editor()).not.toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "新的一局" }),
@@ -205,6 +204,32 @@ describe("editing a set's target score", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "比賽設定" })).toHaveFocus(),
     );
+  });
+
+  it("closes the sheet after a target ends the set and its match", async () => {
+    const game = createScoredGame(
+      createScoredSet(25, 10, { win: true }),
+      createScoredSet(23, 10),
+    );
+    const bestOfThree = {
+      ...game,
+      info: { ...game.info, format: { ...game.info.format, maxSets: 3 } },
+    };
+    answerTarget(() =>
+      HttpResponse.json({
+        ...withTarget(bestOfThree, 1, 21, true),
+        result: byScore(true),
+      }),
+    );
+    const { user } = await openRecordingPage(bestOfThree, 1);
+    await openEditor(user);
+
+    await typeCustom(user, "21");
+    await user.click(done());
+    await user.click(screen.getByRole("button", { name: "結束比賽" }));
+
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(editor(1)).not.toBeInTheDocument();
   });
 
   it("closes only the question on Escape and keeps the input", async () => {

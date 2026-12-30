@@ -2,6 +2,7 @@ import { PUT as writeEntries } from "@/app/api/games/[gameId]/sets/entries/route
 import { PUT as changeTarget } from "@/app/api/games/[gameId]/sets/target/route";
 import { EntryType } from "@/entities/game";
 import { GameReason } from "@/entities/errors";
+import { Game as GameModel } from "@/infrastructure/db/mongoose/schemas/game";
 import { silenceConsoleError } from "@test/support/http/route-request";
 import { useFakeAuth } from "../support/auth";
 import { withFailPoint } from "../support/failpoint";
@@ -162,6 +163,31 @@ describe("PUT /api/games/:id/sets/entries changing a rally's winner", () => {
       expect(res.status).toBe(500);
       expect(await storedGame(seeded)).toEqual(before);
     });
+  });
+
+  it("opens a match that is ended by hand while the rally is being written", async () => {
+    await playSets(seeded, [25, 23], [12, 8]);
+    const bulkWrite = GameModel.bulkWrite.bind(GameModel);
+    const spy = vi
+      .spyOn(GameModel, "bulkWrite")
+      .mockImplementationOnce(async (...args) => {
+        const ended = await endMatch(seeded, {
+          winner: "home",
+          sets: [{ setIndex: 1, winner: "away" }],
+        });
+        expect(ended.status).toBe(200);
+        return bulkWrite(...args);
+      });
+
+    expect((await giveToAway(0, 47)).status).toBe(200);
+
+    expect(spy.mock.calls.length).toBeGreaterThan(1);
+    const stored = await storedGame(seeded);
+    expect(stored.result).toBeNull();
+    expect(stored.sets.map(({ result }) => result)).toEqual([
+      null,
+      { winner: "away", endedBy: "set" },
+    ]);
   });
 
   it("leaves the rallies of a next set as they were", async () => {

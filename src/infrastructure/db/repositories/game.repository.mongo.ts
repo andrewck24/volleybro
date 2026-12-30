@@ -412,12 +412,12 @@ export class GameRepositoryImpl implements IGameRepository {
 
         if (!ops.length) return true;
         const { entries } = planned.set;
-        const mayOpenMatch = changesKnownWinner(stored.entries, entries);
+        const canOpenMatch = changesKnownWinner(stored.entries, entries);
         const session = await this.model.db.startSession();
         const conflict = new Error("Entry batch lost a race");
         try {
           await session.withTransaction(async () => {
-            const before = mayOpenMatch
+            const before = canOpenMatch
               ? (await this.findSnapshot(ref.gameId, session)).game
               : null;
             const result = await this.model.bulkWrite(ops, {

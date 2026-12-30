@@ -10,6 +10,7 @@ import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
   openOverviewPage,
+  querySettingsSheet,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -397,8 +398,6 @@ describe("a match result another device changed", () => {
 });
 
 describe("the recording page", () => {
-  const sheet = () =>
-    screen.queryByRole("dialog", { name: "比賽設定", hidden: true });
   const manual = { winner: "home", endedBy: "manual" } as const;
   const RECORDED = createScoredSet(20, 15);
   const EMPTY = createScoredSet(0, 0);
@@ -437,7 +436,7 @@ describe("the recording page", () => {
       await user.click(done());
       await user.click(confirmation().getByRole("button", { name: action }));
 
-      await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+      await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
       expect(screen.getByRole("button", { name: "新的一局" })).toBeVisible();
     },
   );
@@ -451,7 +450,7 @@ describe("the recording page", () => {
     await press(user, "恢復比賽");
     await user.click(confirmation().getByRole("button", { name: "恢復比賽" }));
 
-    await waitFor(() => expect(sheet()).not.toBeInTheDocument());
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
     expect(screen.getByTestId("recording-controls")).toBeInTheDocument();
   });
 
@@ -479,7 +478,7 @@ describe("the recording page", () => {
     );
 
     expect(await screen.findByText("已儲存")).toBeVisible();
-    expect(sheet()).toBeVisible();
+    expect(querySettingsSheet()).toBeVisible();
     expect(screen.getByRole("button", { name: /^結束比賽/ })).toBeVisible();
   });
 

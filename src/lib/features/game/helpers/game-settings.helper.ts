@@ -206,7 +206,9 @@ export function describeResultChange(
       (i) => !isSetRecordable(before, i) && isSetRecordable(after, i),
     ),
     ended: setIndexes.filter(
-      (i) => isSetRecordable(before, i) && !isSetRecordable(after, i),
+      (i) =>
+        (isSetRecordable(before, i) && !isSetRecordable(after, i)) ||
+        (from.sets[i] === null && to.sets[i] !== null),
     ),
     cards: [
       ...changedSets.map((i) => ({

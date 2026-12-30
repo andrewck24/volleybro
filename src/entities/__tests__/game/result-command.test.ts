@@ -152,11 +152,6 @@ describe("opening a set of a match ended by hand", () => {
       ...change,
     }),
   });
-  const lost = (home: number, away: number) => ({
-    ...rallyTo(home, away),
-    home: undefined,
-    away: { action: "attack-point" as const },
-  });
 
   it("opens the match with a raised target and leaves its other sets over", () => {
     const opened = openMatchWithSet(
@@ -186,7 +181,7 @@ describe("opening a set of a match ended by hand", () => {
   });
 
   it("opens the match when the last rally goes to the other side", () => {
-    const entries = ralliesTo(25, 23).with(-1, lost(25, 23));
+    const entries = ralliesTo(25, 23).with(-1, rallyTo(23, 25));
 
     expect(
       openMatchWithEntries(handEnded, withSet(0, { entries }), 0).result,
@@ -194,7 +189,7 @@ describe("opening a set of a match ended by hand", () => {
   });
 
   it("leaves the match over when a late new rally makes the set go on", () => {
-    const entries = [...ralliesTo(25, 23), lost(25, 24)];
+    const entries = [...ralliesTo(25, 23), rallyTo(24, 25)];
 
     expect(
       openMatchWithEntries(handEnded, withSet(0, { entries }), 0).result,

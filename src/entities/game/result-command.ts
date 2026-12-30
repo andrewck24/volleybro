@@ -107,9 +107,9 @@ export function openMatchWithSet<G extends CommandGame>(
   setIndex: number,
 ): G {
   if (!isManuallyEnded(after.result)) return after;
-  const wasOver = !!deriveGameResults(before).sets[setIndex];
-  const isOver = !!deriveGameResults(after).sets[setIndex];
-  return wasOver && !isOver ? reopenMatch(after) : after;
+  const isOverBefore = !!deriveGameResults(before).sets[setIndex];
+  const isOverAfter = !!deriveGameResults(after).sets[setIndex];
+  return isOverBefore && !isOverAfter ? reopenMatch(after) : after;
 }
 
 export const openMatchWithEntries = <
