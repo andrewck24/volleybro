@@ -1,7 +1,7 @@
-import type { NewSetConfirmation } from "@/entities/result-command";
+import type { NewSetConfirmation } from "@/entities/game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
-import { EntryType, MoveType } from "@/entities/game";
 import { callRoute } from "./request";
 import type { SeededGame } from "./seed";
 import { GameRepositoryImpl } from "@/infrastructure/db/repositories";
@@ -24,27 +24,23 @@ export const addSet = (
     body: { lineup, options: { serve: "home" }, targetScore, confirmed },
   });
 
-export const recordRally = async (
+export const recordUpTo = async (
   { gameId }: SeededGame,
   setIndex: number,
-  [home, away]: Score,
-  seq = 0,
+  score: Score,
 ) => {
   const res = await callRoute(recordEntries, {
     gameId,
     method: "PUT",
     query: { si: setIndex },
-    body: [
-      {
-        type: EntryType.RALLY,
-        id: `set-${setIndex}-rally-${seq}`,
-        seq,
-        at: "2026-03-01T10:00:00.000Z",
-        win: home > away,
-        home: { score: home, type: MoveType.ATTACK, num: 0 },
-        away: { score: away, type: MoveType.ATTACK, num: 0 },
-      },
-    ],
+    body: ralliesTo(...score).map(({ type, id, seq, home, away }) => ({
+      type,
+      id: `set-${setIndex}-${id}`,
+      seq,
+      at: "2026-03-01T10:00:00.000Z",
+      home,
+      away,
+    })),
   });
   expect(res.status).toBe(200);
   return res.json as { setCompletionConfirmed?: boolean };
@@ -57,7 +53,7 @@ export const playSet = async (
   targetScore?: number,
 ) => {
   expect((await addSet(seeded, setIndex, targetScore)).status).toBe(201);
-  await recordRally(seeded, setIndex, score);
+  await recordUpTo(seeded, setIndex, score);
 };
 
 export const playSets = async (seeded: SeededGame, ...scores: Score[]) => {

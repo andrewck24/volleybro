@@ -1,14 +1,17 @@
 import {
   EntryType,
-  MoveType,
-  Side,
   type Entry,
-  type EntryContent,
+  type EntryIdentity,
   type EntryRecord,
+  type Rally,
+  type SubmittedEntry,
 } from "@/entities/game";
 import type { EntryView } from "@/lib/features/game/types";
 
-type RallyEntry = Extract<EntryContent, { type: EntryType.RALLY }>;
+type RallyEntry = { type: EntryType.RALLY } & EntryIdentity & Rally;
+export type EntryContent =
+  | RallyEntry
+  | Exclude<SubmittedEntry, { type: EntryType.RALLY }>;
 type SubstitutionEntry = Extract<
   EntryContent,
   { type: EntryType.SUBSTITUTION }
@@ -28,18 +31,20 @@ const recorded: EntryRecord = {
 type Overrides<T> = Partial<T> & Partial<EntryRecord>;
 
 export function createRecordedRally(
-  overrides: Overrides<RallyEntry> = {},
+  overrides: Partial<EntryIdentity & EntryRecord> &
+    (Rally | { home?: never; away?: never }) = {},
 ): Entry & RallyEntry {
   return {
     type: EntryType.RALLY,
     id: "entry-1",
     seq: 0,
-    win: true,
-    home: { score: 1, type: MoveType.ATTACK, num: 0 },
-    away: { score: 0, type: MoveType.ATTACK, num: 0 },
+    ...(!overrides.home &&
+      !overrides.away && {
+        away: { action: "attack-fault" },
+      }),
     ...recorded,
     ...overrides,
-  };
+  } as Entry & RallyEntry;
 }
 
 export function createRecordedSubstitution(
@@ -49,7 +54,7 @@ export function createRecordedSubstitution(
     type: EntryType.SUBSTITUTION,
     id: "entry-sub-1",
     seq: 1,
-    team: Side.HOME,
+    team: "home",
     players: {
       in: "64b0000000000000000000a2",
       out: "64b0000000000000000000a3",
@@ -57,4 +62,14 @@ export function createRecordedSubstitution(
     ...recorded,
     ...overrides,
   };
+}
+
+export function contentOf({
+  recordedBy: _recordedBy,
+  recordedAt: _recordedAt,
+  editedBy: _editedBy,
+  editedAt: _editedAt,
+  ...content
+}: Entry & RallyEntry) {
+  return content;
 }

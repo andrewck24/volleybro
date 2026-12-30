@@ -1,6 +1,8 @@
-import { seqAt } from "@/lib/features/game/helpers/queries/entry-seq.helper";
-import { getPreviousScores } from "@/lib/features/game/helpers/queries/previous-scores.helper";
-import { getSetLineup } from "@/lib/features/game/helpers/queries/set-lineup.helper";
+import {
+  fromLineupDraft,
+  getSetLineup,
+  toLineupDraft,
+} from "@/lib/features/game/helpers/queries/set-lineup.helper";
 import { getSetOptions } from "@/lib/features/game/helpers/queries/set-options.helper";
 import {
   getTeamNames,
@@ -13,19 +15,32 @@ import {
   getSetScores,
   matchStateOf,
   resultLabel,
-  scoringOf,
+  formatOf,
   WINNER_LABELS,
   withKnownEntries,
-  withScoring,
+  withFormat,
   withTargetScore,
   type ResultCard,
   type ResultChange,
-  type Scoring,
+  type Format,
 } from "@/lib/features/game/helpers/game-settings.helper";
 import {
   applyEntry,
   deriveEntryPhase,
 } from "@/lib/features/game/helpers/optimistic/rally.helper";
+import {
+  autoCauseOf,
+  canClearCause,
+  causesOf,
+  draftOfRally,
+  draftSides,
+  draftWinner,
+  isDraftSubmittable,
+  otherSide,
+  preselectedCauseOf,
+  playerlessCausesOf,
+  rallyOfDraft,
+} from "@/lib/features/game/helpers/rally-draft.helper";
 import { applySubstitution } from "@/lib/features/game/helpers/optimistic/substitution.helper";
 
 export {
@@ -33,22 +48,33 @@ export {
   applySubstitution,
   deriveEntryPhase,
   describeResultChange,
-  getPreviousScores,
+  autoCauseOf,
+  canClearCause,
+  causesOf,
+  draftOfRally,
+  draftSides,
+  draftWinner,
+  isDraftSubmittable,
+  otherSide,
+  preselectedCauseOf,
+  playerlessCausesOf,
+  rallyOfDraft,
   getSetScores,
   matchStateOf,
   resultLabel,
   WINNER_LABELS,
-  seqAt,
+  fromLineupDraft,
   getSetLineup,
+  toLineupDraft,
   getSetOptions,
   getTeamNames,
   getTeamsStats,
-  scoringOf,
+  formatOf,
   withKnownEntries,
-  withScoring,
+  withFormat,
   withTargetScore,
   type ResultCard,
   type ResultChange,
-  type Scoring,
+  type Format,
   type TeamNames,
 };

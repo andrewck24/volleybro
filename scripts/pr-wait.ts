@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const execFileAsync = promisify(execFile);
 
-export const REQUIRED_CHECKS = ["Verify", "Vercel", "PR metadata"];
+export const REQUIRED_CHECKS = ["Verify", "Vercel – volleybro", "PR metadata"];
 const FAILED_STATES = new Set([
   "FAILURE",
   "CANCELLED",

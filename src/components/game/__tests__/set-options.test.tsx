@@ -1,15 +1,13 @@
 import Game from "@/components/game";
 import GameOverview from "@/components/game/overview";
 import { Position } from "@/entities/team";
-import { withLineupPlayerRemoved } from "@/lib/features/team/lineup";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { createLineupGame } from "@test/support/fixtures/lineup-game";
-import { createRecordedRally } from "@test/support/fixtures/entries";
 import {
   createScoredGame,
   createScoredSet,
-  rally,
 } from "@test/support/fixtures/scored-game";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
 import { deferred } from "@test/support/gates";
 import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
@@ -32,7 +30,7 @@ type Game = ReturnType<typeof createLineupGame>;
 const game = createLineupGame();
 const [firstSet] = game.sets;
 const [otherSet] = createLineupGame({
-  starting: { 0: { id: "s1" } },
+  starting: { 0: { gamePlayerId: "s1" } },
   serve: "away",
 }).sets;
 const gameWith = (...sets: Game["sets"]): Game => ({ ...game, sets });
@@ -167,16 +165,22 @@ describe("SetOptions dialog", () => {
 
   it("starts the first set after filling the removed starter's libero replacement position", async () => {
     const original = firstSet!.startingLineups.home;
-    const lineup = withLineupPlayerRemoved(
-      {
-        ...original,
-        liberos: [...original.liberos, { id: "s2", position: Position.L }],
-        substitutes: [{ id: "s1" }],
-        options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
+    const lineup = {
+      ...original,
+      starting: original.starting.with(2, {
+        gamePlayerId: null,
+        position: Position.OP,
+      }),
+      liberos: [
+        ...original.liberos,
+        { gamePlayerId: "s2", position: Position.L },
+      ],
+      substitutes: [{ gamePlayerId: "s1" }],
+      options: {
+        liberoReplaceMode: 1 as const,
+        liberoReplacePosition: Position.OP as const,
       },
-      "starting",
-      2,
-    );
+    };
     const fromNewMatch = {
       ...game,
       teams: { ...game.teams, home: { ...game.teams.home, lineup } },
@@ -212,7 +216,7 @@ describe("SetOptions dialog", () => {
       expect(submitted).toMatchObject({
         lineup: {
           starting: expect.arrayContaining([
-            { id: "s1", position: Position.OP },
+            { gamePlayerId: "s1", position: Position.OP },
           ]),
           options: { liberoReplaceMode: 1, liberoReplacePosition: Position.OP },
         },
@@ -301,12 +305,7 @@ describe("SetOptions dialog", () => {
     const requests = recordNewSetRequests();
     const finishedSet = {
       ...firstSet!,
-      entries: [
-        createRecordedRally({
-          home: { score: 25, type: 2, num: 0 },
-          away: { score: 20, type: 2, num: 0 },
-        }),
-      ],
+      entries: ralliesTo(25, 20),
     };
     const { user, updateGame } = await setUp(
       <Game gameId="game-1" setIndex={0} />,
@@ -328,36 +327,17 @@ describe("SetOptions dialog", () => {
     ...createScoredSet(13, 9),
     result: { winner: "home", endedBy: "set" },
   } as const;
-  const newRally = rally(14, 9, "e2", 1);
-  const editedRally = {
-    ...rally(14, 9),
-    editedAt: "2026-12-23T00:00:00.000Z",
-  };
+  const newRally = rallyTo(14, 9);
 
   it.each([
     {
-      written: "a rally",
       action: "a set was being saved",
-      entry: newRally,
-      isEdit: false,
       open: openFirstSet,
       submit: "儲存設定",
       answer: createScoredGame(scoredSet),
     },
     {
-      written: "an edit",
-      action: "a set was being saved",
-      entry: editedRally,
-      isEdit: true,
-      open: openFirstSet,
-      submit: "儲存設定",
-      answer: createScoredGame(scoredSet),
-    },
-    {
-      written: "a rally",
       action: "a new set was starting",
-      entry: newRally,
-      isEdit: false,
       open: openNewSet,
       submit: "開始新一局",
       answer: createScoredGame(scoredSet, {
@@ -366,8 +346,8 @@ describe("SetOptions dialog", () => {
       }),
     },
   ])(
-    "keeps $written written while $action",
-    async ({ entry, isEdit, open, submit, answer }) => {
+    "keeps a rally written while $action",
+    async ({ open, submit, answer }) => {
       const answered = deferred();
       server.use(
         http.all("/api/games/game-1/sets", async () => {
@@ -375,7 +355,7 @@ describe("SetOptions dialog", () => {
           return HttpResponse.json(answer);
         }),
       );
-      answerEntries(() => HttpResponse.json({ entries: [entry] }));
+      answerEntries(() => HttpResponse.json({ entries: [newRally] }));
       const { user, store } = await openOverviewPage(
         createScoredGame(scoredSet),
       );
@@ -394,8 +374,8 @@ describe("SetOptions dialog", () => {
           pendingWritesActions.enqueued({
             gameId: "game-1",
             setIndex: 0,
-            entry: { ...entry, at: "2026-12-23T00:00:00.000Z" },
-            isEdit,
+            entry: { ...newRally, at: "2026-12-23T00:00:00.000Z" },
+            isEdit: false,
           } as never),
         );
       });

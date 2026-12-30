@@ -82,10 +82,10 @@ Components that render their own dimming `Overlay` (Dialog, AlertDialog, Drawer)
 - **WHEN** the application shell renders
 - **THEN** the `body` element's background resolves to `--background`, and no page-level container relies on `--accent` for its base surface
 
-#### Scenario: Route-scoped PWA status bar colour
+#### Scenario: Route-scoped PWA status bar color
 
 - **WHEN** a standalone PWA route group renders
-- **THEN** its layout SHALL render `StatusBarColor` with the semantic token its header sits on, which writes the resolved colour to `theme-color` and mirrors it onto `document.documentElement.style.backgroundColor` and `document.body.style.backgroundColor`
+- **THEN** its layout SHALL render `StatusBarColor` with the semantic token its header sits on, which writes the resolved color to `theme-color` and mirrors it onto `document.documentElement.style.backgroundColor` and `document.body.style.backgroundColor`
 - **AND** this inline body backdrop SHALL NOT be treated as the page content background, SHALL NOT use `--accent`, and SHALL be cleaned up when the route unmounts
 
 #### Scenario: PWA launch fallback matches the brand splash
@@ -98,13 +98,13 @@ Components that render their own dimming `Overlay` (Dialog, AlertDialog, Drawer)
 
 - **WHEN** an overlay-backed modal (Dialog or AlertDialog) is open in standalone PWA mode
 - **THEN** the modal overlay element SHALL cover the full web content viewport using `inset-0`
-- **AND** it SHALL NOT mutate the route-scoped status bar colour or body backdrop to emulate the scrim in an iOS-owned status-bar region
+- **AND** it SHALL NOT mutate the route-scoped status bar color or body backdrop to emulate the scrim in an iOS-owned status-bar region
 
 #### Scenario: Expanded recording drawer respects the PWA system chrome boundary
 
 - **WHEN** the recording summary drawer is expanded in standalone PWA mode
 - **THEN** the drawer overlay element SHALL cover the full web content viewport using `inset-0`
-- **AND** neither the expanded drawer nor the idle drawer peek SHALL mutate the route-scoped status bar colour or body backdrop
+- **AND** neither the expanded drawer nor the idle drawer peek SHALL mutate the route-scoped status bar color or body backdrop
 
 #### Scenario: Card inside a modal is distinguished by shadow
 

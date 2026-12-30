@@ -1,5 +1,4 @@
-import { EntryType, MatchCategory, MoveType, Side } from "@/entities/game";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { EntryType, MatchCategory } from "@/entities/game";
 import {
   CreateGameSchema,
   CreateSetSchema,
@@ -12,7 +11,7 @@ const OID = "507f1f77bcf86cd799439011";
 const gameBody = () => ({
   info: {
     category: MatchCategory.SENIOR,
-    scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 },
   },
   teams: {
     home: { id: OID, name: "Home", players: [] },
@@ -25,9 +24,8 @@ const rally = () => ({
   id: "r1",
   seq: 0,
   at: "2026-03-01T10:00:00.000Z",
-  win: true,
-  home: { score: 1, type: MoveType.ATTACK, num: 0 },
-  away: { score: 0, type: MoveType.ATTACK, num: 0 },
+  home: { action: "attack-point", gamePlayerId: OID },
+  away: { action: "block-fault" },
 });
 
 const lineup = () => ({
@@ -77,7 +75,7 @@ describe("CreateGameSchema", () => {
 
   it("rejects a number sent as a string instead of coercing it", () => {
     const body = gameBody();
-    body.info.scoring.setCount = "5" as unknown as number;
+    body.info.format.maxSets = "5" as unknown as number;
     expect(() => CreateGameSchema.parse(body)).toThrow();
   });
 
@@ -92,30 +90,36 @@ describe("CreateGameSchema", () => {
 });
 
 describe("RecordEntriesSchema", () => {
-  it.each([
-    ["turns the recorder's empty player id into null", "", null],
-    ["leaves a real player id alone", OID, OID],
-  ])("%s", (_label, sent, stored) => {
-    const r = rally();
-    (r.home as Record<string, unknown>).player = { id: sent, zone: 1 };
-    const [parsed] = RecordEntriesSchema.parse([r]);
-    expect(parsed).toMatchObject({ home: { player: { id: stored } } });
+  it.each<[string, Record<string, unknown>]>([
+    [
+      "an empty player id",
+      { home: { action: "attack-point", gamePlayerId: "" } },
+    ],
+    [
+      "a player id that is not an ObjectId",
+      { home: { action: "attack-point", gamePlayerId: "nope" } },
+    ],
+    ["a null side", { away: null }],
+    ["a stored score", { score: { home: 1, away: 0 } }],
+    ["a stored winner", { win: true }],
+  ])("rejects a rally with %s", (_label, overrides) => {
+    expect(() =>
+      RecordEntriesSchema.parse([{ ...rally(), ...overrides }]),
+    ).toThrow();
   });
 
-  it("rejects a player id that is neither empty nor an ObjectId", () => {
-    const r = rally();
-    (r.home as Record<string, unknown>).player = { id: "nope", zone: 1 };
-    expect(() => RecordEntriesSchema.parse([r])).toThrow();
-  });
+  it("takes a rally of one side", () => {
+    const { home: _home, ...opponentFault } = rally();
 
-  it("bounds num by the scoring-moves table", () => {
-    const ok = rally();
-    ok.home.num = scoringMoves.length - 1;
-    expect(() => RecordEntriesSchema.parse([ok])).not.toThrow();
-
-    const over = rally();
-    over.home.num = scoringMoves.length;
-    expect(() => RecordEntriesSchema.parse([over])).toThrow();
+    expect(RecordEntriesSchema.parse([opponentFault])).toEqual([
+      {
+        type: EntryType.RALLY,
+        id: "r1",
+        seq: 0,
+        at: new Date("2026-03-01T10:00:00.000Z"),
+        away: { action: "block-fault" },
+      },
+    ]);
   });
 
   it("rejects a time that is not an ISO 8601 instant", () => {
@@ -131,16 +135,18 @@ describe("RecordEntriesSchema", () => {
 describe("CreateSetSchema", () => {
   it("rejects an empty string where a lineup player id belongs", () => {
     const body = {
-      lineup: { ...lineup(), starting: [{ id: "" }] },
+      lineup: { ...lineup(), starting: [{ gamePlayerId: "" }] },
       options: { serve: "home" as const },
+      targetScore: 25,
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();
   });
 
   it("rejects an undeclared field nested inside a lineup player", () => {
     const body = {
-      lineup: { ...lineup(), starting: [{ id: OID, extra: true }] },
+      lineup: { ...lineup(), starting: [{ gamePlayerId: OID, extra: true }] },
       options: { serve: "home" as const },
+      targetScore: 25,
     };
     expect(() => CreateSetSchema.parse(body)).toThrow();
   });
@@ -152,7 +158,7 @@ describe("RecordEntriesSchema substitutions", () => {
     id: "s1",
     seq: 0,
     at: "2026-03-01T10:00:00.000Z",
-    team: Side.HOME,
+    team: "home",
     players: { in: OID, out: OID },
   });
 
@@ -162,8 +168,11 @@ describe("RecordEntriesSchema substitutions", () => {
     ).not.toThrow();
   });
 
-  it("rejects an empty string for either substituted player", () => {
-    const body = { ...substitution(), players: { in: "", out: OID } };
+  it.each([
+    ["in", { in: "", out: OID }],
+    ["out", { in: OID, out: "" }],
+  ])("rejects an empty string for the player who goes %s", (_, players) => {
+    const body = { ...substitution(), players };
     expect(() => RecordEntriesSchema.parse([body])).toThrow();
   });
 

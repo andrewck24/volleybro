@@ -1,7 +1,6 @@
 import { GamePanel } from "@/components/game/panel";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -23,39 +22,15 @@ describe("GamePanel entry progress bar", () => {
     const homeSegment = screen.getByRole("button", { name: "我方得失分紀錄" });
     expect(homeSegment).toHaveAttribute("aria-disabled", "true");
     expect(
-      screen.getByRole("button", { name: "選擇球員或對方失誤" }),
+      screen.getByRole("button", { name: "點選上方球員，或下方失分方" }),
     ).toHaveAttribute("aria-current", "step");
 
     await userEvent.click(homeSegment);
 
     expect(
-      screen.getByRole("button", { name: "選擇球員或對方失誤" }),
+      screen.getByRole("button", { name: "點選上方球員，或下方失分方" }),
     ).toHaveAttribute("aria-current", "step");
     expect(homeSegment).toHaveAttribute("aria-disabled", "true");
-  });
-
-  it("handles opponent errors without selecting a player", async () => {
-    setUpPanel();
-
-    const errorButton = await screen.findByRole("button", {
-      name: `對方${scoringMoves[10]!.text}失誤`,
-    });
-
-    await userEvent.click(errorButton);
-
-    const segments = screen
-      .getAllByRole("button")
-      .filter(
-        (btn) =>
-          btn.hasAttribute("aria-current") || btn.hasAttribute("aria-disabled"),
-      );
-    expect(segments).toHaveLength(2);
-    expect(
-      screen.getByRole("button", { name: "選擇球員或對方失誤" }),
-    ).not.toHaveAttribute("aria-current");
-    expect(
-      screen.getByRole("button", { name: "對方得失分紀錄" }),
-    ).toHaveAttribute("aria-current", "step");
   });
 });
 
@@ -72,16 +47,17 @@ describe("GamePanel step highlight follows the shown moves panel", () => {
         }),
       );
       reduxStore.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: "block-fault",
         }),
       );
     });
 
-    expect(
-      screen.getByRole("button", { name: "對方得失分紀錄" }),
-    ).toHaveAttribute("aria-current", "step");
+    expect(screen.getByRole("button", { name: "對方得分" })).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
     expect(screen.queryByText("替補")).not.toBeInTheDocument();
 
     await userEvent.click(
@@ -91,16 +67,15 @@ describe("GamePanel step highlight follows the shown moves panel", () => {
       screen.getByRole("button", { name: "我方得失分紀錄" }),
     ).toHaveAttribute("aria-current", "step");
     expect(
-      screen.getByRole("button", { name: "對方得失分紀錄" }),
+      screen.getByRole("button", { name: "對方得分" }),
     ).not.toHaveAttribute("aria-current");
     expect(screen.getByText("替補")).toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "對方得失分紀錄" }),
+    await userEvent.click(screen.getByRole("button", { name: "對方得分" }));
+    expect(screen.getByRole("button", { name: "對方得分" })).toHaveAttribute(
+      "aria-current",
+      "step",
     );
-    expect(
-      screen.getByRole("button", { name: "對方得失分紀錄" }),
-    ).toHaveAttribute("aria-current", "step");
     expect(screen.queryByText("替補")).not.toBeInTheDocument();
   });
 });

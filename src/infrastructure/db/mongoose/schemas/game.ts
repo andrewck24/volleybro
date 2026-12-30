@@ -3,15 +3,17 @@ import {
   MatchCategory,
   MatchDivision,
   MatchPhase,
-  MoveType,
-  Side,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
   type MatchResult,
+  type ScoringAction,
+  type SetLineup,
+  type SetLineups,
   type SetResult,
+  type TeamSide,
 } from "@/entities/game";
-import {
-  lineupSchema,
-  type LineupDocument,
-} from "@/infrastructure/db/mongoose/schemas/team";
+import { Position } from "@/entities/team";
+import { lineupOptionsSchema } from "@/infrastructure/db/mongoose/schemas/team";
 import {
   Schema,
   model,
@@ -28,10 +30,10 @@ interface MatchDocument extends Document {
   phase?: MatchPhase;
   division?: MatchDivision;
   category?: MatchCategory;
-  scoring: {
-    setCount: number | null;
+  format: {
+    maxSets: number | null;
     targetScore?: number;
-    decidingSetPoints: number;
+    decidingSetTargetScore: number;
   };
   location?: {
     city?: string;
@@ -63,10 +65,10 @@ const matchSchema = new Schema<MatchDocument>({
     enum: Object.values(MatchCategory).filter((v) => typeof v === "number"),
     default: MatchCategory.NONE,
   },
-  scoring: {
-    setCount: { type: Number, default: 3 },
+  format: {
+    maxSets: { type: Number },
     targetScore: { type: Number },
-    decidingSetPoints: { type: Number, default: 15 },
+    decidingSetTargetScore: { type: Number, required: true },
   },
   location: {
     city: { type: String },
@@ -79,80 +81,19 @@ const matchSchema = new Schema<MatchDocument>({
   },
 });
 
-interface PlayerStatsDocument extends Document {
-  [MoveType.SERVING]: {
-    success: number;
-    error: number;
-  };
-  [MoveType.ATTACK]: {
-    success: number;
-    error: number;
-  };
-  [MoveType.BLOCKING]: {
-    success: number;
-    error: number;
-  };
-  [MoveType.RECEPTION]: {
-    success: number;
-    error: number;
-  };
-  [MoveType.DEFENSE]: {
-    success: number;
-    error: number;
-  };
-  [MoveType.SETTING]: {
-    success: number;
-    error: number;
-  };
-}
-
-const playerStatsSchema = new Schema<PlayerStatsDocument>(
-  {
-    [MoveType.SERVING]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.ATTACK]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.BLOCKING]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.RECEPTION]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.DEFENSE]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.SETTING]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-  },
-  { _id: false },
-);
-
 interface PlayerDocument extends Document {
-  playerId: Types.ObjectId | null;
-  name: string;
+  id: Types.ObjectId;
+  playerId?: Types.ObjectId;
+  name?: string;
   number: number;
-  stats: PlayerStatsDocument[];
 }
 
 const playerSchema = new Schema<PlayerDocument>(
   {
-    playerId: {
-      type: Schema.Types.ObjectId,
-      ref: "Player",
-      default: null,
-    },
+    id: { type: Schema.Types.ObjectId, required: true },
+    playerId: { type: Schema.Types.ObjectId, ref: "Player" },
     name: { type: String },
     number: { type: Number },
-    stats: [{ type: playerStatsSchema }],
   },
   { _id: false },
 );
@@ -178,39 +119,20 @@ const staffSchema = new Schema<StaffDocument>(
   { _id: false },
 );
 
-interface TeamStatsDocument extends Document {
-  [MoveType.SERVING]: { success: number; error: number };
-  [MoveType.ATTACK]: { success: number; error: number };
-  [MoveType.BLOCKING]: { success: number; error: number };
-  [MoveType.RECEPTION]: { success: number; error: number };
-  [MoveType.DEFENSE]: { success: number; error: number };
-  [MoveType.SETTING]: { success: number; error: number };
-  [MoveType.UNFORCED]: { success: number; error: number };
-  rotation: number;
-  timeout: number;
-  substitution: number;
-  challenge: number;
-}
-
-const teamStatsSchema = new Schema<TeamStatsDocument>(
+const setLineupPlayerSchema = new Schema(
   {
-    [MoveType.SERVING]: { success: { type: Number }, error: { type: Number } },
-    [MoveType.ATTACK]: { success: { type: Number }, error: { type: Number } },
-    [MoveType.BLOCKING]: { success: { type: Number }, error: { type: Number } },
-    [MoveType.RECEPTION]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    [MoveType.DEFENSE]: { success: { type: Number }, error: { type: Number } },
-    [MoveType.SETTING]: { success: { type: Number }, error: { type: Number } },
-    [MoveType.UNFORCED]: {
-      success: { type: Number },
-      error: { type: Number },
-    },
-    rotation: { type: Number },
-    timeout: { type: Number },
-    substitution: { type: Number },
-    challenge: { type: Number },
+    gamePlayerId: { type: Schema.Types.ObjectId, default: null },
+    position: { type: String, enum: Position },
+  },
+  { _id: false },
+);
+
+const setLineupSchema = new Schema(
+  {
+    options: { type: lineupOptionsSchema },
+    starting: [{ type: setLineupPlayerSchema }],
+    liberos: [{ type: setLineupPlayerSchema }],
+    substitutes: [{ type: setLineupPlayerSchema }],
   },
   { _id: false },
 );
@@ -221,8 +143,7 @@ interface TeamDocument extends Document {
   nickname?: string;
   players: PlayerDocument[];
   staffs: StaffDocument[];
-  stats: TeamStatsDocument[];
-  lineup: { [key: number]: Types.ObjectId };
+  lineup?: SetLineup;
 }
 
 const teamSchema = new Schema<TeamDocument>({
@@ -234,58 +155,48 @@ const teamSchema = new Schema<TeamDocument>({
   nickname: { type: String },
   players: [{ type: playerSchema }],
   staffs: [{ type: staffSchema }],
-  stats: [{ type: teamStatsSchema }],
-  lineup: { type: lineupSchema },
+  lineup: { type: setLineupSchema },
 });
 
-interface RallyDetailDocument extends Document {
-  score: number;
-  type: MoveType;
-  num: number;
-  player: {
-    playerId: Types.ObjectId | null;
-    zone: number;
-  };
+interface RallyActionDocument extends Document {
+  action: ScoringAction;
+  gamePlayerId?: Types.ObjectId;
 }
 
-const rallyDetailSchema = new Schema<RallyDetailDocument>(
+const rallyActionSchema = new Schema<RallyActionDocument>(
   {
-    score: { type: Number, required: true },
-    type: {
-      type: Number,
+    action: {
+      type: String,
       required: true,
-      enum: Object.values(MoveType).filter((v) => typeof v === "number"),
+      enum: [...POINT_ACTIONS, ...FAULT_ACTIONS],
     },
-    num: { type: Number, required: true },
-    player: {
-      playerId: { type: Schema.Types.ObjectId, ref: "Player", default: null },
-      zone: { type: Number },
-    },
+    gamePlayerId: { type: Schema.Types.ObjectId },
   },
   { _id: false },
 );
 
 interface RallyDocument extends Document {
-  win: boolean;
-  home: RallyDetailDocument;
-  away: RallyDetailDocument;
+  home?: RallyActionDocument;
+  away?: RallyActionDocument;
 }
 
-const rallySchema = new Schema<RallyDocument>({
-  win: { type: Boolean, required: true },
-  home: { type: rallyDetailSchema },
-  away: { type: rallyDetailSchema },
-});
+const rallySchema = new Schema<RallyDocument>(
+  {
+    home: { type: rallyActionSchema },
+    away: { type: rallyActionSchema },
+  },
+  { _id: false },
+);
 
 const substitutionSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
     players: {
-      in: { type: Schema.Types.ObjectId, ref: "Player" },
-      out: { type: Schema.Types.ObjectId, ref: "Player" },
+      in: { type: Schema.Types.ObjectId },
+      out: { type: Schema.Types.ObjectId },
     },
   },
   { _id: false },
@@ -294,8 +205,8 @@ const substitutionSchema = new Schema(
 const timeoutSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
   },
   { _id: false },
@@ -304,8 +215,8 @@ const timeoutSchema = new Schema(
 const challengeSchema = new Schema(
   {
     team: {
-      type: Number,
-      enum: Object.values(Side).filter((v) => typeof v === "number"),
+      type: String,
+      enum: ["home", "away"],
     },
     challengeType: { type: String },
     success: { type: Boolean },
@@ -360,16 +271,9 @@ const matchResultSchema = new Schema(
 interface SetDocument extends Document {
   result?: SetResult | null;
   targetScore?: number;
-  startingLineups: {
-    home: LineupDocument;
-    away: LineupDocument;
-  };
-  lineups: {
-    home: LineupDocument;
-    away: LineupDocument;
-  };
+  startingLineups: SetLineups;
   options: {
-    serve: Side;
+    serve: TeamSide;
     time: {
       start: string;
       end: string;
@@ -383,12 +287,8 @@ const setSchema = new Schema<SetDocument>({
   result: { type: setResultSchema, default: undefined },
   targetScore: { type: Number, required: true },
   startingLineups: {
-    home: { type: lineupSchema },
-    away: { type: lineupSchema },
-  },
-  lineups: {
-    home: { type: lineupSchema },
-    away: { type: lineupSchema },
+    home: { type: setLineupSchema },
+    away: { type: setLineupSchema },
   },
   options: {
     serve: { type: String, enum: ["home", "away"] },
@@ -412,8 +312,8 @@ export interface GameDocument extends Document {
   teamId: Types.ObjectId;
   info: MatchDocument;
   teams: {
-    home: LineupDocument;
-    away: LineupDocument;
+    home: TeamDocument;
+    away: TeamDocument;
   };
   sets: SetDocument[];
 }

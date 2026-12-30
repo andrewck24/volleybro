@@ -30,19 +30,21 @@ export const TeamUpdateSchema = z
   })
   .strict();
 
+export const LineupOptionsSchema = z
+  .object({
+    liberoReplaceMode: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+    liberoReplacePosition: z.enum([
+      Position.NONE,
+      Position.OH,
+      Position.MB,
+      Position.OP,
+    ]),
+  })
+  .strict();
+
 export const LineupSchema = z
   .object({
-    options: z
-      .object({
-        liberoReplaceMode: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-        liberoReplacePosition: z.enum([
-          Position.NONE,
-          Position.OH,
-          Position.MB,
-          Position.OP,
-        ]),
-      })
-      .strict(),
+    options: LineupOptionsSchema,
     starting: z.array(LineupPlayerSchema),
     liberos: z.array(LineupPlayerSchema),
     substitutes: z.array(LineupPlayerSchema),

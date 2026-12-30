@@ -182,6 +182,13 @@ const useCurrentActiveTeamUser = (result: CurrentUserRead | undefined) =>
     ? result?.user
     : undefined;
 
+export const useAccountId = () => {
+  const { data } = useCurrentUserRead();
+  const user = useCurrentActiveTeamUser(data);
+  const accountHint = useActiveTeamAccountHint();
+  return user?.id ?? accountHint;
+};
+
 export const useActiveTeamId = () => {
   const {
     data,
@@ -352,7 +359,7 @@ export const applySavedMatchInfo = <
   saved: GameView,
 ): T => ({
   ...known,
-  info: { ...saved.info, scoring: known.info.scoring },
+  info: { ...saved.info, format: known.info.format },
   teams: {
     home: {
       ...known.teams.home,

@@ -4,8 +4,20 @@ import { failedWriteAction } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import { deferred } from "@test/support/gates";
 import { gameActions } from "@/lib/features/game/game-slice";
-import { scoringMoves } from "@/entities/scoring-moves";
-import { game, rally } from "@test/support/fixtures/editing-game";
+import type { Game } from "@/entities/game";
+import { rally } from "@test/support/fixtures/editing-game";
+import {
+  createRecordedRally,
+  createRecordedSubstitution,
+} from "@test/support/fixtures/entries";
+import { BACK, gameOf } from "@test/support/fixtures/record-rally";
+import {
+  chosen,
+  move,
+  send,
+  tap,
+  tapPlayer,
+} from "@test/support/react/record-rally";
 import { answerEntries } from "@test/support/msw/entries";
 import {
   holdEditedWrite,
@@ -57,9 +69,9 @@ describe("EntriesEdit close control", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -92,9 +104,9 @@ describe("EntriesEdit rally submission", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -120,12 +132,12 @@ describe("EntriesEdit rally submission", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p2", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -136,7 +148,9 @@ describe("EntriesEdit rally submission", () => {
       expect(store.getState().pendingWrites.pending).toHaveLength(0),
     );
     expect(puts).toHaveLength(1);
-    expect(puts[0]!.body).toMatchObject([{ id: "e1", seq: 0 }]);
+    expect(puts[0]!.body).toMatchObject([
+      { id: "e1", seq: 0, home: { gamePlayerId: "p2" } },
+    ]);
   });
 });
 
@@ -155,9 +169,9 @@ describe("EntriesEdit after a write that first fails with a server error", () =>
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -198,9 +212,9 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
         }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -212,8 +226,8 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
     );
 
     expect(store.getState().game.editing.entryDraft.id).toBeTruthy();
-    expect(store.getState().game.editing.entryDraft.home.num).toBe(
-      scoringMoves[4]!.num,
+    expect(store.getState().game.editing.entryDraft.choice).toBe(
+      "attack-point",
     );
     expect(screen.getByRole("button", { name: "關閉" })).toBeInTheDocument();
 
@@ -227,111 +241,197 @@ describe("EntriesEdit while the entry's own creation write is still queued", () 
 });
 
 describe("EntriesEdit winner of a set's last rally", () => {
-  const winning = {
-    ...rally,
-    home: { ...rally.home, score: 25 },
-    away: { ...rally.away, score: 20 },
+  const setWonAt = (
+    targetScore: number,
+    ...entries: ReturnType<typeof gameOf>["sets"][number]["entries"]
+  ) => {
+    const base = gameOf(entries);
+    return {
+      ...base,
+      sets: [
+        {
+          ...base.sets[0]!,
+          targetScore,
+          result: { winner: "home" as const, endedBy: "score" as const },
+        },
+      ],
+    };
   };
-  const earlier = {
-    ...rally,
-    id: "e0",
-    home: { ...rally.home, score: 24 },
-    away: { ...rally.away, score: 20 },
-  };
-  const finished = {
-    ...game,
-    sets: [
-      {
-        ...game.sets[0]!,
-        targetScore: 25,
-        result: { winner: "home" as const, endedBy: "score" as const },
-        entries: [earlier, { ...winning, seq: 1 }],
-      },
-    ],
-  };
+  const ourPoints = (count: number) =>
+    Array.from({ length: count }, (_, seq) =>
+      createRecordedRally({
+        id: `e${seq + 1}`,
+        seq,
+        home: { action: "attack-point", gamePlayerId: "p1" },
+      }),
+    );
 
-  const openRally = async (entryIndex: number) => {
-    const user = userEvent.setup();
-    const puts = answerEntries(() =>
-      HttpResponse.json({ entries: finished.sets[0]!.entries }),
+  const openEntry = async (edited: Game, editingEntryIndex: number) => {
+    const puts = answerEntries(({ body }) =>
+      HttpResponse.json({ entries: body }),
     );
     const view = renderGame(
       <PendingWritesOwner>
         <EntriesEditDialog gameId="game-1" />
         <Toaster />
       </PendingWritesOwner>,
-      finished,
-      { editingEntryIndex: entryIndex },
+      edited,
+      { editingEntryIndex },
     );
     await screen.findByRole("button", { name: "關閉" });
     await view.gameLoaded();
-    act(() => {
-      view.store.dispatch(
-        gameActions.setPanel({ mode: "editing", panel: "home" }),
+    return { ...view, puts };
+  };
+
+  const loseWithPlayer = async () => {
+    await tap("11 號 王小明 得失分紀錄");
+    await move("loss", "攻擊");
+    await tap("對方攔網");
+  };
+  const loseWithoutPlayer = async () => {
+    await tapPlayer(BACK);
+    await tap(/不指定球員$/);
+    await tap("對方攻擊");
+  };
+  const sendDraft = () =>
+    userEvent.click(screen.getByRole("img", { name: "送出" }));
+  const findQuestion = () =>
+    screen.findByRole("alertdialog", { name: "儲存並恢復第 1 局？" });
+
+  it.each([
+    [
+      "with a player",
+      loseWithPlayer,
+      {
+        home: { action: "attack-fault", gamePlayerId: "p1" },
+        away: { action: "block-point" },
+      },
+    ],
+    [
+      "without a player",
+      loseWithoutPlayer,
+      { away: { action: "attack-point" } },
+    ],
+  ])(
+    "gives the rally to the other side %s, after asking with the resulting scores",
+    async (_name, lose, stored) => {
+      const { puts, store } = await openEntry(setWonAt(2, ...ourPoints(2)), 1);
+      await lose();
+      await sendDraft();
+
+      const question = await findQuestion();
+      expect(within(question).getAllByText("1")).toHaveLength(2);
+      expect(store.getState().pendingWrites.pending).toHaveLength(0);
+
+      await userEvent.click(
+        within(question).getByRole("button", { name: "恢復第 1 局" }),
       );
-    });
-    await user.click(screen.getAllByRole("button", { name: "攻擊" })[1]!);
-    return { ...view, user, puts };
-  };
 
-  const losingDraft = async () => {
-    const view = await openRally(1);
-    await view.user.click(screen.getAllByRole("button", { name: /^對方/ })[0]!);
-    await view.user.click(screen.getByTestId("preview-trigger"));
-    return view;
-  };
+      await waitFor(() =>
+        expect(screen.queryByText("編輯逐球紀錄")).not.toBeInTheDocument(),
+      );
+      expect(puts.map(({ body }) => body)).toEqual([
+        [
+          {
+            type: "Rally",
+            id: "e2",
+            seq: 1,
+            at: expect.any(String),
+            ...stored,
+          },
+        ],
+      ]);
+    },
+  );
 
-  it("keeps the other side's moves closed for an earlier rally", async () => {
-    const { store } = await openRally(0);
+  it("wins a last rally back for us without a player", async () => {
+    const { puts } = await openEntry(
+      setWonAt(
+        2,
+        ...ourPoints(4).slice(0, 3),
+        createRecordedRally({
+          id: "e4",
+          seq: 3,
+          away: { action: "attack-point" },
+        }),
+      ),
+      3,
+    );
+    await tap("點選上方球員，或下方失分方");
+    await tap(/對方自己失誤$/);
+    await tap("對方發球失誤");
 
-    expect(store.getState().game.editing.entryDraft.win).toBe(true);
-    expect(
-      (await screen.findAllByText("目前無法變更這一球的得分方")).length,
-    ).toBeGreaterThan(0);
+    expect(await send(puts)).toEqual({ away: { action: "serve-fault" } });
   });
 
-  it("asks with the resulting scores before it opens the set again", async () => {
-    const { puts, store } = await losingDraft();
+  it("asks nothing when the other side is chosen and then taken back", async () => {
+    const { puts } = await openEntry(setWonAt(2, ...ourPoints(2)), 1);
+    await loseWithPlayer();
+    await tap("11 號 王小明 得失分紀錄");
+    await move("win", "攻擊");
 
-    const question = await screen.findByRole("alertdialog", {
-      name: "儲存並恢復第 1 局？",
+    expect(chosen()).toEqual([]);
+    expect(await send(puts)).toEqual({
+      home: { action: "attack-point", gamePlayerId: "p1" },
     });
-    expect(within(question).getByText("24")).toBeInTheDocument();
-    expect(within(question).getByText("21")).toBeInTheDocument();
-    expect(puts).toHaveLength(0);
-    expect(store.getState().pendingWrites.pending).toHaveLength(0);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 
-  it("keeps the draft and can ask again after cancellation without writing", async () => {
-    const { user, puts, store } = await losingDraft();
-
-    await user.click(await screen.findByRole("button", { name: "取消" }));
-
+  it("keeps the draft and can ask again after a cancelled question", async () => {
+    const { puts, store } = await openEntry(setWonAt(2, ...ourPoints(2)), 1);
+    await loseWithPlayer();
+    await sendDraft();
+    await findQuestion();
+    await tap("取消");
     await waitFor(() =>
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
     );
-    await user.click(screen.getByTestId("preview-trigger"));
-    expect(
-      await screen.findByRole("alertdialog", { name: "儲存並恢復第 1 局？" }),
-    ).toBeInTheDocument();
-    expect(store.getState().game.editing.entryDraft.win).toBe(false);
+
+    expect(chosen()).toEqual(["對方攔網"]);
+    await sendDraft();
+    expect(await findQuestion()).toBeInTheDocument();
     expect(store.getState().pendingWrites.pending).toHaveLength(0);
     expect(puts).toHaveLength(0);
   });
 
-  it("writes the new winner once confirmed", async () => {
-    const { user, puts, store } = await losingDraft();
+  it("keeps an earlier rally with the side that won it", async () => {
+    await openEntry(setWonAt(2, ...ourPoints(2)), 0);
+    await tap("11 號 王小明 得失分紀錄");
+    await move("loss", "攻擊");
 
-    await user.click(
-      await screen.findByRole("button", { name: "恢復第 1 局" }),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "目前無法變更這一球的得分方",
+    );
+    expect(
+      screen.getByRole("button", { name: "11 號 王小明 得失分紀錄" }),
+    ).toHaveAttribute("aria-current", "step");
+  });
+
+  it("saves without a question when the set was decided before that rally", async () => {
+    const { puts } = await openEntry(setWonAt(2, ...ourPoints(4)), 3);
+    await loseWithoutPlayer();
+
+    expect(screen.getByTestId("preview-trigger")).toHaveTextContent(/^31/);
+    expect(await send(puts)).toEqual({ away: { action: "attack-point" } });
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("shows the court of a substitution made after the set was decided", async () => {
+    await openEntry(
+      setWonAt(
+        2,
+        ...ourPoints(2),
+        createRecordedSubstitution({
+          id: "e3",
+          seq: 2,
+          players: { in: "p7", out: "p1" },
+        }),
+      ),
+      2,
     );
 
-    await waitFor(() =>
-      expect(store.getState().game.editing.entryDraft.id).toBe(""),
-    );
-    expect(puts).toHaveLength(1);
-    expect(puts[0]!.body).toMatchObject([
-      { id: "e1", win: false, home: { score: 24 }, away: { score: 21 } },
-    ]);
+    expect(
+      screen.getByText("11", { selector: "[data-player-card] p" }),
+    ).toBeInTheDocument();
   });
 });

@@ -1,10 +1,10 @@
-import type { MatchScoring } from "@/entities/game";
+import type { PlayingFormat } from "@/entities/game";
 import { TargetScoreFieldSchema } from "@/lib/features/game/types";
 import { useState } from "react";
 
 export const TARGET_SCORE_PRESETS = [15, 25];
 
-type Points = NonNullable<MatchScoring["targetScore"]>;
+type Points = NonNullable<PlayingFormat["targetScore"]>;
 type PointsDraft = { preset: Points | null; isCustom: boolean; custom: string };
 
 export const usePointsDraft = (initial: Points | null) => {

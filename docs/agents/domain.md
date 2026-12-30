@@ -2,7 +2,7 @@
 
 Before any Matt Pocock playbook explores or changes domain language, read root `GLOSSARY.md` and the decision records relevant to the affected capabilities. VolleyBro uses one domain context; `domain-modeling` owns glossary format and inline term resolution. Use `domain-modeling` to decide when a trade-off warrants an ADR; the repository stores it at the path below rather than the playbook's default `docs/adr/`, and the naming and numbering below replace the playbook's.
 
-A decision record covers App behaviour or App architecture only. A decision about delivery, testing or Blueprint goes in the document that owns the rule: `WORKFLOW.md` or the contract file it links for that area, such as `docs/testing-strategy.md` or `docs/release-contract.md`.
+A decision record covers App behavior or App architecture only. A decision about delivery, testing or Blueprint goes in the document that owns the rule: `WORKFLOW.md` or the contract file it links for that area, such as `docs/testing-strategy.md` or `docs/release-contract.md`.
 
 A decision record belongs to the repository and lives in the flat store at `blueprint/content/decisions/`. Write it as `APP-xxxx-<slug>.json`, with the same `APP-xxxx` in `id` and in prose citations. A new record takes the highest number plus one, in four zero-padded digits. Gaps are normal and records are not renumbered.
 

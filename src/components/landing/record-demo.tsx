@@ -21,7 +21,7 @@ import { useLineup } from "@/lib/features/game/hooks/use-lineup";
 import type { PendingWritesStorage } from "@/lib/features/game/pending-writes-storage";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { makeStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { ACTION_TEXT } from "@/entities/game";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
@@ -100,16 +100,16 @@ const playTo = (
     );
   if (tapCount >= 2)
     dispatch(
-      gameActions.setEntryDraftHomeMove({
+      gameActions.setEntryDraftChoice({
         mode: "general",
-        move: scoringMoves[SENT_RALLY.homeMoveIndex]!,
+        choice: SENT_RALLY.point,
       }),
     );
   if (tapCount >= 3)
     dispatch(
-      gameActions.setEntryDraftAwayMove({
+      gameActions.setEntryDraftCause({
         mode: "general",
-        move: scoringMoves[SENT_RALLY.awayMoveIndex]!,
+        cause: { side: "away", action: SENT_RALLY.fault },
       }),
     );
 };
@@ -204,18 +204,18 @@ const locate = (tap: number, frame: HTMLElement): Element | null => {
     ?.querySelector("[data-moves-step]");
   const buttons = [...(body?.querySelectorAll("button") ?? [])];
   if (tap === 2) {
-    const move = scoringMoves[SENT_RALLY.homeMoveIndex]!;
     return (
       buttons.find(
         (button) =>
-          button.textContent?.trim() === move.text &&
-          button.dataset.moveOutcome === (move.win ? "win" : "loss"),
+          button.textContent?.trim() === ACTION_TEXT[SENT_RALLY.point] &&
+          button.dataset.moveOutcome === "win",
       ) ?? null
     );
   }
-  const away = scoringMoves[SENT_RALLY.awayMoveIndex]!;
   return (
-    buttons.find((button) => button.textContent?.includes(away.text)) ?? null
+    buttons.find((button) =>
+      button.textContent?.includes(ACTION_TEXT[SENT_RALLY.fault]),
+    ) ?? null
   );
 };
 

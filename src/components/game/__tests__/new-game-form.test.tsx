@@ -80,7 +80,7 @@ const openDialog = async () => {
 describe("ActionButton / NewGameForm home team name", () => {
   let createBody:
     | {
-        info: { scoring: unknown };
+        info: { format: unknown };
         teams: { home: { name: string; nickname?: string } };
       }
     | undefined;
@@ -233,10 +233,10 @@ describe("ActionButton / NewGameForm home team name", () => {
     expect(createBody).toBeUndefined();
     await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
     await waitFor(() =>
-      expect(createBody?.info.scoring).toEqual({
-        setCount: 5,
+      expect(createBody?.info.format).toEqual({
+        maxSets: 5,
         targetScore: 21,
-        decidingSetPoints: 15,
+        decidingSetTargetScore: 15,
       }),
     );
   });
@@ -252,7 +252,7 @@ describe("ActionButton / NewGameForm home team name", () => {
     );
 
     await waitFor(() =>
-      expect(createBody?.info.scoring).toMatchObject({ setCount: null }),
+      expect(createBody?.info.format).toMatchObject({ maxSets: null }),
     );
   });
 
@@ -383,7 +383,7 @@ describe("ActionButton / NewGameForm creation failure", () => {
           home: {
             id: "team-1",
             lineup: secondLineup,
-            players: [{ id: "p1", name: "選手一", number: 4 }],
+            players: [{ playerId: "p1", name: "選手一", number: 4 }],
           },
         },
       }),
@@ -476,8 +476,8 @@ describe("editing the roster for this match", () => {
         teams: {
           home: {
             players: [
-              { id: "p3", name: "選手 3", number: 3 },
-              { id: "p5", name: "選手 5", number: 5 },
+              { playerId: "p3", name: "選手 3", number: 3 },
+              { playerId: "p5", name: "選手 5", number: 5 },
             ],
             lineup: {
               options: { liberoReplaceMode: 1, liberoReplacePosition: "MB" },

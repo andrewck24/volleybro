@@ -9,16 +9,16 @@ import {
   GameReason,
 } from "@/entities/errors";
 import {
-  deriveUnsavedResults,
+  deriveResultChanges,
   type Entry,
-  type EntryContent,
+  type SubmittedEntry,
 } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
 
 export interface IRecordEntriesInput {
   params: { gameId: string; setIndex: number };
   expectedRecorder?: string;
-  data: (EntryContent & { at: Date })[];
+  data: (SubmittedEntry & { at: Date })[];
 }
 
 export type IRecordEntriesOutput = {
@@ -68,7 +68,7 @@ export class RecordEntriesUseCase implements IRecordEntriesUseCase {
     );
 
     const { entries } = written.sets[setIndex]!;
-    const unsaved = deriveUnsavedResults(written, setIndex);
+    const unsaved = deriveResultChanges(written, setIndex);
     if (!unsaved) return { entries };
 
     const isConfirmed = await completeSetWithRetry(this.gameRepository, {

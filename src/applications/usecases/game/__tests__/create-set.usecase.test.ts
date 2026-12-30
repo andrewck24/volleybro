@@ -6,8 +6,7 @@ import { createMockGameRepository } from "@test/support/doubles/repositories";
 import { createUser } from "@test/support/fixtures/entities";
 import { CreateSetUseCase } from "@/applications/usecases/game/create-set.usecase";
 import { NotFoundError } from "@/entities/errors";
-import { Set } from "@/entities/game";
-import { Lineup } from "@/entities/team";
+import type { Set, SetLineup } from "@/entities/game";
 import { beforeEach, describe, expect, it } from "vitest";
 
 let mockGameRepository: ReturnType<typeof createMockGameRepository>;
@@ -34,7 +33,7 @@ describe("CreateSetUseCase", () => {
       useCase.execute({
         params: { gameId: "game-1", setIndex: 0 },
         data: {
-          lineup: {} as unknown as Lineup,
+          lineup: {} as unknown as SetLineup,
           options: {} as unknown as Set["options"],
           targetScore: 25,
         },

@@ -1,12 +1,13 @@
-import { SENT_RALLY } from "@/components/landing/demo-data";
 import { DEMO_GAME_ID } from "@/components/landing/demo-data";
 import { demoGame } from "@/components/landing/demo-game";
 import { RecordDemo } from "@/components/landing/record-demo";
 import { StepsSection } from "@/components/landing/steps-section";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { localStorageCausePreselection } from "@/lib/features/game/cause-preselection-storage";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
 import { mockIntersectionObserver } from "@test/support/dom/intersection-observer";
+import { move } from "@test/support/react/record-rally";
+import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
@@ -19,6 +20,7 @@ const setFingerDotSupport = (isSupported: boolean) => {
   };
 };
 beforeEach(() => {
+  localStorage.clear();
   ({ observers, intersect } = mockIntersectionObserver());
   setFingerDotSupport(false);
 });
@@ -33,7 +35,7 @@ const waitToSee = (text: string) =>
 
 const mount = async () => {
   render(<RecordDemo intro={<h2>intro</h2>} />);
-  await waitToSee("選擇球員或對方失誤");
+  await waitToSee("點選上方球員，或下方失分方");
 };
 
 const scrollTo = (step: number) => {
@@ -44,31 +46,43 @@ const scrollTo = (step: number) => {
 describe("walkthrough demo", () => {
   it("shows the result of tap N at step N", async () => {
     await mount();
-    const away = scoringMoves[SENT_RALLY.awayMoveIndex]!.text;
+    const away = "防守";
 
     scrollTo(1);
-    await waitToSee("我方得失分紀錄");
+    await waitToSee("得失分紀錄");
 
     scrollTo(2);
-    await waitToSee("對方得失分紀錄");
+    await waitToSee("對方失誤（可略過）");
     expect(sees(away)).toBe(false);
 
     scrollTo(3);
     await waitToSee(away);
   });
 
+  it("chooses nothing in advance for a visitor who turned the preference on", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    localStorageCausePreselection.save("user-1", true);
+    await mount();
+    scrollTo(1);
+    await waitToSee("得失分紀錄");
+
+    await move("win", "攻擊");
+
+    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
+  });
+
   it("reverts each state when scrolling back", async () => {
     await mount();
     scrollTo(3);
-    await waitToSee(scoringMoves[SENT_RALLY.awayMoveIndex]!.text);
+    await waitToSee("防守");
 
     scrollTo(1);
-    await waitToSee("我方得失分紀錄");
-    expect(sees("對方得失分紀錄")).toBe(false);
+    await waitToSee("得失分紀錄");
+    expect(sees("對方失誤（可略過）")).toBe(false);
 
     scrollTo(0);
-    await waitToSee("選擇球員或對方失誤");
-    expect(sees("我方得失分紀錄")).toBe(false);
+    await waitToSee("點選上方球員，或下方失分方");
+    expect(sees("得失分紀錄")).toBe(false);
   });
 
   it("rests on the unrecorded rally after a reload, whatever the mirrors hold", async () => {
@@ -77,14 +91,16 @@ describe("walkthrough demo", () => {
     await mount();
 
     await waitFor(() =>
-      expect(screen.getAllByText("對方得失分紀錄").length).toBeGreaterThan(0),
+      expect(screen.getAllByText("對方失誤（可略過）").length).toBeGreaterThan(
+        0,
+      ),
     );
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
-    expect(sees("選擇球員或對方失誤")).toBe(true);
-    expect(sees("我方得失分紀錄")).toBe(false);
-    expect(sees("對方得失分紀錄")).toBe(false);
+    expect(sees("點選上方球員，或下方失分方")).toBe(true);
+    expect(sees("得失分紀錄")).toBe(false);
+    expect(sees("對方失誤（可略過）")).toBe(false);
   });
 
   it("isolates the demo store and SWR cache from user app state", async () => {
@@ -107,7 +123,7 @@ describe("walkthrough demo", () => {
     );
 
     scrollTo(3);
-    await waitToSee(scoringMoves[SENT_RALLY.awayMoveIndex]!.text);
+    await waitToSee("防守");
 
     expect(appStore.getState().game).toEqual(userGameState);
     expect(appStore.getState().pendingWrites.pending).toHaveLength(0);

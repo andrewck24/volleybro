@@ -1,5 +1,32 @@
 # VolleyBro CHANGELOG
 
+## [0.23.0](https://github.com/andrewck24/volleybro/compare/v0.22.0...v0.23.0) 2026-12-30
+
+### Added
+
+#### Record
+
+- Add 預選得失分動作 under 比賽設定 › 記錄偏好. It is off by default. When on, choosing an action of a player also chooses the most common action of the opponent or cause, which can be changed or cleared. It stays on the device for each account.
+
+### Changed
+
+#### Record
+
+- Split 比賽設定 into the tabs 比賽 and 記錄偏好.
+- **Breaking:** Store each rally as the action of each side. Matches recorded by an earlier version must be converted once with `scripts/migrations/rally-actions` before this version runs, and the version before it cannot read converted matches.
+- **Breaking:** Rename `PUT /api/games/[gameId]/scoring` to `PUT /api/games/[gameId]/format`.
+- Discard rallies that an earlier version left unsent on the device. Send them before updating.
+- Show 輪轉 in the rows of 我方輪轉失誤 and 對方輪轉失誤, where they showed 接發.
+- Refuse a rally whose two actions cannot belong together, and an action of ours without its player.
+- Correct the court places of earlier rallies in a set when its first serve or starting lineup is corrected.
+- Send our point as soon as the action is chosen. The fault of the opponent is optional.
+- Record a loss without picking a player through 我方失分, and a fault of the opponent through 對方失分.
+- Choose nothing in advance, except our own fault after a serve or setting fault.
+- Record 我方輪轉失誤 through 我方失分, not from the actions of a player.
+- Add or remove the player while editing a rally.
+- Colour each button by the side that gains the point, and mark it + for a scoring action or − for a fault or a lost point.
+- List 對方失分 above 我方失分.
+
 ## [0.22.0](https://github.com/andrewck24/volleybro/compare/v0.21.0...v0.22.0) 2026-12-27
 
 ### Added

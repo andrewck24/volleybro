@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/item";
 import {
   deriveGameResults,
-  isEndedByHand,
+  isManuallyEnded,
   isSetEndedEarly,
   toScoredSet,
 } from "@/entities/game";
@@ -68,7 +68,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
         <ul className="-mx-4 divide-y divide-border border-y">
           {game.sets.map((set, index) => {
             const result = results[index];
-            const finished = !!result || isEndedByHand(match.result);
+            const finished = !!result || isManuallyEnded(match.result);
             const status = result
               ? WINNER_LABELS[result.winner]
               : finished
@@ -194,7 +194,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
       >
         新增一局
       </NewSetButton>
-      {game.info.scoring.setCount === null &&
+      {game.info.format.maxSets === null &&
         game.sets.length > 0 &&
         !match.isOver && (
           <Button

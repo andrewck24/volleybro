@@ -5,18 +5,16 @@ import { NotFoundError, GameReason } from "@/entities/errors";
 import {
   type Game,
   type Set,
-  type SetLineups,
-  upsertEntries,
-  validateLineupPlayers,
+  type SetLineup,
+  validateSetLineupPlayers,
+  type NewSetConfirmation,
 } from "@/entities/game";
 import { PlayerRole } from "@/entities/player";
-import type { NewSetConfirmation } from "@/entities/result-command";
-import { type Lineup } from "@/entities/team";
 
 export interface ICreateSetInput {
   params: { gameId: string; setIndex: number };
   data: {
-    lineup: Lineup;
+    lineup: SetLineup;
     options: Set["options"];
     targetScore: number;
     confirmed?: NewSetConfirmation;
@@ -50,18 +48,14 @@ export class CreateSetUseCase implements ICreateSetUseCase {
       PlayerRole.MEMBER,
     );
 
-    validateLineupPlayers(data.lineup, game.teams.home.players ?? []);
+    validateSetLineupPlayers(data.lineup, game.teams.home.players ?? []);
 
-    const startingLineups = { home: data.lineup };
-    const { lineups } = upsertEntries({ startingLineups, entries: [] }, [])
-      .set as { lineups: SetLineups };
     return this.gameRepository.addSet(
       params,
       {
         result: null,
         targetScore: data.targetScore,
-        startingLineups,
-        lineups,
+        startingLineups: { home: data.lineup },
         options: data.options,
         entries: [],
       },

@@ -27,5 +27,6 @@
   "revisitTriggers": [
     "A second persistence adapter needs a different write plan shape.",
     "The client gains rules the server must not share."
-  ]
+  ],
+  "supersededBy": "APP-0102"
 }

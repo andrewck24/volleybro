@@ -11,7 +11,7 @@ const options = { serve: "home", time: { start: "10:00", end: "" } };
 
 const withGhostStarter = (seeded: SeededGame) => {
   const lineup = structuredClone(seeded.lineup);
-  lineup.starting[0]!.id = oid();
+  lineup.starting[0]!.gamePlayerId = oid();
   return lineup;
 };
 
@@ -48,7 +48,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
 
     expect(res.status).toBe(201);
     const after = await repo().findById(seeded.gameId);
-    expect(after!.sets[0]!.lineups.home.starting[0]!.id).toBe(
+    expect(after!.sets[0]!.startingLineups.home.starting[0]!.gamePlayerId).toBe(
       seeded.playerIds[0],
     );
   });
@@ -70,7 +70,7 @@ describe("lineup roster validation on /api/games/:id/sets", () => {
 
     expect(res.status).toBe(400);
     const after = await repo().findById(seeded.gameId);
-    expect(after!.sets[0]!.lineups.home.starting[0]!.id).toBe(
+    expect(after!.sets[0]!.startingLineups.home.starting[0]!.gamePlayerId).toBe(
       seeded.playerIds[0],
     );
   });

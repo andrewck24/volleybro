@@ -155,7 +155,7 @@ The exported `suppressLeaveWarning()` API is unchanged; no call sites needed upd
 rejects non-string types but allows any string value. A well-formed string like `"bad-id"`
 passes Zod validation, then reaches `new Types.ObjectId("bad-id")` in the Mongo repository,
 causing a `BSONError`. `translateRepositoryError` does not special-case `BSONError`, so it
-falls through to a generic 500 response — same behaviour as before Issue #4 was fixed for
+falls through to a generic 500 response — same behavior as before Issue #4 was fixed for
 type errors.
 
 **Fix**: Extracted a shared `objectId` refinement in `src/lib/validations/team.ts` and

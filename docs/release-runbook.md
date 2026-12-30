@@ -49,6 +49,30 @@ The session secret is a bearer credential for the test account only: a read-only
 2. Perform the re-login procedure above to create and store a new session. Confirm the old cookie now fails `get-session`.
 3. Rotate the production `BETTER_AUTH_SECRET` only when the signing secret itself may be exposed, since cookie signatures could then be forged for any user. Rotation signs every user out and needs a production redeploy, so treat it as an incident and not as routine cleanup.
 
+## Test site session
+
+A cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the session of a test account. [`test-site-session.yml`](../.github/workflows/test-site-session.yml) hands it over encrypted: the agent posts, as the repository owner, a comment on the issue it was told to use, with `/test-site-session` as the first line and the PEM certificate below it. No keepalive runs, so the session ends after 7 days without use; the workflow then reports that `get-session` did not return the test account.
+
+Create or replace the secrets:
+
+1. Before the first secret or comment, create the `test-site-session` environment and limit its deployment branches to `main`. GitHub creates a missing environment without any protection when a run first names it.
+2. When replacing a session that still works, revoke it first, as described below: the stored value cannot be read back afterwards.
+3. Sign in to the test site as the test account in a clean browser profile. Copy the value of the `__Secure-better-auth.session_token` cookie only, still URL-encoded as the browser shows it, then close the profile without signing out, which would end the session.
+4. Run `gh secret set TEST_SITE_SESSION_TOKEN --env test-site-session` and `gh secret set TEST_SITE_USER_EMAIL --env test-site-session` (the account's address), and paste each value at the prompt. Both are environment secrets: a variable is not masked in the public logs.
+
+To revoke the session, delete it as in the first step of [Revoking a leaked smoke session](#revoking-a-leaked-smoke-session), but in the `test` database. A browser that holds the cached session cookie can look signed in for 5 more minutes.
+
+## Clean test-site data
+
+After UI tests, remove their old data from the `test` database on the developer's computer. Stop UI tests and wait for all writes to finish before using `--delete`. Set `MONGODB_URI` to the test database connection in `.env.local` or the environment, and set `TEST_SITE_USER_EMAIL` to the test account in `.env.local`. The script refuses a database not named `test` and never prints the address or connection string.
+
+```sh
+node scripts/clean-test-data.ts
+node scripts/clean-test-data.ts --delete
+```
+
+The first command lists teams, counts and reasons without writing. Review the list; the first real deletion needs the developer's consent. The second deletes eligible teams and their players and matches. It keeps teams linked to another account, teams without a linked account, and teams with activity in the last three days. Use `--older-than 7d` to change the age or `--older-than 0d` to include recent teams. Users, accounts and sessions remain. Each team is deleted in a transaction, so after interruption run the report again and resume.
+
 ## Test project deployment
 
 Confirm the deployment project is the unprotected `volleybro-test`, not the formal `volleybro` project. Use the globally installed Vercel CLI when available; fall back to `pnpm dlx vercel` only when it is absent. Confirm authentication before deploying; `--prod` selects the test project's Production target, not the formal site's project.

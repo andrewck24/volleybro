@@ -9,12 +9,18 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs, parseEnv } from "node:util";
 import { chromium } from "@playwright/test";
+import {
+  localHead,
+  publishArtifact,
+  readPull,
+  retainedFile,
+} from "../artifact/publish.ts";
+import { freePort } from "../free-port.ts";
 import { assertSixPlayerLineup, type GameForCheck } from "./checks.ts";
 import {
   publishRefusal,
@@ -30,10 +36,10 @@ import {
 } from "./publish.ts";
 
 const CAPTURE_DB_PERMISSIONS = "read@test and readWrite@test.sessions";
-const HELP = `Usage: pnpm capture --label <before|after> --game <id> --screen <path>...
+export const VISUAL_DIFF_HELP = `Usage: pnpm artifact visual-diff capture <before|after> --game <id> --screen <path>...
   [--set <index>=0] [--out <dir>=.scratch/capture] [--storage-state <path>]
-       pnpm capture --publish <PR> [--out <dir>=.scratch/capture]
---publish puts the before and after runs in --out on the open PR as one artifact;
+       pnpm artifact visual-diff publish <PR> [--out <dir>=.scratch/capture]
+publish puts the before and after runs in --out on the open PR as one artifact;
 it does not capture, build or sign in.
 Capturing needs CAPTURE_MONGODB_URI in .env.local with ${CAPTURE_DB_PERMISSIONS}.
 Saved sessions expire after 7 days without renewal.
@@ -47,37 +53,38 @@ const READY_POLL_MS = 500;
 const READY_TIMEOUT_MS = 60_000;
 const READY_REQUEST_TIMEOUT_MS = 2_000;
 const ARTIFACT_NAME = "Visual Diff";
+const DEFAULT_OUT = ".scratch/capture";
+const DEFAULT_STORAGE_STATE = join(
+  homedir(),
+  ".config/volleybro/storage-state.json",
+);
 const cleanups: (() => unknown)[] = [];
 
-function readOptions() {
-  return parseArgs({
+function readCaptureOptions(label: "before" | "after", args: string[]) {
+  const { values } = parseArgs({
+    args,
     strict: true,
     options: {
-      label: { type: "string" },
       game: { type: "string" },
       screen: { type: "string", multiple: true },
       set: { type: "string", default: "0" },
-      out: { type: "string", default: ".scratch/capture" },
-      publish: { type: "string" },
+      out: { type: "string", default: DEFAULT_OUT },
       "storage-state": {
         type: "string",
-        default: join(homedir(), ".config/volleybro/storage-state.json"),
+        default: DEFAULT_STORAGE_STATE,
       },
-      help: { type: "boolean", short: "h", default: false },
     },
-  }).values;
-}
-type Options = ReturnType<typeof readOptions>;
-
-function freePort(): Promise<number> {
-  return new Promise((done, fail) => {
-    const server = createServer().once("error", fail);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => done(port));
-    });
   });
+  return { ...values, label };
 }
+
+const readPublishOptions = (args: string[]) =>
+  parseArgs({
+    args,
+    strict: true,
+    options: { out: { type: "string", default: DEFAULT_OUT } },
+  }).values;
+type Options = ReturnType<typeof readCaptureOptions>;
 
 function runNext(args: string[], env: NodeJS.ProcessEnv, log: string) {
   const fd = openSync(log, "a");
@@ -154,11 +161,18 @@ const runFile = (outDir: string, label: string) =>
 
 function readRun(outDir: string, label: string): CaptureRun | null {
   const file = runFile(outDir, label);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  if (!existsSync(file)) return null;
+  const run = JSON.parse(
+    retainedFile(outDir, `${label}.json`).toString("utf8"),
+  ) as CaptureRun;
+  if (
+    !/^[a-f0-9]{40}$/.test(run.commit) ||
+    !Array.isArray(run.screens) ||
+    !run.screens.length
+  )
+    throw new Error("Invalid capture run metadata");
+  return run;
 }
-
-const localHead = () =>
-  execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
 function assertCleanTree() {
   const changes = execFileSync(
@@ -173,15 +187,12 @@ function assertCleanTree() {
   }
 }
 
-function publish(number: string, out: string) {
+async function publish(number: string, out: string) {
   if (!/^[1-9]\d*$/.test(number)) {
-    throw new Error("--publish takes a PR number\n\n" + HELP);
+    throw new Error("publish takes a PR number\n\n" + VISUAL_DIFF_HELP);
   }
   const outDir = resolve(out);
-  const endpoint = `repos/{owner}/{repo}/pulls/${number}`;
-  const pull = JSON.parse(
-    execFileSync("gh", ["api", endpoint], { encoding: "utf8" }),
-  ) as { state: string; title: string; head: { sha: string } };
+  const pull = readPull(number);
   const before = readRun(outDir, "before");
   const after = readRun(outDir, "after");
   const head = localHead();
@@ -194,7 +205,7 @@ function publish(number: string, out: string) {
   if (refusal || !before || !after) {
     throw new Error(`not published: ${refusal}`);
   }
-  const png = (file: string) => readFileSync(join(outDir, file));
+  const png = (file: string) => retainedFile(outDir, file);
   const read = ({ images }: StandardScreen) => ({
     mobile: png(images.mobile),
     desktop: png(images.desktop),
@@ -216,28 +227,14 @@ function publish(number: string, out: string) {
       after: read(screen),
     };
   });
-  const misshapen = imageRefusal(pairs);
+  const misshapen = await imageRefusal(pairs);
   if (misshapen) throw new Error(`not published: ${misshapen}`);
   const body = comparisonPage(
     pairs,
     { before: before.commit, after: after.commit },
     pull.title,
   );
-  execFileSync(
-    "gh",
-    [
-      "api",
-      "--method",
-      "PUT",
-      `${endpoint}/artifacts/${encodeURIComponent(ARTIFACT_NAME)}`,
-      "--input",
-      "-",
-    ],
-    {
-      input: JSON.stringify({ type: "embedded_html", commit_oid: head, body }),
-      stdio: ["pipe", "ignore", "inherit"],
-    },
-  );
+  publishArtifact(number, ARTIFACT_NAME, head, body);
   console.log(
     `published ${ARTIFACT_NAME} with ${after.screens.length} screens on PR ${number}`,
   );
@@ -245,11 +242,10 @@ function publish(number: string, out: string) {
 
 async function capture(opts: Options) {
   const setIndex = Number(opts.set);
-  if (opts.label !== "before" && opts.label !== "after") {
-    throw new Error("--label must be before or after\n\n" + HELP);
-  }
   if (!opts.game || !opts.screen?.length) {
-    throw new Error("--game and at least one --screen are required\n\n" + HELP);
+    throw new Error(
+      "--game and at least one --screen are required\n\n" + VISUAL_DIFF_HELP,
+    );
   }
   if (!opts.screen.every((screen) => screen.startsWith("/"))) {
     throw new Error("every --screen must start with /");
@@ -340,13 +336,18 @@ async function capture(opts: Options) {
   writeFileSync(runFile(outDir, opts.label), JSON.stringify(run, null, 2));
 }
 
-try {
-  const opts = readOptions();
-  if (opts.help) console.log(HELP);
-  else if (opts.publish !== undefined) publish(opts.publish, opts.out);
-  else await capture(opts);
-} catch (error) {
-  console.error(withoutCookieLines((error as Error).message));
-  process.exitCode = 1;
+async function runCommand(command: () => Promise<void>) {
+  try {
+    await command();
+  } catch (error) {
+    console.error(withoutCookieLines((error as Error).message));
+    process.exitCode = 1;
+  }
+  for (const cleanup of cleanups.reverse()) await cleanup();
 }
-for (const cleanup of cleanups.reverse()) await cleanup();
+
+export const captureVisualDiff = (label: "before" | "after", args: string[]) =>
+  runCommand(() => capture(readCaptureOptions(label, args)));
+
+export const publishVisualDiff = (number: string, args: string[]) =>
+  runCommand(() => publish(number, readPublishOptions(args).out));

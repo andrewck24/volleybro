@@ -5,15 +5,17 @@ import {
   type Game,
   type GameSummary,
   type MatchResult,
+  type Score,
+  type ScoringAction,
   type SetResult,
+  type TeamSide,
 } from "@/entities/game";
 import type { Types } from "mongoose";
 
 type RawRef = Types.ObjectId | null | undefined;
 type RawLineupPlayer = {
-  playerId?: RawRef;
+  gamePlayerId?: RawRef;
   position?: string;
-  sub?: { playerId?: RawRef; entryIndex?: { in?: number; out?: number } };
 };
 type RawLineup = {
   options?: unknown;
@@ -22,41 +24,36 @@ type RawLineup = {
   substitutes?: RawLineupPlayer[];
 };
 type RawSnapshot = { playerId?: RawRef } & Record<string, unknown>;
+type RawPlayer = { id: Types.ObjectId; playerId?: RawRef } & Record<
+  string,
+  unknown
+>;
 type RawTeam = {
-  players?: RawSnapshot[];
+  players?: RawPlayer[];
   staffs?: RawSnapshot[];
   lineup?: RawLineup;
 } & Record<string, unknown>;
-type RawRallyDetail = {
-  player?: { playerId?: RawRef; zone?: number };
-} & Record<string, unknown>;
+type RawRallyAction = { action: ScoringAction; gamePlayerId?: RawRef };
 type RawEntry = {
   type?: EntryType;
   recordedBy?: RawRef;
   recordedAt?: Date;
   editedBy?: RawRef;
-  home?: RawRallyDetail;
-  away?: RawRallyDetail;
+  home?: RawRallyAction;
+  away?: RawRallyAction;
   players?: { in?: RawRef; out?: RawRef };
 } & Record<string, unknown>;
 export type RawSet = {
   result?: SetResult | null;
   startingLineups?: { home?: RawLineup; away?: RawLineup };
-  lineups?: { home?: RawLineup; away?: RawLineup };
   entries?: RawEntry[];
   ver?: number;
 } & Record<string, unknown>;
 
 function mapLineupPlayerRead(p: RawLineupPlayer) {
   return {
-    id: p?.playerId?.toString() ?? null,
+    gamePlayerId: p?.gamePlayerId?.toString() ?? null,
     position: p?.position,
-    sub: p?.sub
-      ? {
-          id: p.sub.playerId?.toString() ?? null,
-          entryIndex: p.sub.entryIndex ?? {},
-        }
-      : undefined,
   };
 }
 
@@ -75,26 +72,26 @@ function mapSnapshotRead(snapshot: RawSnapshot) {
   return { ...rest, id: playerId?.toString() ?? null };
 }
 
+const mapPlayerRead = ({ id, playerId, ...rest }: RawPlayer) => ({
+  ...rest,
+  id: id.toString(),
+  ...(playerId && { playerId: playerId.toString() }),
+});
+
 function mapTeamRead(team: RawTeam | undefined) {
   if (!team) return team;
   return {
     ...team,
-    players: (team.players ?? []).map((p) => mapSnapshotRead(p)),
+    players: (team.players ?? []).map(mapPlayerRead),
     staffs: (team.staffs ?? []).map((s) => mapSnapshotRead(s)),
     lineup: team.lineup ? toLineupRead(team.lineup) : team.lineup,
   };
 }
 
-function mapRallyDetailRead(detail: RawRallyDetail | undefined) {
-  if (!detail?.player) return detail;
-  return {
-    ...detail,
-    player: {
-      id: detail.player.playerId?.toString() ?? null,
-      zone: detail.player.zone,
-    },
-  };
-}
+const mapRallyActionRead = ({ action, gamePlayerId }: RawRallyAction) => ({
+  action,
+  ...(gamePlayerId && { gamePlayerId: gamePlayerId.toString() }),
+});
 
 function mapRecorderRead(entry: RawEntry) {
   if (!entry?.recordedBy || !entry.recordedAt)
@@ -112,10 +109,11 @@ function mapRecorderRead(entry: RawEntry) {
 function mapEntryRead(raw: RawEntry) {
   const entry = mapRecorderRead(raw);
   if (entry?.type === EntryType.RALLY) {
+    const { home, away, ...rest } = entry;
     return {
-      ...entry,
-      home: mapRallyDetailRead(entry.home),
-      away: mapRallyDetailRead(entry.away),
+      ...rest,
+      ...(home && { home: mapRallyActionRead(home) }),
+      ...(away && { away: mapRallyActionRead(away) }),
     };
   }
   if (entry?.type === EntryType.SUBSTITUTION && entry.players) {
@@ -146,12 +144,6 @@ export function mapSetRead(rawSet: RawSet) {
       away: set.startingLineups.away
         ? toLineupRead(set.startingLineups.away)
         : set.startingLineups.away,
-    },
-    lineups: {
-      home: toLineupRead(set.lineups?.home),
-      away: set.lineups?.away
-        ? toLineupRead(set.lineups.away)
-        : set.lineups?.away,
     },
     entries: (set.entries ?? []).map((e) => mapEntryRead(e)),
   };
@@ -189,7 +181,7 @@ export type RawSummary = {
   sets?: {
     result?: SetResult | null;
     targetScore?: number;
-    lastRally?: { home: { score: number }; away: { score: number } };
+    lastScore?: Score | null;
   }[];
 };
 
@@ -202,29 +194,24 @@ export function toGameSummary({
 }: RawSummary): GameSummary {
   const result = storedResult ?? null;
   const scored = sets.map((set) => ({
-    lastScore: set.lastRally
-      ? {
-          home: set.lastRally.home.score,
-          away: set.lastRally.away.score,
-        }
-      : null,
+    lastScore: set.lastScore ?? null,
     targetScore: set.targetScore,
     result: set.result ?? null,
   }));
   const winners = scored.map((set) => set.result?.winner);
-  const summarize = (side: "home" | "away") => ({
+  const summarize = (side: TeamSide) => ({
     id: String(teams[side]?._id),
     name: teams[side]?.name,
     nickname: teams[side]?.nickname,
     sets: winners.filter((winner) => winner === side).length,
-    scores: sets.map((set) => set.lastRally?.[side].score ?? null),
+    scores: scored.map(({ lastScore }) => lastScore?.[side] ?? null),
   });
 
   return {
     id: _id.toString(),
     result,
     isEarly: isMatchEndedEarly({
-      setCount: info?.scoring?.setCount,
+      maxSets: info.format.maxSets,
       result,
       sets: scored,
     }),
@@ -235,43 +222,6 @@ export function toGameSummary({
 
 function normalizePlayerReference(id: string | null | undefined) {
   return id || null;
-}
-
-function mapLineupPlayerWrite(p: {
-  id?: string | null;
-  position?: string;
-  sub?: { id?: string; entryIndex?: { in?: number; out?: number } };
-}) {
-  return {
-    playerId: normalizePlayerReference(p?.id),
-    position: p?.position,
-    sub: p?.sub
-      ? {
-          playerId: normalizePlayerReference(p.sub.id),
-          entryIndex: p.sub.entryIndex,
-        }
-      : undefined,
-  };
-}
-
-export function toLineupWrite<
-  T extends {
-    starting?: unknown[];
-    liberos?: unknown[];
-    substitutes?: unknown[];
-  },
->(lineup: T | undefined) {
-  if (!lineup) return lineup;
-  const map = (arr: unknown[] | undefined) =>
-    (arr ?? []).map((p) =>
-      mapLineupPlayerWrite(p as Parameters<typeof mapLineupPlayerWrite>[0]),
-    );
-  return {
-    ...lineup,
-    starting: map(lineup.starting),
-    liberos: map(lineup.liberos),
-    substitutes: map(lineup.substitutes),
-  };
 }
 
 function mapSnapshotWrite(
@@ -286,54 +236,22 @@ function mapTeamWrite(
     | (Record<string, unknown> & {
         players?: unknown[];
         staffs?: unknown[];
-        lineup?: {
-          starting?: unknown[];
-          liberos?: unknown[];
-          substitutes?: unknown[];
-        };
       })
     | undefined,
 ) {
   if (!team) return team;
   return {
     ...team,
-    players: (team.players ?? []).map((p) =>
-      mapSnapshotWrite(p as { id?: string | null } & Record<string, unknown>),
-    ),
+    players: team.players ?? [],
     staffs: (team.staffs ?? []).map((s) =>
       mapSnapshotWrite(s as { id?: string | null } & Record<string, unknown>),
     ),
-    lineup: team.lineup ? toLineupWrite(team.lineup) : team.lineup,
-  };
-}
-
-function mapRallyDetailWrite(detail: unknown) {
-  const d = detail as
-    | ({ player?: { id?: string | null; zone?: number } } & Record<
-        string,
-        unknown
-      >)
-    | undefined;
-  if (!d?.player) return d;
-  return {
-    ...d,
-    player: {
-      playerId: normalizePlayerReference(d.player.id),
-      zone: d.player.zone,
-    },
   };
 }
 
 export function mapEntryWrite(
   entry: Record<string, unknown> & { type?: EntryType },
 ) {
-  if (entry?.type === EntryType.RALLY) {
-    return {
-      ...entry,
-      home: mapRallyDetailWrite(entry.home),
-      away: mapRallyDetailWrite(entry.away),
-    };
-  }
   if (entry?.type === EntryType.SUBSTITUTION) {
     const players = entry.players as
       | { in?: string | null; out?: string | null }
@@ -350,32 +268,13 @@ export function mapEntryWrite(
   return entry;
 }
 
-type RawLineupsWrite = {
-  home?: { starting?: unknown[] };
-  away?: { starting?: unknown[] };
-};
-
-function mapLineupsWrite(lineups: RawLineupsWrite | undefined) {
-  if (!lineups) return lineups;
-  return {
-    home: toLineupWrite(lineups.home as Parameters<typeof toLineupWrite>[0]),
-    away: lineups.away
-      ? toLineupWrite(lineups.away as Parameters<typeof toLineupWrite>[0])
-      : lineups.away,
-  };
-}
-
 function mapSetWrite(
   set: Record<string, unknown> & {
-    startingLineups?: RawLineupsWrite;
-    lineups?: RawLineupsWrite;
     entries?: unknown[];
   },
 ) {
   return {
     ...set,
-    startingLineups: mapLineupsWrite(set.startingLineups),
-    lineups: mapLineupsWrite(set.lineups),
     entries: (set.entries ?? []).map((e) =>
       mapEntryWrite(e as Record<string, unknown> & { type?: EntryType }),
     ),

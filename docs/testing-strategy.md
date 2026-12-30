@@ -6,37 +6,27 @@ Choose the test tier, replacement boundaries and file location before writing a 
 
 Choose a tier by the dependencies the test actually touches. Use the corresponding file suffix and location.
 
-| Tier        | What it touches                                                                             | File                                                         | Runs with                                              |
-| ----------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
-| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                     | `pnpm test` (Vitest `backend` and `frontend` projects) |
-| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/` | `pnpm test:integration` (Vitest `integration` project) |
-| End-to-end  | A real client, the web app in a browser or a mobile app, against a deployed backend         | `*.e2e.ts` under `test/e2e/`                                 | `pnpm test:smoke` (Playwright)                         |
+| Tier        | What it touches                                                                             | File                                                                         | Runs with                                               |
+| ----------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Unit        | One process, no I/O, however many real collaborators                                        | `*.test.ts(x)` beside the code in `src/`                                     | `pnpm test` (Vitest `backend` and `frontend` projects)  |
+| Integration | At least one real out-of-process dependency, the database here, and proving it is the point | `*.itest.ts` under `test/integration/api/` or `persistence/`                 | `pnpm test:integration` (Vitest `integration` project)  |
+| End-to-end  | A real client, the web app in a browser or a mobile app, against a running backend          | `*.e2e.ts` under `test/e2e/` (deployed) or `test/signed-in/` (on the runner) | `pnpm test:smoke` or `pnpm test:signed-in` (Playwright) |
 
 Tests of `scripts/` live in `scripts/__tests__/` and run with `pnpm test:workflow`, also when they need a database; `test/integration/` holds only tests of the app.
 
-End-to-end tests cover critical paths only, with one suite per client. Treat direct HTTP against a deployed backend as end-to-end testing.
+End-to-end tests cover critical paths only. Treat direct HTTP against a deployed backend as end-to-end testing.
 
-Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behaviour. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
+Tag only the production smoke subset `@smoke`. Keep it read-only and use its shared team and existing real session. Run only Chromium and WebKit, which covers iOS cookie behavior. Keep test-only sign-in outside production. See the [production smoke contract](release-contract.md#post-promotion-acceptance).
 
 ---
 
 ## Test Value
 
-A test earns its maintenance cost only by protecting observable behaviour, a credible regression, or an independent contract. Follow the [test-audit adapter](agents/test-audit.md) during review.
+Each contract has one owner test, at the tier this document assigns. A test must be able to fail: for every new or changed test, break the rule it protects and see it fail once.
 
-**Before writing a test,** answer five questions; a missing answer means the test is not written yet:
-
-1. What observable behaviour, invariant, or contract does it protect?
-2. What credible regression makes it fail?
-3. Why does existing coverage not catch that failure already? Each contract has one owner test at the tier this document assigns; another tier needs a risk of its own.
-4. Does it need a production seam — an export, flag, or hook — that no production caller needs? Then test at the real boundary instead.
-5. Does a fixture, helper, or handler for it already exist in the matching test support directory? Reuse it.
-
-A test that asserts values it built itself, restates the implementation, or would break under a behaviour-preserving refactor fails the gate. A regression test must fail on the code before the fix.
+A gap the [test audit](../.agents/skills/pre-pr-review/SKILL.md#test-audit) proves is blocking when the broken rule would store data wrong, lose it, or leave it unreadable; let someone read or change data they have no permission for; show a wrong score, winner, lineup or statistic; or keep a user from completing an action. Every other gap is non-blocking, for example an icon, a wording, a value nothing displays yet, or a rule that a second check also enforces.
 
 Do not assert on implementation call order outside controller tests.
-
-**Before deleting or moving a test,** record what it can detect, which test now owns that contract (the keeper), or why no contract exists. A shard that deletes or moves tests follows the skill's campaign: a per-test ledger, a keeper per contract, and a preservation review in which each contract left to its keeper is proven by one deliberate mutation of the production code that turns the keeper red. Include the ledger as the deletion table in the review.
 
 ---
 
@@ -58,9 +48,9 @@ A unit test replaces only what is out of process — the network and the databas
 
 **Classical (state verification)** asserts on the output or resulting state after exercising the code with real collaborators. It is the default.
 
-**London (behaviour verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
+**London (behavior verification)** asserts that the code called the right collaborator with the right arguments. Controllers are the one exception that uses it, while they only forward to a use case. Use real use cases once controllers own request parsing and mapping.
 
-Repository query and write behaviour is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
+Repository query and write behavior is proven in `persistence/` integration tests, not against a stubbed driver. A jsdom limitation that forces a mock of the repository's own code is named in the test file where it happens.
 
 ### Answering HTTP with MSW
 
@@ -77,7 +67,7 @@ Each API route whose handler the repository writes has exactly one unit test fil
 
 A route whose handler a library generates whole, such as the Better Auth catch-all, has no unit test.
 
-Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognise them.
+Mock the controller module, `@/infrastructure/db/mongoose/connect-to-mongodb`, and `@/infrastructure/auth/auth` for routes behind `withAuth`, and `@/infrastructure/auth/services` for routes that authorize the caller themselves; build requests with `routeRequest` from `@test/support/http/route-request`. After `vi.resetModules()`, import error classes again alongside the route, or `instanceof` in the error handler will not recognize them.
 
 ---
 
@@ -88,14 +78,32 @@ Use the engine and topology of the production database in a disposable instance,
 The directory says what a test proves:
 
 - **`test/integration/api/`** — assertions that depend on a real database read or write reached through a route. Arrange and read data only through routes and repository interfaces, never through the driver, a Mongoose schema, or a helper that writes through them.
-- **`test/integration/persistence/`** — database behaviour itself, entering at a repository or use case. These tests may use the driver directly.
+- **`test/integration/persistence/`** — database behavior itself, entering at a repository or use case. These tests may use the driver directly.
 - **`test/integration/support/`** — helpers, with no tier suffix.
 
 A route test whose assertion does not depend on the database is a route unit test instead.
 
 Use a unique name for any collection no model owns: only model collections are emptied between tests.
 
-**What needs a real sign-in.** Only rendered auth-gated pages do. Server behaviour runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+**What needs a real sign-in.** Only rendered auth-gated pages do. Server behavior runs through `test/integration/` with `useFakeAuth`; client logic runs in the jsdom `frontend` project. For real-device acceptance, deploy to the test project as [the release runbook](release-runbook.md#test-project-deployment) describes.
+
+---
+
+## Signed-in Browser Test
+
+`test/signed-in/` proves only what narrower tests cannot: that the page, the session, the API and the database work together. It writes to a database that the run creates and deletes, through a production build on the machine that runs it, with users that Better Auth's test utilities sign in outside the app. The production check (`pnpm test:smoke`) instead reads the deployed app with a real session.
+
+CI runs this suite on every pull request that can affect the app. When the job takes longer than 3 minutes, split it: the one or two most critical flows stay on every pull request, and the rest run only on the release pull request.
+
+Run it from a checkout without env files:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm test:signed-in
+```
+
+A failed run leaves a trace and the server log in `test-results/signed-in/`; CI offers them as an artifact.
 
 ---
 
@@ -135,7 +143,7 @@ Place shared test code under `test/support/` and import it as `@test/support/...
 | `storage/`  | Seeders for browser storage                                                                                    | `seedActiveTeamPreference`               |
 | (root)      | `gates.ts` holds MSW responses; `pending-writes.ts` drives a store's pending write until retries are exhausted | `deferred`, `exhaustPendingWriteRetries` |
 
-`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
+`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only tests that use a database import it, including script tests with a database.
 
 Place shared Node script test code under `scripts/__tests__/support/` and use relative imports.
 

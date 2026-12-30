@@ -5,9 +5,9 @@ import GameEntryPage from "@/app/game/[gameId]/sets/[setIndex]/entry/page";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { writeKey } from "@/lib/features/game/pending-writes";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { game, rally } from "@test/support/fixtures/editing-game";
 import { deferred } from "@test/support/gates";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { answerEntries } from "@test/support/msw/entries";
 import { server } from "@test/support/msw/server";
 import { renderGame } from "@test/support/react/render-game";
@@ -38,17 +38,23 @@ const firstSet = game.sets[0]!;
 const finishedSet = {
   ...firstSet,
   result: byScore(true),
-  entries: [{ ...rally, home: { ...rally.home, score: 25 } }],
+  entries: [rally, ...ralliesTo(25, 0).slice(1)],
 };
 const match = {
   ...game,
   result: null,
   sets: [
-    { ...finishedSet, entries: [{ ...finishedSet.entries[0]!, id: "e0" }] },
+    {
+      ...finishedSet,
+      entries: finishedSet.entries.map((entry) => ({
+        ...entry,
+        id: `first-${entry.id}`,
+      })),
+    },
     finishedSet,
     { ...firstSet, result: null, entries: [] },
   ],
-  info: { ...game.info, scoring: { setCount: 5, decidingSetPoints: 15 } },
+  info: { ...game.info, format: { maxSets: 5, decidingSetTargetScore: 15 } },
 };
 
 const renderGameRoutes = (initialPage: ReactNode) => {
@@ -80,9 +86,15 @@ const draftRally = (dispatch: (action: unknown) => unknown) =>
       gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
     );
     dispatch(
-      gameActions.setEntryDraftHomeMove({
+      gameActions.setEntryDraftChoice({
         mode: "general",
-        move: scoringMoves[3]!,
+        choice: "block-fault",
+      }),
+    );
+    dispatch(
+      gameActions.setEntryDraftCause({
+        mode: "general",
+        cause: { side: "away", action: "attack-point" },
       }),
     );
   });

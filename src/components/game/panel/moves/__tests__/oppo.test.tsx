@@ -2,12 +2,12 @@ import {
   OppoMoves,
   useSubmitEntryDraft,
 } from "@/components/game/panel/moves/oppo";
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore, type AppStore } from "@/lib/redux/store";
-import { scoringMoves } from "@/entities/scoring-moves";
 import { deferred } from "@test/support/gates";
+import { createLineupGame } from "@test/support/fixtures/lineup-game";
 import { answerEntries } from "@test/support/msw/entries";
 import { Toaster } from "@/components/ui/toaster";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
@@ -29,20 +29,15 @@ const rally = {
   id: "e1",
   seq: 0,
   type: EntryType.RALLY,
-  win: true,
-  home: {
-    score: 1,
-    type: MoveType.SERVING,
-    num: 0,
-    player: { id: "p1", zone: 1 },
-  },
-  away: { score: 0, type: MoveType.SERVING, num: 1 },
+  home: { action: "serve-point", gamePlayerId: "p1" },
+  away: { action: "reception-fault" },
 };
+const [lineupSet] = createLineupGame().sets;
 const gameWith = (entries: unknown[]) => ({
   id: "game-1",
-  info: { scoring: { setCount: 3, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 3, decidingSetTargetScore: 15 } },
   teams: { home: { players: [{ id: "p1", name: "選手一", number: 4 }] } },
-  sets: [{ options: { serve: "home" }, entries }],
+  sets: [{ ...lineupSet!, entries }],
 });
 
 const useHarness = (mode: "general" | "editing") => ({
@@ -128,9 +123,9 @@ describe("useSubmitEntryDraft update path", () => {
     });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -181,7 +176,7 @@ describe("useSubmitEntryDraft update path", () => {
       id: "e1",
       seq: 0,
       type: EntryType.TIMEOUT,
-      team: Side.HOME,
+      team: "home",
     };
     const { result } = await renderSubmitter(gameWith([timeout]), {
       editingEntryIndex: 0,
@@ -191,9 +186,9 @@ describe("useSubmitEntryDraft update path", () => {
         gameActions.setEntryDraftPlayer({ mode: "editing", id: "p1", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "editing",
-          move: scoringMoves[4]!,
+          choice: "attack-point",
         }),
       );
     });
@@ -220,15 +215,15 @@ describe("useSubmitEntryDraft create path", () => {
         gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
       );
       store.dispatch(
-        gameActions.setEntryDraftHomeMove({
+        gameActions.setEntryDraftChoice({
           mode: "general",
-          move: scoringMoves[3]!,
+          choice: "block-fault",
         }),
       );
       store.dispatch(
-        gameActions.setEntryDraftAwayMove({
+        gameActions.setEntryDraftCause({
           mode: "general",
-          move: scoringMoves[scoringMoves[3]!.outcome[0]!]!,
+          cause: { side: "away", action: "attack-point" },
         }),
       );
     });
@@ -246,9 +241,6 @@ describe("useSubmitEntryDraft create path", () => {
 
 describe("OppoMoves", () => {
   it("stages an away move without submitting it", async () => {
-    const homeMove = scoringMoves[3]!;
-    const awayMove = scoringMoves[homeMove.outcome[0]!]!;
-    const alternateAwayMove = scoringMoves[homeMove.outcome[1]!]!;
     const puts = answerEntries(() => HttpResponse.json({ entries: [] }));
     store = makeStore();
     store.dispatch(
@@ -258,7 +250,16 @@ describe("OppoMoves", () => {
       gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
     );
     store.dispatch(
-      gameActions.setEntryDraftHomeMove({ mode: "general", move: homeMove }),
+      gameActions.setEntryDraftChoice({
+        mode: "general",
+        choice: "block-fault",
+      }),
+    );
+    store.dispatch(
+      gameActions.setEntryDraftCause({
+        mode: "general",
+        cause: { side: "away", action: "attack-point" },
+      }),
     );
     render(
       <Provider store={store}>
@@ -268,16 +269,14 @@ describe("OppoMoves", () => {
 
     await userEvent.click(
       screen.getByRole("button", {
-        name: new RegExp(alternateAwayMove.text),
+        name: "我方攔網失誤",
       }),
     );
 
-    expect(store.getState().game.general.entryDraft.away.num).toBe(
-      alternateAwayMove.num,
-    );
-    expect(store.getState().game.general.entryDraft.away.num).not.toBe(
-      awayMove.num,
-    );
+    expect(store.getState().game.general.entryDraft.cause).toEqual({
+      side: "home",
+      action: "block-fault",
+    });
     expect(store.getState().pendingWrites.pending).toHaveLength(0);
     expect(puts).toHaveLength(0);
   });

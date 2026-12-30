@@ -1,14 +1,11 @@
 import { deferred } from "@test/support/gates";
-import {
-  game as editingGame,
-  rally,
-} from "@test/support/fixtures/editing-game";
-import { answerEntries } from "@test/support/msw/entries";
+import { answerEntries, type EntryPut } from "@test/support/msw/entries";
 import {
   createScoredGame,
   createScoredSet,
 } from "@test/support/fixtures/scored-game";
 import { openOverviewPage } from "@test/support/react/open-game-page";
+import { move, tap } from "@test/support/react/record-rally";
 import { server } from "@test/support/msw/server";
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
@@ -21,7 +18,7 @@ vi.mock("next/navigation", () => ({
 
 it("shows the empty score card, with no statistics or end action", async () => {
   const game = createScoredGame();
-  game.info.scoring.setCount = null;
+  game.info.format.maxSets = null;
   await openOverviewPage(game);
 
   const scoreCard = within(screen.getByRole("region", { name: "比賽比分" }));
@@ -36,7 +33,7 @@ it("shows the empty score card, with no statistics or end action", async () => {
 
 it("opens a live set and places the end action on the score card only for an unlimited match", async () => {
   const game = createScoredGame(createScoredSet(13, 9));
-  game.info.scoring.setCount = null;
+  game.info.format.maxSets = null;
   const { user } = await openOverviewPage(game);
 
   const row = screen.getByRole("button", { name: /第 1 局.*進行中.*13：9/ });
@@ -51,14 +48,14 @@ it("opens a live set and places the end action on the score card only for an unl
 
 it("saves the format from settings before the first set", async () => {
   const game = createScoredGame();
-  const requested = { setCount: 5, targetScore: 25, decidingSetPoints: 15 };
+  const requested = { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 };
   const writes: unknown[] = [];
   server.use(
-    http.put("/api/games/game-1/scoring", async ({ request }) => {
+    http.put("/api/games/game-1/format", async ({ request }) => {
       writes.push(await request.json());
       return HttpResponse.json({
         ...game,
-        info: { ...game.info, scoring: requested },
+        info: { ...game.info, format: requested },
       });
     }),
   );
@@ -80,110 +77,114 @@ it("saves the format from settings before the first set", async () => {
   expect(writes).toEqual([expect.objectContaining({ requested })]);
 });
 
-it.each([
-  { saved: true, nextSetFinished: true, retry: false },
-  { saved: false, nextSetFinished: true, retry: false },
-  { saved: true, nextSetFinished: false, retry: false },
-  { saved: true, nextSetFinished: false, retry: true },
-])(
-  "keeps confirmation busy until a reopen edit finishes (saved=$saved, next set finished=$nextSetFinished, retry=$retry)",
-  async ({ saved, nextSetFinished, retry }) => {
-    const gate = deferred();
-    const retryGate = deferred();
-    const first = {
-      ...editingGame.sets[0]!,
-      targetScore: 25,
-      result: { winner: "home" as const, endedBy: "score" as const },
-      entries: [
-        {
-          ...rally,
-          id: "e0",
-          home: { ...rally.home, score: 24 },
-          away: { ...rally.away, score: 20 },
-        },
-        {
-          ...rally,
-          seq: 1,
-          home: { ...rally.home, score: 25 },
-          away: { ...rally.away, score: 20 },
-        },
-      ],
-    };
+describe("giving the last rally of a finished set to the other side", () => {
+  const RECORDING_PAGE = "/game/game-1/sets/0/entry";
+  const slowly = { timeout: 5000 };
+  const saved = (put: EntryPut) => HttpResponse.json({ entries: put.body });
+
+  const confirmReopening = async (
+    respond: Parameters<typeof answerEntries>[0],
+    isNextSetFinished = false,
+  ) => {
+    const scored = createScoredGame(
+      createScoredSet(2, 0, { targetScore: 2, win: true }),
+      isNextSetFinished
+        ? createScoredSet(25, 10, { win: true })
+        : createScoredSet(15, 10),
+    );
     const game = {
-      ...editingGame,
-      info: {
-        ...editingGame.info,
-        scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
-      },
-      sets: [
-        first,
-        createScoredSet(nextSetFinished ? 25 : 15, 10, {
-          win: nextSetFinished ? true : null,
-        }),
-      ],
-      result: nextSetFinished
+      ...scored,
+      info: { ...scored.info, format: { ...scored.info.format, maxSets: 3 } },
+      result: isNextSetFinished
         ? { winner: "home" as const, endedBy: "score" as const }
         : null,
     };
-    const puts = answerEntries(async (put, attempt) => {
-      await gate.promise;
-      if (retry && attempt <= 3)
-        return HttpResponse.json({ code: "UNKNOWN" }, { status: 503 });
-      if (retry) await retryGate.promise;
-      return saved
-        ? HttpResponse.json({ entries: put.body })
-        : HttpResponse.json({ code: "VALIDATION" }, { status: 400 });
-    });
-    const { user } = await openOverviewPage(game as never);
+    const puts = answerEntries(respond);
+    const { user } = await openOverviewPage(game);
     push.mockClear();
     await user.click(screen.getByRole("button", { name: /^第 1 局 獲勝/ }));
     await user.click(
-      await screen.findByText("25", { selector: "[data-score-badge]" }),
+      await screen.findByText("2", { selector: "[data-score-badge]" }),
     );
     const editor = await screen.findByRole("dialog", { name: "編輯逐球紀錄" });
-    await user.click(
-      within(editor).getByRole("button", { name: "我方得失分紀錄" }),
-    );
-    await user.click(
-      within(editor).getAllByRole("button", { name: "攻擊" })[1]!,
-    );
-    await user.click(
-      within(editor).getAllByRole("button", { name: /^對方/ })[0]!,
-    );
+    await tap("我方得失分紀錄");
+    await move("loss", "攻擊");
+    await tap("對方攔網");
     await user.click(within(editor).getByTestId("preview-trigger"));
-    const action = nextSetFinished ? "恢復比賽" : "恢復第 1 局";
+    const action = isNextSetFinished ? "恢復比賽" : "恢復第 1 局";
     const question = await screen.findByRole("alertdialog", {
       name: `儲存並${action}？`,
     });
     await user.click(within(question).getByRole("button", { name: action }));
     await waitFor(() => expect(puts).toHaveLength(1));
-    const busy = within(question).getByRole("button", { name: "恢復中" });
-    expect(busy).toBeDisabled();
-    expect(busy).toHaveAttribute("aria-busy", "true");
-    expect(
-      within(question).getByRole("button", { name: "取消" }),
-    ).toBeDisabled();
-    await user.keyboard("{Escape}");
-    expect(question).toBeVisible();
+    return { puts, user, editor, question };
+  };
+
+  it.each([
+    ["the set", false],
+    ["the set and the match", true],
+  ])(
+    "keeps the question busy until the write that reopens %s is saved, then opens the recording page",
+    async (_name, isNextSetFinished) => {
+      const gate = deferred();
+      const { user, question } = await confirmReopening(async (put) => {
+        await gate.promise;
+        return saved(put);
+      }, isNextSetFinished);
+
+      const busy = within(question).getByRole("button", { name: "恢復中" });
+      expect(busy).toBeDisabled();
+      expect(busy).toHaveAttribute("aria-busy", "true");
+      expect(
+        within(question).getByRole("button", { name: "取消" }),
+      ).toBeDisabled();
+      await user.keyboard("{Escape}");
+      expect(question).toBeVisible();
+      expect(push).not.toHaveBeenCalled();
+
+      gate.release();
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+      expect(question).not.toBeInTheDocument();
+    },
+  );
+
+  it("stays in the editor after a refusal, until a second attempt is saved", async () => {
+    const gate = deferred();
+    const { puts, user, editor, question } = await confirmReopening(
+      async (put, attempt) => {
+        if (attempt === 1)
+          return HttpResponse.json({ code: "VALIDATION" }, { status: 400 });
+        await gate.promise;
+        return saved(put);
+      },
+    );
+    await waitFor(() => expect(question).not.toBeInTheDocument());
+    expect(editor).toBeVisible();
+
+    await user.click(within(editor).getByRole("img", { name: "送出" }));
+    await waitFor(() => expect(puts).toHaveLength(2));
     expect(push).not.toHaveBeenCalled();
+
     gate.release();
-    await waitFor(() => expect(question).not.toBeInTheDocument(), {
-      timeout: 5000,
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+  });
+
+  it("opens the recording page only once a retry in the background is saved", async () => {
+    const gate = deferred();
+    const { puts, question } = await confirmReopening(async (put, attempt) => {
+      if (attempt <= 3)
+        return HttpResponse.json({ code: "UNKNOWN" }, { status: 503 });
+      await gate.promise;
+      return saved(put);
     });
-    if (retry) {
-      expect(push).not.toHaveBeenCalled();
-      await waitFor(() => expect(puts).toHaveLength(4), { timeout: 5000 });
-      retryGate.release();
-      await waitFor(() =>
-        expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry"),
-      );
-    } else if (saved) {
-      expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");
-    } else {
-      expect(push).not.toHaveBeenCalled();
-      expect(editor).toBeVisible();
-    }
-    expect(puts).toHaveLength(retry ? 4 : 1);
-  },
-  12000,
-);
+    await waitFor(() => expect(question).not.toBeInTheDocument(), slowly);
+    await waitFor(() => expect(puts).toHaveLength(4), slowly);
+    expect(push).not.toHaveBeenCalled();
+
+    gate.release();
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith(RECORDING_PAGE));
+  }, 12000);
+});

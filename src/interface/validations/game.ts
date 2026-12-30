@@ -1,7 +1,7 @@
 import type { ICreateGameInput } from "@/applications/usecases/game/create-game.usecase";
 import type { IChangeMatchResultInput } from "@/applications/usecases/game/change-match-result.usecase";
 import type { IChangeSetResultInput } from "@/applications/usecases/game/change-set-result.usecase";
-import type { IChangeScoringInput } from "@/applications/usecases/game/change-scoring.usecase";
+import type { IChangeFormatInput } from "@/applications/usecases/game/change-format.usecase";
 import type { IChangeTargetScoreInput } from "@/applications/usecases/game/change-target-score.usecase";
 import type { ICreateSetInput } from "@/applications/usecases/game/create-set.usecase";
 import type { IRecordEntriesInput } from "@/applications/usecases/game/record-entries.usecase";
@@ -14,20 +14,39 @@ import {
   type MatchInfoChange,
   MAX_TARGET_SCORE,
   MIN_TARGET_SCORE,
-  MoveType,
-  Side,
+  FAULT_ACTIONS,
+  POINT_ACTIONS,
 } from "@/entities/game";
-import { objectId, rallyPlayerId } from "@/interface/validations/object-id";
-import { LineupSchema } from "@/interface/validations/team";
-import { scoringMoves } from "@/entities/scoring-moves";
+import { Position } from "@/entities/team";
+import { nullableObjectId, objectId } from "@/interface/validations/object-id";
+import {
+  LineupOptionsSchema,
+  LineupSchema,
+} from "@/interface/validations/team";
 import { TeamNicknameSchema } from "@/shared/team-nickname";
 import { z } from "zod";
 
-const GamePlayerSchema = z
+const EnrollingPlayerSchema = z
   .object({
-    id: objectId,
-    name: z.string().min(1),
+    playerId: objectId.optional(),
+    name: z.string().min(1).optional(),
     number: z.number().int(),
+  })
+  .strict();
+
+const SetLineupPlayerSchema = z
+  .object({
+    gamePlayerId: nullableObjectId,
+    position: z.nativeEnum(Position).optional(),
+  })
+  .strict();
+
+const SetLineupSchema = z
+  .object({
+    options: LineupOptionsSchema,
+    starting: z.array(SetLineupPlayerSchema),
+    liberos: z.array(SetLineupPlayerSchema),
+    substitutes: z.array(SetLineupPlayerSchema),
   })
   .strict();
 
@@ -47,14 +66,14 @@ const HomeTeamSchema = z
     id: objectId.optional(),
     name: GameTeamNameSchema,
     nickname: TeamNicknameSchema.optional(),
-    players: z.array(GamePlayerSchema),
+    players: z.array(EnrollingPlayerSchema),
     staffs: z.array(StaffSchema).optional(),
     lineup: LineupSchema.optional(),
   })
   .strict();
 
 const AwayTeamSchema = HomeTeamSchema.extend({
-  players: z.array(GamePlayerSchema).optional(),
+  players: z.array(EnrollingPlayerSchema).optional(),
 });
 
 const TargetScoreSchema = z
@@ -73,18 +92,18 @@ const ExpectedMatchResultSchema = z
   .strict()
   .nullable();
 
-const SetCountSchema = z.union([
+const MaxSetsSchema = z.union([
   z.literal(1),
   z.literal(3),
   z.literal(5),
   z.null(),
 ]);
 
-const ScoringSchema = z
+const FormatSchema = z
   .object({
-    setCount: SetCountSchema,
+    maxSets: MaxSetsSchema,
     targetScore: TargetScoreSchema,
-    decidingSetPoints: TargetScoreSchema,
+    decidingSetTargetScore: TargetScoreSchema,
   })
   .strict();
 
@@ -96,7 +115,7 @@ const MatchInfoSchema = z
     phase: z.nativeEnum(MatchPhase).optional(),
     division: z.nativeEnum(MatchDivision).optional(),
     category: z.nativeEnum(MatchCategory).optional(),
-    scoring: ScoringSchema,
+    format: FormatSchema,
     location: z
       .object({
         city: z.string().optional(),
@@ -166,12 +185,12 @@ const SetOptionsSchema = z
 
 export const CreateSetSchema = z
   .object({
-    lineup: LineupSchema,
+    lineup: SetLineupSchema,
     options: SetOptionsSchema,
     targetScore: TargetScoreSchema,
     confirmed: z
       .object({
-        setCount: z.number().nullable(),
+        maxSets: z.number().nullable(),
         result: ExpectedMatchResultSchema,
       })
       .strict()
@@ -181,7 +200,7 @@ export const CreateSetSchema = z
 
 export const UpdateSetSchema = z
   .object({
-    lineup: LineupSchema.optional(),
+    lineup: SetLineupSchema.optional(),
     options: SetOptionsSchema,
   })
   .strict() satisfies z.ZodType<IUpdateSetInput["data"]>;
@@ -193,26 +212,26 @@ export const ChangeTargetScoreSchema = z
   })
   .strict() satisfies z.ZodType<IChangeTargetScoreInput["data"]>;
 
-export const ChangeScoringSchema = z
+export const ChangeFormatSchema = z
   .object({
     expected: z
       .object({
-        setCount: z.number().nullable(),
+        maxSets: z.number().nullable(),
         targetScore: z.number().nullable(),
-        decidingSetPoints: z.number(),
+        decidingSetTargetScore: z.number(),
       })
       .strict(),
-    requested: ScoringSchema,
+    requested: FormatSchema,
   })
-  .strict() satisfies z.ZodType<IChangeScoringInput["data"]>;
+  .strict() satisfies z.ZodType<IChangeFormatInput["data"]>;
 
-const SetWinnerSchema = z.enum(["home", "away"]);
+const TeamSideSchema = z.enum(["home", "away"]);
 
 const ExpectedSetResultSchema = z
   .object({
-    winner: SetWinnerSchema,
+    winner: TeamSideSchema,
     endedBy: z.enum(["score", "set", "match"]),
-    replaced: SetWinnerSchema.optional(),
+    replaced: TeamSideSchema.optional(),
   })
   .strict()
   .nullable();
@@ -227,7 +246,7 @@ export const ChangeSetResultSchema = z
         match: ExpectedMatchResultSchema,
       })
       .strict(),
-    requested: SetWinnerSchema.nullable(),
+    requested: TeamSideSchema.nullable(),
   })
   .strict() satisfies z.ZodType<IChangeSetResultInput["data"]>;
 
@@ -247,7 +266,7 @@ export const ChangeMatchResultSchema = z
             z
               .object({
                 setIndex: z.number().int().min(0).max(MAX_SET_INDEX),
-                winner: SetWinnerSchema,
+                winner: TeamSideSchema,
               })
               .strict(),
           )
@@ -258,22 +277,10 @@ export const ChangeMatchResultSchema = z
   })
   .strict() satisfies z.ZodType<IChangeMatchResultInput["data"]>;
 
-const RallyDetailSchema = z
+const RallyActionSchema = z
   .object({
-    score: z.number(),
-    type: z.nativeEnum(MoveType),
-    num: z
-      .number()
-      .int()
-      .min(0)
-      .max(scoringMoves.length - 1),
-    player: z
-      .object({
-        id: rallyPlayerId,
-        zone: z.number().int(),
-      })
-      .strict()
-      .optional(),
+    action: z.enum([...POINT_ACTIONS, ...FAULT_ACTIONS]),
+    gamePlayerId: objectId.optional(),
   })
   .strict();
 
@@ -285,9 +292,8 @@ const RallyEntrySchema = z
     id: z.string().min(1),
     seq: z.number().int(),
     at: actionTime,
-    win: z.boolean(),
-    home: RallyDetailSchema,
-    away: RallyDetailSchema,
+    home: RallyActionSchema.optional(),
+    away: RallyActionSchema.optional(),
   })
   .strict();
 
@@ -297,7 +303,7 @@ const SubstitutionEntrySchema = z
     id: z.string().min(1),
     seq: z.number().int(),
     at: actionTime,
-    team: z.nativeEnum(Side),
+    team: TeamSideSchema,
     players: z
       .object({
         in: objectId,

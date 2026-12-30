@@ -4,7 +4,7 @@
   "title": "ObjectId path parameters are checked by a shared guard at the route boundary",
   "capabilities": ["platform/clean-architecture", "platform/error-handling"],
   "decision": "Every API handler that takes a MongoDB ObjectId path segment (`teamId`, `gameId`, `playerId`) calls the shared `assertObjectId(id, param)` from `src/interface/validations/guards.ts` immediately after awaiting `props.params`, before `connectToMongoDB` and authorization. A value that does not match `/^[0-9a-fA-F]{24}$/` throws `ValidationError`, which `withErrorHandler` turns into a 400 naming the parameter (`Invalid teamId format`), so an invalid request reaches neither the database nor auth. `userId` is excluded: it is a Better Auth string identifier checked against the session user, not an ObjectId.",
-  "context": "Only `src/app/api/teams/[teamId]/route.ts` validated its path segment. Ten other handlers passed the raw string into the service, authorization and repository layers; an invalid value such as `\"undefined\"` made Mongoose throw a `BSONError` that `translateRepositoryError` does not recognise, so an input error surfaced as a generic 500.",
+  "context": "Only `src/app/api/teams/[teamId]/route.ts` validated its path segment. Ten other handlers passed the raw string into the service, authorization and repository layers; an invalid value such as `\"undefined\"` made Mongoose throw a `BSONError` that `translateRepositoryError` does not recognize, so an input error surfaced as a generic 500.",
   "alternatives": [
     {
       "option": "Catch `BSONError` in `translateRepositoryError`",

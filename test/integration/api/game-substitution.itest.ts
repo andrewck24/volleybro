@@ -1,4 +1,5 @@
-import { EntryType, MoveType, Side } from "@/entities/game";
+import { EntryType } from "@/entities/game";
+import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import { Position } from "@/entities/team";
 import { PUT as recordEntries } from "@/app/api/games/[gameId]/sets/entries/route";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
@@ -16,9 +17,7 @@ const rally = (seq: number) => ({
   id: `entry-rally-${seq}`,
   seq,
   at: "2026-03-01T10:00:00.000Z",
-  win: true,
-  home: { score: seq + 1, type: MoveType.ATTACK, num: 0 },
-  away: { score: 0, type: MoveType.ATTACK, num: 0 },
+  away: { action: "attack-fault" },
 });
 
 describe("PUT /api/games/:id/sets/entries with substitutions", () => {
@@ -35,7 +34,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     id,
     seq,
     at,
-    team: Side.HOME,
+    team: "home",
     players: { in: inId, out: outId },
   });
   const send = (body: unknown[]) =>
@@ -48,7 +47,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
   const storedSet = async () =>
     (await repo().findById(seeded.gameId))!.sets[0]!;
   const onCourt = async () =>
-    (await storedSet()).lineups.home.starting.map((p) => p.id);
+    currentLineups(await storedSet()).home.starting.map((p) => p.gamePlayerId);
 
   beforeEach(async () => {
     useFakeAuth();
@@ -61,7 +60,10 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
       body: {
         lineup: {
           ...lineupFor(seeded.playerIds),
-          substitutes: bench.map((id) => ({ id, position: Position.OH })),
+          substitutes: bench.map((id) => ({
+            gamePlayerId: id,
+            position: Position.OH,
+          })),
         },
         options,
         targetScore: 25,
@@ -116,13 +118,13 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
       EntryType.RALLY,
       EntryType.SUBSTITUTION,
     ]);
-    expect(set.lineups.home.starting[0]).toMatchObject({
-      id: bench[0],
-      sub: { id: seeded.playerIds[0], entryIndex: { in: 1 } },
+    expect(currentLineups(set).home.starting[0]).toMatchObject({
+      gamePlayerId: bench[0],
+      sub: { gamePlayerId: seeded.playerIds[0], entryIndex: { in: 1 } },
     });
-    expect(set.lineups.home.starting[1]).toMatchObject({
-      id: bench[1],
-      sub: { id: seeded.playerIds[1], entryIndex: { in: 3 } },
+    expect(currentLineups(set).home.starting[1]).toMatchObject({
+      gamePlayerId: bench[1],
+      sub: { gamePlayerId: seeded.playerIds[1], entryIndex: { in: 3 } },
     });
   });
 
@@ -134,7 +136,7 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     expect((await send(body)).status).toBe(200);
     const twice = await storedSet();
 
-    expect(twice.lineups).toEqual(once.lineups);
+    expect(currentLineups(twice)).toEqual(currentLineups(once));
     expect(twice.entries).toHaveLength(1);
     expect((await onCourt())[0]).toBe(bench[0]);
   });
@@ -145,7 +147,6 @@ describe("PUT /api/games/:id/sets/entries with substitutions", () => {
     expect(res.status).toBe(400);
     const set = await storedSet();
     expect(set.entries).toHaveLength(0);
-    expect(set.lineups).toEqual(set.startingLineups);
   });
 
   it("stores none of a request that holds one invalid substitution", async () => {

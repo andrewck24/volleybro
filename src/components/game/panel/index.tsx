@@ -5,6 +5,7 @@ import { GameMoves } from "@/components/game/panel/moves";
 import { EntryProgressBar } from "@/components/game/panel/progress-bar";
 import { Substitutes } from "@/components/game/panel/substitutes";
 import { useStepSwipe } from "@/components/game/panel/use-step-swipe";
+import { useGame } from "@/hooks/use-data";
 import { gameActions } from "@/lib/features/game/game-slice";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
@@ -14,29 +15,26 @@ export const GamePanel = ({
   gameId,
   mode,
   className,
+  isPreselecting,
 }: {
   gameId: string;
   mode: GameDraftMode;
   className?: string;
+  isPreselecting?: boolean;
 }) => {
   const dispatch = useAppDispatch();
   const { status, entryDraft: draft } = useAppSelector(
     (state) => state.game[mode],
   );
-  const { steps, reachableSteps } = getEntryProgress(draft);
-
-  const isOpponentError = steps.length === 2;
-  const playerComplete = Boolean(draft.home.player?.id);
+  const { game } = useGame(gameId);
+  const player = game?.teams.home.players.find(
+    ({ id }) => id === draft.player?.id,
+  );
+  const { steps, activeStep, reachableSteps } = getEntryProgress(draft, {
+    panel: status.panel,
+    player,
+  });
   const lastStep = steps.length - 1;
-  const activeStep = isOpponentError
-    ? status.panel === "away"
-      ? 1
-      : 0
-    : !playerComplete
-      ? 0
-      : status.panel === "away"
-        ? 2
-        : 1;
 
   const onStepChange = (index: number) => {
     if (!reachableSteps.includes(index)) return;
@@ -68,7 +66,12 @@ export const GamePanel = ({
       {status.panel === "substitutes" ? (
         <Substitutes gameId={gameId} mode={mode} className={className} />
       ) : (
-        <GameMoves mode={mode} className={className} swipe={swipe} />
+        <GameMoves
+          mode={mode}
+          className={className}
+          swipe={swipe}
+          isPreselecting={isPreselecting}
+        />
       )}
     </Panel>
   );

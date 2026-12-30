@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
@@ -100,12 +101,13 @@ const RecordingPage = ({
     (state) => state.game.general.status.panel === "substitutes",
   );
   const isEnteringRally = useAppSelector(({ game: { general } }) => {
-    const { player, type } = general.entryDraft.home;
-    return !!player?.id || type !== null;
+    const { player, loser, choice } = general.entryDraft;
+    return player !== null || loser !== null || choice !== null;
   });
   const statsOpenerRef = useRef<HTMLButtonElement>(null);
   const settingsOpenerRef = useRef<HTMLButtonElement>(null);
   const openers = { stats: statsOpenerRef, settings: settingsOpenerRef };
+  const { isOn: isPreselecting } = useCausePreselection();
   const { retry, discard } = usePendingWritesContext();
   const tip = useScoreTip(isSetInProgress && !isEnteringRally);
 
@@ -148,6 +150,7 @@ const RecordingPage = ({
                   gameId={gameId}
                   mode="general"
                   className="min-h-0 flex-1"
+                  isPreselecting={isPreselecting}
                 />
               </div>
             </div>

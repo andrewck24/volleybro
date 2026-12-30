@@ -39,9 +39,9 @@
     }
   ],
   "consequences": [
-    "`PendingEntry` gains `lastError` and `firstFailedAt`. Both are justified by serialisation rather than by the in-memory model needing them: the failure reason was already reaching `flushFailed` and being encoded into `nextAttemptAt` on arrival, and the age has no meaning until the queue outlives the process.",
+    "`PendingEntry` gains `lastError` and `firstFailedAt`. Both are justified by serialization rather than by the in-memory model needing them: the failure reason was already reaching `flushFailed` and being encoded into `nextAttemptAt` on arrival, and the age has no meaning until the queue outlives the process.",
     "An expired session is not resent automatically after a restart. It stays queued and the indicator reports it, and the recorder's existing retry gesture sends it once they have signed back in — which is the same gesture that already covers every other failure they can see.",
-    "Restore behaviour has a data-loss path by construction: an entry whose failure is not worth retrying silently disappears after seven days. Seven days has no measured basis; it is chosen to restore the property persistence removed, not because the number means anything.",
+    "Restore behavior has a data-loss path by construction: an entry whose failure is not worth retrying silently disappears after seven days. Seven days has no measured basis; it is chosen to restore the property persistence removed, not because the number means anything.",
     "The expiry rule becomes the primary mechanism rather than a safety net once request validation lands on the rally endpoint and 400s become common. Because an entry is enqueued and written to disk before any request is sent, boundary validation cannot keep malformed entries out of the queue — it can only increase how many get stuck in it.",
     "The threshold has one home, so the flush, the restore and the expiry rule cannot drift apart."
   ],

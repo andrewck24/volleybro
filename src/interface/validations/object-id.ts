@@ -10,9 +10,3 @@ export const nullableObjectId = z
   .string()
   .nullable()
   .refine((v) => v === null || isObjectId(v), { message });
-
-export const rallyPlayerId = z
-  .string()
-  .nullable()
-  .refine((v) => !v || isObjectId(v), { message })
-  .transform((v) => v || null);

@@ -19,6 +19,6 @@
     "The `wide` callers and the team switcher options migrate to Item before `wide` is deleted.",
     "Interactive Item rows meet the 44px touch target by default."
   ],
-  "revisitTriggers": ["A row needs behaviour Item cannot express."],
+  "revisitTriggers": ["A row needs behavior Item cannot express."],
   "originChange": "design-authority"
 }

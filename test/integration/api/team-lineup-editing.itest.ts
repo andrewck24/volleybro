@@ -2,7 +2,7 @@ import { PATCH as saveLineups } from "@/app/api/teams/[teamId]/lineups/route";
 import { PlayerRole, PlayerStatus } from "@/entities/player";
 import { NextRequest } from "next/server";
 import { useFakeAuth } from "../support/auth";
-import { lineupFor, oid } from "../support/seed";
+import { teamLineupFor, oid } from "../support/seed";
 import {
   PlayerRepositoryImpl,
   TeamRepositoryImpl,
@@ -65,9 +65,9 @@ describe("PATCH /api/teams/:id/lineups", () => {
       ),
     ]);
     playerIds = roster.map(({ id }) => id);
-    const template = lineupFor([]);
+    const template = teamLineupFor([]);
     template.starting = [{ id: null }];
-    await repo().updateLineups(teamId, [lineupFor(playerIds), template]);
+    await repo().updateLineups(teamId, [teamLineupFor(playerIds), template]);
   });
 
   it("saves a lineup the editor loaded from the API and sent straight back", async () => {
@@ -83,7 +83,7 @@ describe("PATCH /api/teams/:id/lineups", () => {
     const saved = (await repo().findById(teamId))!.lineups;
     const res = await save(teamId, [
       { ...saved[0], substitutes: [{ id: playerIds[6] }] },
-      lineupFor([oid()]),
+      teamLineupFor([oid()]),
     ]);
 
     expect(res.status).toBe(400);

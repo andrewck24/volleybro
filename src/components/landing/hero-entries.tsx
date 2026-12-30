@@ -1,6 +1,6 @@
 "use client";
 import { EntryRow } from "@/components/game/entry";
-import { HOME_PLAYERS } from "@/components/landing/demo-data";
+import { FOLDED_RALLIES, HOME_PLAYERS } from "@/components/landing/demo-data";
 import { entriesOf } from "@/components/landing/demo-entries";
 import { useRally } from "@/components/landing/rally";
 import type { GamePlayerView } from "@/lib/features/game/types";
@@ -42,6 +42,7 @@ const Row = ({
     >
       <EntryRow
         entry={ENTRIES[rally - 1]!}
+        score={FOLDED_RALLIES[rally - 1]!.score}
         players={PLAYERS}
         isLatest={false}
         interactive={false}

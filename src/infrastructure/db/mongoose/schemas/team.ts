@@ -8,7 +8,7 @@ import {
   type Types,
 } from "mongoose";
 
-export interface LineupDocument extends Document {
+interface LineupDocument extends Document {
   options: {
     liberoReplaceMode: 0 | 1 | 2;
     liberoReplacePosition: Position;
@@ -54,7 +54,7 @@ const subSchema = new Schema(
   { _id: false },
 );
 
-const lineupOptionsSchema = new Schema(
+export const lineupOptionsSchema = new Schema(
   {
     liberoReplaceMode: { type: Number, enum: [0, 1, 2], default: 0 },
     liberoReplacePosition: {
@@ -92,7 +92,7 @@ const substitutePlayerSchema = new Schema(
   { _id: false },
 );
 
-export const lineupSchema = new Schema<LineupDocument>(
+const lineupSchema = new Schema<LineupDocument>(
   {
     options: { type: lineupOptionsSchema },
     starting: [{ type: startingPlayerSchema }],

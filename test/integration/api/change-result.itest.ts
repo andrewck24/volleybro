@@ -6,15 +6,10 @@ import {
   setResultExpectation,
   type MatchResultRequest,
   type SetResultRequest,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { useFakeAuth } from "../support/auth";
 import { beforeNextGuardedWrite } from "../support/race";
-import {
-  addSet,
-  playSets,
-  recordRally,
-  storedGame,
-} from "../support/recording";
+import { addSet, playSets, recordUpTo, storedGame } from "../support/recording";
 import { callRoute } from "../support/request";
 import { seedGame, type SeededGame } from "../support/seed";
 
@@ -60,12 +55,11 @@ const results = async () => {
 };
 
 describe("choosing results by hand", () => {
-  it("keeps a chosen set result after a late rally and a corrected one", async () => {
+  it("keeps a chosen set result after a late rally", async () => {
     await playSets(seeded, [12, 8]);
     expect((await endSet(0, "away")).status).toBe(200);
 
-    await recordRally(seeded, 0, [25, 8], 1);
-    await recordRally(seeded, 0, [13, 8], 0);
+    await recordUpTo(seeded, 0, [25, 8]);
 
     expect((await results()).sets).toEqual([
       { winner: "away", endedBy: "set" },
@@ -76,7 +70,7 @@ describe("choosing results by hand", () => {
     await playSets(seeded, [25, 8], [12, 8]);
     await endMatch({ winner: "draw", sets: [{ setIndex: 1, winner: "away" }] });
 
-    await recordRally(seeded, 1, [25, 8], 1);
+    await recordUpTo(seeded, 1, [25, 8]);
 
     expect((await results()).match).toEqual({
       winner: "draw",
@@ -160,7 +154,7 @@ describe("ending a match while another client records", () => {
 
   it("refuses a request that leaves out a set with rallies", async () => {
     const opened = await openSecondSet();
-    await recordRally(seeded, 1, [5, 3], 0);
+    await recordUpTo(seeded, 1, [5, 3]);
     const before = await storedGame(seeded);
 
     const res = await endMatch({ winner: "home", sets: [] }, opened);
@@ -172,7 +166,7 @@ describe("ending a match while another client records", () => {
 
   it("refuses when the rally lands between the read and the write", async () => {
     const opened = await openSecondSet();
-    beforeNextGuardedWrite(() => recordRally(seeded, 1, [5, 3], 0));
+    beforeNextGuardedWrite(() => recordUpTo(seeded, 1, [5, 3]));
 
     const res = await endMatch({ winner: "home", sets: [] }, opened);
 
@@ -183,7 +177,7 @@ describe("ending a match while another client records", () => {
   it("succeeds when the ending is already stored", async () => {
     await openSecondSet();
     await endMatch({ winner: "home", sets: [] });
-    await recordRally(seeded, 1, [5, 3], 0);
+    await recordUpTo(seeded, 1, [5, 3]);
 
     expect((await endMatch({ winner: "home", sets: [] })).status).toBe(200);
   });

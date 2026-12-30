@@ -1,5 +1,5 @@
 import { GameHeader } from "@/components/game/header";
-import { EntryType, MoveType } from "@/entities/game";
+import { EntryType } from "@/entities/game";
 import {
   PendingWritesContext,
   type PendingWritesApi,
@@ -38,7 +38,7 @@ const game: GameView = {
   result: null,
   teamId: "team-1",
   info: {
-    scoring: { setCount: 5, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 5, targetScore: 25, decidingSetTargetScore: 15 },
   },
   teams: {
     home: { id: "team-1", name: "我方", players: [], staffs: [] },
@@ -48,32 +48,28 @@ const game: GameView = {
     {
       result: { winner: "home", endedBy: "score" },
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
       result: { winner: "away", endedBy: "score" },
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [],
     },
     {
       result: null,
       startingLineups: { home: lineup },
-      lineups: { home: lineup },
       options: { serve: "home" },
       entries: [
         {
           type: EntryType.RALLY,
           id: "e1",
           seq: 0,
-          win: true,
           recordedBy: "p1",
           recordedAt: "2026-01-01T10:00:00.000Z",
-          home: { score: 6, type: MoveType.ATTACK, num: 4 },
-          away: { score: 3, type: MoveType.DEFENSE, num: 7 },
+          home: { action: "attack-point", gamePlayerId: "p1" },
+          away: { action: "defense-fault" },
         },
       ],
     },
@@ -130,9 +126,8 @@ const pendingRally = {
   id: "pending-1",
   seq: 1,
   at: "2026-10-27T01:02:03.000Z",
-  win: true,
-  home: { score: 7, type: MoveType.ATTACK, num: 4 },
-  away: { score: 3, type: MoveType.DEFENSE, num: 7 },
+  home: { action: "attack-point", gamePlayerId: "p1" },
+  away: { action: "defense-fault" },
 } as const;
 
 const queueRally = () =>

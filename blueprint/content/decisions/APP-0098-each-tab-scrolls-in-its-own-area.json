@@ -4,7 +4,7 @@
   "title": "Each tab scrolls in its own area and switches without an animation",
   "capabilities": ["platform/pwa"],
   "decision": "Each of the four tabs has its own scroll area, and the page itself does not scroll. The browser keeps the position of a hidden tab, so switching saves and restores nothing. Positions are recorded only for going back within a tab and for the return from a page outside the tabs. A switch has no animation, shows the pressed tab at once, and gives the scroll area the keyboard focus unless an open window or a field in use holds it. The other tabs' routes are loaded ahead in full when the tabs appear and when those routes change, so that a switch does not wait for the server.",
-  "context": "The four tabs shared the scroll position of the window. The tab container saved and restored it by hand at each switch and coordinated that with a View Transition, so positions were lost on the way back and a quick second press was dropped. A switch that waited for the server showed an empty area, and a match opened before it finished cancelled it, so that going back opened the previous tab.",
+  "context": "The four tabs shared the scroll position of the window. The tab container saved and restored it by hand at each switch and coordinated that with a View Transition, so positions were lost on the way back and a quick second press was dropped. A switch that waited for the server showed an empty area, and a match opened before it finished canceled it, so that going back opened the previous tab.",
   "alternatives": [
     {
       "option": "Keep one shared scroll position and repair the saving and restoring",

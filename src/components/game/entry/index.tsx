@@ -4,9 +4,13 @@ import {
 } from "@/components/game/entry/last-entry-rule";
 import { Rally } from "@/components/game/entry/rally";
 import { Substitution } from "@/components/game/entry/substitution";
-import { EntryType } from "@/entities/game";
+import { EntryType, type Score } from "@/entities/game";
 import type { FailedWriteAction } from "@/lib/features/game/pending-writes";
-import type { EntryView, GamePlayerView } from "@/lib/features/game/types";
+import type {
+  EntryView,
+  GamePlayerView,
+  RallyDraftView,
+} from "@/lib/features/game/types";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { format } from "date-fns";
@@ -18,12 +22,14 @@ const FOCUS_RING_CLASS =
 
 export const Entry = ({
   entry,
+  score,
   players,
   onClick,
   className,
   trailingIcon,
 }: {
-  entry?: EntryView;
+  entry?: EntryView | RallyDraftView;
+  score: Score;
   players: GamePlayerView[];
   onClick?: () => void;
   className?: string;
@@ -38,7 +44,7 @@ export const Entry = ({
       trailingIcon={trailingIcon}
     >
       {entry.type === EntryType.RALLY ? (
-        <Rally data={entry} players={players} />
+        <Rally data={entry} score={score} players={players} />
       ) : entry.type === EntryType.SUBSTITUTION ? (
         <Substitution data={entry} players={players} />
       ) : null}
@@ -106,11 +112,16 @@ export const EntryText = ({
 );
 
 export const EntryPlayerNumber = ({
+  isEmpty = false,
   children,
 }: {
+  isEmpty?: boolean;
   children: React.ReactNode;
 }) => (
-  <span className="flex size-6 items-center justify-center text-[1.375rem] font-semibold narrow:size-5 narrow:text-lg">
+  <span
+    aria-hidden={isEmpty || undefined}
+    className="flex size-6 shrink-0 items-center justify-center text-[1.375rem] font-semibold narrow:size-5 narrow:text-lg"
+  >
     {children}
   </span>
 );
@@ -185,6 +196,7 @@ const FAILED_WRITE_LABELS: Record<FailedWriteAction, string> = {
 
 export const EntryRow = ({
   entry,
+  score,
   players,
   isLatest,
   onEdit,
@@ -200,6 +212,7 @@ export const EntryRow = ({
   className,
 }: {
   entry: EntryView;
+  score: Score;
   players: GamePlayerView[];
   isLatest: boolean;
   onEdit?: () => void;
@@ -246,6 +259,7 @@ export const EntryRow = ({
       >
         <Entry
           entry={entry}
+          score={score}
           players={players}
           className={cn(
             failedAction &&

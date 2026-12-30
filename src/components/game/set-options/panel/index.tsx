@@ -8,8 +8,11 @@ import {
 } from "@/components/game/settings/target-score";
 import { PlayerInfo } from "@/components/team/lineup/panel/player-info";
 import { Positions } from "@/components/team/lineup/panel/positions";
-import { NEW_MATCH_SCORING, newSetTargetScore } from "@/entities/game";
-import { newSetConfirmation } from "@/entities/result-command";
+import {
+  NEW_PLAYING_FORMAT,
+  newSetTargetScore,
+  newSetConfirmation,
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { getSetOptions } from "@/lib/features/game/helpers";
 import {
@@ -39,7 +42,7 @@ export const SetOptionsPanel = ({
   const [draftTargetScore, setDraftTargetScore] = useState<number | null>(null);
   const targetScore =
     draftTargetScore ??
-    newSetTargetScore(game?.info.scoring ?? NEW_MATCH_SCORING, setIndex);
+    newSetTargetScore(game?.info.format ?? NEW_PLAYING_FORMAT, setIndex);
   const { optionMode } = useAppSelector((state) => state.lineup.status);
   const [confirmed, setConfirmed] = useState(
     () => savedGame && newSetConfirmation(savedGame),

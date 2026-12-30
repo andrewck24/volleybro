@@ -49,7 +49,7 @@ When the `useFormDraft` hook initializes, it SHALL read from `sessionStorage` us
 
 #### Scenario: Pristine form does not report false isDirty after remount
 
-- **WHEN** a form with optional fields left empty (serialised to `undefined`) mounts, unmounts, and remounts (e.g. Dialog reopen or StrictMode double-mount)
+- **WHEN** a form with optional fields left empty (serialized to `undefined`) mounts, unmounts, and remounts (e.g. Dialog reopen or StrictMode double-mount)
 - **THEN** the rehydrated baseline SHALL retain the full field shape via the merge
 - **AND** React Hook Form SHALL report `isDirty` as `false`, so the discard `AlertDialog` SHALL NOT be triggered
 

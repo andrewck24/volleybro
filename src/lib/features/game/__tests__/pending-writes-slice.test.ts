@@ -7,6 +7,7 @@ import type {
   PendingEntry,
   PendingWritesState,
 } from "@/lib/features/game/types";
+import { rallyWonBy } from "@test/support/fixtures/rallies";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const entry = (id: string) =>
@@ -14,9 +15,7 @@ const entry = (id: string) =>
     type: EntryType.RALLY,
     id,
     seq: 0,
-    win: true,
-    home: {},
-    away: {},
+    ...rallyWonBy("home"),
   }) as PendingEntry["entry"];
 
 beforeEach(() => {
@@ -431,7 +430,10 @@ describe("pending order", () => {
     const state = pendingWritesReducer(
       failed,
       pendingWritesActions.enqueued({
-        entry: { ...entry("e1"), win: false } as PendingEntry["entry"],
+        entry: {
+          ...entry("e1"),
+          ...rallyWonBy("away"),
+        } as PendingEntry["entry"],
         gameId: "game-1",
         setIndex: 0,
       }),
@@ -439,7 +441,7 @@ describe("pending order", () => {
 
     expect(state.pending).toHaveLength(1);
     expect(state.pending[0]).toMatchObject({
-      entry: { id: "e1", win: false },
+      entry: { id: "e1", ...rallyWonBy("away") },
       attempts: 0,
     });
     expect(state.pending[0]!.lastError).toBeUndefined();

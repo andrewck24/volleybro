@@ -1,4 +1,5 @@
 "use client";
+import { SettingEditor } from "@/components/custom/setting-editor";
 import {
   ResultBox,
   UndoButton,
@@ -8,25 +9,20 @@ import {
   ConflictQuestion,
   ResultQuestion,
 } from "@/components/game/settings/setting-question";
-import {
-  SettingEditor,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { type EditorControls } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
   deriveSetsWon,
-  isEndedByHand,
+  isManuallyEnded,
   leaderOf,
   type MatchWinner,
-  type SetWinner,
-} from "@/entities/game";
-import {
+  type TeamSide,
   applyMatchResult,
   matchResultExpectation,
   unfinishedSetIndexes,
   type MatchResultExpectation,
   type MatchResultRequest,
-} from "@/entities/result-command";
+} from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
@@ -54,7 +50,7 @@ export const MatchResultEditor = ({
   const { game, savedGame } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<MatchWinner | null>(null);
-  const [setPicks, setSetPicks] = useState<Record<number, SetWinner>>({});
+  const [setPicks, setSetPicks] = useState<Record<number, TeamSide>>({});
   const [pending, setPending] = useState<{
     requested: MatchResultRequest;
   } | null>(null);
@@ -98,10 +94,10 @@ export const MatchResultEditor = ({
   const choice =
     picked ?? (isOver && result ? result.winner : leaderOf(setsWon));
   const isPreview = !isOver || choice !== result!.winner || listed.length > 0;
-  const isHandMarked = !isPreview && isEndedByHand(result);
+  const isHandMarked = !isPreview && isManuallyEnded(result);
   const isSetMissing = chosenSets.length < listed.length;
   const teams = getTeamNames(game);
-  const isUndoable = isEndedByHand(game.result);
+  const isUndoable = isManuallyEnded(game.result);
   const undone = isUndoable ? matchStateOf(applyMatchResult(game, null)) : null;
   const reopened = game.sets.flatMap((set, i) =>
     set.result?.endedBy === "match" &&
@@ -114,7 +110,7 @@ export const MatchResultEditor = ({
 
   const pinChoice = (
     winner: MatchWinner,
-    sets: { setIndex: number; winner: SetWinner }[],
+    sets: { setIndex: number; winner: TeamSide }[],
   ) => {
     setPicked(winner);
     setSetPicks((picks) => ({
@@ -126,7 +122,7 @@ export const MatchResultEditor = ({
   const keepOwnChoice = (requested: MatchResultRequest) => {
     if (!requested) return request(null);
     const own = requested.sets;
-    const picks: Record<number, SetWinner> = {
+    const picks: Record<number, TeamSide> = {
       ...setPicks,
       ...Object.fromEntries(
         own.map(({ setIndex, winner }) => [setIndex, winner]),

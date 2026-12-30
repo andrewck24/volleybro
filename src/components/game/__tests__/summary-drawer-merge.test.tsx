@@ -2,29 +2,17 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
 import { SummaryDrawer } from "@/components/game/summary-drawer";
-import { EntryType, MoveType } from "@/entities/game";
 import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import type { GameView, PendingEntry } from "@/lib/features/game/types";
 import { makeStore, type AppStore } from "@/lib/redux/store";
-
-const rally = (id: string, seq: number, score: number) => ({
-  id,
-  seq,
-  win: true,
-  home: {
-    score,
-    type: MoveType.SERVING,
-    num: 0,
-    player: { id: "p1", zone: 1 },
-  },
-  away: { score: 0 },
-});
+import { toEntryView } from "@test/support/fixtures/entries";
+import { rallyTo } from "@test/support/fixtures/rallies";
 
 const game: GameView = {
   id: "game-1",
   result: null,
   teamId: "team-1",
-  info: { scoring: { setCount: 5, decidingSetPoints: 15 } },
+  info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
   teams: {
     home: {
       id: "t1",
@@ -36,9 +24,11 @@ const game: GameView = {
   sets: [
     {
       result: null,
-      lineups: { home: { starting: [], substitutes: [], liberos: [] } },
+      startingLineups: {
+        home: { starting: [], substitutes: [], liberos: [] },
+      },
       options: { serve: "home" },
-      entries: [{ type: EntryType.RALLY, ...rally("server-1", 0, 1) }],
+      entries: [rallyTo(1, 0)],
     },
   ],
 } as never;
@@ -53,14 +43,14 @@ it("marks a queued rally the server rejected, on a row only the merge provides",
   const store: AppStore = makeStore();
   store.dispatch(
     pendingWritesActions.enqueued({
-      entry: rally("queued-1", 1, 2) as PendingEntry["entry"],
+      entry: toEntryView(rallyTo(2, 0)) as PendingEntry["entry"],
       gameId: "game-1",
       setIndex: 0,
     }),
   );
   store.dispatch(
     pendingWritesActions.flushFailed({
-      keys: ["queued-1"],
+      keys: ["e2"],
       retryable: false,
       lastError: permanentFailure as never,
     }),

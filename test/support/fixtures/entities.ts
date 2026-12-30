@@ -3,7 +3,6 @@ import {
   MatchCategory,
   MatchDivision,
   MatchPhase,
-  MoveType,
   type Set,
 } from "@/entities/game";
 import {
@@ -96,7 +95,7 @@ function createDefaultMatch(): Match {
     phase: MatchPhase.NONE,
     division: MatchDivision.NONE,
     category: MatchCategory.NONE,
-    scoring: { setCount: 3, targetScore: 25, decidingSetPoints: 15 },
+    format: { maxSets: 3, targetScore: 25, decidingSetTargetScore: 15 },
   };
 }
 
@@ -111,7 +110,7 @@ function createDefaultGameTeam(overrides?: Partial<GameTeam>): GameTeam {
 }
 
 function createDefaultSet(): Set {
-  const lineups = () => ({
+  const startingLineups = {
     home: {
       options: {
         liberoReplaceMode: 0 as const,
@@ -121,19 +120,13 @@ function createDefaultSet(): Set {
       liberos: [],
       substitutes: [],
     },
-  });
+  };
   return {
     result: byScore(true),
     targetScore: 25,
-    startingLineups: lineups(),
-    lineups: lineups(),
+    startingLineups,
     options: { serve: "home" },
-    entries: [
-      createRecordedRally({
-        home: { score: 1, type: MoveType.ATTACK, num: 1 },
-        away: { score: 0, type: MoveType.RECEPTION, num: 1 },
-      }),
-    ],
+    entries: [createRecordedRally()],
   };
 }
 

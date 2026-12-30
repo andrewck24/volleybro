@@ -29,7 +29,7 @@
 | ADR-0030 | APP-0025 | 所有 request schema 拒絕未宣告欄位，且一律不做型別轉換                                                                                                 |
 | ADR-0031 | APP-0026 | 對手沿用同一個 Team 型別並把欄位改為選填，不拆成獨立的窄型別                                                                                           |
 | ADR-0032 | APP-0027 | Developer-facing error text never crosses the wire; the error body is code, reason and status                                                          |
-| ADR-0033 | APP-0028 | One catalogue of user-facing strings, one total resolver                                                                                               |
+| ADR-0033 | APP-0028 | One catalog of user-facing strings, one total resolver                                                                                                 |
 | ADR-0034 | APP-0029 | A validation failure sends field paths and nothing else                                                                                                |
 | ADR-0035 | APP-0030 | A constraint prompts where it is knowable, not where it is enforced                                                                                    |
 | ADR-0036 | APP-0031 | The layer that renders a dialog owns its open state                                                                                                    |
@@ -41,14 +41,14 @@
 | ADR-0042 | APP-0037 | Until privacy settings exist, team reads are members-only                                                                                              |
 | ADR-0043 | APP-0038 | Admins manage their peers; the owner is protected                                                                                                      |
 | ADR-0044 | APP-0039 | Normalize existing data before deploy, link accounts only after deploy, and guarantee at most one player per user per team with partial unique indexes |
-| ADR-0068 | APP-0040 | The PWA status bar is opaque and theme-color owns its colour                                                                                           |
-| ADR-0083 | APP-0041 | A delivery check's behaviour is described only by its own failure message                                                                              |
+| ADR-0068 | APP-0040 | The PWA status bar is opaque and theme-color owns its color                                                                                            |
+| ADR-0083 | APP-0041 | A delivery check's behavior is described only by its own failure message                                                                               |
 | ADR-0085 | APP-0042 | A test's tier is set by whether it reaches a real out-of-process dependency                                                                            |
 | ADR-0086 | APP-0043 | A unit test replaces only out-of-process dependencies and runtime its environment lacks                                                                |
 | ADR-0087 | APP-0044 | Integration tests run against a disposable local instance of the production database engine and topology                                               |
 | ADR-0088 | APP-0045 | Integration tests split by what they prove: api/ through the request path, persistence/ at the database                                                |
 | ADR-0089 | APP-0046 | Each API route whose handler the repository writes has one unit test file, route.test.ts                                                               |
-| ADR-0090 | APP-0047 | Repository behaviour is proven against a real database, not a stubbed driver                                                                           |
+| ADR-0090 | APP-0047 | Repository behavior is proven against a real database, not a stubbed driver                                                                            |
 | ADR-0091 | APP-0048 | A test file's name states its tier, and a check enforces it                                                                                            |
 | ADR-0098 | APP-0049 | The active team is a device-local preference, and no server data is cached to speed up a cold start                                                    |
 | ADR-0099 | APP-0050 | The preference is bound to a user id and validated by the team request's own authorization                                                             |
@@ -58,8 +58,8 @@
 | ADR-0107 | APP-0054 | Production data compatibility follows database activation                                                                                              |
 | ADR-0108 | APP-0055 | DESIGN.md is the sole design authority; Blueprint presents it                                                                                          |
 | ADR-0109 | APP-0056 | Apple HIG is a guideline source, applied as pages are redesigned                                                                                       |
-| ADR-0110 | APP-0057 | Motion animates only transform and opacity, and honours reduced motion                                                                                 |
-| ADR-0111 | APP-0058 | Teal is the interface brand colour; coral is the mark colour, sourced from --court                                                                     |
+| ADR-0110 | APP-0057 | Motion animates only transform and opacity, and honors reduced motion                                                                                  |
+| ADR-0111 | APP-0058 | Teal is the interface brand color; coral is the mark color, sourced from --court                                                                       |
 | ADR-0112 | APP-0059 | Text and icons take role tokens that pass contrast in both themes                                                                                      |
 | ADR-0113 | APP-0060 | Button size, shape and placement follow Apple HIG                                                                                                      |
 | ADR-0114 | APP-0061 | The No-Ring rule governs container elevation only                                                                                                      |

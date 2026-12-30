@@ -5,16 +5,18 @@ import type { useStepSwipe } from "@/components/game/panel/use-step-swipe";
 import { Button } from "@/components/ui/button";
 import type { GameDraftMode } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
-import type { ScoringMove } from "@/entities/scoring-moves";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { FiMinus, FiPlus } from "react-icons/fi";
 
 export const GameMoves = ({
   mode,
   className,
   swipe,
+  isPreselecting,
 }: {
   mode: GameDraftMode;
+  isPreselecting?: boolean;
   className?: string;
   swipe?: ReturnType<typeof useStepSwipe>;
 }) => {
@@ -22,7 +24,7 @@ export const GameMoves = ({
     (state) => state.game[mode],
   );
 
-  const step = status.panel === "away" ? 2 : draft.home.player?.id ? 1 : 0;
+  const step = status.panel === "away" ? 2 : draft.player ? 1 : 0;
   const [prevStep, setPrevStep] = useState(step);
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   if (prevStep !== step) {
@@ -49,7 +51,7 @@ export const GameMoves = ({
         )}
       >
         {status.panel === "home" ? (
-          <OursMoves mode={mode} />
+          <OursMoves mode={mode} isPreselecting={isPreselecting} />
         ) : (
           <OppoMoves mode={mode} />
         )}
@@ -70,7 +72,10 @@ export const Container = ({
   return (
     <div
       data-move-grid={moveGrid}
-      className={cn("grid w-full flex-1 grid-cols-2 gap-2", className)}
+      className={cn(
+        "grid w-full flex-1 auto-rows-[minmax(44px,1fr)] grid-cols-2 gap-2",
+        className,
+      )}
     >
       {children}
     </div>
@@ -95,26 +100,33 @@ const moveLook = (
 export const MOVE_CELL_CLASS =
   "h-full pr-1 text-[clamp(0.75rem,6.667vw,1.5rem)] leading-7";
 
+const SIGNS = { plus: FiPlus, minus: FiMinus };
+
 export const MoveButton = ({
-  move,
+  isOurPoint,
+  isScoringAction,
   toggled,
   onClick,
   className,
   children,
   ...props
 }: {
-  move: ScoringMove;
+  isOurPoint: boolean;
+  isScoringAction: boolean;
   toggled: boolean;
-  onClick: (move: ScoringMove) => void;
+  onClick: () => void;
   className?: string;
   children?: React.ReactNode;
 } & Pick<React.ComponentProps<"button">, "aria-label">) => {
-  const look = moveLook(move.win, toggled);
+  const look = moveLook(isOurPoint, toggled);
+  const sign = isScoringAction ? "plus" : "minus";
+  const Sign = SIGNS[sign];
 
   return (
     <Button
-      key={`${move.type}-${move.num}`}
-      data-move-outcome={move.win ? "win" : "loss"}
+      data-move-outcome={isOurPoint ? "win" : "loss"}
+      data-move-sign={sign}
+      aria-pressed={toggled}
       variant={look.variant}
       size="lg"
       className={cn(
@@ -123,10 +135,11 @@ export const MoveButton = ({
         look.tint,
         className,
       )}
-      onClick={() => onClick(move)}
+      onClick={onClick}
       {...props}
     >
       {children}
+      <Sign />
     </Button>
   );
 };

@@ -1,5 +1,6 @@
-import { EntryType, MoveType } from "@/entities/game";
+import { ralliesTo } from "@test/support/fixtures/rallies";
 import { POST as createSet } from "@/app/api/games/[gameId]/sets/route";
+import { EntryType } from "@/entities/game";
 import { useFakeAuth } from "../support/auth";
 import { withFailPoint } from "../support/failpoint";
 import { callRoute } from "../support/request";
@@ -31,23 +32,17 @@ describe("a set-result write that fails after the deciding rally is stored", () 
       () =>
         makeRecordEntriesUseCase().execute({
           params: { gameId: seeded.gameId, setIndex: 0 },
-          data: [
-            {
-              type: EntryType.RALLY,
-              id: "deciding",
-              seq: 0,
-              at: new Date(),
-              win: true,
-              home: { score: 25, type: MoveType.ATTACK, num: 0 },
-              away: { score: 20, type: MoveType.ATTACK, num: 0 },
-            },
-          ] as never,
+          data: ralliesTo(25, 20).map((rally) => ({
+            ...rally,
+            at: new Date(),
+          })),
         }),
     );
 
     expect(output.setCompletionConfirmed).toBe(false);
     const game = await new GameRepositoryImpl().findById(seeded.gameId);
-    expect(game!.sets[0]!.entries.map((e) => e.id)).toEqual(["deciding"]);
+    expect(game!.sets[0]!.entries).toHaveLength(45);
+    expect(game!.sets[0]!.entries.at(-1)!.id).toBe("e45");
     expect(game!.sets[0]!.result).toBeNull();
   });
 
@@ -55,19 +50,18 @@ describe("a set-result write that fails after the deciding rally is stored", () 
     const seeded = await seedGame();
     await playSets(seeded, [25, 23]);
     const ref = { gameId: seeded.gameId, setIndex: 0 };
-    const [winning] = (await storedGame(seeded)).sets[0]!.entries;
     const edit = (at: Date) =>
       makeRecordEntriesUseCase().execute({
         params: ref,
         data: [
           {
-            ...winning,
+            type: EntryType.RALLY,
+            id: "set-0-e48",
+            seq: 47,
             at,
-            win: false,
-            home: { score: 24, type: MoveType.ATTACK, num: 0 },
-            away: { score: 24, type: MoveType.ATTACK, num: 0 },
+            away: { action: "attack-point" },
           },
-        ] as never,
+        ],
       });
 
     const failed = await withFailPoint(
@@ -78,7 +72,9 @@ describe("a set-result write that fails after the deciding rally is stored", () 
 
     expect(failed.setCompletionConfirmed).toBe(false);
     const stale = (await storedGame(seeded)).sets[0]!;
-    expect(stale.entries[0]).toMatchObject({ win: false });
+    expect(stale.entries.at(-1)).toMatchObject({
+      away: { action: "attack-point" },
+    });
     expect(stale.result?.winner).toBe("home");
 
     const retried = await edit(new Date("2026-03-01T11:00:00.000Z"));

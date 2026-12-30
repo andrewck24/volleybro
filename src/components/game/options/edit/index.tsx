@@ -1,7 +1,6 @@
 "use client";
 import { GameCourt } from "@/components/game/court";
 import { GamePanel } from "@/components/game/panel";
-import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
 import { GamePreview } from "@/components/game/preview";
 import { ResultQuestion } from "@/components/game/settings/setting-question";
@@ -12,21 +11,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  EntryType,
-  deriveSetPhase,
-  isEndedByHand,
-  type EntryIdentity,
-} from "@/entities/game";
+import { deriveSetPhase, isManuallyEnded } from "@/entities/game";
+import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useGame } from "@/hooks/use-data";
 import {
   applyEntry,
   describeResultChange,
   getTeamNames,
   matchStateOf,
+  rallyOfDraft,
   type ResultChange,
 } from "@/lib/features/game/helpers";
-import type { RallyView } from "@/lib/features/game/types";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useRef, useState } from "react";
 
@@ -50,6 +45,7 @@ export const EntriesEdit = ({
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing", () => {
     if (isMounted.current && isSetReopening.current) onReopened?.();
   });
+  const { isOn: isPreselecting } = useCausePreselection();
   const { game } = useGame(gameId);
   const setIndex = useAppSelector((state) => state.game.setIndex);
   const draft = useAppSelector((state) => state.game.editing.entryDraft);
@@ -62,19 +58,21 @@ export const EntriesEdit = ({
   const [cancelCount, setCancelCount] = useState(0);
 
   const askOrSubmit = () => {
-    if (game && getEntryProgress(draft).submittable) {
+    const rally = rallyOfDraft(draft);
+    if (game && rally) {
       const after = applyEntry(game, setIndex, {
-        ...(draft as RallyView & EntryIdentity),
-        type: EntryType.RALLY,
-      } as RallyView & EntryIdentity);
+        id: draft.id,
+        seq: draft.seq,
+        ...rally,
+      });
       const change = describeResultChange(game, after);
       if (change) {
         const before = game.sets[setIndex]!;
         const set = after.sets[setIndex]!;
         const isSetReopening =
-          (isEndedByHand(game.result) ||
+          (isManuallyEnded(game.result) ||
             !deriveSetPhase(before, before.entries.length).isSetInProgress) &&
-          !isEndedByHand(after.result) &&
+          !isManuallyEnded(after.result) &&
           deriveSetPhase(set, set.entries.length).isSetInProgress;
         setQuestion({
           change,
@@ -109,7 +107,12 @@ export const EntriesEdit = ({
       </DialogHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-1">
         <GameCourt gameId={gameId} mode="editing" />
-        <GamePanel gameId={gameId} mode="editing" className="pb-0" />
+        <GamePanel
+          gameId={gameId}
+          mode="editing"
+          className="pb-0"
+          isPreselecting={isPreselecting}
+        />
         <DialogFooter className="shrink-0 pt-0">
           <GamePreview
             key={cancelCount}

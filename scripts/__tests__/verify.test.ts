@@ -170,7 +170,7 @@ test("a file the workflow tests read plans them, wherever it lives", () => {
     "blueprint/src/lib/decision-record.ts",
     "commitlint.title.config.js",
     "src/app/globals.css",
-    "src/entities/game.ts",
+    "src/entities/game/playing-format.ts",
     ".nvmrc",
   ]) {
     assert.equal(
@@ -242,16 +242,23 @@ test("the CI scope job reads the pull request diff, including a moved script", (
   commit("base");
   writeFileSync(join(cwd, "page.tsx"), "export {};\n");
   commit("app only");
-  assert.equal(needed(), "workflow-tests=false\nblueprint=false");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=false\napp=true");
   git(cwd, "mv", "scripts/tool.ts", "tool.ts");
   commit("move");
-  assert.equal(needed(), "workflow-tests=true\nblueprint=false");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=false\napp=true");
   writeFileSync(join(cwd, "DESIGN.md"), "# Design\n");
   commit("design document only");
-  assert.equal(needed(), "workflow-tests=true\nblueprint=true");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=true\napp=false");
   writeFileSync(join(cwd, ".gitignore"), "out\n");
   commit("ignore rules only");
-  assert.equal(needed(), "workflow-tests=false\nblueprint=true");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=true\napp=true");
+  writeFileSync(join(cwd, "scripts", "run-signed-in-e2e.ts"), "export {};\n");
+  commit("signed-in runner only");
+  assert.equal(needed(), "workflow-tests=true\nblueprint=false\napp=true");
+  mkdirSync(join(cwd, "test", "signed-in"), { recursive: true });
+  writeFileSync(join(cwd, "test", "signed-in", "a.e2e.ts"), "export {};\n");
+  commit("signed-in test only");
+  assert.equal(needed(), "workflow-tests=false\nblueprint=false\napp=true");
 });
 
 test("pnpm verify runs static analysis and unit tests, and static no longer runs the workflow tests", () => {

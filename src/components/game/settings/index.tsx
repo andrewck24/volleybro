@@ -5,7 +5,7 @@ import {
   TeamNamesRow,
 } from "@/components/game/settings/info-form";
 import { MatchResultEditor } from "@/components/game/settings/match-result";
-import { ScoringRow } from "@/components/game/settings/scoring";
+import { FormatRow } from "@/components/game/settings/format";
 import { SetResultEditor } from "@/components/game/settings/set-result";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { TargetScoreRow } from "@/components/game/settings/target-score";
@@ -13,7 +13,7 @@ import { ItemGroup } from "@/components/ui/item";
 import {
   deriveGameResults,
   deriveSetsWon,
-  isEndedByHand,
+  isManuallyEnded,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
 import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
@@ -75,7 +75,7 @@ export const SetSettings = ({
           label={result ? "本局結果" : "結束本局"}
           value={
             result
-              ? `${WINNER_LABELS[result.winner]} ${home}：${away}${isEndedByHand(result) ? "（手動）" : ""}`
+              ? `${WINNER_LABELS[result.winner]} ${home}：${away}${isManuallyEnded(result) ? "（手動）" : ""}`
               : "提前結束並選擇勝負"
           }
           isDestructive={!result}
@@ -114,7 +114,7 @@ export const MatchSettings = ({
       </SettingsSection>
       <SettingsSection title="比賽規則">
         <ItemGroup>
-          <ScoringRow game={game} onSaved={onSaved} />
+          <FormatRow game={game} onSaved={onSaved} />
         </ItemGroup>
       </SettingsSection>
       <SettingsSection title="比賽資訊 · 選填">

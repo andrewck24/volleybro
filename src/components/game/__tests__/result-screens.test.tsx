@@ -3,9 +3,9 @@ import { pendingWritesActions } from "@/lib/features/game/pending-writes-slice";
 import {
   createScoredGame,
   createScoredSet,
-  rally,
   type ScoredGame,
 } from "@test/support/fixtures/scored-game";
+import { rallyTo } from "@test/support/fixtures/rallies";
 import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
@@ -250,7 +250,7 @@ describe("a rally that has not been sent", () => {
         pendingWritesActions.enqueued({
           gameId: "game-1",
           setIndex: 0,
-          entry: { ...rally(25, 20, "e2", 1), at: "2026-12-23T00:00:00.000Z" },
+          entry: { ...rallyTo(25, 20), at: "2026-12-23T00:00:00.000Z" },
           isEdit: false,
         } as never),
       );
@@ -458,7 +458,7 @@ describe("adding a set", () => {
         name: /^比賽已經分出勝負（ ?2：0 ?），還要新增第 3 局嗎？$/,
       }),
     ).toBeVisible();
-    expect(posts).toEqual([{ setCount: 3, result: null }]);
+    expect(posts).toEqual([{ maxSets: 3, result: null }]);
   });
 });
 

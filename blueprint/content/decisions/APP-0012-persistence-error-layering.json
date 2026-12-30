@@ -27,7 +27,7 @@
   ],
   "revisitTriggers": [
     "`offline-recording` begins implementing the offline promise, at which point an unwritable store stops being a degraded mode and becomes a reason the feature cannot function.",
-    "Field evidence of storage failures actually occurring, which would move this ahead of the offline work rather than travelling with it.",
+    "Field evidence of storage failures actually occurring, which would move this ahead of the offline work rather than traveling with it.",
     "A second consumer of the port appears and needs its own failure policy, which would show whether keeping the policy at the call site was the right split."
   ],
   "originChange": "retryable-queue-persistence",

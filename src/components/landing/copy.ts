@@ -1,3 +1,5 @@
+import { ACTION_TEXT, winnerOf, type Rally } from "@/entities/game";
+
 export const COPY = {
   heroTitle: [
     ["收起紙本", "計分表，"],
@@ -18,7 +20,7 @@ export const COPY = {
 export const STEPS = [
   { title: "選擇球員", body: "點選場上球員的背號。" },
   { title: "我方動作", body: "記下攻擊、攔網、接發等得失分動作。" },
-  { title: "對方動作", body: "選擇對方的得失分動作。" },
+  { title: "對方失誤", body: "點選對方的失誤。" },
   { title: "確認並送出", body: "確認這一球的內容，送出後就能記下一球。" },
 ];
 
@@ -54,22 +56,11 @@ export const LINKS = {
   feedback: "https://github.com/andrewck24/volleybro/discussions",
 };
 
-const MOVE_TEXT = [
-  "發球",
-  "發球",
-  "攔網",
-  "攔網",
-  "攻擊",
-  "攻擊",
-  "接發",
-  "防守",
-  "二傳",
-];
-const FIRST_OPPONENT_ERROR_MOVE_NUM = MOVE_TEXT.length;
-export const moveLabel = (num: number, win: boolean) =>
-  num >= FIRST_OPPONENT_ERROR_MOVE_NUM
-    ? "對方失誤"
-    : `${MOVE_TEXT[num]}${win ? "得分" : "失分"}`;
+export const rallyLabel = (rally: Rally) => {
+  if (!rally.home) return "對方失誤";
+  const outcome = winnerOf(rally) === "home" ? "得分" : "失分";
+  return `${ACTION_TEXT[rally.home.action]}${outcome}`;
+};
 
 export const BTN_PRIMARY =
   "bg-primary font-semibold text-primary-foreground shadow-md hover:bg-primary/90";

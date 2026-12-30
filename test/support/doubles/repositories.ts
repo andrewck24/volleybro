@@ -42,7 +42,7 @@ export function createMockGameRepository(): Mocked<IGameRepository> {
     completeSet: vi.fn(),
     changeTargetScore: vi.fn(),
     updateMatchInfo: vi.fn(),
-    changeScoring: vi.fn(),
+    changeFormat: vi.fn(),
     changeSetResult: vi.fn(),
     changeMatchResult: vi.fn(),
     findGameSummaries: vi.fn(),

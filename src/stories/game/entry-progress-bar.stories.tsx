@@ -1,26 +1,35 @@
 import { getEntryProgress } from "@/components/game/panel/entry-progress";
 import { EntryProgressBar } from "@/components/game/panel/progress-bar";
-import { MoveType } from "@/entities/game";
-import type { ReduxEntryDraft } from "@/lib/features/game/types";
+import type {
+  GamePlayerView,
+  ReduxEntryDraft,
+  ReduxStatus,
+} from "@/lib/features/game/types";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 
-const draft = (home: Partial<ReduxEntryDraft["home"]>): ReduxEntryDraft => ({
+const draft: ReduxEntryDraft = {
   id: "entry-draft",
   seq: 0,
-  win: null,
-  home: {
-    score: 0,
-    type: null,
-    num: null,
-    player: { id: "p1", zone: 4 },
-    ...home,
-  },
-  away: { score: 0, type: null, num: null },
-});
+  player: { id: "p1", row: "front" },
+  loser: null,
+  choice: null,
+  cause: null,
+};
 
-const progressArgs = (home: Partial<ReduxEntryDraft["home"]>) => {
-  const { steps, activeStep, reachableSteps } = getEntryProgress(draft(home));
+const PLAYER = { id: "p1", number: 5, name: "王小明" };
+
+const progressArgs = (
+  chosen: Partial<ReduxEntryDraft>,
+  {
+    panel = "home",
+    player = PLAYER,
+  }: { panel?: ReduxStatus["panel"]; player?: GamePlayerView } = {},
+) => {
+  const { steps, activeStep, reachableSteps } = getEntryProgress(
+    { ...draft, ...chosen },
+    { panel, player },
+  );
   return { steps, activeStep, reachableSteps };
 };
 
@@ -45,5 +54,26 @@ type Story = StoryObj<typeof meta>;
 export const HomeStep: Story = {};
 
 export const OpponentErrorCollapsed: Story = {
-  args: progressArgs({ type: MoveType.UNFORCED, num: 0 }),
+  args: progressArgs(
+    {
+      player: null,
+      loser: "away",
+      cause: { side: "away", action: "serve-fault" },
+    },
+    { panel: "away" },
+  ),
+};
+
+export const LongNameAt320px: Story = {
+  args: progressArgs(
+    {},
+    {
+      player: {
+        id: "p1",
+        number: 14,
+        name: "Alexandria Montgomery-Fitzgerald",
+      },
+    },
+  ),
+  globals: { viewport: { value: "mobile1", isRotated: false } },
 };
