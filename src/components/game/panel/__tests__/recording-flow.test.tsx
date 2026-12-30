@@ -3,58 +3,30 @@ import { GamePanel } from "@/components/game/panel";
 import { useSubmitEntryDraft } from "@/components/game/panel/moves/oppo";
 import { GamePreview } from "@/components/game/preview";
 import { Toaster } from "@/components/ui/toaster";
-import type { Game, RallySides } from "@/entities/game";
-import { Position } from "@/entities/player";
+import type { RallySides } from "@/entities/game";
 import type { GameDraftMode } from "@/lib/features/game/types";
-import { createGame } from "@test/support/fixtures/entities";
 import { createRecordedRally } from "@test/support/fixtures/entries";
 import { answerEntries } from "@test/support/msw/entries";
+import {
+  BACK,
+  by,
+  FRONT,
+  gameOf,
+  ourPoint,
+} from "@test/support/fixtures/record-rally";
+import {
+  chosen,
+  move,
+  send,
+  tap,
+  tapPlayer,
+  textOf,
+} from "@test/support/react/record-rally";
 import { PendingWritesOwner } from "@test/support/react/pending-writes-owner";
 import { renderGame } from "@test/support/react/render-game";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse } from "msw";
-
-const PLAYERS = [
-  { id: "p1", number: 11, name: "王小明" },
-  { id: "p2", number: 12, name: "陳大文" },
-  { id: "p3", number: 13 },
-  { id: "p4", number: 14, name: "林小華" },
-  { id: "p5", number: 15, name: "張小強" },
-  { id: "p6", number: 16, name: "李小龍" },
-];
-const BACK = 11;
-const FRONT = 13;
-
-const base = createGame();
-const [firstSet] = base.sets;
-
-const gameOf = (entries: Game["sets"][number]["entries"] = []) =>
-  createGame({
-    result: null,
-    teams: {
-      ...base.teams,
-      home: { ...base.teams.home, players: PLAYERS },
-    },
-    sets: [
-      {
-        ...firstSet!,
-        result: null,
-        options: { ...firstSet!.options, serve: "home" },
-        startingLineups: {
-          home: {
-            ...firstSet!.startingLineups.home,
-            starting: PLAYERS.map(({ id }) => ({
-              gamePlayerId: id,
-              position: Position.OH,
-            })),
-            liberos: [],
-          },
-        },
-        entries,
-      },
-    ],
-  });
 
 const Recorder = ({ mode }: { mode: GameDraftMode }) => {
   const submit = useSubmitEntryDraft("game-1", mode);
@@ -86,48 +58,18 @@ const open = async (rally?: RallySides) => {
   return puts;
 };
 
-const tapPlayer = async (number: number) =>
-  userEvent.click(
-    await screen.findByText(String(number), {
-      selector: "[data-player-card] p",
-    }),
-  );
-
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-const tap = (name: string | RegExp) => userEvent.click(button(name));
-const textOf = (element: HTMLElement) =>
-  element.getAttribute("aria-label") ?? element.textContent;
 const offered = () =>
   screen
     .getAllByRole("button")
     .filter((element) => element.hasAttribute("aria-pressed"))
     .map(textOf);
-const chosen = () =>
-  screen.queryAllByRole("button", { pressed: true }).map(textOf);
 const title = () =>
   screen.getByRole("button", { current: "step" }).getAttribute("aria-label");
 const sendIcon = () => screen.queryByRole("img", { name: "送出" });
 
-const send = async (puts: ReturnType<typeof answerEntries>) => {
-  await userEvent.click(screen.getByRole("img", { name: "送出" }));
-  await waitFor(() => expect(puts).toHaveLength(1));
-  const [entry] = puts[0]!.body as RallySides[];
-  return {
-    ...(entry!.home && { home: entry!.home }),
-    ...(entry!.away && { away: entry!.away }),
-  };
-};
-
-const by = (action: string, gamePlayerId = "p1") => ({ action, gamePlayerId });
-
 type Look = "win plus" | "win minus" | "loss plus" | "loss minus";
 type Cause = [label: string, stored: object, look: Look];
 type Row = [player: number, action: string, causes: Cause[]];
-
-const ourPoint = (action: string, gamePlayerId: string, fault?: string) => ({
-  home: by(action, gamePlayerId),
-  ...(fault && { away: { action: fault } }),
-});
 
 const PLAYER_ROWS: Row[] = [
   [
@@ -213,13 +155,6 @@ const LOSS_ROWS: Row[] = [
     ],
   ],
 ];
-
-const move = (outcome: "win" | "loss", action: string) =>
-  userEvent.click(
-    screen
-      .getAllByRole("button", { name: action })
-      .find((b) => b.getAttribute("data-move-outcome") === outcome)!,
-  );
 
 const lookOf = (element: HTMLElement) =>
   `${element.getAttribute("data-move-outcome")} ${element.getAttribute("data-move-sign")}`;

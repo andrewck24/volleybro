@@ -2,9 +2,12 @@ import { DEMO_GAME_ID } from "@/components/landing/demo-data";
 import { demoGame } from "@/components/landing/demo-game";
 import { RecordDemo } from "@/components/landing/record-demo";
 import { StepsSection } from "@/components/landing/steps-section";
+import { localStorageCausePreselection } from "@/lib/features/game/cause-preselection-storage";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { makeStore } from "@/lib/redux/store";
 import { mockIntersectionObserver } from "@test/support/dom/intersection-observer";
+import { move } from "@test/support/react/record-rally";
+import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import { render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { SWRConfig } from "swr";
@@ -17,6 +20,7 @@ const setFingerDotSupport = (isSupported: boolean) => {
   };
 };
 beforeEach(() => {
+  localStorage.clear();
   ({ observers, intersect } = mockIntersectionObserver());
   setFingerDotSupport(false);
 });
@@ -53,6 +57,18 @@ describe("walkthrough demo", () => {
 
     scrollTo(3);
     await waitToSee(away);
+  });
+
+  it("chooses nothing in advance for a visitor who turned the preference on", async () => {
+    seedActiveTeamPreference("user-1", "team-1");
+    localStorageCausePreselection.save("user-1", true);
+    await mount();
+    scrollTo(1);
+    await waitToSee("得失分紀錄");
+
+    await move("win", "攻擊");
+
+    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
   });
 
   it("reverts each state when scrolling back", async () => {

@@ -45,7 +45,9 @@ describe("the recording page's score area and settings button", () => {
     expect(
       screen.getByRole("dialog", { name: "比賽設定" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: "隊伍數據" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens on the set being recorded and counts an unsent rally", async () => {

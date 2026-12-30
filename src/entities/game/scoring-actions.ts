@@ -38,6 +38,20 @@ const FAULTS_BESIDE: Record<PointAction, readonly FaultAction[]> = {
   "attack-point": ["block-fault", "defense-fault"],
 };
 
+const PRESELECTED_BESIDE: Partial<Record<ScoringAction, ScoringAction>> = {
+  "serve-point": "reception-fault",
+  "block-point": "attack-fault",
+  "attack-point": "defense-fault",
+  "attack-fault": "attack-fault",
+  "reception-fault": "serve-point",
+  "block-fault": "attack-point",
+  "defense-fault": "attack-point",
+};
+
+export const preselectedBeside = (
+  action: ScoringAction,
+): ScoringAction | undefined => PRESELECTED_BESIDE[action];
+
 export const isPointAction = (
   action: ScoringAction | undefined,
 ): action is PointAction =>
