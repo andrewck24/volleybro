@@ -18,9 +18,13 @@ jobs:
         env:
           PRODUCTION_ALIAS: ${{ vars.PRODUCTION_ALIAS }}
           SMOKE_STORAGE_STATE: ${{ secrets.SMOKE_STORAGE_STATE }}
-          SMOKE_USER_EMAIL: ${{ vars.SMOKE_USER_EMAIL }}
+          SMOKE_USER_EMAIL: ${{ secrets.SMOKE_USER_EMAIL }}
         run: |
           set -euo pipefail
+          if [ -z "$SMOKE_USER_EMAIL" ]; then
+            echo '::error::SMOKE_USER_EMAIL secret is required'
+            exit 1
+          fi
           cookie=$(jq -er 'first(.cookies[] | select(.name | test("better-auth\\.session_token$"))) | "\(.name)=\(.value)"' <<<"$SMOKE_STORAGE_STATE")
           echo "::add-mask::${cookie#*=}"
           email=$(curl --fail --silent --show-error --retry 3 -H "Cookie: $cookie" "https://$PRODUCTION_ALIAS/api/auth/get-session" | jq -r '.user.email // empty')
