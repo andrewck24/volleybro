@@ -25,6 +25,7 @@ import {
 } from "@test/support/react/record-rally";
 import { renderGame } from "@test/support/react/render-game";
 import { anyToast, dismissToast } from "@test/support/react/toasts";
+import { seedActiveTeamPreference } from "@test/support/storage/active-team-preference";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -93,7 +94,7 @@ const togglePreference = async () => {
 };
 
 const turnedOn = async (options?: Options) => {
-  const first = await open();
+  const first = await open({ userId: options?.userId });
   await togglePreference();
   first.unmount();
   return open(options);
@@ -254,6 +255,14 @@ describe("with 預選得失分動作 on", () => {
     expect(screen.queryByRole("img", { name: "送出" })).not.toBeInTheDocument();
   });
 
+  it("still chooses the only cause of a serve fault", async () => {
+    await turnedOn();
+    await tapPlayer(BACK);
+    await move("loss", "發球");
+
+    expect(chosen()).toEqual(["我方發球失誤"]);
+  });
+
   it.each(["我方失分", "對方失分"])(
     "chooses nothing for %s without a player",
     async (side) => {
@@ -294,10 +303,16 @@ describe("the preference", () => {
     expect(chosen()).toEqual(["對方接發"]);
   });
 
-  it("survives a reload", async () => {
-    await turnedOn();
+  it("survives a reload, on and off again", async () => {
+    const first = await turnedOn();
 
     expect(await isPreferenceOn()).toBe(true);
+
+    await togglePreference();
+    first.unmount();
+    await open();
+
+    expect(await isPreferenceOn()).toBe(false);
   });
 
   it("belongs to one account of the device", async () => {
@@ -315,6 +330,38 @@ describe("the preference", () => {
 
     await open({ userId: "account-a" });
 
+    expect(await isPreferenceOn()).toBe(true);
+  });
+
+  it("stops applying when another account signs in on the open page", async () => {
+    await turnedOn({ userId: "account-a" });
+
+    act(() => {
+      seedActiveTeamPreference("account-b", "team-1");
+      window.dispatchEvent(
+        new StorageEvent("storage", { key: "active-team-account" }),
+      );
+    });
+    await tapPlayer(BACK);
+    await move("win", "攻擊");
+
+    expect(chosen()).toEqual([]);
+  });
+
+  it("still applies to a remembered account when the account read fails", async () => {
+    const first = await open({ userId: "account-a" });
+    await togglePreference();
+    first.unmount();
+    seedActiveTeamPreference("account-a", "team-1");
+    const opening = open({ userId: "account-a" });
+    server.use(
+      http.get("/api/users", () => new HttpResponse(null, { status: 500 })),
+    );
+    await opening;
+    await tapPlayer(BACK);
+    await move("win", "攻擊");
+
+    expect(chosen()).toEqual(["對方防守"]);
     expect(await isPreferenceOn()).toBe(true);
   });
 
