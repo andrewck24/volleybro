@@ -20,12 +20,17 @@
     {
       "option": "Open the match when the results are derived after the entry write",
       "reason": "By then a corrected last rally cannot be told from a new rally that arrives late, and a failure between the two writes would leave the match over with no way to send the next write."
+    },
+    {
+      "option": "Send the match result the recorder saw and refuse the change when another person has ended the match",
+      "reason": "It needs a new field in two requests and a second question in both editors, for two people changing one match at the same moment."
     }
   ],
   "consequences": [
     "A corrected last rally that opens a match writes the entries and every result in one transaction.",
     "The answer to an entry write carries no match result, so the client applies the same rule and reads the match again.",
-    "The result a person chose for the match is lost and has to be chosen again when the match ends."
+    "The result a person chose for the match is lost and has to be chosen again when the match ends.",
+    "A changed target or last rally opens a match that another person has just ended by hand, without a question that says so: its request does not carry the match result the recorder saw. This is accepted, because the set is in progress after the change and the match can be ended again."
   ],
   "revisitTriggers": [
     "A match needs to stay ended by hand while one of its sets is recorded.",
