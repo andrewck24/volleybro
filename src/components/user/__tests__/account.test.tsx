@@ -3,7 +3,7 @@ import Menu from "@/components/user/menu";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/user/1" }));
 it("keeps the editor open during a save and updates both pages without a reload", async () => {
   const gate = deferred();
   let storedName = "原本";
+  let sentUserId: unknown;
   let reads = 0;
   server.use(
     http.get("/api/users", () => {
@@ -23,7 +24,8 @@ it("keeps the editor open during a save and updates both pages without a reload"
       });
     }),
     http.post("/api/auth/update-user", async ({ request }) => {
-      const body = (await request.json()) as { name: string };
+      const body = (await request.json()) as { name: string; userId: string };
+      sentUserId = body.userId;
       await gate.promise;
       storedName = body.name;
       return HttpResponse.json({ status: true });
@@ -55,6 +57,7 @@ it("keeps the editor open during a save and updates both pages without a reload"
   expect(screen.getByRole("link", { name: "新名字" })).toBeVisible();
   expect(screen.getByRole("button", { name: /新名字/ })).toBeVisible();
   expect(storedName).toBe("新名字");
+  expect(sentUserId).toBe("1");
   await waitFor(() => expect(reads).toBeGreaterThan(1));
   await user.click(screen.getByRole("button", { name: /新名字/ }));
   expect(screen.getByRole("dialog", { name: "姓名" })).toBeVisible();
@@ -314,4 +317,29 @@ it("does not show account details or editing for another user id", async () => {
     "href",
     "/user",
   );
+});
+
+it("hides stale account details when the sign-in marker changes", async () => {
+  localStorage.clear();
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+  );
+  render(
+    <SwrIsolation>
+      <Account userId="1" />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  act(() => {
+    localStorage.setItem("active-team-sign-in", crypto.randomUUID());
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "active-team-sign-in" }),
+    );
+  });
+  await waitFor(() =>
+    expect(screen.queryByText("原本")).not.toBeInTheDocument(),
+  );
+  expect(screen.queryByText("test@example.com")).not.toBeInTheDocument();
 });

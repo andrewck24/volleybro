@@ -29,6 +29,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useUser } from "@/hooks/use-data";
+import { useActiveTeamSignInMarker } from "@/hooks/use-active-team-preference";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
 import { usePageWindow } from "@/hooks/use-page-window";
 import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
@@ -42,6 +43,11 @@ import { RiUserLine } from "react-icons/ri";
 export function Account({ userId }: { userId: string }) {
   const { user, signInMarker, error: readError, mutate } = useUser();
   const window = usePageWindow();
+  const activeMarker = useActiveTeamSignInMarker();
+  const isStale =
+    typeof signInMarker === "string" &&
+    typeof activeMarker === "string" &&
+    signInMarker !== activeMarker;
   const id = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
@@ -142,11 +148,11 @@ export function Account({ userId }: { userId: string }) {
   }
   if (!user && readError && !window.isOpen)
     return <ReadErrorPage errors={[readError]} onRetry={() => void mutate()} />;
-  if (user && user.id !== userId && !window.isOpen)
+  if (user && (user.id !== userId || isStale) && !window.isOpen)
     return <ErrorPage state="dataNotFound" />;
   return (
     <>
-      {(!user || user.id === userId) && (
+      {(!user || (user.id === userId && !isStale)) && (
         <Card className="w-full">
           <Item>
             <ItemAvatar
