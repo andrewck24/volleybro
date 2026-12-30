@@ -17,7 +17,7 @@ export const details = {
   },
   profile: {
     title: "Profile",
-    body: "Personal profile management. In progress.",
+    body: "View the Google picture and sign-in email, and change the account name online. The app also shows its version and a feedback link.",
   },
   appearance: {
     title: "Appearance",
@@ -33,6 +33,12 @@ Account and settings cover everything scoped to a single user. Dashed edges mark
 
 <InteractiveFlowchart source={source} details={details} />
 
+## Account and About
+
+The account page shows the Google picture, name and sign-in email. The email is read-only. A name change requires a network connection and accepts 1–40 characters after trimming. The name is visible to team administrators looking up an invitation; an existing roster name belongs to its team and does not change. A newly created team uses the current account name for its first player. Google sign-in does not overwrite a changed name.
+
+The About page shows the wordmark, running version and a link to feedback on GitHub Discussions.
+
 ## Signing out
 
 Selecting 登出 opens a confirmation dialog before sign-out begins. The app then rereads the device’s [shared queue](/features/game-recording/persistence) and pauses sends in other tabs. It sends the current account’s sendable records from every match. The dialog announces progress and lets the user cancel. When records remain after the attempt or ten seconds, it shows the count and offers a retry or sign-out with the records kept on the device for that account. Refused records and the records held behind them stay in the match without appearing in the count.
@@ -41,13 +47,13 @@ After sending stops, a request already in flight has up to ten seconds to finish
 
 ## Status
 
-| Capability                                                                  | Status                               |
-| --------------------------------------------------------------------------- | ------------------------------------ |
-| Google OAuth sign-up / sign-in / sign-out                                   | <StatusBadge status="shipped" />     |
-| Dark mode                                                                   | <StatusBadge status="shipped" />     |
-| Profile                                                                     | <StatusBadge status="in-progress" /> |
-| Internationalization (i18n)                                                 | <StatusBadge status="planned" />     |
-| First-run onboarding                                                        | <StatusBadge status="planned" />     |
-| Personal privacy settings: what a user shares with the teams they belong to | <StatusBadge status="planned" />     |
+| Capability                                                                  | Status                           |
+| --------------------------------------------------------------------------- | -------------------------------- |
+| Google OAuth sign-up / sign-in / sign-out                                   | <StatusBadge status="shipped" /> |
+| Dark mode                                                                   | <StatusBadge status="shipped" /> |
+| Account name and About                                                      | <StatusBadge status="shipped" /> |
+| Internationalization (i18n)                                                 | <StatusBadge status="planned" /> |
+| First-run onboarding                                                        | <StatusBadge status="planned" /> |
+| Personal privacy settings: what a user shares with the teams they belong to | <StatusBadge status="planned" /> |
 
 > Email sign-up is intentionally out of scope for now.

@@ -2,6 +2,8 @@ import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import type { Db, MongoClient } from "mongodb";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { personName } from "@/shared/person-name";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
 const authOptions = {
@@ -28,8 +30,28 @@ const authOptions = {
       clientSecret: process.env.AUTH_GOOGLE_SECRET as string,
     },
   },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (
+        ctx.path === "/update-user" &&
+        ctx.body &&
+        typeof ctx.body === "object" &&
+        "image" in ctx.body
+      ) {
+        throw new APIError("BAD_REQUEST");
+      }
+    }),
+  },
   databaseHooks: {
     user: {
+      update: {
+        before: async (data) => {
+          if (data.name === undefined) return;
+          const name = personName(data.name);
+          if (name === null) throw new APIError("BAD_REQUEST");
+          return { data: { ...data, name } };
+        },
+      },
       create: {
         after: async (user) => {
           console.log(`[Better Auth Hook] User created: ${user.id}`);

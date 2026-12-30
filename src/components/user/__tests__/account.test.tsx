@@ -1,0 +1,157 @@
+import { Account } from "@/components/user/account";
+import Menu from "@/components/user/menu";
+import { SwrIsolation } from "@test/support/react/swr-isolation";
+import { deferred } from "@test/support/gates";
+import { server } from "@test/support/msw/server";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/account" }));
+
+it("keeps the editor open during a save and updates both pages without a reload", async () => {
+  const gate = deferred();
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+    http.post("/api/auth/update-user", async () => {
+      await gate.promise;
+      return HttpResponse.json({ status: true });
+    }),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Menu />
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByRole("link", { name: "原本" });
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.clear(input);
+  await user.type(input, "新名字");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  await user.keyboard("{Escape}");
+  expect(dialog).toBeVisible();
+  expect(input).toHaveValue("新名字");
+  gate.release();
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(screen.getByRole("link", { name: "新名字" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /新名字/ })).toBeVisible();
+});
+
+it("keeps the text and shows a reason when saving fails", async () => {
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+    http.post("/api/auth/update-user", () =>
+      HttpResponse.json({}, { status: 500 }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.clear(input);
+  await user.type(input, "新名字");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "伺服器暫時無法處理你的請求",
+  );
+  expect(input).toHaveValue("新名字");
+});
+
+it("validates edits and permits an unchanged long Google name", async () => {
+  const original = "g".repeat(41);
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: original, email: "test@example.com" }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText(original);
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  let dialog = screen.getByRole("dialog", { name: "姓名" });
+  expect(within(dialog).getByRole("button", { name: "完成" })).toBeEnabled();
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.clear(input);
+  await user.type(input, "   ");
+  expect(within(dialog).getByText("請輸入姓名")).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "完成" })).toBeDisabled();
+  await user.clear(input);
+  await user.type(input, "a".repeat(40));
+  expect(within(dialog).getByRole("button", { name: "完成" })).toBeEnabled();
+  await user.type(input, "a");
+  expect(within(dialog).getByText("姓名最多 40 個字")).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "完成" })).toBeDisabled();
+});
+
+it("keeps the draft when offline", async () => {
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.clear(input);
+  await user.type(input, "新名字");
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  expect(within(dialog).getByRole("alert")).toHaveTextContent(
+    "目前沒有網路，連線後才能儲存",
+  );
+  expect(input).toHaveValue("新名字");
+  vi.restoreAllMocks();
+});
+
+it("asks before discarding a changed name", async () => {
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  await user.type(within(dialog).getByLabelText("姓名"), "新");
+  await user.click(within(dialog).getByRole("button", { name: "取消" }));
+  expect(
+    screen.getByRole("alertdialog", { name: "要捨棄這次修改嗎？" }),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "繼續編輯" }));
+  expect(within(dialog).getByLabelText("姓名")).toHaveValue("原本新");
+});

@@ -1,0 +1,225 @@
+"use client";
+
+import { ReadErrorPage } from "@/components/custom/error/read-error-page";
+import { SettingEditor } from "@/components/custom/setting-editor";
+import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  type DialogRootChangeDetails,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Item,
+  ItemAvatar,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import { useUser } from "@/hooks/use-data";
+import { useEditorViewport } from "@/hooks/use-editor-viewport";
+import { usePageWindow } from "@/hooks/use-page-window";
+import { ERROR_MESSAGES } from "@/lib/api/error-messages";
+import { authClient } from "@/lib/auth-client";
+import { personName } from "@/shared/person-name";
+import { useRef, useState } from "react";
+import { RiUserLine } from "react-icons/ri";
+
+export function Account() {
+  const { user, error: readError, mutate } = useUser();
+  const window = usePageWindow();
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const { popup, viewport } = useEditorViewport(window.isOpen);
+  const [draft, setDraft] = useState("");
+  const [initial, setInitial] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState("");
+  const changed = draft !== initial;
+  const normalized = personName(draft);
+  const validation = !draft.trim() ? "請輸入姓名" : "姓名最多 40 個字";
+
+  function open() {
+    if (!user) return;
+    setInitial(user.name);
+    setDraft(user.name);
+    setError("");
+    window.open();
+  }
+  function handleOpenChange(open: boolean, details: DialogRootChangeDetails) {
+    if (open) return;
+    if (saving) {
+      details.cancel();
+      return;
+    }
+    if (changed) {
+      details.cancel();
+      setAsking(true);
+      return;
+    }
+    window.close();
+  }
+  async function save() {
+    if (!changed) {
+      window.close();
+      return;
+    }
+    if (!normalized) return;
+    if (!navigator.onLine) {
+      setError("目前沒有網路，連線後才能儲存");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const result = await authClient.updateUser({ name: normalized });
+      if (result.error) {
+        setError(
+          result.error.status === 401
+            ? ERROR_MESSAGES.SESSION_EXPIRED.description
+            : result.error.status >= 500
+              ? ERROR_MESSAGES.SERVER_ERROR.description
+              : ERROR_MESSAGES.UNKNOWN.description,
+        );
+        return;
+      }
+      await mutate(
+        (current) =>
+          current && current.user.id === user?.id
+            ? { ...current, user: { ...current.user, name: normalized } }
+            : current,
+        { revalidate: false },
+      );
+      window.close();
+      void fetch("/api/users").catch(() => {});
+    } catch {
+      setError(
+        navigator.onLine
+          ? ERROR_MESSAGES.CONNECTION_ERROR.description
+          : "目前沒有網路，連線後才能儲存",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (!user && readError)
+    return <ReadErrorPage errors={[readError]} onRetry={() => void mutate()} />;
+  return (
+    <>
+      <Card className="w-full">
+        <Item>
+          <ItemAvatar
+            className="size-16"
+            src={user?.image}
+            alt={user?.name}
+            fallback={<RiUserLine />}
+          />
+        </Item>
+        <Item render={<button type="button" onClick={open} disabled={!user} />}>
+          <ItemContent>
+            <ItemTitle>姓名</ItemTitle>
+            <ItemDescription className="line-clamp-none wrap-anywhere">
+              {user?.name}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
+        <Item>
+          <ItemContent>
+            <ItemTitle>email</ItemTitle>
+            <ItemDescription className="line-clamp-none wrap-anywhere">
+              {user?.email}
+            </ItemDescription>
+          </ItemContent>
+        </Item>
+      </Card>
+      <Dialog open={window.isOpen} onOpenChange={handleOpenChange}>
+        <DialogContent
+          ref={popup}
+          size="lg"
+          style={viewport && { ...viewport, transitionProperty: "none" }}
+        >
+          <SettingEditor
+            title="姓名"
+            description="姓名"
+            isValid={!changed || normalized !== null}
+            isSaving={saving}
+            submitRef={submitRef}
+            onSubmit={save}
+          >
+            <label htmlFor="account-name">姓名</label>
+            <Input
+              id="account-name"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              aria-invalid={changed && !normalized}
+              aria-describedby={
+                changed && !normalized
+                  ? "account-name-description account-name-error"
+                  : "account-name-description"
+              }
+            />
+            <p id="account-name-description">
+              隊伍管理員邀請你時，會看到這個姓名。
+            </p>
+            {changed && !normalized && (
+              <p
+                id="account-name-error"
+                role="alert"
+                className="text-sm text-error-text"
+              >
+                {validation}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-sm text-error-text">
+                {error}
+              </p>
+            )}
+          </SettingEditor>
+          <AlertDialog
+            open={asking}
+            canCloseWithEscape
+            onOpenChange={(open) => !open && setAsking(false)}
+          >
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-left">
+                  要捨棄這次修改嗎？
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  這次修改尚未儲存。
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              <AlertDialogFooter>
+                <AlertDialogCancel>繼續編輯</AlertDialogCancel>
+                <Button
+                  type="button"
+                  variant="outline-destructive"
+                  onClick={() => {
+                    setAsking(false);
+                    window.close();
+                  }}
+                >
+                  捨棄修改
+                </Button>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
