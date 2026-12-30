@@ -4,14 +4,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
-import { runInNewContext } from "node:vm";
 import { parse } from "yaml";
-
-function evaluateActionsExpression(expression, context) {
-  return runInNewContext(expression.replace(/^\$\{\{(.*)\}\}$/s, "$1"), {
-    ...context,
-  });
-}
+import { evaluateActionsExpression } from "./support/actions-expression.ts";
 
 function interpolateActionsTemplate(template, context) {
   return template.replace(/\$\{\{(.*?)\}\}/g, (_, expression) =>

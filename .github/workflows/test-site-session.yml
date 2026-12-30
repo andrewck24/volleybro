@@ -1,0 +1,44 @@
+name: Test site session
+run-name: Test site session ${{ github.event.comment.id }}
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  handover:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      !github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/test-site-session') &&
+      github.event.comment.user.login == github.repository_owner &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: test-site-session
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Encrypt the test session for the certificate in the comment
+        env:
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          TEST_SITE_SESSION_TOKEN: ${{ secrets.TEST_SITE_SESSION_TOKEN }}
+          TEST_SITE_USER_EMAIL: ${{ secrets.TEST_SITE_USER_EMAIL }}
+          OUTPUT: ${{ runner.temp }}/test-site-session.der
+        run: node scripts/test-site-session.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-site-session-${{ github.event.comment.id }}
+          path: ${{ runner.temp }}/test-site-session.der
+          if-no-files-found: error
+          retention-days: 1
