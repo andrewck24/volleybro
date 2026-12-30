@@ -2,6 +2,7 @@ import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
 import {
   applyMatchResult,
   applySetResult,
+  applyTargetScore,
   isExpectedMatchResult,
   isExpectedSetResult,
   isNewSetConfirmed,
@@ -154,24 +155,55 @@ describe("opening a set of a match ended by hand", () => {
   });
 
   it("opens the match with a raised target and leaves its other sets over", () => {
-    const opened = openMatchWithSet(
-      handEnded,
-      withSet(0, { targetScore: 30 }),
-      0,
-    );
+    const opened = applyTargetScore(handEnded, 0, 30);
 
     expect(opened.result).toBeNull();
     expect(winners(opened).slice(1)).toEqual(["home:set", "home:set"]);
   });
 
-  it.each([
-    ["the set is still over", 0, { targetScore: 20 }],
-    ["the set was chosen by hand", 2, { targetScore: 30 }],
-  ])("leaves the match over when %s", (_name, setIndex, change) => {
-    const changed = withSet(setIndex, change);
+  it("leaves the match over when the set is still over", () => {
+    const changed = withSet(0, { targetScore: 20 });
 
-    expect(openMatchWithSet(handEnded, changed, setIndex)).toBe(changed);
+    expect(openMatchWithSet(handEnded, changed, 0)).toBe(changed);
   });
+
+  it.each([
+    ["ended with the match", { result: by("home", "match") }],
+    ["was ended by hand", { result: by("home", "set") }],
+    [
+      "was given to the other side by hand",
+      { entries: ralliesTo(25, 20), result: by("away", "set") },
+    ],
+  ])("opens a set that %s when its target is raised", (_name, set) => {
+    const before = withSet(2, set);
+
+    const opened = applyTargetScore(before, 2, 30);
+
+    expect(opened.result).toBeNull();
+    expect(opened.sets[2]!.result).toBeNull();
+    expect(opened.sets[1]!.result).toEqual(by("home", "set"));
+  });
+
+  it.each([
+    ["the target is lowered", { targetScore: 25 }, 21],
+    ["the target stays", { targetScore: 25 }, 25],
+    [
+      "the score decides the set at the new target",
+      { targetScore: 10, entries: ralliesTo(16, 12) },
+      15,
+    ],
+    ["the set has no target yet", { targetScore: undefined }, 30],
+  ])(
+    "keeps the result of a set ended by hand when %s",
+    (_name, set, target) => {
+      const before = withSet(1, set);
+
+      const changed = applyTargetScore(before, 1, target);
+
+      expect(changed.sets[1]!.result).toEqual(by("home", "match"));
+      expect(changed.result).toEqual(by("home", "manual"));
+    },
+  );
 
   it("leaves the match over when the set was already in progress", () => {
     const before = withSet(0, { entries: ralliesTo(3, 2) });

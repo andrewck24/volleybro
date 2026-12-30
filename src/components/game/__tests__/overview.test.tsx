@@ -114,6 +114,26 @@ describe("changing the settings of a finished set", () => {
       }),
     action: "恢復比賽",
   };
+  const RAISED_TARGET_OF_A_SET_ENDED_WITH_THE_MATCH = {
+    ...RAISED_TARGET,
+    game: () =>
+      matchOf(
+        {
+          ...createScoredSet(12, 10, { targetScore: 21 }),
+          result: { winner: "home", endedBy: "match" },
+        },
+        { winner: "home", endedBy: "manual" },
+      ),
+    action: "恢復比賽",
+  };
+  const RAISED_TARGET_OF_A_SET_ENDED_BY_HAND = {
+    ...RAISED_TARGET,
+    game: () =>
+      matchOf({
+        ...createScoredSet(12, 10, { targetScore: 21 }),
+        result: byHand,
+      }),
+  };
   const RAISED_TARGET_BESIDE_THE_LINEUP = {
     ...RAISED_TARGET,
     change: async (user: User) => {
@@ -184,6 +204,14 @@ describe("changing the settings of a finished set", () => {
     [
       "a raised target in a match ended by hand",
       RAISED_TARGET_IN_HAND_ENDED_MATCH,
+    ],
+    [
+      "a raised target of a set that ended with the match",
+      RAISED_TARGET_OF_A_SET_ENDED_WITH_THE_MATCH,
+    ],
+    [
+      "a raised target of a set ended by hand",
+      RAISED_TARGET_OF_A_SET_ENDED_BY_HAND,
     ],
     ["恢復本局", UNDONE_RESULT],
   ])(

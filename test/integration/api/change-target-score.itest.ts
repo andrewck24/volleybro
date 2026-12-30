@@ -94,6 +94,31 @@ describe("PUT /api/games/:id/sets/target", () => {
     expect((await storedGame(seeded)).sets[0]!.result?.winner).toBe("home");
   });
 
+  it("opens a set that ended with the match when its target is raised, and goes on", async () => {
+    await playSets(seeded, [12, 8], [7, 9]);
+    await endMatch(seeded, {
+      winner: "home",
+      sets: [
+        { setIndex: 0, winner: "home" },
+        { setIndex: 1, winner: "away" },
+      ],
+    });
+
+    expect((await change(0, 25, 30)).status).toBe(200);
+
+    const stored = await storedGame(seeded);
+    expect(stored.result).toBeNull();
+    expect(stored.sets.map(({ result }) => result)).toEqual([
+      null,
+      { winner: "away", endedBy: "set" },
+    ]);
+    await recordUpTo(seeded, 0, [30, 8]);
+    expect((await storedGame(seeded)).sets[0]!.result).toEqual({
+      winner: "home",
+      endedBy: "score",
+    });
+  });
+
   it("leaves a match ended by hand when its set is still over", async () => {
     await playSets(seeded, [25, 10]);
     await endMatch(seeded, { winner: "draw", sets: [] });

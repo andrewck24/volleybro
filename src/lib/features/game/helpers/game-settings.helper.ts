@@ -1,10 +1,10 @@
 import {
+  applyTargetScore,
   deriveGameResults,
   isManuallyEnded,
   isMatchOver,
   deriveSetsWon,
   isSameResult,
-  openMatchWithSet,
   scoreAt,
   upsertEntries,
   type MatchResult,
@@ -19,19 +19,7 @@ export const withTargetScore = (
   setIndex: number,
   targetScore: number,
 ): GameView =>
-  withDerivedResults(
-    openMatchWithSet(
-      game,
-      {
-        ...game,
-        sets: game.sets.with(setIndex, {
-          ...game.sets[setIndex]!,
-          targetScore,
-        }),
-      },
-      setIndex,
-    ),
-  );
+  withDerivedResults(applyTargetScore(game, setIndex, targetScore));
 
 export type Format = {
   maxSets: number | null;

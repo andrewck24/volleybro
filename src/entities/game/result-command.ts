@@ -112,6 +112,25 @@ export function openMatchWithSet<G extends CommandGame>(
   return isOverBefore && !isOverAfter ? reopenMatch(after) : after;
 }
 
+export function applyTargetScore<G extends CommandGame>(
+  game: G,
+  setIndex: number,
+  targetScore: number,
+): G {
+  const set = game.sets[setIndex]!;
+  const changed = { ...set, targetScore };
+  const isRaised =
+    set.targetScore !== undefined && targetScore > set.targetScore;
+  const isOpened =
+    isRaised && deriveScoreBasedSetResult(toScoredSet(changed)) === null;
+
+  return openMatchWithSet(
+    game,
+    withSet(game, setIndex, isOpened ? { ...changed, result: null } : changed),
+    setIndex,
+  );
+}
+
 export const openMatchWithEntries = <
   G extends CommandGame & {
     sets: readonly { entries: Parameters<typeof changesKnownWinner>[0] }[];

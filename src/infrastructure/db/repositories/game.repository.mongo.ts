@@ -30,6 +30,7 @@ import {
   type Set,
   type SetLineup,
   changesKnownWinner,
+  applyTargetScore,
   openMatchWithSet,
   assertSetCanBeAdded,
   assertMaxSetsAllowed,
@@ -530,12 +531,8 @@ export class GameRepositoryImpl implements IGameRepository {
             current,
           );
 
-        const changed = {
-          ...game,
-          sets: game.sets.with(setIndex, { ...set, targetScore: requested }),
-        };
         return {
-          game: openMatchWithSet(game, changed, setIndex),
+          game: applyTargetScore(game, setIndex, requested),
           values: { [`sets.${setIndex}.targetScore`]: requested },
           setIndexes: [setIndex],
         };

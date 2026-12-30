@@ -37,6 +37,28 @@ describe("describeResultChange", () => {
     });
   });
 
+  it("names every set of the match when a target opens a set that ended with it", () => {
+    const withTheMatch = { winner: "home", endedBy: "match" } as const;
+    const before = gameOf(
+      { winner: "home", endedBy: "manual" },
+      { ...createScoredSet(12, 10), result: withTheMatch },
+      { ...createScoredSet(5, 3), result: withTheMatch },
+    );
+
+    expect(
+      describeResultChange(before, withTargetScore(before, 0, 30)),
+    ).toMatchObject({
+      action: "恢復比賽",
+      opened: [0],
+      note: expect.stringContaining("整場比賽會恢復進行中。"),
+      cards: [
+        { label: "第 1 局", winner: null },
+        { label: "第 2 局", winner: "home" },
+        { label: "局數", winner: null },
+      ],
+    });
+  });
+
   it("names the set that a lower target ends", () => {
     const before = gameOf(null, won(), createScoredSet(21, 10));
 

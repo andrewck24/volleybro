@@ -23,6 +23,7 @@ export {
   type SetResultCommand,
   type MatchResultCommand,
   openMatchWithEntries,
+  applyTargetScore,
   openMatchWithSet,
   withDerivedResults,
   applySetResult,
