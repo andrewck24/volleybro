@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGameSummaries } from "@/hooks/use-data";
 import { getTeamNames } from "@/lib/features/game/helpers";
 import type { GameSummaryView } from "@/lib/features/game/types";
+import { overviewAddress } from "@/lib/match-address";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import Link from "next/link";
@@ -115,7 +116,7 @@ function Match({ match, ref, ...props }: MatchProps) {
       data-slot="match"
       className="flex flex-col gap-2 bg-card px-4 py-2"
       {...props}
-      render={<Link href={`/game/${match.id}`} />}
+      render={<Link href={overviewAddress(match.id)} />}
     >
       <ItemHeader className="flex w-full flex-row items-center justify-center gap-2">
         <span className="flex-1">{match.info.name || "Regular Game"}</span>

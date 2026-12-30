@@ -1,3 +1,4 @@
+import { overviewAddress } from "@/lib/match-address";
 import { OBJECT_ID_RE } from "@/shared/object-id";
 
 export type PageLink = { href: string; label: string };
@@ -10,7 +11,8 @@ export function parentPageOf(pathname: string): PageLink | undefined {
     return { href: "/notifications", label: "回到通知" };
 
   if (!rest.length || !OBJECT_ID_RE.test(id)) return undefined;
-  if (section === "game") return { href: `/game/${id}`, label: "回到比賽總覽" };
+  if (section === "game")
+    return { href: overviewAddress(id), label: "回到比賽總覽" };
   if (section === "team") return { href: `/team/${id}`, label: "回到隊伍首頁" };
   return undefined;
 }

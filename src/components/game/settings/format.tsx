@@ -3,13 +3,10 @@ import { SettingEditor } from "@/components/custom/setting-editor";
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { PointsField } from "@/components/game/settings/points-field";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
-import {
-  SettingRow,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { SettingRow } from "@/components/game/settings/setting-row";
 import { isMaxSetsBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SaveReports } from "@/hooks/use-reported-save";
 import {
   matchFormatOf,
   MATCH_FORMATS,
@@ -127,21 +124,19 @@ const DraftEditor = ({
 
 export const FormatRow = ({
   game,
-  route,
   onSaved,
 }: {
   game: GameView;
-  route?: ResultRoute;
-  onSaved: () => void;
+  onSaved: SaveReports["onSaved"];
 }) => (
-  <SettingRow label={LABEL} value={describe(formatOf(game))}>
-    {(controls) => (
+  <SettingRow label={LABEL} value={describe(formatOf(game))} onSaved={onSaved}>
+    {({ isSaving, setIsSaving, reportSaved }) => (
       <SavedEditor
         gameId={game.id}
         stored={formatOf(game)}
-        controls={controls}
-        route={route}
-        onSaved={onSaved}
+        isSaving={isSaving}
+        onSavingChange={setIsSaving}
+        onSaved={reportSaved}
       />
     )}
   </SettingRow>
@@ -150,15 +145,12 @@ export const FormatRow = ({
 const SavedEditor = ({
   gameId,
   stored,
-  controls: { isSaving, setIsSaving, close },
-  route,
-  onSaved,
-}: {
+  isSaving,
+  ...reports
+}: SaveReports & {
   gameId: string;
   stored: Format;
-  controls: EditorControls;
-  route?: ResultRoute;
-  onSaved: () => void;
+  isSaving: boolean;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -169,12 +161,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "FORMAT_CHANGED",
     apply: withFormat,
-    route,
-    onSavingChange: setIsSaving,
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
 
   return (

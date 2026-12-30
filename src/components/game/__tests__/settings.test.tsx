@@ -153,6 +153,26 @@ describe("editing a set's target score", () => {
     expect(puts).toHaveLength(0);
   });
 
+  it("says 已儲存 only in the lineup window when the target is changed there", async () => {
+    const game = createScoredGame(createScoredSet(13, 9));
+    answerTarget(() => HttpResponse.json(withTarget(game, 0, 21, null)));
+    const { user } = await openRecordingPage(game);
+    await user.click(screen.getByRole("button", { name: "比賽設定" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+    );
+    await user.click(await targetRow());
+    await typeCustom(user, "21");
+    await user.click(done());
+
+    const lineup = await screen.findByRole("dialog", { name: "第 1 局設定" });
+    expect(await within(lineup).findByText("已儲存")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(lineup).not.toBeInTheDocument());
+    expect(settings()).toBeVisible();
+    expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
+  });
+
   it("discards the input on 取消", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
     const { user } = await openRecordingPage(

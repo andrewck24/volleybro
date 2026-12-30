@@ -11,7 +11,13 @@ import { button, move, tap } from "@test/support/react/record-rally";
 import { server } from "@test/support/msw/server";
 import { Toaster } from "@/components/ui/toaster";
 import { writeKey } from "@/lib/features/game/pending-writes";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -82,6 +88,37 @@ it("saves the format from settings before the first set", async () => {
     await settings.findByRole("button", { name: /^賽制 BO5/ }),
   ).toBeVisible();
   expect(writes).toEqual([expect.objectContaining({ requested })]);
+});
+
+it("stays on the overview when 恢復比賽 in the match settings opens a set", async () => {
+  const over = {
+    ...createScoredGame({
+      ...createScoredSet(20, 15),
+      result: { winner: "home", endedBy: "match" },
+    }),
+    result: { winner: "home", endedBy: "manual" } as const,
+  };
+  server.use(
+    http.put("/api/games/game-1/result", () =>
+      HttpResponse.json(createScoredGame(createScoredSet(20, 15))),
+    ),
+  );
+  const { user } = await openOverviewPage(over);
+  push.mockClear();
+  await user.click(screen.getByRole("button", { name: "比賽設定" }));
+  await user.click(await screen.findByRole("button", { name: /^比賽結果/ }));
+  await user.click(screen.getByRole("button", { name: "恢復比賽" }));
+  await user.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "恢復比賽",
+    }),
+  );
+
+  expect(await screen.findByText("已儲存")).toBeVisible();
+  expect(
+    screen.queryByRole("dialog", { name: "比賽結果" }),
+  ).not.toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
 });
 
 describe("changing the settings of a finished set", () => {
@@ -351,7 +388,17 @@ describe("changing the settings of a finished set", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens nothing when the recorder has left the page during the save", async () => {
+  it.each<[string, (rerender: (ui: null) => void) => void]>([
+    ["the recorder has left the page", (rerender) => rerender(null)],
+    [
+      "only the window of the set has closed",
+      () =>
+        fireEvent(
+          window,
+          Object.assign(new Event("pageshow"), { persisted: true }),
+        ),
+    ],
+  ])("opens nothing when %s during the save", async (_name, leave) => {
     const gate = deferred();
     const answered = vi.fn();
     const { rerender, sent } = await confirmChange(RAISED_TARGET, async () => {
@@ -361,7 +408,10 @@ describe("changing the settings of a finished set", () => {
     });
     await waitFor(() => expect(sent()).toBe(1));
 
-    rerender(null);
+    leave(rerender);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
     gate.release();
 
     await waitFor(() => expect(answered).toHaveBeenCalled());

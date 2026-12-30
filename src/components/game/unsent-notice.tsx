@@ -9,6 +9,7 @@ import {
 } from "@/lib/features/game/pending-writes";
 import { refusedWriteAdvice } from "@/lib/features/game/refused-write-advice";
 import type { PendingEntry } from "@/lib/features/game/types";
+import { overviewAddress } from "@/lib/match-address";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RiErrorWarningLine } from "react-icons/ri";
@@ -119,7 +120,7 @@ export const UnsentNotice = ({
                   修正
                 </Button>
               ) : (
-                <Link variant="outline" href={`/game/${gameId}`}>
+                <Link variant="outline" href={overviewAddress(gameId)}>
                   到比賽總覽修正
                 </Link>
               ))}

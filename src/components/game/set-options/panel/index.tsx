@@ -14,7 +14,7 @@ import {
   newSetConfirmation,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { getSetOptions } from "@/lib/features/game/helpers";
 import {
   SetOptionsFormSchema,
@@ -30,15 +30,13 @@ export const SetOptionsPanel = ({
   gameId,
   setIndex,
   isNewSet,
-  route,
   onSaved,
   onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
-  route?: ResultRoute;
-  onSaved: () => void;
+  onSaved: SavedHandler;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const { game, savedGame } = useGame(gameId);
@@ -94,7 +92,6 @@ export const SetOptionsPanel = ({
               <TargetScoreRow
                 gameId={gameId}
                 setIndex={setIndex}
-                route={route}
                 onSaved={onSaved}
               />
             )

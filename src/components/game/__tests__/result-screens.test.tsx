@@ -504,6 +504,49 @@ describe("the recording page", () => {
     expect(screen.getByRole("button", { name: /^結束比賽/ })).toBeVisible();
   });
 
+  it("keeps the settings open when 恢復比賽 opens only another set", async () => {
+    const finished = createScoredSet(25, 10, { win: true });
+    capture("/result", () =>
+      HttpResponse.json(createScoredGame(finished, RECORDED)),
+    );
+    const { user } = await openRecordingPage(
+      withMatch(
+        createScoredGame(finished, ended(RECORDED, "home", "match")),
+        manual,
+      ),
+    );
+    await openSettingsRow(user, /^比賽結果/);
+    await press(user, "恢復比賽");
+    await user.click(confirmation().getByRole("button", { name: "恢復比賽" }));
+
+    expect(await screen.findByText("已儲存")).toBeVisible();
+    expect(querySettingsSheet()).toBeVisible();
+  });
+
+  it.each([
+    ["本局結果", "/sets/result", /^本局結果/],
+    ["比賽結果", "/result", /^比賽結果/],
+  ])(
+    "closes %s without a request when 完成 changes nothing",
+    async (name, path, row) => {
+      const over = withMatch(
+        createScoredGame(ended(RECORDED, "home", "match")),
+        manual,
+      );
+      const puts = capture(path, () => HttpResponse.json(over));
+      const { user } = await openRecordingPage(over);
+      await openSettingsRow(user, row);
+      await user.click(done());
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name })).not.toBeInTheDocument(),
+      );
+      expect(querySettingsSheet()).toBeVisible();
+      expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
+      expect(puts).toHaveLength(0);
+    },
+  );
+
   it("leaves recording for a set ended by hand", async () => {
     await openRecordingPage(
       createScoredGame(ended(createScoredSet(12, 8), "home")),
