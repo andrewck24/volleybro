@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "APP-0106",
+  "title": "Opening a set opens its match, also a match ended by hand",
+  "capabilities": [
+    "game-recording/rally-recording",
+    "game-recording/persistence"
+  ],
+  "context": "A finished set can open again by undoing its result, by a higher target or by a changed last rally. Only the first also opened a match that a person had ended. After the other two the match stayed over, so the set was in progress and nobody could record it.",
+  "decision": "When a change takes a set from over to in progress, a match result chosen by hand is cleared and the other sets that ended with the match become ended on their own. One domain function does this for the client and the server. It applies only to that step and only to a change a person confirmed: a write to a set already in progress, a write sent again and a new rally that arrives late leave the match as it is. This narrows APP-0094, where a result a person chose stays until it is undone: opening one of its sets now undoes the result of a match. The result of a set still stays until it is undone.",
+  "alternatives": [
+    {
+      "option": "Keep the match over and ask the recorder to resume it separately",
+      "reason": "The set is in progress in a match that is over, so it cannot be recorded, and nothing on the screen says what to do."
+    },
+    {
+      "option": "Refuse to open a set while its match is ended by hand",
+      "reason": "Correcting a target or a last rally would need two steps in a fixed order, and undoing a set result already opens the match in one."
+    },
+    {
+      "option": "Open the match when the results are derived after the entry write",
+      "reason": "By then a corrected last rally cannot be told from a new rally that arrives late, and a failure between the two writes would leave the match over with no way to send the next write."
+    }
+  ],
+  "consequences": [
+    "A corrected last rally that opens a match writes the entries and every result in one transaction.",
+    "The answer to an entry write carries no match result, so the client applies the same rule and reads the match again.",
+    "The result a person chose for the match is lost and has to be chosen again when the match ends."
+  ],
+  "revisitTriggers": [
+    "A match needs to stay ended by hand while one of its sets is recorded.",
+    "The answer to an entry write carries the results of the match."
+  ],
+  "originChange": "set-state-destination"
+}
