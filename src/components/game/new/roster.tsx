@@ -2,7 +2,7 @@
 import { DraftRow } from "@/components/game/new/draft-row";
 import { DraftQuestion } from "@/components/game/new/draft-question";
 import { PlayersList } from "@/components/game/new/players-list";
-import { ReasonedButton } from "@/components/game/reasoned-button";
+import { OptionButton } from "@/components/game/option-button";
 import { Button } from "@/components/ui/button";
 import {
   SegmentedPicker,
@@ -149,14 +149,14 @@ const RosterFields = ({
       <PlayersList
         players={remaining}
         action={(player) => (
-          <ReasonedButton
+          <OptionButton
             variant="outline"
             aria-label={`加入 ${player.name}`}
             disabledReason={isFull ? "已達替補人數上限" : undefined}
             onClick={() => handleAdd(player.id)}
           >
             加入
-          </ReasonedButton>
+          </OptionButton>
         )}
       />
       <DraftQuestion

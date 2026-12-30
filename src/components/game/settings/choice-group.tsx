@@ -1,5 +1,5 @@
 "use client";
-import { ReasonedButton } from "@/components/game/reasoned-button";
+import { OptionButton } from "@/components/game/option-button";
 import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 import { RiCheckLine } from "react-icons/ri";
@@ -16,11 +16,11 @@ export const Choice = ({
   isChosen,
   className,
   ...props
-}: ComponentProps<typeof ReasonedButton> & { isChosen: boolean }) => (
-  <ReasonedButton
+}: ComponentProps<typeof OptionButton> & { isChosen: boolean }) => (
+  <OptionButton
     variant="segmented"
     aria-pressed={isChosen}
-    icon={isChosen && <RiCheckLine aria-hidden />}
+    leadingIcon={isChosen && <RiCheckLine aria-hidden />}
     className={cn("text-base", className)}
     {...props}
   />
