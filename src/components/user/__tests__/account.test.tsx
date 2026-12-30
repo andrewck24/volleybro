@@ -189,3 +189,52 @@ it("keeps the draft and sends nothing if the account changes while editing", asy
   expect(input).toHaveValue("原本新");
   expect(updates).toBe(0);
 });
+
+it("keeps the draft on unauthorized save without dispatching a redirect event", async () => {
+  const unauthorized = vi.fn();
+  window.addEventListener("api:unauthorized", unauthorized);
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+    http.post("/api/auth/update-user", () =>
+      HttpResponse.json({}, { status: 401 }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  const dialog = screen.getByRole("dialog", { name: "姓名" });
+  const input = within(dialog).getByLabelText("姓名");
+  await user.type(input, "新");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+    "請重新登入",
+  );
+  expect(input).toHaveValue("原本新");
+  expect(unauthorized).not.toHaveBeenCalled();
+  window.removeEventListener("api:unauthorized", unauthorized);
+});
+
+it("explains when the account marker cannot confirm identity", async () => {
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByText("原本");
+  localStorage.setItem("active-team-sign-in", "invalid");
+  await user.click(screen.getByRole("button", { name: /姓名/ }));
+  expect(screen.getByRole("alert")).toHaveTextContent("請重新登入");
+});

@@ -52,6 +52,7 @@ export function Account() {
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
+  const [openError, setOpenError] = useState("");
   const changed = draft !== initial;
   const normalized = personName(draft);
   const validation = !draft.trim() ? "請輸入姓名" : "姓名最多 40 個字";
@@ -61,8 +62,11 @@ export function Account() {
       !user ||
       typeof signInMarker !== "string" ||
       localStorageActiveTeamPreference.readSignInMarker() !== signInMarker
-    )
+    ) {
+      setOpenError(ERROR_MESSAGES.SESSION_EXPIRED.description);
       return;
+    }
+    setOpenError("");
     setOpenedFor({ id: user.id, marker: signInMarker });
     setInitial(user.name);
     setDraft(user.name);
@@ -104,11 +108,16 @@ export function Account() {
     setSaving(true);
     setError("");
     try {
-      await apiClient("/api/auth/update-user", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: normalized }),
-      });
+      await apiClient(
+        "/api/auth/update-user",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: normalized }),
+        },
+        undefined,
+        { suppressUnauthorizedEvent: true },
+      );
       await mutate(
         (current) =>
           current && current.user.id === user?.id
@@ -158,6 +167,11 @@ export function Account() {
           </ItemContent>
         </Item>
       </Card>
+      {openError && (
+        <p role="alert" className="text-error-text">
+          {openError}
+        </p>
+      )}
       <Dialog open={window.isOpen} onOpenChange={handleOpenChange}>
         <DialogContent
           ref={popup}

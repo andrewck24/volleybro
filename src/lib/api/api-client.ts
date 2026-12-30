@@ -46,6 +46,9 @@ export async function apiClient<T = unknown>(
   url: string,
   options?: RequestInit,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  {
+    suppressUnauthorizedEvent = false,
+  }: { suppressUnauthorizedEvent?: boolean } = {},
 ): Promise<T> {
   let res: Response;
   try {
@@ -59,7 +62,11 @@ export async function apiClient<T = unknown>(
 
   if (!res.ok) {
     const info = await parseApiError(res);
-    if (res.status === UNAUTHORIZED_STATUS && typeof window !== "undefined") {
+    if (
+      res.status === UNAUTHORIZED_STATUS &&
+      !suppressUnauthorizedEvent &&
+      typeof window !== "undefined"
+    ) {
       window.dispatchEvent(new CustomEvent(API_UNAUTHORIZED_EVENT));
     }
     throw new ApiClientError(info.reason, info);

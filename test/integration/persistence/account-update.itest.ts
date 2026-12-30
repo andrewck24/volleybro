@@ -16,6 +16,7 @@ it("validates and trims names at the real update endpoint", async () => {
   await database.collection("users").insertOne({
     _id: id,
     name: "Old",
+    image: "https://example.com/stored.png",
     email: "test@example.com",
     emailVerified: true,
     createdAt: now,
@@ -59,9 +60,9 @@ it("validates and trims names at the real update endpoint", async () => {
     }),
   );
   expect(imageResponse.status).toBe(400);
-  expect(
-    (await database.collection("users").findOne({ _id: id }))?.image,
-  ).toBeUndefined();
+  expect((await database.collection("users").findOne({ _id: id }))?.image).toBe(
+    "https://example.com/stored.png",
+  );
   const response = await auth.handler(
     new Request("http://localhost:3000/api/auth/update-user", {
       method: "POST",
@@ -124,7 +125,11 @@ it("validates and trims names at the real update endpoint", async () => {
   );
   expect(callback.headers.get("location")).toBe("/user");
   expect(await database.collection("users").findOne({ _id: id })).toMatchObject(
-    { name: "New", emailVerified: true },
+    {
+      name: "New",
+      image: "https://example.com/stored.png",
+      emailVerified: true,
+    },
   );
   vi.unstubAllGlobals();
   await database.collection("accounts").deleteOne({ userId: id });
