@@ -17,7 +17,7 @@ const initialState: ReduxLineupState = {
     edited: false,
     lineupIndex: 0,
     optionMode: LineupOptionMode.NONE,
-    editingMember: { id: null, list: "", zone: null },
+    editingMember: { id: null, list: "", index: null },
   },
   lineups: [],
 };
@@ -79,15 +79,15 @@ const setEditingPlayer: CaseReducer<
   ReduxLineupState,
   PayloadAction<ReduxLineupStatus["editingMember"]>
 > = (state, action) => {
-  const { id, list, zone } = action.payload;
+  const { id, list, index } = action.payload;
   if (
     list === state.status.editingMember.list &&
-    zone === state.status.editingMember.zone
+    index === state.status.editingMember.index
   ) {
     state.status.editingMember = initialState.status.editingMember;
     state.status.optionMode = LineupOptionMode.NONE;
   } else {
-    state.status.editingMember = { id, list, zone };
+    state.status.editingMember = { id, list, index };
     state.status.optionMode = id
       ? LineupOptionMode.PLAYERINFO
       : LineupOptionMode.SUBSTITUTES;
@@ -96,14 +96,14 @@ const setEditingPlayer: CaseReducer<
 
 const removeEditingPlayer: CaseReducer<ReduxLineupState> = (state) => {
   const { lineupIndex } = state.status;
-  const { list, zone } = state.status.editingMember;
-  if (zone == null) return;
+  const { list, index } = state.status.editingMember;
+  if (index == null) return;
   const lineup = state.lineups[lineupIndex];
   if (!lineup) return;
   state.lineups[lineupIndex] = withLineupPlayerRemoved(
     lineup,
     list === "starting" ? "starting" : "liberos",
-    zone - 1,
+    index,
   );
   state.status = {
     ...state.status,
@@ -115,20 +115,24 @@ const removeEditingPlayer: CaseReducer<ReduxLineupState> = (state) => {
 
 const replaceEditingPlayer: CaseReducer<
   ReduxLineupState,
-  PayloadAction<ReduxLineupStatus["editingMember"]>
+  PayloadAction<
+    | { id: string; list: "" }
+    | { id: string; list: "substitutes"; index: number }
+  >
 > = (state, action) => {
   const { lineupIndex } = state.status;
-  const { id, list, zone } = action.payload;
+  const { id, list } = action.payload;
   const editingMember = state.status.editingMember;
   const lineup = state.lineups[lineupIndex];
   if (!lineup) return;
-  if (list && zone != null) lineup[list].splice(zone - 1, 1);
+  if (action.payload.list)
+    lineup[action.payload.list].splice(action.payload.index, 1);
   if (list && editingMember.id) {
     lineup[list].push({ id: editingMember.id });
   }
-  if (editingMember.list && editingMember.zone != null) {
-    lineup[editingMember.list][editingMember.zone - 1] = {
-      ...lineup[editingMember.list][editingMember.zone - 1],
+  if (editingMember.list && editingMember.index != null) {
+    lineup[editingMember.list][editingMember.index] = {
+      ...lineup[editingMember.list][editingMember.index],
       id,
     };
   }
@@ -173,10 +177,10 @@ const setPlayerPosition: CaseReducer<
   const { lineupIndex, editingMember } = state.status;
   const position = action.payload;
   const lineup = state.lineups[lineupIndex];
-  if (lineup && editingMember.list && editingMember.zone != null) {
-    const target = lineup[editingMember.list][editingMember.zone - 1];
+  if (lineup && editingMember.list && editingMember.index != null) {
+    const target = lineup[editingMember.list][editingMember.index];
     if (target) {
-      lineup[editingMember.list][editingMember.zone - 1] = {
+      lineup[editingMember.list][editingMember.index] = {
         ...target,
         position,
       };

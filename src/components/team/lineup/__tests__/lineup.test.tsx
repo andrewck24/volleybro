@@ -516,3 +516,46 @@ describe("when a read has failed but the data is cached", () => {
     expect(await screen.findByText("替補名單 (1/6)")).toBeVisible();
   });
 });
+
+it.each([
+  { list: "starting", position: Position.OH },
+  { list: "liberos", position: Position.L },
+] as const)(
+  "selects and replaces the first $list player",
+  async ({ list, position }) => {
+    const lineup: LineupView = {
+      options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+      starting:
+        list === "starting"
+          ? [{ id: "first", position }, empty, empty, empty, empty, empty]
+          : [empty, empty, empty, empty, empty, empty],
+      liberos: list === "liberos" ? [{ id: "first", position }] : [],
+      substitutes: [{ id: "replacement" }],
+    };
+    const team = createTeam({ lineups: [lineup] });
+    const players = [
+      createPlayer({ id: "first", name: "First", number: 11 }),
+      createPlayer({ id: "replacement", name: "Replacement", number: 22 }),
+    ];
+    answerTeamRequests({ teams: [team] });
+    server.use(
+      http.get(`/api/teams/${team.id}/players`, () =>
+        HttpResponse.json(players),
+      ),
+    );
+    const user = userEvent.setup();
+    render(
+      <Provider store={makeStore()}>
+        <SwrIsolation>
+          <Lineup teamId={team.id} />
+        </SwrIsolation>
+      </Provider>,
+    );
+    await user.click(await screen.findByText("11"));
+    expect(screen.getByText("First")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "更換球員" }));
+    await user.click(screen.getByText("Replacement"));
+    expect(screen.getByText("Replacement")).toBeVisible();
+    expect(screen.getAllByText("22")).toHaveLength(2);
+  },
+);

@@ -35,8 +35,8 @@ export const PlayerInfo = ({
     | "liberos"
     | "substitutes";
   const lineupPlayer =
-    editingMember.zone != null
-      ? lineups[lineupIndex]?.[activeList][editingMember.zone - 1]
+    editingMember.index != null
+      ? lineups[lineupIndex]?.[activeList][editingMember.index]
       : undefined;
   const player = players.find((member) => member.id === editingMember.id);
 

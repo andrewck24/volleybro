@@ -219,7 +219,11 @@ describe("Game gesture split, wired through the real composition", () => {
     await screen.findByTestId("summary-drawer");
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -259,7 +263,11 @@ describe("Game gesture split, wired through the real composition", () => {
     await screen.findByTestId("summary-drawer");
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
 
@@ -285,7 +293,11 @@ describe("Game gesture split, wired through the real composition", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
 
@@ -314,7 +326,11 @@ describe("Game rally edit started from the summary drawer", () => {
     await screen.findByTestId("summary-drawer");
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -646,7 +662,11 @@ describe("GamePanel moves gesture", () => {
     );
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p1",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({

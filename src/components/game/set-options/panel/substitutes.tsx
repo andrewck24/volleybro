@@ -44,7 +44,7 @@ export const Substitutes = ({ gameId }: { gameId: string }) => {
                   lineupActions.replaceEditingPlayer({
                     id: member.id,
                     list: "substitutes",
-                    zone: index + 1,
+                    index,
                   }),
                 )
               }

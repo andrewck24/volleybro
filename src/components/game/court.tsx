@@ -64,7 +64,7 @@ export const GameCourt = ({
             player={player as Parameters<typeof PlayerCard>[0]["player"]}
             toggled={draft.player?.id === player.id}
             list="liberos"
-            zone={-(index + 1)}
+
             onClick={() => {}}
           >
             {player.sub?.id && player.sub?.entryIndex?.out === undefined && (
@@ -74,28 +74,31 @@ export const GameCourt = ({
         ))}
       </Outside>
       <Inside>
-        {starting.map((player, index) => (
-          <PlayerCard
-            key={index}
-            player={player as Parameters<typeof PlayerCard>[0]["player"]}
-            toggled={draft.player?.id === player.id}
-            list="starting"
-            zone={index + 1}
-            onClick={() =>
-              dispatch(
-                gameActions.setEntryDraftPlayer({
-                  mode,
-                  id: player.id!,
-                  zone: index + 1,
-                }),
-              )
-            }
-          >
-            {player.sub?.id && player.sub?.entryIndex?.out === undefined && (
-              <SubIndicator number={player.sub.number ?? 0} />
-            )}
-          </PlayerCard>
-        ))}
+        {starting.map((player, index) => {
+          const courtPosition = index + 1;
+          return (
+            <PlayerCard
+              key={index}
+              player={player as Parameters<typeof PlayerCard>[0]["player"]}
+              toggled={draft.player?.id === player.id}
+              list="starting"
+              courtPosition={courtPosition}
+              onClick={() =>
+                dispatch(
+                  gameActions.setEntryDraftPlayer({
+                    mode,
+                    id: player.id!,
+                    courtPosition,
+                  }),
+                )
+              }
+            >
+              {player.sub?.id && player.sub?.entryIndex?.out === undefined && (
+                <SubIndicator number={player.sub.number ?? 0} />
+              )}
+            </PlayerCard>
+          );
+        })}
       </Inside>
     </Court>
   );

@@ -43,7 +43,7 @@ describe("GamePanel step highlight follows the shown moves panel", () => {
         gameActions.setEntryDraftPlayer({
           mode: "general",
           id: "player-1",
-          zone: 1,
+          courtPosition: 1,
         }),
       );
       reduxStore.dispatch(

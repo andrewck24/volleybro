@@ -65,7 +65,7 @@ describe("OursMoves for the selected player", () => {
     ["front", 2, "攔網", "發球"],
   ])(
     "offers a %s-row player their own row's moves only",
-    async (_row, zone, offered, withheld) => {
+    async (_row, courtPosition, offered, withheld) => {
       const { store, gameLoaded } = renderGame(
         <GamePanel gameId="game-1" mode="general" />,
         game,
@@ -74,7 +74,11 @@ describe("OursMoves for the selected player", () => {
 
       act(() => {
         store.dispatch(
-          gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone }),
+          gameActions.setEntryDraftPlayer({
+            mode: "general",
+            id: "p1",
+            courtPosition,
+          }),
         );
       });
 

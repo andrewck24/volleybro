@@ -57,14 +57,14 @@ const Driver = ({
   const status = useAppSelector((state) => state.game.general.status);
   const { starting } = useLineup(DEMO_GAME_ID, 0, status);
   const { mutate } = useGame(DEMO_GAME_ID);
-  const zone = useRef(4);
+  const courtPosition = useRef(4);
 
   useEffect(() => {
     if (status.entryIndex !== SEED_COUNT) return;
     const index = starting.findIndex(
       (player) => player.id === SENT_RALLY.player,
     );
-    if (index >= 0) zone.current = index + 1;
+    if (index >= 0) courtPosition.current = index + 1;
   }, [starting, status.entryIndex]);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ const Driver = ({
     };
     const step = (tapCount: number) => {
       reset();
-      playTo(dispatch, tapCount, zone.current);
+      playTo(dispatch, tapCount, courtPosition.current);
     };
     controllerRef.current = { step };
   });
@@ -88,14 +88,14 @@ const playTo = (
     a: Parameters<ReturnType<typeof makeStore>["dispatch"]>[0],
   ) => unknown,
   tapCount: number,
-  zone: number,
+  courtPosition: number,
 ) => {
   if (tapCount >= 1)
     dispatch(
       gameActions.setEntryDraftPlayer({
         mode: "general",
         id: SENT_RALLY.player,
-        zone,
+        courtPosition,
       }),
     );
   if (tapCount >= 2)
@@ -154,7 +154,7 @@ const MirrorPanel = ({ step }: { step: number }) => {
 const Frame = () => {
   const isDotEnabled = useIsFingerDotEnabled();
   return (
-    <div className="flex size-full flex-col gap-2 rounded-[20px] bg-free-zone p-2 shadow-lg">
+    <div className="bg-free-courtPosition flex size-full flex-col gap-2 rounded-[20px] p-2 shadow-lg">
       <div className="w-full shrink-0 overflow-hidden rounded-xl shadow-lg">
         <GameCourt
           gameId={DEMO_GAME_ID}

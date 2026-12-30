@@ -148,21 +148,21 @@ export const PlayerCard = ({
   player,
   toggled,
   list,
-  zone,
+  courtPosition,
   onClick,
   children,
 }: {
   player: CardPlayer | null;
   toggled: boolean;
   list: string;
-  zone: number;
+  courtPosition?: number;
   onClick: () => void;
   children?: React.ReactNode;
 }) => {
   return (
     <Card
       data-player-card=""
-      style={list === "starting" ? { gridArea: `z${zone}` } : {}}
+      style={list === "starting" ? { gridArea: `z${courtPosition}` } : {}}
       toggled={toggled}
       empty={!player}
       onClick={(e) => {

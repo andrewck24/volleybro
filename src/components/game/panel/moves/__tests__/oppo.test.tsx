@@ -144,7 +144,11 @@ describe("useSubmitEntryDraft update path", () => {
     });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "editing",
+          id: "p1",
+          courtPosition: 1,
+        }),
       );
     });
 
@@ -183,7 +187,11 @@ describe("useSubmitEntryDraft update path", () => {
     });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "editing",
+          id: "p1",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -212,7 +220,11 @@ describe("useSubmitEntryDraft create path", () => {
     const { result } = await renderSubmitter(gameWith([]));
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p1",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -247,7 +259,11 @@ describe("OppoMoves", () => {
       gameActions.initialize({ game: gameWith([]) as never, setIndex: 0 }),
     );
     store.dispatch(
-      gameActions.setEntryDraftPlayer({ mode: "general", id: "p1", zone: 1 }),
+      gameActions.setEntryDraftPlayer({
+        mode: "general",
+        id: "p1",
+        courtPosition: 1,
+      }),
     );
     store.dispatch(
       gameActions.setEntryDraftChoice({

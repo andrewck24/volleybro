@@ -10,7 +10,7 @@ export {
   validateSetLineupPlayers,
   lineupAtEntry,
   substituteIdsAtEntry,
-  rowOfZone,
+  rowOfCourtPosition,
   type CourtRow,
 } from "./lineups";
 export {

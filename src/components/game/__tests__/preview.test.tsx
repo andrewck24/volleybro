@@ -114,7 +114,11 @@ describe("GamePreview send affordance", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
 
@@ -130,7 +134,11 @@ describe("GamePreview send affordance", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -159,7 +167,11 @@ describe("GamePreview submission", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -340,7 +352,11 @@ describe("GamePreview submission", () => {
     const store = initializedStore();
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
     renderPreview(
@@ -420,7 +436,11 @@ describe("GamePreview empty-entries guard", () => {
     const store = initializedStore(emptyGame);
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -497,7 +517,11 @@ describe("GamePreview editing write status", () => {
         }),
       );
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "editing",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
 
@@ -624,7 +648,11 @@ describe("GamePreview gesture split", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
@@ -652,7 +680,11 @@ describe("GamePreview gesture split", () => {
 
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "general", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "general",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
     });
 

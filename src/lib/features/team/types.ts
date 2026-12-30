@@ -86,7 +86,7 @@ export type ReduxLineupStatus = {
   editingMember: {
     id: string | null;
     list: LineupList | "";
-    zone: number | null;
+    index: number | null;
   };
 };
 

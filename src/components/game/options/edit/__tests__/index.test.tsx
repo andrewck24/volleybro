@@ -116,7 +116,11 @@ describe("EntriesEdit rally submission", () => {
     await screen.findByRole("button", { name: "關閉" });
     act(() => {
       store.dispatch(
-        gameActions.setEntryDraftPlayer({ mode: "editing", id: "p2", zone: 1 }),
+        gameActions.setEntryDraftPlayer({
+          mode: "editing",
+          id: "p2",
+          courtPosition: 1,
+        }),
       );
       store.dispatch(
         gameActions.setEntryDraftChoice({
