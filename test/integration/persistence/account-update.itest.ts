@@ -39,12 +39,40 @@ it("validates and trims names at the real update endpoint", async () => {
   expect(
     await auth.api.getSession({ headers: new Headers(headers) }),
   ).toMatchObject({ user: { id: id.toHexString() } });
+  const otherId = new mongoose.Types.ObjectId();
+  await database.collection("users").insertOne({
+    _id: otherId,
+    name: "Other",
+    email: "other@example.invalid",
+    emailVerified: true,
+    createdAt: now,
+    updatedAt: now,
+  });
+  for (const body of [
+    { name: "Bad" },
+    { name: "Bad", userId: otherId.toHexString() },
+  ]) {
+    const refused = await auth.handler(
+      new Request("http://localhost:3000/api/auth/update-user", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(refused.status).toBe(401);
+    expect(
+      (await database.collection("users").findOne({ _id: id }))?.name,
+    ).toBe("Old");
+    expect(
+      (await database.collection("users").findOne({ _id: otherId }))?.name,
+    ).toBe("Other");
+  }
   for (const name of ["", "   ", "a".repeat(41), null]) {
     const response = await auth.handler(
       new Request("http://localhost:3000/api/auth/update-user", {
         method: "POST",
         headers,
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, userId: id.toHexString() }),
       }),
     );
     expect(response.status).toBe(400);
@@ -56,7 +84,10 @@ it("validates and trims names at the real update endpoint", async () => {
     new Request("http://localhost:3000/api/auth/update-user", {
       method: "POST",
       headers,
-      body: JSON.stringify({ image: "https://example.com/new.png" }),
+      body: JSON.stringify({
+        image: "https://example.com/new.png",
+        userId: id.toHexString(),
+      }),
     }),
   );
   expect(imageResponse.status).toBe(400);
@@ -67,10 +98,13 @@ it("validates and trims names at the real update endpoint", async () => {
     new Request("http://localhost:3000/api/auth/update-user", {
       method: "POST",
       headers,
-      body: JSON.stringify({ name: "  New  " }),
+      body: JSON.stringify({ name: "  New  ", userId: id.toHexString() }),
     }),
   );
   expect(response.status).toBe(200);
+  expect(
+    (await database.collection("users").findOne({ _id: id }))?.userId,
+  ).toBeUndefined();
   expect((await database.collection("users").findOne({ _id: id }))?.name).toBe(
     "New",
   );
@@ -133,6 +167,7 @@ it("validates and trims names at the real update endpoint", async () => {
   );
   vi.unstubAllGlobals();
   await database.collection("accounts").deleteOne({ userId: id });
+  await database.collection("users").deleteOne({ _id: otherId });
   await database.collection("users").deleteOne({ _id: id });
   await database.collection("sessions").deleteOne({ token });
   vi.unstubAllEnvs();

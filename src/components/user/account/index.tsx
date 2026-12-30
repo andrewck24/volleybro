@@ -1,5 +1,6 @@
 "use client";
 
+import { ErrorPage } from "@/components/custom/error/error-page";
 import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { SettingEditor } from "@/components/custom/setting-editor";
 import {
@@ -38,7 +39,7 @@ import { personName } from "@/shared/person-name";
 import { useId, useRef, useState } from "react";
 import { RiUserLine } from "react-icons/ri";
 
-export function Account() {
+export function Account({ userId }: { userId: string }) {
   const { user, signInMarker, error: readError, mutate } = useUser();
   const window = usePageWindow();
   const id = useId();
@@ -94,6 +95,7 @@ export function Account() {
     if (
       !openedFor ||
       openedFor.id !== user?.id ||
+      openedFor.id !== userId ||
       openedFor.marker !== signInMarker ||
       openedFor.marker !== localStorageActiveTeamPreference.readSignInMarker()
     ) {
@@ -114,7 +116,7 @@ export function Account() {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: normalized }),
+          body: JSON.stringify({ name: normalized, userId }),
         },
         undefined,
         { suppressUnauthorizedEvent: true },
@@ -138,45 +140,49 @@ export function Account() {
       setSaving(false);
     }
   }
-  if (!user && readError)
+  if (!user && readError && !window.isOpen)
     return <ReadErrorPage errors={[readError]} onRetry={() => void mutate()} />;
+  if (user && user.id !== userId && !window.isOpen)
+    return <ErrorPage state="dataNotFound" />;
   return (
     <>
-      <Card className="w-full">
-        <Item>
-          <ItemAvatar
-            className="size-16"
-            src={user?.image}
-            alt={user?.name}
-            fallback={<RiUserLine />}
-          />
-        </Item>
-        <Item
-          render={
-            <button
-              ref={rowRef}
-              type="button"
-              onClick={open}
-              disabled={!user}
+      {(!user || user.id === userId) && (
+        <Card className="w-full">
+          <Item>
+            <ItemAvatar
+              className="size-16"
+              src={user?.image}
+              alt={user?.name}
+              fallback={<RiUserLine />}
             />
-          }
-        >
-          <ItemContent>
-            <ItemTitle>姓名</ItemTitle>
-            <ItemDescription className="line-clamp-none wrap-anywhere">
-              {user?.name}
-            </ItemDescription>
-          </ItemContent>
-        </Item>
-        <Item>
-          <ItemContent>
-            <ItemTitle>電子郵件</ItemTitle>
-            <ItemDescription className="line-clamp-none wrap-anywhere">
-              {user?.email}
-            </ItemDescription>
-          </ItemContent>
-        </Item>
-      </Card>
+          </Item>
+          <Item
+            render={
+              <button
+                ref={rowRef}
+                type="button"
+                onClick={open}
+                disabled={!user}
+              />
+            }
+          >
+            <ItemContent>
+              <ItemTitle>姓名</ItemTitle>
+              <ItemDescription className="line-clamp-none wrap-anywhere">
+                {user?.name}
+              </ItemDescription>
+            </ItemContent>
+          </Item>
+          <Item>
+            <ItemContent>
+              <ItemTitle>電子郵件</ItemTitle>
+              <ItemDescription className="line-clamp-none wrap-anywhere">
+                {user?.email}
+              </ItemDescription>
+            </ItemContent>
+          </Item>
+        </Card>
+      )}
       <Dialog open={window.isOpen} onOpenChange={handleOpenChange}>
         <DialogContent
           ref={popup}

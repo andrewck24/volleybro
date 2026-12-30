@@ -7,7 +7,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/user/account" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/user/1" }));
 
 it("keeps the editor open during a save and updates both pages without a reload", async () => {
   const gate = deferred();
@@ -33,10 +33,13 @@ it("keeps the editor open during a save and updates both pages without a reload"
   render(
     <SwrIsolation>
       <Menu />
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
-  await screen.findByRole("link", { name: "原本" });
+  expect(await screen.findByRole("link", { name: "原本" })).toHaveAttribute(
+    "href",
+    "/user/1",
+  );
   await user.click(screen.getByRole("button", { name: /姓名/ }));
   const dialog = screen.getByRole("dialog", { name: "姓名" });
   const input = within(dialog).getByLabelText("姓名");
@@ -69,7 +72,7 @@ it("keeps the text and shows a reason when saving fails", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -98,7 +101,7 @@ it("validates edits and permits an unchanged long Google name", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText(original);
@@ -131,7 +134,7 @@ it("keeps the draft when offline", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -159,7 +162,7 @@ it("asks before discarding a changed name", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -191,7 +194,7 @@ it("keeps the draft and sends nothing if the account changes while editing", asy
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -227,7 +230,7 @@ it("keeps the draft on unauthorized save without dispatching a redirect event", 
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -253,7 +256,7 @@ it("explains when the account marker cannot confirm identity", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByText("原本");
@@ -281,11 +284,34 @@ it("retries an account read that failed", async () => {
   const user = userEvent.setup();
   render(
     <SwrIsolation>
-      <Account />
+      <Account userId="1" />
     </SwrIsolation>,
   );
   await screen.findByRole("button", { name: "再試一次" });
   available = true;
   await user.click(screen.getByRole("button", { name: "再試一次" }));
   expect(await screen.findByText("原本")).toBeVisible();
+});
+
+it("does not show account details or editing for another user id", async () => {
+  server.use(
+    http.get("/api/users", () =>
+      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+    ),
+  );
+  render(
+    <SwrIsolation>
+      <Account userId="2" />
+    </SwrIsolation>,
+  );
+  expect(await screen.findByText("找不到這筆資料")).toBeVisible();
+  expect(screen.queryByText("原本")).not.toBeInTheDocument();
+  expect(screen.queryByText("test@example.com")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /姓名/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /設定/ })).toHaveAttribute(
+    "href",
+    "/user",
+  );
 });

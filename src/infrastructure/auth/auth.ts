@@ -2,7 +2,11 @@ import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import type { Db, MongoClient } from "mongodb";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
 import { personName } from "@/shared/person-name";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
@@ -32,6 +36,25 @@ const authOptions = {
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user") {
+        const session = await getSessionFromCtx(ctx, {
+          disableCookieCache: true,
+          disableRefresh: true,
+        });
+        if (
+          !session?.user ||
+          !ctx.body ||
+          typeof ctx.body !== "object" ||
+          ctx.body.userId !== session.user.id
+        ) {
+          throw new APIError("UNAUTHORIZED", {
+            code: "UNAUTHORIZED",
+            reason: "SESSION_REQUIRED",
+            message: "Session required",
+          });
+        }
+        delete ctx.body.userId;
+      }
       if (
         ctx.path === "/update-user" &&
         ctx.body &&

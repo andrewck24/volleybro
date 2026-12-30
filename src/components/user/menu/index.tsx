@@ -18,7 +18,7 @@ const Menu = ({ className }: { className?: string }) => {
 
   return (
     <Card className={className}>
-      <Item render={<Link href="/user/account" />}>
+      <Item render={user ? <Link href={`/user/${user.id}`} /> : <div />}>
         <ItemMedia>
           <ItemAvatar
             className="size-6"
