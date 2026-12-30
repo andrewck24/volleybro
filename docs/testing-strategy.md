@@ -143,7 +143,7 @@ Place shared test code under `test/support/` and import it as `@test/support/...
 | `storage/`  | Seeders for browser storage                                                                                    | `seedActiveTeamPreference`               |
 | (root)      | `gates.ts` holds MSW responses; `pending-writes.ts` drives a store's pending write until retries are exhausted | `deferred`, `exhaustPendingWriteRetries` |
 
-`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only integration tests import it.
+`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only tests that use a database import it, including script tests with a database.
 
 Place shared Node script test code under `scripts/__tests__/support/` and use relative imports.
 
