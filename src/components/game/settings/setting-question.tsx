@@ -123,7 +123,7 @@ type QuestionProps = {
   action: string;
   cancel: string;
   returnFocusTo?: RefObject<HTMLElement | null>;
-  loading?: boolean;
+  isLoading?: boolean;
   loadingText?: string;
   onConfirm: () => void;
   onCancel: () => void;
@@ -135,7 +135,7 @@ const Question = ({
   action,
   cancel,
   returnFocusTo,
-  loading = false,
+  isLoading = false,
   loadingText,
   onConfirm,
   onCancel,
@@ -143,9 +143,9 @@ const Question = ({
 }: QuestionProps) => (
   <AlertDialog
     open
-    canCloseWithEscape={!loading}
+    canCloseWithEscape={!isLoading}
     onOpenChange={(open, details) => {
-      if (loading) details.cancel();
+      if (isLoading) details.cancel();
       else if (!open) onCancel();
     }}
   >
@@ -155,8 +155,12 @@ const Question = ({
       </AlertDialogHeader>
       <AlertDialogBody>{children}</AlertDialogBody>
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={loading}>{cancel}</AlertDialogCancel>
-        <Button loading={loading} loadingText={loadingText} onClick={onConfirm}>
+        <AlertDialogCancel disabled={isLoading}>{cancel}</AlertDialogCancel>
+        <Button
+          loading={isLoading}
+          loadingText={loadingText}
+          onClick={onConfirm}
+        >
           {action}
         </Button>
       </AlertDialogFooter>

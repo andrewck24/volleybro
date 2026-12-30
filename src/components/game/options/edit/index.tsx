@@ -55,9 +55,9 @@ export const EntriesEdit = ({
     isMatchReopening: boolean;
   } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [cancelCount, setCancelCount] = useState(0);
+  const [previewKey, setPreviewKey] = useState(0);
 
-  const askOrSubmit = () => {
+  const handleSubmit = () => {
     const rally = rallyOfDraft(draft);
     if (game && rally) {
       const after = applyEntry(game, setIndex, {
@@ -70,8 +70,7 @@ export const EntriesEdit = ({
         const before = game.sets[setIndex]!;
         const set = after.sets[setIndex]!;
         const isSetReopening =
-          (isManuallyEnded(game.result) ||
-            !deriveSetPhase(before, before.entries.length).isSetInProgress) &&
+          !deriveSetPhase(before, before.entries.length).isSetInProgress &&
           !isManuallyEnded(after.result) &&
           deriveSetPhase(set, set.entries.length).isSetInProgress;
         setQuestion({
@@ -86,7 +85,7 @@ export const EntriesEdit = ({
     void submitEntryDraft();
   };
 
-  const confirm = async () => {
+  const handleConfirm = async () => {
     if (!question || isSubmitting || writing) return;
     isSetReopening.current = question.isSetReopening;
     setIsSubmitting(true);
@@ -95,7 +94,7 @@ export const EntriesEdit = ({
     } finally {
       setQuestion(null);
       setIsSubmitting(false);
-      setCancelCount((count) => count + 1);
+      setPreviewKey((key) => key + 1);
     }
   };
 
@@ -115,17 +114,17 @@ export const EntriesEdit = ({
         />
         <DialogFooter className="shrink-0 pt-0">
           <GamePreview
-            key={cancelCount}
+            key={previewKey}
             gameId={gameId}
             mode="editing"
-            onSubmit={askOrSubmit}
+            onSubmit={handleSubmit}
           />
         </DialogFooter>
       </div>
       {question && (
         <ResultQuestion
           change={question.change}
-          loading={isSubmitting || writing}
+          isLoading={isSubmitting || writing}
           loadingText={
             question.isSetReopening || question.isMatchReopening
               ? "恢復中"
@@ -134,9 +133,9 @@ export const EntriesEdit = ({
           teams={getTeamNames(game)}
           onCancel={() => {
             setQuestion(null);
-            setCancelCount((count) => count + 1);
+            setPreviewKey((key) => key + 1);
           }}
-          onConfirm={() => void confirm()}
+          onConfirm={() => void handleConfirm()}
         />
       )}
     </>
