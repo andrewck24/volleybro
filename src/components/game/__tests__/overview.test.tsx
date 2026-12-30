@@ -121,6 +121,15 @@ describe("giving the last rally of a finished set to the other side", () => {
     action: "恢復第 1 局",
   };
 
+  const openEditor = async ({
+    user,
+  }: Pick<Awaited<ReturnType<typeof openOverviewPage>>, "user">) => {
+    await user.click(
+      await screen.findByText("2", { selector: "[data-score-badge]" }),
+    );
+    return screen.findByRole("dialog", { name: "編輯逐球紀錄" });
+  };
+
   const openLastRally = async (
     { game, setIndex }: typeof FIRST_SET,
     respond: Parameters<typeof answerEntries>[0],
@@ -143,10 +152,7 @@ describe("giving the last rally of a finished set to the other side", () => {
         name: new RegExp(`^第 ${setIndex + 1} 局 獲勝`),
       }),
     );
-    await user.click(
-      await screen.findByText("2", { selector: "[data-score-badge]" }),
-    );
-    const editor = await screen.findByRole("dialog", { name: "編輯逐球紀錄" });
+    const editor = await openEditor({ user });
     await tap("我方得失分紀錄");
     return { puts, user, editor, store, leavePage };
   };
@@ -325,13 +331,16 @@ describe("giving the last rally of a finished set to the other side", () => {
     "leaves the way to the sign-in page free, and promises nothing, when an ended session %s",
     async (_name, answer) => {
       const pushState = vi.spyOn(window.history, "pushState");
-      const { store } = await confirmReopening(answer);
+      const opened = await confirmReopening(answer);
 
       expect(await findNotice()).toHaveTextContent(
         "登入逾期，這次修改沒有儲存。請重新登入後再修改一次。",
       );
       expect(pushState).not.toHaveBeenCalled();
-      expect(store.getState().pendingWrites.pending).toEqual([]);
+      expect(opened.store.getState().pendingWrites.pending).toEqual([]);
+      await returnToEditor(opened);
+      await opened.user.click(button("關閉"));
+      await waitFor(() => expect(queryGivingUp()).toBeVisible());
     },
   );
 
@@ -429,6 +438,14 @@ describe("giving the last rally of a finished set to the other side", () => {
       expect(
         screen.getByRole("dialog", { name: "第 1 局 · 2：0" }),
       ).toBeVisible();
+
+      const pushState = vi.spyOn(window.history, "pushState");
+      await goBack();
+      expect(pushState).not.toHaveBeenCalled();
+      const reopened = await openEditor(opened);
+      await user.click(button("關閉"));
+      await waitFor(() => expect(reopened).not.toBeInTheDocument());
+      expect(queryGivingUp()).not.toBeInTheDocument();
     },
   );
 

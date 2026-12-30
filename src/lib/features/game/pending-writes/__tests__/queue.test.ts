@@ -750,6 +750,78 @@ describe("an edit that changes a result, sent without the queue", () => {
     expect(pendingOf(store).map(({ id }) => id)).toEqual(["before", "last"]);
   });
 
+  it.each([
+    ["an unsent earlier rally of another recorder", "someone", false, false],
+    ["a refused earlier edit", "recorder", true, true],
+  ])("is not held back by %s", async (_name, userId, isEdit, isRefused) => {
+    const { store, queue, sent } = await setup();
+    const other = earlier("before");
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "g",
+        setIndex: 0,
+        entry: other,
+        userId,
+        isEdit,
+      }),
+    );
+    if (isRefused) refuse(store, other);
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({ status: "saved" });
+    expect(sent.map(({ ids }) => ids)).toEqual([["last"]]);
+    expect(pendingOf(store).map(({ id }) => id)).toEqual(["before"]);
+  });
+
+  it("leaves another recorder's refused write of the same rally alone", async () => {
+    const { store, queue, sent } = await setup();
+    store.dispatch(
+      pendingWritesActions.enqueued({
+        gameId: "g",
+        setIndex: 0,
+        entry: unsentEdited,
+        userId: "someone",
+        isEdit: true,
+      }),
+    );
+    refuse(store, unsentEdited);
+
+    expect(await queue.sendNow(game, 0, edit)).toEqual({
+      status: "unreachable",
+    });
+    expect(sent).toEqual([]);
+    expect(pendingOf(store)).toHaveLength(1);
+  });
+
+  it("is not sent when the session turns out to belong to another recorder than the page", async () => {
+    const gate = deferred();
+    const { queue, sent } = await setup(async () => {
+      await gate.promise;
+      return "someone";
+    });
+    const sending = queue.sendNow({ ...game, userId: "recorder" }, 0, edit);
+    gate.release();
+
+    expect(await sending).toEqual({ status: "unreachable" });
+    expect(sent).toEqual([]);
+  });
+
+  it("clears the refused write of the same rally when only the answer was lost", async () => {
+    const { store, queue, sent, answers } = await setup();
+    queue.enqueue(game, 0, unsentEdited, false);
+    queue.enqueue(game, 0, earlier("after", 10), false);
+    refuse(store, unsentEdited);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toEqual([]);
+    answers.push(Promise.resolve(failedWith(503)));
+
+    expect(
+      await queue.sendNow({ ...game, cache: storing({ editedAt }) }, 0, edit),
+    ).toEqual({ status: "saved" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent.map(({ ids }) => ids)).toEqual([["last"], ["after"]]);
+    expect(pendingOf(store)).toEqual([]);
+  });
+
   it("sends a corrected earlier rally before the edit of a rally that was refused too", async () => {
     const { store, queue, sent } = await setup();
     queue.enqueue(game, 0, earlier("corrected"), false);

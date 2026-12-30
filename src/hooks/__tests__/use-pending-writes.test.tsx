@@ -245,6 +245,28 @@ describe("usePendingWrites", () => {
     );
   });
 
+  it("keeps a rally stored meanwhile when the match read after a lost answer is older", async () => {
+    const puts = serve(({ n }) =>
+      n === 1 ? HttpResponse.json(confirmed("e1")) : unavailable(),
+    );
+    const { result } = await renderSignedIn();
+    await waitFor(() => expect(result.current.game.game).toBeDefined());
+    act(() => result.current.queue.enqueue(0, entry("e1"), false));
+    await act(async () => {
+      await result.current.queue.flush();
+    });
+
+    await act(async () => {
+      await result.current.queue.sendNow(1, {
+        ...entry("e2"),
+        at: "2026-10-27T01:02:03.000Z",
+      } as PendingEntry["entry"]);
+    });
+
+    expect(puts.length).toBeGreaterThan(1);
+    expect(result.current.game.game?.sets[0]?.entries).toEqual([entry("e1")]);
+  });
+
   describe("after the server rejects a write", () => {
     const rejectedThenAccepted = () =>
       serve(({ n }) =>
