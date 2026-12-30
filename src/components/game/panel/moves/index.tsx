@@ -98,10 +98,11 @@ const moveLook = (
 export const MOVE_CELL_CLASS =
   "h-full pr-1 text-[clamp(0.75rem,6.667vw,1.5rem)] leading-7";
 
+const SIGNS = { plus: FiPlus, minus: FiMinus };
+
 export const MoveButton = ({
   isOurPoint,
   isScoringAction,
-  iconClassName,
   toggled,
   onClick,
   className,
@@ -110,19 +111,19 @@ export const MoveButton = ({
 }: {
   isOurPoint: boolean;
   isScoringAction: boolean;
-  iconClassName?: string;
   toggled: boolean;
   onClick: () => void;
   className?: string;
   children?: React.ReactNode;
 } & Pick<React.ComponentProps<"button">, "aria-label">) => {
   const look = moveLook(isOurPoint, toggled);
-  const Sign = isScoringAction ? FiPlus : FiMinus;
+  const sign = isScoringAction ? "plus" : "minus";
+  const Sign = SIGNS[sign];
 
   return (
     <Button
       data-move-outcome={isOurPoint ? "win" : "loss"}
-      data-move-sign={isScoringAction ? "plus" : "minus"}
+      data-move-sign={sign}
       aria-pressed={toggled}
       variant={look.variant}
       size="lg"
@@ -136,7 +137,7 @@ export const MoveButton = ({
       {...props}
     >
       {children}
-      <Sign className={iconClassName} />
+      <Sign />
     </Button>
   );
 };

@@ -77,7 +77,7 @@ export const OursMoves = ({ mode }: { mode: GameDraftMode }) => {
                 isLocked(winner) && "opacity-50",
               )}
             >
-              <span className="flex flex-col items-center gap-1">
+              <span className="flex min-w-28 flex-col items-center gap-1">
                 <span className="text-2xl leading-8">{title}</span>
                 <span
                   className={cn(

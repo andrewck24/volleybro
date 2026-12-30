@@ -104,7 +104,6 @@ export const OppoMoves = ({ mode }: { mode: GameDraftMode }) => {
             key={`${cause.side}-${cause.action}`}
             isOurPoint={isPoint}
             isScoringAction={isPointAction(cause.action)}
-            iconClassName={isStacked ? "size-6" : undefined}
             toggled={
               chosen?.side === cause.side && chosen.action === cause.action
             }
