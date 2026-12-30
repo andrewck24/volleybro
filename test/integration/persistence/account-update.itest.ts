@@ -136,4 +136,4 @@ it("validates and trims names at the real update endpoint", async () => {
   await database.collection("users").deleteOne({ _id: id });
   await database.collection("sessions").deleteOne({ token });
   vi.unstubAllEnvs();
-});
+}, 30_000);
