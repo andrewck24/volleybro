@@ -30,7 +30,7 @@ import {
 import { useUser } from "@/hooks/use-data";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
 import { usePageWindow } from "@/hooks/use-page-window";
-import { ERROR_MESSAGES } from "@/lib/api/error-messages";
+import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
 import { apiClient } from "@/lib/api/api-client";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
 import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
@@ -43,6 +43,8 @@ export function Account() {
   const window = usePageWindow();
   const id = useId();
   const submitRef = useRef<HTMLButtonElement>(null);
+  const rowRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { popup, viewport } = useEditorViewport(window.isOpen);
   const [draft, setDraft] = useState("");
   const [initial, setInitial] = useState("");
@@ -52,8 +54,7 @@ export function Account() {
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState("");
-  const [openError, setOpenError] = useState("");
+  const [notice, setNotice] = useState<ErrorMessage | null>(null);
   const changed = draft !== initial;
   const normalized = personName(draft);
   const validation = !draft.trim() ? "請輸入姓名" : "姓名最多 40 個字";
@@ -64,14 +65,12 @@ export function Account() {
       typeof signInMarker !== "string" ||
       localStorageActiveTeamPreference.readSignInMarker() !== signInMarker
     ) {
-      setOpenError(ERROR_MESSAGES.SESSION_EXPIRED.description);
+      setNotice(ERROR_MESSAGES.SESSION_EXPIRED);
       return;
     }
-    setOpenError("");
     setOpenedFor({ id: user.id, marker: signInMarker });
     setInitial(user.name);
     setDraft(user.name);
-    setError("");
     window.open();
   }
   function handleOpenChange(open: boolean, details: DialogRootChangeDetails) {
@@ -99,15 +98,17 @@ export function Account() {
       openedFor.marker !== signInMarker ||
       openedFor.marker !== localStorageActiveTeamPreference.readSignInMarker()
     ) {
-      setError(ERROR_MESSAGES.SESSION_EXPIRED.description);
+      setNotice(ERROR_MESSAGES.SESSION_EXPIRED);
       return;
     }
     if (!navigator.onLine) {
-      setError("目前沒有網路，連線後才能儲存");
+      setNotice({
+        title: "尚未儲存",
+        description: "目前沒有網路，連線後才能儲存",
+      });
       return;
     }
     setSaving(true);
-    setError("");
     try {
       await apiClient(
         "/api/auth/update-user",
@@ -129,10 +130,10 @@ export function Account() {
       window.close();
       void fetch("/api/users").catch(() => {});
     } catch (err) {
-      setError(
+      setNotice(
         navigator.onLine
-          ? resolveErrorDisplay(err).description
-          : "目前沒有網路，連線後才能儲存",
+          ? resolveErrorDisplay(err)
+          : { title: "尚未儲存", description: "目前沒有網路，連線後才能儲存" },
       );
     } finally {
       setSaving(false);
@@ -151,7 +152,16 @@ export function Account() {
             fallback={<RiUserLine />}
           />
         </Item>
-        <Item render={<button type="button" onClick={open} disabled={!user} />}>
+        <Item
+          render={
+            <button
+              ref={rowRef}
+              type="button"
+              onClick={open}
+              disabled={!user}
+            />
+          }
+        >
           <ItemContent>
             <ItemTitle>姓名</ItemTitle>
             <ItemDescription className="line-clamp-none wrap-anywhere">
@@ -168,11 +178,6 @@ export function Account() {
           </ItemContent>
         </Item>
       </Card>
-      {openError && (
-        <p role="alert" className="text-error-text">
-          {openError}
-        </p>
-      )}
       <Dialog open={window.isOpen} onOpenChange={handleOpenChange}>
         <DialogContent
           ref={popup}
@@ -190,6 +195,7 @@ export function Account() {
             <label htmlFor={id}>姓名</label>
             <Input
               id={id}
+              ref={inputRef}
               type="text"
               name="name"
               autoComplete="name"
@@ -210,11 +216,6 @@ export function Account() {
                 className="text-sm text-error-text"
               >
                 {validation}
-              </p>
-            )}
-            {error && (
-              <p role="alert" className="text-sm text-error-text">
-                {error}
               </p>
             )}
           </SettingEditor>
@@ -251,6 +252,26 @@ export function Account() {
           </AlertDialog>
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={notice !== null}
+        onOpenChange={(open) => {
+          if (!open) setNotice(null);
+        }}
+      >
+        <AlertDialogContent finalFocus={window.isOpen ? inputRef : rowRef}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{notice?.title}</AlertDialogTitle>
+          </AlertDialogHeader>
+          <AlertDialogBody>
+            <AlertDialogDescription>
+              {notice?.description}
+            </AlertDialogDescription>
+          </AlertDialogBody>
+          <AlertDialogFooter>
+            <AlertDialogCancel>知道了</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

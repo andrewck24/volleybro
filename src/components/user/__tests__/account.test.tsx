@@ -79,9 +79,12 @@ it("keeps the text and shows a reason when saving fails", async () => {
   await user.clear(input);
   await user.type(input, "新名字");
   await user.click(within(dialog).getByRole("button", { name: "完成" }));
-  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-    "伺服器暫時無法處理你的請求",
-  );
+  const notice = await screen.findByRole("alertdialog", {
+    name: "哎呀，發球掛網！",
+  });
+  expect(notice).toHaveTextContent("伺服器暫時無法處理你的請求");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
+  await waitFor(() => expect(input).toHaveFocus());
   expect(input).toHaveValue("新名字");
 });
 
@@ -139,9 +142,10 @@ it("keeps the draft when offline", async () => {
   await user.type(input, "新名字");
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
   await user.click(within(dialog).getByRole("button", { name: "完成" }));
-  expect(within(dialog).getByRole("alert")).toHaveTextContent(
-    "目前沒有網路，連線後才能儲存",
-  );
+  const notice = screen.getByRole("alertdialog", { name: "尚未儲存" });
+  expect(notice).toHaveTextContent("目前沒有網路，連線後才能儲存");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
+  await waitFor(() => expect(input).toHaveFocus());
   expect(input).toHaveValue("新名字");
   vi.restoreAllMocks();
 });
@@ -202,7 +206,9 @@ it("keeps the draft and sends nothing if the account changes while editing", asy
     new StorageEvent("storage", { key: "active-team-sign-in" }),
   );
   await user.click(within(dialog).getByRole("button", { name: "完成" }));
-  expect(within(dialog).getByRole("alert")).toHaveTextContent("請重新登入");
+  const notice = screen.getByRole("alertdialog", { name: "登入逾期" });
+  expect(notice).toHaveTextContent("請重新登入");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
   expect(input).toHaveValue("原本新");
   expect(updates).toBe(0);
 });
@@ -230,9 +236,9 @@ it("keeps the draft on unauthorized save without dispatching a redirect event", 
   const input = within(dialog).getByLabelText("姓名");
   await user.type(input, "新");
   await user.click(within(dialog).getByRole("button", { name: "完成" }));
-  expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-    "請重新登入",
-  );
+  const notice = await screen.findByRole("alertdialog", { name: "登入逾期" });
+  expect(notice).toHaveTextContent("請重新登入");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
   expect(input).toHaveValue("原本新");
   expect(unauthorized).not.toHaveBeenCalled();
   window.removeEventListener("api:unauthorized", unauthorized);
@@ -253,7 +259,10 @@ it("explains when the account marker cannot confirm identity", async () => {
   await screen.findByText("原本");
   localStorage.setItem("active-team-sign-in", "invalid");
   await user.click(screen.getByRole("button", { name: /姓名/ }));
-  expect(screen.getByRole("alert")).toHaveTextContent("請重新登入");
+  const notice = screen.getByRole("alertdialog", { name: "登入逾期" });
+  expect(notice).toHaveTextContent("請重新登入");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
+  expect(screen.getByRole("button", { name: /姓名/ })).toHaveFocus();
 });
 
 it("retries an account read that failed", async () => {
