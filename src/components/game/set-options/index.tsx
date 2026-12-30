@@ -17,10 +17,12 @@ export const SetOptions = ({
   gameId,
   setIndex,
   isNewSet,
+  replaceOnStart = false,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  replaceOnStart?: boolean;
 }) => {
   return (
     <DialogContent size="lg">
@@ -28,6 +30,7 @@ export const SetOptions = ({
         gameId={gameId}
         setIndex={setIndex}
         isNewSet={isNewSet}
+        replaceOnStart={replaceOnStart}
       />
     </DialogContent>
   );
@@ -37,12 +40,14 @@ export const SetOptionsSheet = ({
   gameId,
   setIndex,
   isNewSet,
+  replaceOnStart = false,
   isSaving = false,
   onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  replaceOnStart?: boolean;
   isSaving?: boolean;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
@@ -66,6 +71,7 @@ export const SetOptionsSheet = ({
           gameId={gameId}
           setIndex={setIndex}
           isNewSet={isNewSet}
+          replaceOnStart={replaceOnStart}
           onSaved={() => setIsSaved(true)}
           onSavingChange={onSavingChange}
         />

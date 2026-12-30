@@ -29,12 +29,14 @@ export const SetOptionsPanel = ({
   gameId,
   setIndex,
   isNewSet,
+  replaceOnStart = false,
   onSaved,
   onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
+  replaceOnStart?: boolean;
   onSaved: () => void;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
@@ -76,6 +78,7 @@ export const SetOptionsPanel = ({
           form={form}
           gameId={gameId}
           setIndex={setIndex}
+          replaceOnStart={replaceOnStart}
           newSetTargetScore={isNewSet ? targetScore : null}
           confirmed={confirmed}
           onConfirmedChange={setConfirmed}

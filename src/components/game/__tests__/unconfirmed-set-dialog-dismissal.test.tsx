@@ -1,3 +1,4 @@
+import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import type { GameView } from "@/lib/features/game/types";
@@ -46,7 +47,10 @@ const leaveAlert = () =>
   screen.getByRole("alertdialog", { name: "本局結果還沒存好" });
 
 describe("UnconfirmedSetDialog dismissal", () => {
-  beforeEach(() => push.mockClear());
+  beforeEach(async () => {
+    await new Promise<void>((resolve) => afterBackConfirmation(resolve));
+    push.mockClear();
+  });
 
   it("focuses itself on open and offers retry as its only button", async () => {
     renderDialog();
@@ -94,7 +98,7 @@ describe("UnconfirmedSetDialog dismissal", () => {
     );
     expect(leaveAlert()).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "仍要離開" }));
-    expect(push).toHaveBeenCalledWith("/game/game-1");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/game/game-1"));
   });
 
   it("warns on reload and tab close independently of history navigation", () => {
@@ -119,6 +123,6 @@ describe("UnconfirmedSetDialog dismissal", () => {
     });
     await user.click(await screen.findByRole("button", { name: "仍要離開" }));
 
-    expect(push).toHaveBeenCalledWith("/game/game-1");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/game/game-1"));
   });
 });

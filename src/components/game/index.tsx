@@ -77,7 +77,7 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
       />
     );
   if (game && !game.sets[setIndex]) return <ErrorPage state="dataNotFound" />;
-  if (isLoading || !isInitialized) return <GameSkeleton />;
+  if (isLoading || !isInitialized) return <GameSkeleton gameId={gameId} />;
 
   return <RecordingPage gameId={gameId} setIndex={setIndex} />;
 };
@@ -184,10 +184,10 @@ const RecordingPage = ({
   );
 };
 
-function GameSkeleton() {
+function GameSkeleton({ gameId }: { gameId: string }) {
   return (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
-      <GameHeader />
+      <GameHeader gameId={gameId} />
       <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
         <div className="w-full shrink-0 overflow-hidden rounded-xl">
           <LoadingCourt />
@@ -279,7 +279,12 @@ const Interval = ({
           新的一局
         </NewSetButton>
         <Dialog open={isNewSetOpen} onOpenChange={setIsNewSetOpen}>
-          <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
+          <SetOptions
+            gameId={gameId}
+            setIndex={newSetIndex}
+            isNewSet
+            replaceOnStart
+          />
         </Dialog>
         {isMatchOpen && (
           <Button

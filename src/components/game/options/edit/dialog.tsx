@@ -22,10 +22,8 @@ export const EntriesEditDialog = ({
   const [guardsBack, setGuardsBack] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const isUnsaved = send === "unsaved" || send === "signed-out";
-  const { confirming, confirmLeave, cancelLeave } = useBackConfirmation(
-    guardsBack,
-    leaveEditing,
-  );
+  const { confirming, confirmLeave, cancelLeave, leaveWith } =
+    useBackConfirmation(guardsBack, leaveEditing);
 
   const changeSend = (next: SendState) => {
     setSend(next);
@@ -74,7 +72,7 @@ export const EntriesEditDialog = ({
           gameId={gameId}
           writing={writing}
           onSendChange={changeSend}
-          onReopened={onReopened}
+          onReopened={onReopened && (() => leaveWith(onReopened))}
         />
         <DraftQuestion
           open={send !== "sending" && (isClosing || confirming)}

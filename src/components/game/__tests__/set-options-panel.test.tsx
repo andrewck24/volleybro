@@ -14,8 +14,9 @@ import { Provider } from "react-redux";
 import { server } from "@test/support/msw/server";
 
 const mockRouterPush = vi.fn();
+const mockRouterReplace = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockRouterPush }),
+  useRouter: () => ({ push: mockRouterPush, replace: mockRouterReplace }),
 }));
 
 const lineup = {
@@ -37,7 +38,11 @@ const game = {
   sets: [],
 };
 
-const setUp = async (user = userEvent.setup(), setIndex = 0) => {
+const setUp = async (
+  user = userEvent.setup(),
+  setIndex = 0,
+  replaceOnStart = false,
+) => {
   const store = makeStore();
   act(() => {
     store.dispatch(lineupActions.initialize([lineup] as never));
@@ -49,6 +54,7 @@ const setUp = async (user = userEvent.setup(), setIndex = 0) => {
           gameId="rec-1"
           setIndex={setIndex}
           isNewSet
+          replaceOnStart={replaceOnStart}
           onSaved={vi.fn()}
         />
         <Toaster />
@@ -62,6 +68,7 @@ const setUp = async (user = userEvent.setup(), setIndex = 0) => {
 describe("SetOptionsPanel submitting state", () => {
   beforeEach(() => {
     mockRouterPush.mockClear();
+    mockRouterReplace.mockClear();
     server.use(http.get("/api/games/rec-1", () => HttpResponse.json(game)));
   });
 
@@ -112,6 +119,25 @@ describe("SetOptionsPanel submitting state", () => {
     });
     expect(screen.queryByText("新一局已開始")).not.toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");
+  });
+
+  it("replaces the previous set when starting from between sets", async () => {
+    server.use(
+      http.post("/api/games/rec-1/sets", () =>
+        HttpResponse.json({
+          ...game,
+          sets: [{ result: null, options: { serve: "away" }, entries: [] }],
+        }),
+      ),
+    );
+    const { button, user } = await setUp(userEvent.setup(), 1, true);
+    await user.click(button);
+    await waitFor(() =>
+      expect(mockRouterReplace).toHaveBeenCalledWith(
+        "/game/rec-1/sets/1/entry",
+      ),
+    );
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
   it("submits each new set with the time its form loaded", async () => {

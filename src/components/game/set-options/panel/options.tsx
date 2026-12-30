@@ -30,6 +30,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { newSetConfirmation, type NewSetConfirmation } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import { fromLineupDraft, withKnownEntries } from "@/lib/features/game/helpers";
@@ -54,6 +55,7 @@ export const Options = ({
   gameId,
   setIndex,
   newSetTargetScore,
+  replaceOnStart,
   targetScoreRow,
   confirmed,
   onConfirmedChange,
@@ -63,6 +65,7 @@ export const Options = ({
   gameId: string;
   setIndex: number;
   newSetTargetScore: number | null;
+  replaceOnStart: boolean;
   targetScoreRow: ReactNode;
   confirmed: NewSetConfirmation | undefined;
   onConfirmedChange: (confirmed: NewSetConfirmation) => void;
@@ -105,7 +108,14 @@ export const Options = ({
         revalidate: false,
       });
       if (!isNewSet) toast({ title: "成功", description: "本局設定已儲存" });
-      if (isNewSet) router.push(`/game/${gameId}/sets/${setIndex}/entry`);
+      if (isNewSet) {
+        const destination = `/game/${gameId}/sets/${setIndex}/entry`;
+        afterBackConfirmation(() =>
+          replaceOnStart
+            ? router.replace(destination)
+            : router.push(destination),
+        );
+      }
     } catch (error) {
       if (
         error instanceof ApiClientError &&

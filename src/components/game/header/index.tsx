@@ -5,6 +5,7 @@ import type { SheetOpeners } from "@/components/game/options";
 import { Button } from "@/components/ui/button";
 import type { useScoreTip } from "@/hooks/use-score-tip";
 import { useRouter } from "next/navigation";
+import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
 import { RiArrowLeftSLine, RiSettings4Line } from "react-icons/ri";
 
 export const GameHeader = ({
@@ -14,7 +15,7 @@ export const GameHeader = ({
   onStatsOpen,
   onSettingsOpen,
 }: {
-  gameId?: string;
+  gameId: string;
   tip?: ReturnType<typeof useScoreTip>;
   openers?: SheetOpeners;
   onStatsOpen?: () => void;
@@ -31,9 +32,15 @@ export const GameHeader = ({
     <header className="relative z-10 w-full max-w-160 shrink-0 rounded-b-xl bg-card pt-[env(safe-area-inset-top)]">
       <div className="@container px-gutter">
         <div className="grid min-h-22 grid-cols-[auto_minmax(0,1fr)_auto] items-center justify-between gap-x-2 py-0.5 narrow:min-h-18">
-          <Button variant="glass" size="icon" onClick={() => router.back()}>
+          <Button
+            variant="glass"
+            size="icon"
+            onClick={() =>
+              afterBackConfirmation(() => router.push(`/game/${gameId}`))
+            }
+          >
             <RiArrowLeftSLine />
-            <span className="sr-only">Back</span>
+            <span className="sr-only">比賽總覽</span>
           </Button>
           {gameId && onStatsOpen ? (
             <Scores
