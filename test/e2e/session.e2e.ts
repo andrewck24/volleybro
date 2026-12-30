@@ -12,7 +12,10 @@ test("@smoke session is valid", async ({ page }) => {
       r.json(),
     ),
   );
-  expect(session?.user?.email).toBe(email);
+  expect(
+    session?.user?.email === email,
+    "Session must belong to the smoke account",
+  ).toBe(true);
 });
 
 test("@smoke serves a tab page on a hard load with no modal open", async ({
