@@ -592,8 +592,9 @@ it("fills the first empty libero slot", async () => {
   answerTeamRequests({ teams: [team] });
   server.use(
     http.patch(`/api/teams/${team.id}/lineups`, async ({ request }) => {
-      saved = await request.json();
-      return HttpResponse.json(saved);
+      const lineups = (await request.json()) as LineupView[];
+      saved = lineups;
+      return HttpResponse.json(lineups);
     }),
     http.get(`/api/teams/${team.id}/players`, () =>
       HttpResponse.json([
