@@ -324,6 +324,33 @@ describe("changing the settings of a finished set", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a set ended by hand as the server holds it when another person changed the target", async () => {
+    const changed = RAISED_TARGET_OF_A_SET_ENDED_BY_HAND;
+    await confirmChange(changed, () => {
+      const game = changed.game();
+      const set = { ...game.sets[0]!, targetScore: 23 };
+      server.use(
+        http.get("/api/games/game-1", () =>
+          HttpResponse.json({ ...game, sets: [set] }),
+        ),
+      );
+      return HttpResponse.json(
+        { code: "CONFLICT", reason: "TARGET_SCORE_CHANGED", current: 23 },
+        { status: 409 },
+      );
+    });
+
+    await screen.findByRole("alertdialog", {
+      name: "目標分數剛被其他人變更",
+    });
+    expect(
+      await screen.findByRole("button", {
+        name: /^第 1 局 獲勝/,
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("opens nothing when the recorder has left the page during the save", async () => {
     const gate = deferred();
     const answered = vi.fn();

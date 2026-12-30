@@ -30,7 +30,7 @@
     "A corrected last rally that opens a match writes the entries and every result in one transaction.",
     "The answer to an entry write carries no match result, so the client applies the same rule and reads the match again.",
     "The result a person chose for the match is lost and has to be chosen again when the match ends.",
-    "A changed target or last rally opens a match that another person has just ended by hand, without a question that says so: its request does not carry the match result the recorder saw. This is accepted, because the set is in progress after the change and the match can be ended again."
+    "A changed target or last rally opens a match that another person has just ended by hand, without a question that says so: its request does not carry the match result the recorder saw. A higher target clears a set result another person has just chosen in the same way. This is accepted, because the set is in progress after the change and the match can be ended again."
   ],
   "revisitTriggers": [
     "A match needs to stay ended by hand while one of its sets is recorded.",

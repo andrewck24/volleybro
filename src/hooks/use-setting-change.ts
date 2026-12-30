@@ -65,7 +65,9 @@ export const useSettingChange = <T>({
       if (error instanceof ApiClientError && error.reason === conflictReason) {
         const current = error.current as T;
         void mutate((known) => known && apply(known, current), {
-          revalidate: isManuallyEnded(game?.result),
+          revalidate:
+            isManuallyEnded(game?.result) ||
+            game?.sets.some(({ result }) => isManuallyEnded(result)),
         });
         setExpected(current);
         setQuestion({ kind: "conflict", requested, current });
