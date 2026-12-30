@@ -754,8 +754,8 @@ describe("editing the match format", () => {
     );
     await openFormat(user);
 
-    expect(format(/^單局/)).toBeDisabled();
-    expect(format(/^單局/)).toHaveAccessibleName("單局 已開始第 2 局");
+    expect(format(/^單局/)).toHaveAttribute("aria-disabled", "true");
+    expect(format(/^單局/)).toHaveAccessibleDescription("已開始第 2 局");
     expect(format("BO3")).toBeEnabled();
     expect(format("BO5")).toBeEnabled();
   });

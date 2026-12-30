@@ -504,10 +504,10 @@ describe("editing the roster for this match", () => {
     setLineup(full);
     const user = await openRoster();
     const add = () => screen.getByRole("button", { name: "加入 選手 10" });
-    expect(add()).toBeDisabled();
-    expect(add()).toHaveTextContent("已達替補人數上限");
+    expect(add()).toHaveAttribute("aria-disabled", "true");
+    expect(add()).toHaveAccessibleDescription("已達替補人數上限");
     await user.click(screen.getByRole("button", { name: "移除 選手 2" }));
-    expect(add()).toBeDisabled();
+    expect(add()).toHaveAttribute("aria-disabled", "true");
     for (const player of [4, 5, 6, 7, 8, 9]) {
       expect(
         screen.getByRole("button", { name: `移除 選手 ${player}` }),
@@ -515,9 +515,9 @@ describe("editing the roster for this match", () => {
     }
 
     await user.click(screen.getByRole("button", { name: "移除 選手 4" }));
-    expect(add()).toBeDisabled();
+    expect(add()).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("button", { name: "移除 選手 5" }));
-    expect(add()).toBeEnabled();
+    expect(add()).not.toHaveAttribute("aria-disabled");
   });
 
   it("switches an untouched lineup directly and asks before dropping local edits", async () => {
