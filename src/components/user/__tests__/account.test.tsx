@@ -11,12 +11,21 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/user/account" }));
 
 it("keeps the editor open during a save and updates both pages without a reload", async () => {
   const gate = deferred();
+  let storedName = "原本";
+  let reads = 0;
   server.use(
-    http.get("/api/users", () =>
-      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
-    ),
-    http.post("/api/auth/update-user", async () => {
+    http.get("/api/users", () => {
+      reads++;
+      return HttpResponse.json({
+        id: "1",
+        name: storedName,
+        email: "test@example.com",
+      });
+    }),
+    http.post("/api/auth/update-user", async ({ request }) => {
+      const body = (await request.json()) as { name: string };
       await gate.promise;
+      storedName = body.name;
       return HttpResponse.json({ status: true });
     }),
   );
@@ -37,10 +46,15 @@ it("keeps the editor open during a save and updates both pages without a reload"
   await user.keyboard("{Escape}");
   expect(dialog).toBeVisible();
   expect(input).toHaveValue("新名字");
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   gate.release();
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(screen.getByRole("link", { name: "新名字" })).toBeVisible();
   expect(screen.getByRole("button", { name: /新名字/ })).toBeVisible();
+  expect(storedName).toBe("新名字");
+  await waitFor(() => expect(reads).toBeGreaterThan(1));
+  await user.click(screen.getByRole("button", { name: /新名字/ }));
+  expect(screen.getByRole("dialog", { name: "姓名" })).toBeVisible();
 });
 
 it("keeps the text and shows a reason when saving fails", async () => {
@@ -154,6 +168,9 @@ it("asks before discarding a changed name", async () => {
   ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "繼續編輯" }));
   expect(within(dialog).getByLabelText("姓名")).toHaveValue("原本新");
+  await user.click(within(dialog).getByRole("button", { name: "取消" }));
+  await user.click(screen.getByRole("button", { name: "捨棄修改" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
 it("keeps the draft and sends nothing if the account changes while editing", async () => {
@@ -237,4 +254,29 @@ it("explains when the account marker cannot confirm identity", async () => {
   localStorage.setItem("active-team-sign-in", "invalid");
   await user.click(screen.getByRole("button", { name: /姓名/ }));
   expect(screen.getByRole("alert")).toHaveTextContent("請重新登入");
+});
+
+it("retries an account read that failed", async () => {
+  let available = false;
+  server.use(
+    http.get("/api/users", () =>
+      available
+        ? HttpResponse.json({
+            id: "1",
+            name: "原本",
+            email: "test@example.com",
+          })
+        : HttpResponse.json({}, { status: 500 }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <SwrIsolation>
+      <Account />
+    </SwrIsolation>,
+  );
+  await screen.findByRole("button", { name: "再試一次" });
+  available = true;
+  await user.click(screen.getByRole("button", { name: "再試一次" }));
+  expect(await screen.findByText("原本")).toBeVisible();
 });
