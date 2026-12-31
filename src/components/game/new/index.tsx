@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/drawer";
 import { useToast } from "@/components/ui/use-toast";
 import { useTeam, useTeamPlayers } from "@/hooks/use-data";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
@@ -34,7 +35,6 @@ import {
   playersInLineup,
 } from "@/lib/features/game/new-game-form";
 import type { TMatchInfoForm } from "@/lib/features/game/types";
-import { useRouter } from "next/navigation";
 import { useState, type ComponentProps, type ReactElement } from "react";
 import { useSWRConfig } from "swr";
 
@@ -45,7 +45,7 @@ export const NewGameForm = ({
   teamId?: string;
   trigger: ReactElement;
 }) => {
-  const router = useRouter();
+  const { openOverview } = useMatchNavigation();
   const { toast } = useToast();
   const { mutate } = useSWRConfig();
   const [isOpen, setIsOpen] = useState(false);
@@ -115,7 +115,7 @@ export const NewGameForm = ({
       });
       await mutate(`/api/games/${game.id}`, game, false);
       setIsOpen(false);
-      router.push(`/game/${game.id}`);
+      openOverview(game.id);
     } catch (err) {
       showErrorToast(err, toast);
     } finally {

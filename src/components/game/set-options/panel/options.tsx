@@ -30,6 +30,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { newSetConfirmation, type NewSetConfirmation } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import { fromLineupDraft, withKnownEntries } from "@/lib/features/game/helpers";
@@ -44,7 +45,6 @@ import {
 } from "@/lib/features/game/types";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { useAppSelector } from "@/lib/redux/hooks";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { RiArrowRightLine, RiSaveLine, RiUserLine } from "react-icons/ri";
@@ -69,7 +69,7 @@ export const Options = ({
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const isNewSet = newSetTargetScore !== null;
-  const router = useRouter();
+  const { openRecording } = useMatchNavigation();
   const { toast } = useToast();
   const { lineups } = useAppSelector((state) => state.lineup);
   const { hasPairedReplacePosition } = useReplacePosition();
@@ -108,7 +108,7 @@ export const Options = ({
         title: "成功",
         description: isNewSet ? "新一局已開始" : "本局設定已儲存",
       });
-      if (isNewSet) router.push(`/game/${gameId}/sets/${setIndex}/entry`);
+      if (isNewSet) openRecording(gameId, setIndex);
     } catch (error) {
       if (
         error instanceof ApiClientError &&

@@ -144,6 +144,9 @@ describe("ActionButton / NewGameForm home team name", () => {
     for (const field of ["number", "phase", "division", "category"])
       expect(createBody?.info).not.toHaveProperty(field);
     expect(createBody?.info).toHaveProperty("time.date");
+    await waitFor(() =>
+      expect(mockRouterPush).toHaveBeenCalledWith("/game/game-1"),
+    );
   });
 
   it("keeps a home team name the user typed", async () => {

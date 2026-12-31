@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useState, type RefObject } from "react";
 
 export type GameSheet = "stats" | "settings";
@@ -74,8 +74,16 @@ const SettingsSheet = ({
 }) => {
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
-  const onSaved = () => setIsSaved(true);
-  const route: ResultRoute = { page: "recording", setIndex, onLeave: onClose };
+
+  const closeOnSetChange: SavedHandler = (change) => {
+    if (!change) return;
+    if ([...change.opened, ...change.ended].includes(setIndex)) onClose();
+  };
+
+  const handleSaved: SavedHandler = (change) => {
+    setIsSaved(true);
+    closeOnSetChange(change);
+  };
 
   return (
     <>
@@ -88,12 +96,12 @@ const SettingsSheet = ({
           <SetSettings
             gameId={gameId}
             setIndex={setIndex}
-            route={route}
-            onSaved={onSaved}
+            onSaved={handleSaved}
+            onLineupTargetSaved={closeOnSetChange}
             showSummary
           />
         </SettingsSection>
-        {game && <MatchSettings game={game} route={route} onSaved={onSaved} />}
+        {game && <MatchSettings game={game} onSaved={handleSaved} />}
       </SettingsTabs>
     </>
   );
