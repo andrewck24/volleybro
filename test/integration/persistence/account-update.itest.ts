@@ -170,7 +170,7 @@ it("validates and trims names at the real update endpoint", async () => {
   );
   const cachedCookies = sessionResponse.headers
     .getSetCookie()
-    .map((cookie) => cookie.split(";")[0])
+    .map((cookie) => cookie.split(";")[0] ?? "")
     .filter((cookie) => cookie.includes("session_data="));
   expect(cachedCookies).not.toHaveLength(0);
   await database.collection("sessions").deleteOne({ token });
