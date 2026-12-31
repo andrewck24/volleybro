@@ -37,7 +37,11 @@ const game = {
   sets: [],
 };
 
-const setUp = async (user = userEvent.setup(), setIndex = 0) => {
+const setUp = async (
+  user = userEvent.setup(),
+  setIndex = 0,
+  isNewSet = true,
+) => {
   const store = makeStore();
   act(() => {
     store.dispatch(lineupActions.initialize([lineup] as never));
@@ -48,14 +52,16 @@ const setUp = async (user = userEvent.setup(), setIndex = 0) => {
         <SetOptionsPanel
           gameId="rec-1"
           setIndex={setIndex}
-          isNewSet
+          isNewSet={isNewSet}
           onSaved={vi.fn()}
         />
         <Toaster />
       </SwrIsolation>
     </Provider>,
   );
-  const button = await screen.findByRole("button", { name: "開始新一局" });
+  const button = await screen.findByRole("button", {
+    name: isNewSet ? "開始新一局" : "儲存設定",
+  });
   return { button, user, unmount };
 };
 
@@ -110,8 +116,20 @@ describe("SetOptionsPanel submitting state", () => {
       options: { serve: "away", time: expect.any(Object) },
       targetScore: 21,
     });
-    expect(await screen.findByText("新一局已開始")).toBeInTheDocument();
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
     expect(mockRouterPush).toHaveBeenCalledWith("/game/rec-1/sets/0/entry");
+  });
+
+  it("confirms saved settings of a set with a toast, where the page stays", async () => {
+    server.use(
+      http.put("/api/games/rec-1/sets", () => HttpResponse.json(game)),
+    );
+    const { button, user } = await setUp(userEvent.setup(), 0, false);
+
+    await user.click(button);
+
+    expect(await screen.findByText("本局設定已儲存")).toBeInTheDocument();
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
   it("submits each new set with the time its form loaded", async () => {

@@ -26,11 +26,6 @@ import {
   type Format,
 } from "@/lib/features/game/helpers/game-settings.helper";
 import {
-  resultDestination,
-  type ResultDestination,
-  type ResultPage,
-} from "@/lib/features/game/helpers/result-destination.helper";
-import {
   applyEntry,
   deriveEntryPhase,
 } from "@/lib/features/game/helpers/optimistic/rally.helper";
@@ -67,7 +62,6 @@ export {
   rallyOfDraft,
   getSetScores,
   isSetRecordable,
-  resultDestination,
   matchStateOf,
   resultLabel,
   WINNER_LABELS,
@@ -83,8 +77,6 @@ export {
   withTargetScore,
   type ResultCard,
   type ResultChange,
-  type ResultDestination,
-  type ResultPage,
   type Format,
   type TeamNames,
 };
