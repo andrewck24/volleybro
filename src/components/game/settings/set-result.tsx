@@ -9,7 +9,6 @@ import {
   ConflictQuestion,
   ResultQuestion,
 } from "@/components/game/settings/setting-question";
-import { type EditorControls } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
   isManuallyEnded,
@@ -21,7 +20,7 @@ import {
   type SetResultRequest,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SaveReports } from "@/hooks/use-reported-save";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
   describeResultChange,
@@ -38,15 +37,14 @@ const SIDES = ["home", "away"] as const;
 export const SetResultEditor = ({
   gameId,
   setIndex,
-  controls: { isSaving, setIsSaving, close },
-  route,
-  onSaved,
-}: {
+  isSaving,
+  onUnchanged,
+  ...reports
+}: SaveReports & {
   gameId: string;
   setIndex: number;
-  controls: EditorControls;
-  route: ResultRoute;
-  onSaved: () => void;
+  isSaving: boolean;
+  onUnchanged: () => void;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -62,13 +60,8 @@ export const SetResultEditor = ({
     gameId,
     url: `/api/games/${gameId}/sets/result?si=${setIndex}`,
     expectationOf: (game) => setResultExpectation(game, setIndex),
-    route,
-    onSavingChange: setIsSaving,
     onSettled: () => setPending(null),
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
   const set = game?.sets[setIndex];
   if (!game || !set) return null;
@@ -103,7 +96,7 @@ export const SetResultEditor = ({
       isValid={choice !== null}
       isSaving={isSaving && !pending}
       submitRef={submitRef}
-      onSubmit={() => (isPreview || !saved ? request(choice) : close())}
+      onSubmit={() => (isPreview || !saved ? request(choice) : onUnchanged())}
     >
       <div className="flex flex-col gap-4">
         <ResultBox

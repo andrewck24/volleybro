@@ -37,6 +37,7 @@ import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
+import { useDropAbandonedGuardEntry } from "@/hooks/use-match-navigation";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { useScoreTip } from "@/hooks/use-score-tip";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
@@ -77,7 +78,7 @@ const Game = ({ gameId, setIndex }: { gameId: string; setIndex: number }) => {
       />
     );
   if (game && !game.sets[setIndex]) return <ErrorPage state="dataNotFound" />;
-  if (isLoading || !isInitialized) return <GameSkeleton />;
+  if (isLoading || !isInitialized) return <GameSkeleton gameId={gameId} />;
 
   return <RecordingPage gameId={gameId} setIndex={setIndex} />;
 };
@@ -110,6 +111,7 @@ const RecordingPage = ({
   const { isOn: isPreselecting } = useCausePreselection();
   const { retry, discard } = usePendingWritesContext();
   const tip = useScoreTip(isSetInProgress && !isEnteringRally);
+  useDropAbandonedGuardEntry();
 
   useClearReopenedCompletion(gameId, setIndex, isSetInProgress);
 
@@ -184,10 +186,10 @@ const RecordingPage = ({
   );
 };
 
-function GameSkeleton() {
+function GameSkeleton({ gameId }: { gameId: string }) {
   return (
     <div className="flex h-full w-full max-w-160 flex-col items-center justify-start overflow-hidden">
-      <GameHeader />
+      <GameHeader gameId={gameId} />
       <div className="flex min-h-0 w-full flex-1 flex-col gap-1 pt-1 pb-21">
         <div className="w-full shrink-0 overflow-hidden rounded-xl">
           <LoadingCourt />

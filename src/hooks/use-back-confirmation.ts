@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { holdBackEntry } from "@/hooks/use-match-navigation";
 
 export function useBackConfirmation(active: boolean, onLeave: () => void) {
   const [confirming, setConfirming] = useState(false);
@@ -8,16 +9,11 @@ export function useBackConfirmation(active: boolean, onLeave: () => void) {
   useEffect(() => {
     if (!active) return;
     leaving.current = false;
-    window.history.pushState(null, "", window.location.href);
-
-    const onPopState = () => {
-      if (leaving.current) return;
-      window.history.pushState(null, "", window.location.href);
+    return holdBackEntry(() => {
+      if (leaving.current) return false;
       setConfirming(true);
-    };
-
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+      return true;
+    });
   }, [active]);
 
   const confirmLeave = useCallback(() => {

@@ -9,6 +9,7 @@ describe("game-slice setEditingEntryStatus", () => {
     const [set] = createLineupGame().sets;
     const game = {
       id: "game-1",
+      info: { format: { maxSets: 5, decidingSetTargetScore: 15 } },
       sets: [{ ...set!, entries: [createRecordedRally({ id: "entry-1" })] }],
     } as unknown as GameView;
 

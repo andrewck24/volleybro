@@ -14,9 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { useUnconfirmedSetCompletion } from "@/hooks/use-unconfirmed-set-completion";
-import { useRouter } from "next/navigation";
-import { useCallback, useRef } from "react";
+import { useRef } from "react";
 import { RiAlertLine } from "react-icons/ri";
 
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
@@ -36,19 +36,15 @@ export const UnconfirmedSetDialog = ({
   gameId: string;
   setIndex: number;
 }) => {
-  const router = useRouter();
+  const { openOverview } = useMatchNavigation();
   const noticeRef = useRef<HTMLDivElement>(null);
   const { unconfirmed, attempting, retry } = useUnconfirmedSetCompletion(
     gameId,
     setIndex,
   );
-  const leave = useCallback(
-    () => router.push(`/game/${gameId}`),
-    [router, gameId],
-  );
   const { confirming, confirmLeave, cancelLeave } = useBackConfirmation(
     unconfirmed,
-    leave,
+    () => openOverview(gameId),
   );
   useLeavePageWarning(unconfirmed);
   const title = attempting ? ATTEMPTING_TITLE : EXHAUSTED_TITLE;

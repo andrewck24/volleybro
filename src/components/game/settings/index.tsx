@@ -16,7 +16,7 @@ import {
   isManuallyEnded,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import {
@@ -31,14 +31,14 @@ import type { ReactNode } from "react";
 export const SetSettings = ({
   gameId,
   setIndex,
-  route,
   onSaved,
+  onLineupTargetSaved,
   showSummary = false,
 }: {
   gameId: string;
   setIndex: number;
-  route: ResultRoute;
-  onSaved: () => void;
+  onSaved: SavedHandler;
+  onLineupTargetSaved: SavedHandler;
   showSummary?: boolean;
 }) => {
   const { game } = useGame(gameId);
@@ -58,12 +58,7 @@ export const SetSettings = ({
         </p>
       )}
       <ItemGroup>
-        <TargetScoreRow
-          gameId={gameId}
-          setIndex={setIndex}
-          route={route}
-          onSaved={onSaved}
-        />
+        <TargetScoreRow gameId={gameId} setIndex={setIndex} onSaved={onSaved} />
         <SettingRow
           label="先發陣容與發球權"
           value={set.options?.serve === "away" ? "對方先發球" : "我方先發球"}
@@ -74,7 +69,7 @@ export const SetSettings = ({
               gameId={gameId}
               setIndex={setIndex}
               isNewSet={false}
-              route={route}
+              onTargetSaved={onLineupTargetSaved}
               isSaving={isSaving}
               onSavingChange={setIsSaving}
             />
@@ -88,14 +83,16 @@ export const SetSettings = ({
               : "提前結束並選擇勝負"
           }
           isDestructive={!result}
+          onSaved={onSaved}
         >
-          {(controls) => (
+          {({ isSaving, setIsSaving, reportSaved, close }) => (
             <SetResultEditor
               gameId={gameId}
               setIndex={setIndex}
-              controls={controls}
-              route={route}
-              onSaved={onSaved}
+              isSaving={isSaving}
+              onSavingChange={setIsSaving}
+              onSaved={reportSaved}
+              onUnchanged={close}
             />
           )}
         </SettingRow>
@@ -106,14 +103,12 @@ export const SetSettings = ({
 
 export const MatchSettings = ({
   game,
-  route,
   onSaved,
 }: {
   game: GameView;
-  route?: ResultRoute;
-  onSaved: () => void;
+  onSaved: SavedHandler;
 }) => {
-  const saveMatchInfo = useSaveMatchInfo(game.id, onSaved);
+  const saveMatchInfo = useSaveMatchInfo(game.id, () => onSaved(null));
   const match = matchStateOf(game);
   const setsWon = deriveSetsWon(game.sets);
 
@@ -126,7 +121,7 @@ export const MatchSettings = ({
       </SettingsSection>
       <SettingsSection title="比賽規則">
         <ItemGroup>
-          <FormatRow game={game} route={route} onSaved={onSaved} />
+          <FormatRow game={game} onSaved={onSaved} />
         </ItemGroup>
       </SettingsSection>
       <SettingsSection title="比賽資訊 · 選填">
@@ -145,13 +140,15 @@ export const MatchSettings = ({
                 : `目前${setsWon.home > setsWon.away ? "獲勝" : "落敗"} ${setsWon.home}：${setsWon.away}`
           }
           isDestructive={!match.isOver}
+          onSaved={onSaved}
         >
-          {(controls) => (
+          {({ isSaving, setIsSaving, reportSaved, close }) => (
             <MatchResultEditor
               gameId={game.id}
-              controls={controls}
-              route={route}
-              onSaved={onSaved}
+              isSaving={isSaving}
+              onSavingChange={setIsSaving}
+              onSaved={reportSaved}
+              onUnchanged={close}
             />
           )}
         </SettingRow>
