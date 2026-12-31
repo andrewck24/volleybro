@@ -165,6 +165,32 @@ it("validates and trims names at the real update endpoint", async () => {
       emailVerified: true,
     },
   );
+  const sessionResponse = await auth.handler(
+    new Request("http://localhost:3000/api/auth/get-session", { headers }),
+  );
+  const cachedCookies = sessionResponse.headers
+    .getSetCookie()
+    .map((cookie) => cookie.split(";")[0])
+    .filter((cookie) => cookie.includes("session_data="));
+  expect(cachedCookies).not.toHaveLength(0);
+  await database.collection("sessions").deleteOne({ token });
+  const revokedResponse = await auth.handler(
+    new Request("http://localhost:3000/api/auth/update-user", {
+      method: "POST",
+      headers: {
+        ...headers,
+        cookie: `${headers.cookie}; ${cachedCookies.join("; ")}`,
+      },
+      body: JSON.stringify({
+        name: "After revocation",
+        userId: id.toHexString(),
+      }),
+    }),
+  );
+  expect(revokedResponse.status).toBe(401);
+  expect((await database.collection("users").findOne({ _id: id }))?.name).toBe(
+    "New",
+  );
   vi.unstubAllGlobals();
   await database.collection("accounts").deleteOne({ userId: id });
   await database.collection("users").deleteOne({ _id: otherId });

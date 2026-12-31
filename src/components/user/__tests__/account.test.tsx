@@ -1,4 +1,5 @@
 import { Account } from "@/components/user/account";
+import AccountPage from "@/app/(tabs)/@user/user/[userId]/page";
 import Menu from "@/components/user/menu";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { deferred } from "@test/support/gates";
@@ -7,7 +8,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/user/1" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/user/1",
+  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+}));
 
 beforeEach(() => localStorage.clear());
 
@@ -37,7 +41,7 @@ it("keeps the editor open during a save and updates both pages without a reload"
   render(
     <SwrIsolation>
       <Menu />
-      <Account userId="1" />
+      {await AccountPage({ params: Promise.resolve({ userId: "1" }) })}
     </SwrIsolation>,
   );
   expect(await screen.findByRole("link", { name: "原本" })).toHaveAttribute(
@@ -313,7 +317,7 @@ it("does not show account details or editing for another user id", async () => {
   );
   render(
     <SwrIsolation>
-      <Account userId="2" />
+      {await AccountPage({ params: Promise.resolve({ userId: "2" }) })}
     </SwrIsolation>,
   );
   expect(await screen.findByText("找不到這筆資料")).toBeVisible();
