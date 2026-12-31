@@ -36,7 +36,7 @@ export const PickerRow = ({
     <ItemMedia className="basis-8 justify-end text-xl font-semibold">
       {code || " "}
     </ItemMedia>
-    <ItemContent className="min-w-0">
+    <ItemContent className={truncate ? "min-w-24" : "min-w-0"}>
       <ItemTitle className={cn("text-xl", truncate && "block w-full truncate")}>
         {label}
       </ItemTitle>
