@@ -170,9 +170,17 @@ it("離隊失敗時維持原隊伍", async () => {
   const player = createPlayer();
   server.use(
     http.get("/api/users", () => HttpResponse.json(createUser())),
-    http.get("/api/users/user-1/players", () => HttpResponse.json([player])),
+    http.get("/api/users/user-1/players", () =>
+      HttpResponse.json([
+        createPlayer({ id: "player-2", teamId: "team-2" }),
+        player,
+      ]),
+    ),
     http.get("/api/teams/team-1", () =>
       HttpResponse.json(createTeam({ name: "原隊伍" })),
+    ),
+    http.get("/api/teams/team-2", () =>
+      HttpResponse.json(createTeam({ id: "team-2", name: "另一隊" })),
     ),
     http.get("/api/teams/:teamId/players", () => HttpResponse.json([player])),
     http.patch("/api/players/player-1/invitations", () =>
@@ -200,6 +208,7 @@ it("離隊失敗時維持原隊伍", async () => {
   expect(
     within(screen.getByLabelText("目前隊伍")).getByText("原隊伍"),
   ).toBeVisible();
+  expect(storedActiveTeamPreference()?.teamId).toBe("team-1");
 });
 
 it("離隊前開始的舊會員讀取不會恢復原隊伍", async () => {
@@ -254,9 +263,14 @@ it("離隊前開始的舊會員讀取不會恢復原隊伍", async () => {
   expect(screen.getByLabelText("目前隊伍")).toBeEmptyDOMElement();
 });
 
-it.each([true, false])(
-  "離隊後首次切換球隊分頁開啟剩餘隊伍或歡迎頁（另一隊：%s）",
-  async (hasOther) => {
+it.each([
+  [true, "/team/team-1"],
+  [false, "/team/team-1"],
+  [true, "/team/team-1/players/player-1"],
+  [false, "/team/team-1/players/player-1"],
+])(
+  "離隊後首次切換球隊分頁開啟剩餘隊伍或歡迎頁（另一隊：%s，路徑：%s）",
+  async (hasOther, previousPath) => {
     seedActiveTeamPreference("user-1", "team-1");
     let left = false;
     const player = createPlayer();
@@ -292,7 +306,7 @@ it.each([true, false])(
         />
       </SwrIsolation>
     );
-    mockPathname = "/team/team-1/players/player-1";
+    mockPathname = previousPath;
     const view = render(tree());
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "離開隊伍" }));
