@@ -531,7 +531,15 @@ describe("editing the roster for this match", () => {
     await finish(user);
     await user.click(screen.getByRole("button", { name: "建立比賽" }));
     await waitFor(() =>
-      expect(createBody?.teams?.home?.lineup?.substitutes).toHaveLength(6),
+      expect(createBody).toMatchObject({
+        teams: {
+          home: {
+            lineup: {
+              substitutes: teamPlayers.slice(3, 9).map(({ id }) => ({ id })),
+            },
+          },
+        },
+      }),
     );
   });
 
