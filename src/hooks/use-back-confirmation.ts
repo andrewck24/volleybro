@@ -1,16 +1,13 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  dropAbandonedGuardEntry,
-  holdBackEntry,
-} from "@/hooks/use-match-navigation";
+import { holdBackEntry } from "@/hooks/use-match-navigation";
 
 export function useBackConfirmation(active: boolean, onLeave: () => void) {
   const [confirming, setConfirming] = useState(false);
   const leaving = useRef(false);
 
   useEffect(() => {
-    if (!active) return dropAbandonedGuardEntry();
+    if (!active) return;
     leaving.current = false;
     return holdBackEntry(() => {
       if (leaving.current) return false;

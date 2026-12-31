@@ -123,16 +123,6 @@ describe("the guard entry", () => {
     expect(window.location.pathname).toBe("/before");
   });
 
-  it("is removed after a reload that starts no guard", async () => {
-    window.history.pushState({ __volleyBackGuard: true }, "");
-
-    renderGuard(false);
-    await guardEntryGone();
-    await goBack();
-
-    expect(window.location.pathname).toBe("/before");
-  });
-
   it("does not undo a navigation that already left it", () => {
     const { unmount } = renderGuard(true);
     window.history.pushState(null, "", "/next");

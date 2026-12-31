@@ -1,5 +1,6 @@
 import { overviewAddress, recordingAddress } from "@/lib/match-address";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 const GUARD = "__volleyBackGuard";
 const TRAVERSAL_TIMEOUT_MS = 3000;
@@ -33,7 +34,7 @@ const isOnGuardEntry = () => window.history.state?.[GUARD] === true;
 const dropGuardEntry = (then: () => void) =>
   afterTraversal(() => (isOnGuardEntry() ? goBack(then) : then()));
 
-export const dropAbandonedGuardEntry = () => {
+const dropAbandonedGuardEntry = () => {
   if (!releaseHeldEntry) dropGuardEntry(() => {});
 };
 
@@ -78,6 +79,7 @@ const previousPath = () => {
 
 export const useMatchNavigation = () => {
   const router = useRouter();
+  useEffect(dropAbandonedGuardEntry, []);
 
   return {
     openOverview: (gameId: string) =>
