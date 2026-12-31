@@ -37,10 +37,13 @@ async function pasteIntoField(field: HTMLElement, text: string) {
   await userEvent.paste(text);
 }
 
-async function setup({ email }: { email?: string } = {}) {
+async function setup({
+  email,
+  onCreated,
+}: { email?: string; onCreated?: (id: string) => void } = {}) {
   render(
     <SwrIsolation>
-      <CreateForm teamId={TEAM_ID} />
+      <CreateForm teamId={TEAM_ID} onCreated={onCreated} />
       <Toaster />
     </SwrIsolation>,
   );
@@ -85,6 +88,14 @@ describe("CreateForm", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
+  });
+
+  it("opens the new player from the window without a success toast", async () => {
+    const onCreated = vi.fn();
+    await setup({ onCreated });
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith("player-1"));
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
   });
 
   it("offers the role field only once an email makes it an invitation", async () => {

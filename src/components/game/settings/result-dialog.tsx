@@ -17,6 +17,7 @@ export const MatchResultDialog = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const [isSaving, setIsSaving] = useState(false);
+  const close = () => onOpenChange(false);
 
   return (
     <Dialog
@@ -29,12 +30,10 @@ export const MatchResultDialog = ({
       <DialogContent size="lg">
         <MatchResultEditor
           gameId={gameId}
-          controls={{
-            isSaving,
-            setIsSaving,
-            close: () => onOpenChange(false),
-          }}
-          onSaved={() => {}}
+          isSaving={isSaving}
+          onSavingChange={setIsSaving}
+          onSaved={close}
+          onUnchanged={close}
         />
       </DialogContent>
     </Dialog>

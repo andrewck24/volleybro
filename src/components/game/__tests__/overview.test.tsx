@@ -11,7 +11,13 @@ import { button, move, tap } from "@test/support/react/record-rally";
 import { server } from "@test/support/msw/server";
 import { Toaster } from "@/components/ui/toaster";
 import { writeKey } from "@/lib/features/game/pending-writes";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -39,18 +45,54 @@ it("shows the empty score card, with no statistics or end action", async () => {
 });
 
 it("opens a live set and places the end action on the score card only for an unlimited match", async () => {
-  const game = createScoredGame(createScoredSet(13, 9));
+  const game = createScoredGame(
+    createScoredSet(25, 10, { win: true }),
+    createScoredSet(13, 9),
+  );
   game.info.format.maxSets = null;
   const { user } = await openOverviewPage(game);
 
-  const row = screen.getByRole("button", { name: /第 1 局.*進行中.*13：9/ });
+  const row = screen.getByRole("button", { name: /第 2 局.*進行中.*13：9/ });
   const scoreCard = within(screen.getByRole("region", { name: "比賽比分" }));
   expect(scoreCard.getByRole("button", { name: "結束比賽" })).toBeVisible();
   expect(scoreCard.getByRole("button", { name: "新增一局" })).toBeVisible();
   expect(screen.getByText("全場數據")).toBeVisible();
   row.focus();
   await user.keyboard("{Enter}");
-  expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry");
+  expect(push).toHaveBeenCalledWith("/game/game-1/sets/1/entry");
+});
+
+it("keeps 結束比賽 of the score card busy while it is saved, then closes it", async () => {
+  const set = createScoredSet(13, 9);
+  const game = createScoredGame(set);
+  game.info.format.maxSets = null;
+  const gate = deferred();
+  server.use(
+    http.put("/api/games/game-1/result", async () => {
+      await gate.promise;
+      return HttpResponse.json({
+        ...game,
+        result: { winner: "home", endedBy: "manual" },
+        sets: [{ ...set, result: { winner: "home", endedBy: "match" } }],
+      });
+    }),
+  );
+  const { user } = await openOverviewPage(game);
+  await user.click(screen.getByRole("button", { name: "結束比賽" }));
+  await user.click(await screen.findByRole("button", { name: "完成" }));
+  const question = screen.getByRole("alertdialog");
+  await user.click(within(question).getByRole("button", { name: "結束比賽" }));
+
+  expect(
+    await within(question).findByRole("button", { name: "儲存中" }),
+  ).toBeDisabled();
+  gate.release();
+  await waitFor(() => expect(question).not.toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: /比賽/ }),
+    ).not.toBeInTheDocument(),
+  );
 });
 
 it("saves the format from settings before the first set", async () => {
@@ -82,6 +124,40 @@ it("saves the format from settings before the first set", async () => {
     await settings.findByRole("button", { name: /^賽制 BO5/ }),
   ).toBeVisible();
   expect(writes).toEqual([expect.objectContaining({ requested })]);
+});
+
+it("stays on the overview when 恢復比賽 in the match settings opens a set", async () => {
+  const over = {
+    ...createScoredGame({
+      ...createScoredSet(20, 15),
+      result: { winner: "home", endedBy: "match" },
+    }),
+    result: { winner: "home", endedBy: "manual" } as const,
+  };
+  server.use(
+    http.put("/api/games/game-1/result", () =>
+      HttpResponse.json(createScoredGame(createScoredSet(20, 15))),
+    ),
+  );
+  const { user } = await openOverviewPage(over);
+  push.mockClear();
+  await user.click(screen.getByRole("button", { name: "比賽設定" }));
+  await user.click(await screen.findByRole("button", { name: /^比賽結果/ }));
+  await user.click(screen.getByRole("button", { name: "恢復比賽" }));
+  await user.click(
+    within(screen.getByRole("alertdialog")).getByRole("button", {
+      name: "恢復比賽",
+    }),
+  );
+
+  expect(await screen.findByText("已儲存")).toBeVisible();
+  await waitFor(() =>
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+  );
+  expect(
+    screen.queryByRole("dialog", { name: "比賽結果" }),
+  ).not.toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
 });
 
 describe("changing the settings of a finished set", () => {
@@ -257,6 +333,9 @@ describe("changing the settings of a finished set", () => {
     );
 
     expect(await screen.findByText("已儲存")).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
     expect(
       screen.queryByRole("dialog", { name: "本局結果" }),
     ).not.toBeInTheDocument();
@@ -351,7 +430,17 @@ describe("changing the settings of a finished set", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens nothing when the recorder has left the page during the save", async () => {
+  it.each<[string, (rerender: (ui: null) => void) => void]>([
+    ["the recorder has left the page", (rerender) => rerender(null)],
+    [
+      "only the window of the set has closed",
+      () =>
+        fireEvent(
+          window,
+          new PageTransitionEvent("pageshow", { persisted: true }),
+        ),
+    ],
+  ])("opens nothing when %s during the save", async (_name, leave) => {
     const gate = deferred();
     const answered = vi.fn();
     const { rerender, sent } = await confirmChange(RAISED_TARGET, async () => {
@@ -361,7 +450,10 @@ describe("changing the settings of a finished set", () => {
     });
     await waitFor(() => expect(sent()).toBe(1));
 
-    rerender(null);
+    leave(rerender);
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
     gate.release();
 
     await waitFor(() => expect(answered).toHaveBeenCalled());

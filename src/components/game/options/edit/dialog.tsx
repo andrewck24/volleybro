@@ -3,17 +3,17 @@ import { DraftQuestion } from "@/components/game/new/draft-question";
 import { EntriesEdit, type SendState } from "@/components/game/options/edit";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";
-import type { ResultRoute } from "@/hooks/use-follow-result";
 import { useEditingGuard } from "@/hooks/use-editing-guard";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useRef, useState } from "react";
 
 export const EntriesEditDialog = ({
   gameId,
-  route,
+  onSaved,
 }: {
   gameId: string;
-  route?: ResultRoute;
+  onSaved?: SavedHandler;
 }) => {
   const isEditing = useAppSelector((state) =>
     Boolean(state.game.editing.entryDraft.id),
@@ -75,7 +75,7 @@ export const EntriesEditDialog = ({
           gameId={gameId}
           writing={writing}
           onSendChange={changeSend}
-          route={route}
+          onSaved={onSaved}
         />
         <DraftQuestion
           open={send !== "sending" && (isClosing || confirming)}

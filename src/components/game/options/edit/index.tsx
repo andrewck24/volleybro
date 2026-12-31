@@ -20,8 +20,8 @@ import {
 } from "@/entities/game";
 import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
@@ -30,7 +30,6 @@ import {
   getTeamNames,
   isSetRecordable,
   rallyOfDraft,
-  resultDestination,
   type ResultChange,
 } from "@/lib/features/game/helpers";
 import {
@@ -46,12 +45,12 @@ export const EntriesEdit = ({
   gameId,
   writing,
   onSendChange,
-  route,
+  onSaved,
 }: {
   gameId: string;
   writing: boolean;
   onSendChange: (state: SendState) => void;
-  route?: ResultRoute;
+  onSaved?: SavedHandler;
 }) => {
   const dispatch = useAppDispatch();
   const submitEntryDraft = useSubmitEntryDraft(gameId, "editing");
@@ -151,11 +150,7 @@ export const EntriesEdit = ({
       onSendChange(isSignedOut ? "signed-out" : "unsaved");
       return;
     }
-    const destination = route ? resultDestination(question, route) : "stay";
-    if (destination !== "stay") {
-      route?.onLeave(destination);
-      return;
-    }
+    if (onSaved?.(question) === "leaving") return;
     isLeaving.current = false;
     dispatch(gameActions.closeEntryEdit());
   };

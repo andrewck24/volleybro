@@ -1,14 +1,11 @@
 "use client";
 import { SettingEditor } from "@/components/custom/setting-editor";
 import { PointsField } from "@/components/game/settings/points-field";
-import {
-  SettingRow,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { SettingRow } from "@/components/game/settings/setting-row";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SavedHandler, SaveReports } from "@/hooks/use-reported-save";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
@@ -75,13 +72,11 @@ const DraftEditor = ({
 export const TargetScoreRow = ({
   gameId,
   setIndex,
-  route,
   onSaved,
 }: {
   gameId: string;
   setIndex: number;
-  route?: ResultRoute;
-  onSaved: () => void;
+  onSaved: SavedHandler;
 }) => {
   const { game } = useGame(gameId);
   const stored = game?.sets[setIndex]?.targetScore ?? null;
@@ -90,15 +85,16 @@ export const TargetScoreRow = ({
     <SettingRow
       label={LABEL}
       value={stored === null ? "尚未設定" : `${stored} 分`}
+      onSaved={onSaved}
     >
-      {(controls) => (
+      {({ isSaving, setIsSaving, reportSaved }) => (
         <SavedEditor
           gameId={gameId}
           setIndex={setIndex}
           stored={stored}
-          controls={controls}
-          route={route}
-          onSaved={onSaved}
+          isSaving={isSaving}
+          onSavingChange={setIsSaving}
+          onSaved={reportSaved}
         />
       )}
     </SettingRow>
@@ -109,16 +105,13 @@ const SavedEditor = ({
   gameId,
   setIndex,
   stored,
-  controls: { isSaving, setIsSaving, close },
-  route,
-  onSaved,
-}: {
+  isSaving,
+  ...reports
+}: SaveReports & {
   gameId: string;
   setIndex: number;
   stored: number | null;
-  controls: EditorControls;
-  route?: ResultRoute;
-  onSaved: () => void;
+  isSaving: boolean;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -129,12 +122,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "TARGET_SCORE_CHANGED",
     apply: (game, value) => withTargetScore(game, setIndex, value),
-    route,
-    onSavingChange: setIsSaving,
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
   const warning =
     game && points.value !== null && endingOf(game, setIndex, points.value);

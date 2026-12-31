@@ -1,14 +1,13 @@
 import { useToast } from "@/components/ui/use-toast";
 import { isManuallyEnded } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { useFollowResult, type ResultRoute } from "@/hooks/use-follow-result";
+import { useReportedSave, type SaveReports } from "@/hooks/use-reported-save";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
   describeResultChange,
   withKnownEntries,
   type ResultChange,
-  type ResultDestination,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useState } from "react";
@@ -23,18 +22,13 @@ export const useSettingChange = <T>({
   stored,
   conflictReason,
   apply,
-  route,
-  onSavingChange,
-  onSaved,
-}: {
+  ...reports
+}: SaveReports & {
   gameId: string;
   url: string;
   stored: T | null;
   conflictReason: string;
   apply: (game: GameView, value: T) => GameView;
-  route?: ResultRoute;
-  onSavingChange: (isSaving: boolean) => void;
-  onSaved: (destination: ResultDestination) => void;
 }) => {
   const { game, mutate } = useGame(gameId);
   const { toast } = useToast();
@@ -43,12 +37,7 @@ export const useSettingChange = <T>({
 
   const settle = () =>
     setQuestion((asked) => (asked?.kind === "result" ? null : asked));
-  const follow = useFollowResult({
-    route,
-    onSavingChange,
-    onSettled: settle,
-    onSaved,
-  });
+  const report = useReportedSave({ ...reports, onSettled: settle });
 
   const save = async (requested: T) => {
     try {
@@ -79,7 +68,7 @@ export const useSettingChange = <T>({
   };
 
   const send = (requested: T, change: ResultChange | null) =>
-    follow(change, () => save(requested));
+    report(change, () => save(requested));
 
   const submit = (requested: T) => {
     const change = game && describeResultChange(game, apply(game, requested));
