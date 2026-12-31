@@ -98,7 +98,6 @@ it.each([true, false])(
   async (hasOther) => {
     seedActiveTeamPreference("user-1", "team-1");
     let left = false;
-    const readFails = true;
     const player = createPlayer();
     server.use(
       http.get("/api/users", () => HttpResponse.json(createUser())),
@@ -109,7 +108,7 @@ it.each([true, false])(
               { status: 500 },
             )
           : HttpResponse.json([
-              ...(!left ? [player] : []),
+              player,
               ...(hasOther
                 ? [createPlayer({ id: "player-2", teamId: "team-2" })]
                 : []),
@@ -118,15 +117,10 @@ it.each([true, false])(
       http.get("/api/teams/team-1", () =>
         !left
           ? HttpResponse.json(createTeam({ name: "原隊伍" }))
-          : readFails
-            ? HttpResponse.json(
-                { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
-                { status: 500 },
-              )
-            : HttpResponse.json(
-                { code: "AUTHORIZATION", reason: "NOT_A_MEMBER" },
-                { status: 403 },
-              ),
+          : HttpResponse.json(
+              { code: "UNEXPECTED", reason: "UNHANDLED_ERROR" },
+              { status: 500 },
+            ),
       ),
       http.get("/api/teams/team-2", () =>
         HttpResponse.json(createTeam({ id: "team-2", name: "另一隊" })),
