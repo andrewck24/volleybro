@@ -120,6 +120,26 @@ describe("ending a set", () => {
     );
   });
 
+  it("adds nothing to the history when a set ended by hand is restored", async () => {
+    const game = createScoredGame(ended(createScoredSet(12, 8), "home"));
+    capture("/sets/result", () =>
+      HttpResponse.json(createScoredGame(createScoredSet(12, 8))),
+    );
+    window.history.pushState({ page: "recording" }, "");
+    const { user } = await openRecordingPage(game);
+    await openSettingsRow(user, /^本局結果/);
+
+    await press(user, "恢復本局");
+    await user.click(
+      confirmation().getByRole("button", { name: "恢復第 1 局" }),
+    );
+
+    await screen.findByRole("button", { name: /^比賽總覽/ });
+    await waitFor(() =>
+      expect(window.history.state).toEqual({ page: "recording" }),
+    );
+  });
+
   it("asks again with the current result when another device changed it", async () => {
     const theirs = createScoredGame(ended(createScoredSet(20, 15), "away"));
     const puts = capture("/sets/result", () =>

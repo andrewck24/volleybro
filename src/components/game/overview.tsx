@@ -6,11 +6,13 @@ import { Header } from "@/components/game/overview-header";
 import { Stats } from "@/components/game/stats";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useDropAbandonedGuardEntry } from "@/hooks/use-match-navigation";
 import { useGame } from "@/hooks/use-data";
 import { errorInsteadOf } from "@/lib/api/read-error";
 
 const GameOverview = ({ gameId }: { gameId: string }) => {
   const { game, error, isLoading, mutate } = useGame(gameId);
+  useDropAbandonedGuardEntry();
   const readError = errorInsteadOf(game, error);
   if (readError)
     return <ReadErrorPage errors={[readError]} onRetry={() => mutate()} />;
