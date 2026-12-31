@@ -17,7 +17,15 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
 import { canManageTeam, narrowPlayer, PlayerStatus } from "@/entities/player";
-import { useTeam, useTeamPlayers, useUser } from "@/hooks/use-data";
+import {
+  useTeam,
+  useTeamPlayers,
+  useUser,
+  userPlayersKey,
+} from "@/hooks/use-data";
+import { useActiveTeamPreference } from "@/hooks/use-active-team-preference";
+import type { UserPlayerView } from "@/lib/features/team/types";
+import { useSWRConfig } from "swr";
 import { ErrorNotice } from "@/components/custom/error/error-notice";
 import { ServerErrorState } from "@/components/custom/error/server-error-state";
 import { apiClient } from "@/lib/api/api-client";
@@ -48,6 +56,8 @@ const TeamInfo = ({
     mutate,
   } = useTeamPlayers(teamId);
   const { user, isLoading: isUserLoading } = useUser();
+  const { mutate: mutateCache } = useSWRConfig();
+  const { discard } = useActiveTeamPreference();
   const { toast } = useToast();
   const router = useRouter();
   const [isLeaving, setIsLeaving] = useState(false);
@@ -97,6 +107,14 @@ const TeamInfo = ({
         body: JSON.stringify({ action: "leave" }),
       });
 
+      const memberships = await mutateCache<UserPlayerView[]>(
+        userPlayersKey(user!.id),
+        (players) =>
+          players?.filter((player) => player.id !== currentUserPlayer!.id),
+        { revalidate: false },
+      );
+      await discard({ userId: user!.id, teamId });
+      if (memberships === undefined) void mutateCache(userPlayersKey(user!.id));
       setLeaveOpen(false);
       toast({ title: "已離開隊伍" });
       mutate();
