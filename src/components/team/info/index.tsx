@@ -15,6 +15,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemContent, ItemGroup } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { forgetTeamRoute } from "@/components/layout/remembered-tab-routes";
 import { useToast } from "@/components/ui/use-toast";
 import { canManageTeam, narrowPlayer, PlayerStatus } from "@/entities/player";
 import {
@@ -114,10 +115,10 @@ const TeamInfo = ({
         { revalidate: false },
       );
       await discard({ userId: user!.id, teamId });
+      forgetTeamRoute(teamId);
       if (memberships === undefined) void mutateCache(userPlayersKey(user!.id));
       setLeaveOpen(false);
       toast({ title: "已離開隊伍" });
-      mutate();
       router.push("/user/invitations");
     } catch (err) {
       setLeaveError(resolveErrorDisplay(err));

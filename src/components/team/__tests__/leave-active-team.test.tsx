@@ -1,3 +1,4 @@
+import { TabContainer } from "@/components/layout/tab-container";
 import TeamInfo from "@/components/team/info";
 import { TeamEntry } from "@/components/team/team-entry";
 import { useActiveTeamId, useTeam } from "@/hooks/use-data";
@@ -17,9 +18,12 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
+const mockRouter = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() };
+let mockPathname = "/team";
+
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/team",
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => mockPathname,
+  useRouter: () => mockRouter,
 }));
 
 function ActiveTeam() {
@@ -28,7 +32,11 @@ function ActiveTeam() {
   return <div aria-label="目前隊伍">{team?.name}</div>;
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  mockPathname = "/team";
+  vi.clearAllMocks();
+});
 
 it.each([true, false])(
   "離隊後顯示剩餘隊伍或歡迎指南（另一隊：%s）",
@@ -245,3 +253,67 @@ it("離隊前開始的舊會員讀取不會恢復原隊伍", async () => {
   );
   expect(screen.getByLabelText("目前隊伍")).toBeEmptyDOMElement();
 });
+
+it.each([true, false])(
+  "離隊後首次切換球隊分頁開啟剩餘隊伍或歡迎頁（另一隊：%s）",
+  async (hasOther) => {
+    seedActiveTeamPreference("user-1", "team-1");
+    let left = false;
+    const player = createPlayer();
+    server.use(
+      http.get("/api/users", () => HttpResponse.json(createUser())),
+      http.get("/api/users/user-1/players", () =>
+        HttpResponse.json([
+          ...(!left ? [player] : []),
+          ...(hasOther
+            ? [createPlayer({ id: "player-2", teamId: "team-2" })]
+            : []),
+        ]),
+      ),
+      http.get("/api/teams/team-1", () =>
+        HttpResponse.json(createTeam({ name: "原隊伍" })),
+      ),
+      http.get("/api/teams/team-2", () =>
+        HttpResponse.json(createTeam({ id: "team-2", name: "另一隊" })),
+      ),
+      http.get("/api/teams/:teamId/players", () => HttpResponse.json([player])),
+      http.patch("/api/players/player-1/invitations", () => {
+        left = true;
+        return HttpResponse.json({});
+      }),
+    );
+    const tree = () => (
+      <SwrIsolation>
+        <TabContainer
+          home="home"
+          notifications="notifications"
+          user="user"
+          team={<TeamInfo teamId="team-1" onEdit={() => {}} />}
+        />
+      </SwrIsolation>
+    );
+    mockPathname = "/team/team-1/players/player-1";
+    const view = render(tree());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "離開隊伍" }));
+    await user.click(screen.getByRole("button", { name: "確認離開" }));
+    await waitFor(() =>
+      expect(mockRouter.push).toHaveBeenCalledWith("/user/invitations"),
+    );
+    mockPathname = "/user/invitations";
+    view.rerender(tree());
+    mockRouter.replace.mockClear();
+    await user.click(screen.getByRole("button", { name: "球隊" }));
+    const destination = hasOther ? "/team/team-2" : "/team";
+    expect(mockRouter.replace).toHaveBeenCalledWith(destination, {
+      scroll: false,
+    });
+    mockPathname = destination;
+    view.rerender(tree());
+    mockRouter.replace.mockClear();
+    await user.click(screen.getByRole("button", { name: "設定" }));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/user/invitations", {
+      scroll: false,
+    });
+  },
+);
