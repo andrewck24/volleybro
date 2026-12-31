@@ -756,6 +756,23 @@ describe("editing the match format", () => {
 
     expect(format(/^單局/)).toHaveAttribute("aria-disabled", "true");
     expect(format(/^單局/)).toHaveAccessibleDescription("已開始第 2 局");
+    const puts = answerFormat(() =>
+      HttpResponse.json(
+        withFormat(
+          createScoredGame(
+            createScoredSet(25, 10, { win: true }),
+            createScoredSet(13, 9),
+          ),
+          bestOf(5),
+        ),
+      ),
+    );
+    await user.click(format("BO5"));
+    format(/^單局/).focus();
+    await user.keyboard("{Enter}");
+    expect(format("BO5")).toHaveAttribute("aria-pressed", "true");
+    expect(puts).toEqual([]);
+
     expect(format("BO3")).toBeEnabled();
     expect(format("BO5")).toBeEnabled();
   });

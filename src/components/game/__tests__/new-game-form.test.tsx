@@ -520,6 +520,21 @@ describe("editing the roster for this match", () => {
     expect(add()).not.toHaveAttribute("aria-disabled");
   });
 
+  it("does not add a player to a full roster", async () => {
+    setLineup({
+      ...lineup,
+      substitutes: teamPlayers.slice(3, 9).map(({ id }) => ({ id })),
+    });
+    const user = await openRoster();
+    await user.click(screen.getByRole("button", { name: "加入 選手 10" }));
+    await user.click(screen.getByRole("heading", { name: "已加入" }));
+    await finish(user);
+    await user.click(screen.getByRole("button", { name: "建立比賽" }));
+    await waitFor(() =>
+      expect(createBody?.teams?.home?.lineup?.substitutes).toHaveLength(6),
+    );
+  });
+
   it("switches an untouched lineup directly and asks before dropping local edits", async () => {
     const user = await openRoster();
     await user.click(screen.getByRole("radio", { name: "2" }));
