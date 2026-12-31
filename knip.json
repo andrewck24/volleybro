@@ -6,7 +6,7 @@
       "entry": [
         "next.config.ts!",
         "src/app/sw.ts!",
-        "scripts/{assert-sw,blueprint,check-workflow,clean-test-data,design-document,generate-icons,pr-wait,preview-build,provision-test-account,release-controls,release-pr-body,run-signed-in-e2e,test-site-session,validate-pr-body,verify}.ts!",
+        "scripts/{assert-sw,blueprint,check-workflow,clean-test-data,design-document,generate-icons,pr-wait,preview-build,release-controls,release-pr-body,run-signed-in-e2e,test-site-session,validate-pr-body,verify}.ts!",
         "scripts/artifact/index.ts!",
         "scripts/capture/visual-diff/page.css!",
         "scripts/artifact/{shell,code-tour}.css!",

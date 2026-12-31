@@ -41,8 +41,7 @@
     "blueprint": "node scripts/blueprint.ts",
     "generate-icons": "node scripts/generate-icons.ts",
     "check:workflow": "node scripts/check-workflow.ts",
-    "prepare": "husky && { d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && git config core.hooksPath \"$d/../.husky/_\" || true; }",
-    "test-account:provision": "node scripts/provision-test-account.ts"
+    "prepare": "husky && { d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && git config core.hooksPath \"$d/../.husky/_\" || true; }"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
