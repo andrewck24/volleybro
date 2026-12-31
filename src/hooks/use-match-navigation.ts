@@ -2,7 +2,7 @@ import { overviewAddress, recordingAddress } from "@/lib/match-address";
 import { useRouter } from "next/navigation";
 
 const GUARD = "__volleyBackGuard";
-const TRAVERSAL_TIMEOUT_MS = 3000;
+export const TRAVERSAL_TIMEOUT_MS = 3000;
 
 let waiting: (() => void)[] | undefined;
 let releaseHeldEntry: (() => void) | undefined;
@@ -32,6 +32,10 @@ const isOnGuardEntry = () => window.history.state?.[GUARD] === true;
 
 const dropGuardEntry = (then: () => void) =>
   afterTraversal(() => (isOnGuardEntry() ? goBack(then) : then()));
+
+export const dropAbandonedGuardEntry = () => {
+  if (!releaseHeldEntry) dropGuardEntry(() => {});
+};
 
 export const holdBackEntry = (onBack: () => boolean) => {
   let isReleased = false;
@@ -79,6 +83,7 @@ export const useMatchNavigation = () => {
     openOverview: (gameId: string) =>
       leaveFor(() => {
         const overview = overviewAddress(gameId);
+        if (window.location.pathname === overview) return;
         if (previousPath() !== overview) return router.push(overview);
         goBack((hasArrived) => {
           if (!hasArrived) router.push(overview);

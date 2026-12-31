@@ -1,5 +1,8 @@
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";
-import { useMatchNavigation } from "@/hooks/use-match-navigation";
+import {
+  TRAVERSAL_TIMEOUT_MS,
+  useMatchNavigation,
+} from "@/hooks/use-match-navigation";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 const { push, replace, visits } = vi.hoisted(() => {
@@ -24,10 +27,6 @@ const openHistory = (...paths: string[]) =>
 
 const stubPreviousEntries = () => {
   const visited: string[] = [];
-  const pushState = window.history.pushState.bind(window.history);
-  vi.spyOn(window.history, "pushState").mockImplementation((data, _, url) => {
-    pushState(data, "", url);
-  });
   return (...paths: string[]) => {
     visited.push(...paths);
     openHistory(...paths);
@@ -100,6 +99,7 @@ describe("opening the overview", () => {
 
     expect(back).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(window.location.pathname).toBe(OVERVIEW));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("adds the overview when going back never arrives", () => {
@@ -108,7 +108,7 @@ describe("opening the overview", () => {
     vi.useFakeTimers();
 
     navigation().openOverview("game-1");
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(TRAVERSAL_TIMEOUT_MS);
 
     expect(push.mock.calls).toEqual([[OVERVIEW]]);
   });
@@ -166,7 +166,7 @@ describe("while Back is guarded", () => {
     act(() => openRecording("game-1", 0));
     expect(push).not.toHaveBeenCalled();
 
-    act(() => vi.advanceTimersByTime(3000));
+    act(() => vi.advanceTimersByTime(TRAVERSAL_TIMEOUT_MS));
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
 
     expect(push).toHaveBeenCalledTimes(1);
