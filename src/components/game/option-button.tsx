@@ -31,9 +31,9 @@ export const OptionButton = ({
       }
       onClick={disabledReason ? undefined : onClick}
       className={cn(
-        "grid h-auto min-h-12 grid-cols-[1rem_minmax(0,1fr)_1rem] gap-0.5 border border-transparent px-0.5 whitespace-normal",
+        "grid h-auto min-h-12 grid-cols-[1rem_minmax(0,1fr)_1rem] gap-0.5 px-0.75 whitespace-normal",
         disabledReason &&
-          "border-dashed border-muted-foreground bg-card text-muted-foreground inset-ring-0",
+          "border border-dashed border-muted-foreground bg-card px-0.5 text-muted-foreground inset-ring-0",
         className,
       )}
     >
