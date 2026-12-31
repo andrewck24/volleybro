@@ -1,8 +1,5 @@
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";
-import {
-  TRAVERSAL_TIMEOUT_MS,
-  useMatchNavigation,
-} from "@/hooks/use-match-navigation";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 const { push, replace, visits } = vi.hoisted(() => {
@@ -108,7 +105,7 @@ describe("opening the overview", () => {
     vi.useFakeTimers();
 
     navigation().openOverview("game-1");
-    vi.advanceTimersByTime(TRAVERSAL_TIMEOUT_MS);
+    vi.runOnlyPendingTimers();
 
     expect(push.mock.calls).toEqual([[OVERVIEW]]);
   });
@@ -166,7 +163,7 @@ describe("while Back is guarded", () => {
     act(() => openRecording("game-1", 0));
     expect(push).not.toHaveBeenCalled();
 
-    act(() => vi.advanceTimersByTime(TRAVERSAL_TIMEOUT_MS));
+    act(() => vi.runOnlyPendingTimers());
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
 
     expect(push).toHaveBeenCalledTimes(1);

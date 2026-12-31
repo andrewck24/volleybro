@@ -2,7 +2,7 @@ import { overviewAddress, recordingAddress } from "@/lib/match-address";
 import { useRouter } from "next/navigation";
 
 const GUARD = "__volleyBackGuard";
-export const TRAVERSAL_TIMEOUT_MS = 3000;
+const TRAVERSAL_TIMEOUT_MS = 3000;
 
 let waiting: (() => void)[] | undefined;
 let releaseHeldEntry: (() => void) | undefined;
