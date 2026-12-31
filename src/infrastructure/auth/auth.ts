@@ -1,25 +1,26 @@
 import { handleUserCreated } from "@/infrastructure/auth/auth-hook";
+import { authModels } from "@/infrastructure/auth/auth-models";
 import { connectToMongoDB } from "@/infrastructure/db/mongoose/connect-to-mongodb";
 import type { Db, MongoClient } from "mongodb";
+import {
+  getTestDatabaseEmailSignInConfig,
+  getTestEmailSignInConfig,
+  testEmailSignInOptions,
+} from "@/infrastructure/auth/test-email-sign-in";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
 const authOptions = {
+  ...authModels,
   onAPIError: {
     errorURL: "/auth/error",
   },
-  user: {
-    modelName: "users",
-  },
   session: {
-    modelName: "sessions",
+    ...authModels.session,
     cookieCache: {
       enabled: true,
       maxAge: 5 * 60,
     },
-  },
-  account: {
-    modelName: "accounts",
   },
   socialProviders: {
     google: {
@@ -41,7 +42,13 @@ const authOptions = {
 } satisfies BetterAuthOptions;
 
 const createAuth = (db: Db) =>
-  betterAuth({ ...authOptions, database: mongodbAdapter(db) });
+  betterAuth({
+    ...authOptions,
+    database: mongodbAdapter(db),
+    ...(process.env.NEXT_PUBLIC_TEST_EMAIL_SIGN_IN === "true"
+      ? testEmailSignInOptions(db.databaseName)
+      : {}),
+  });
 
 let connectedAuth:
   | { client: MongoClient; instance: ReturnType<typeof createAuth> }
@@ -57,6 +64,22 @@ async function getConnectedAuth() {
 
   return connectedAuth.instance;
 }
+
+export const canUseTestEmailSignIn = async () => {
+  if (
+    process.env.NEXT_PUBLIC_TEST_EMAIL_SIGN_IN !== "true" ||
+    !getTestEmailSignInConfig()
+  )
+    return false;
+  try {
+    const connection = await connectToMongoDB();
+    return !!getTestDatabaseEmailSignInConfig(
+      connection.getClient().db().databaseName,
+    );
+  } catch {
+    return false;
+  }
+};
 
 export const auth = {
   api: {

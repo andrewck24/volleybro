@@ -9,7 +9,7 @@ export const source =
 export const details = {
   signin: {
     title: "Authentication",
-    body: "Sign up, sign in, and sign out with Google OAuth via Better Auth. A failed or canceled Google sign-in returns to the sign-in page with a one-line message chosen by error code; a sign-in that fails before reaching Google shows the generic failure message in place and clears it on retry; a failure that cannot be tied to the attempt lands on `/auth/error`, which sends the user on to the sign-in page with its code. The sign-in sheet reaches the viewport edge without a reserved scrollbar gutter, and root vertical overscroll is disabled to stop pull bounce.",
+    body: "Sign up, sign in, and sign out with Google OAuth via Better Auth. A failed or canceled Google sign-in returns to the sign-in page with a one-line message chosen by error code; a sign-in that fails before reaching Google shows the generic failure message in place and clears it on retry; a failure that cannot be tied to the attempt lands on `/auth/error`, which sends the user on to the sign-in page with its code. Only the explicitly enabled isolated test deployment also offers regular email/password sign-in for a pre-provisioned test account; public email registration remains disabled and the formal site stays Google-only. See the test site password sign-in runbook. The sign-in sheet reaches the viewport edge without a reserved scrollbar gutter, and root vertical overscroll is disabled to stop pull bounce.",
   },
   onboard: {
     title: "Onboarding",
@@ -50,4 +50,4 @@ After sending stops, a request already in flight has up to ten seconds to finish
 | First-run onboarding                                                        | <StatusBadge status="planned" />     |
 | Personal privacy settings: what a user shares with the teams they belong to | <StatusBadge status="planned" />     |
 
-> Email sign-up is intentionally out of scope for now.
+> Public email sign-up is intentionally out of scope. The dedicated test deployment may opt in to email/password sign-in for its owner-provisioned test account only.

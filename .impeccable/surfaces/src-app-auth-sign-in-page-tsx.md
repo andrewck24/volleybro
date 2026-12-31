@@ -15,9 +15,9 @@ related_targets:
 
 Scope: `/auth/sign-in` and `/auth/error`, sharing `src/app/auth/layout.tsx`. Visitor mode: Operate.
 
-Audience and job: a sideline recorder (or teammate following an invitation) arriving unauthenticated, usually on a phone, sometimes from the installed PWA right after the launch splash. Task: continue with Google, the only provider. States: idle, submitting (button busy), OAuth error returned as `?error=` (alert in the sheet), auth error route (redirects to sign-in with its code, so the same alert explains).
+Audience and job: a sideline recorder (or teammate following an invitation) arriving unauthenticated, usually on a phone, sometimes from the installed PWA right after the launch splash. Task: continue with Google, the only provider on the formal site. The isolated, explicitly enabled test build additionally shows a labelled test-account sign-in form; there is no email registration. States: idle, submitting (button busy), OAuth error returned as `?error=` (alert in the sheet), auth error route (redirects to sign-in with its code, so the same alert explains).
 
-Constraints: zh-TW only; Google is the only provider and nothing may imply others; no terms or privacy pages exist, so the consent line names them without links; Google button follows Google's identity branding (standard G, approved 「使用 Google 帳戶繼續」 label, neutral fill with a hairline edge); HIG touch targets, Dynamic-Type-style enlargement to 200% without clipping, safe areas, reduced motion.
+Constraints: zh-TW only; Google is the only provider on the formal site and nothing may imply others there; the test-only email/password form uses standard labelled inputs, normal password-manager autocomplete and busy/error states; no terms or privacy pages exist, so the consent line names them without links; Google button follows Google's identity branding (standard G, approved 「使用 Google 帳戶繼續」 label, neutral fill with a hairline edge); HIG touch targets, Dynamic-Type-style enlargement to 200% without clipping, safe areas, reduced motion.
 
 ## Direction contract
 

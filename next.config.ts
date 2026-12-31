@@ -23,6 +23,10 @@ const noIndexHeaders =
 
 const nextConfig: NextConfig = {
   turbopack: {},
+  env: {
+    NEXT_PUBLIC_TEST_EMAIL_SIGN_IN:
+      process.env.NEXT_PUBLIC_TEST_EMAIL_SIGN_IN === "true" ? "true" : "false",
+  },
   agentRules: false,
   headers: async () => noIndexHeaders,
   experimental: {
