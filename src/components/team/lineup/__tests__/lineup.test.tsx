@@ -634,7 +634,7 @@ it("blocks adding to a full bench only while no starter is being replaced", asyn
   const lineup: LineupView = {
     options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
     starting: [empty, empty, empty, empty, empty, empty],
-    liberos: [],
+    liberos: [{ id: "libero", position: Position.L }],
     substitutes: bench.map((id) => ({ id })),
   };
   const team = createTeam({ lineups: [lineup] });
@@ -643,7 +643,9 @@ it("blocks adding to a full bench only while no starter is being replaced", asyn
     http.get(`/api/teams/${team.id}/players`, () =>
       HttpResponse.json([
         ...bench.map((id) => createPlayer({ id, name: id })),
-        createPlayer({ id: "spare", name: "Spare" }),
+        createPlayer({ id: "libero", name: "Libero" }),
+        createPlayer({ id: "spare", name: "Spare", number: 22 }),
+        createPlayer({ id: "other", name: "Other", number: 44 }),
       ]),
     ),
   );
@@ -670,11 +672,19 @@ it("blocks adding to a full bench only while no starter is being replaced", asyn
   expect(spare()).toBeEnabled();
   expect(screen.queryByText("已達替補人數上限")).not.toBeInTheDocument();
 
-  await user.click(startingSlot());
+  await user.click(spare());
+  expect(screen.getAllByText("22")).toHaveLength(2);
+  await user.click(screen.getByRole("button", { name: "返回設定" }));
+  expect(screen.getByText("替補名單 (6/5)")).toBeVisible();
   await user.click(screen.getAllByRole("button", { name: "調整" })[0]!);
-  expect(spare()).toBeDisabled();
+  const other = () => screen.getByRole("button", { name: /Other/ });
+  expect(other()).toBeDisabled();
 
   await user.click(screen.getByRole("button", { name: /b1/ }));
-  expect(spare()).toBeEnabled();
+  expect(other()).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: /b2/ }));
+  expect(other()).toBeEnabled();
   expect(screen.queryByText("已達替補人數上限")).not.toBeInTheDocument();
+  await user.click(other());
+  expect(screen.getByText("替補名單 (5/5)")).toBeVisible();
 });
