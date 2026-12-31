@@ -39,13 +39,13 @@ const serveMatches = (games: GameSummaryView[]) => {
   const list = {
     games,
     holdReads: undefined as Promise<void> | undefined,
-    failReads: false,
-    failCreate: false,
+    isReadFailing: false,
+    isCreateFailing: false,
   };
   server.use(
     http.get("/api/games", async () => {
       if (list.holdReads) await list.holdReads;
-      if (list.failReads) return failure();
+      if (list.isReadFailing) return failure();
       return HttpResponse.json({
         gameSummaries: list.games,
         hasMore: false,
@@ -53,7 +53,7 @@ const serveMatches = (games: GameSummaryView[]) => {
       });
     }),
     http.post("/api/games", () => {
-      if (list.failCreate) {
+      if (list.isCreateFailing) {
         list.games = [matchRecordedElsewhere, ...list.games];
         return failure();
       }
@@ -85,12 +85,21 @@ const createMatch = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(within(dialog).getByRole("button", { name: "建立比賽" }));
 };
 
-const listed = (games: GameSummaryView[]) =>
+const waitForInitialList = (games: GameSummaryView[]) =>
   games.length
     ? screen.findByRole("link", { name: /獲勝/ })
     : screen.findByText("沒有比賽");
 
-const createdMatchLink = () => screen.findByRole("link", { name: /進行中/ });
+const waitForOverviewOpened = () =>
+  waitFor(() =>
+    expect(mockRouterPush).toHaveBeenCalledWith(overviewAddress(NEW_MATCH_ID)),
+  );
+
+const expectCreatedMatchListed = async () =>
+  expect(await screen.findByRole("link", { name: /進行中/ })).toHaveAttribute(
+    "href",
+    overviewAddress(NEW_MATCH_ID),
+  );
 
 describe("a match created from the home page", () => {
   beforeEach(() => {
@@ -110,25 +119,18 @@ describe("a match created from the home page", () => {
     const list = serveMatches(games);
     const cache: Cache = new Map();
     const { rerender } = render(renderHome(cache));
-    await listed(games);
+    await waitForInitialList(games);
 
     const readAgain = deferred();
     list.holdReads = readAgain.promise;
     await createMatch(user);
 
-    await waitFor(() =>
-      expect(mockRouterPush).toHaveBeenCalledWith(
-        overviewAddress(NEW_MATCH_ID),
-      ),
-    );
+    await waitForOverviewOpened();
     rerender(renderHome(cache, false));
     readAgain.release();
     rerender(renderHome(cache));
 
-    expect(await createdMatchLink()).toHaveAttribute(
-      "href",
-      overviewAddress(NEW_MATCH_ID),
-    );
+    await expectCreatedMatchListed();
   });
 
   it("is listed on return to home when the list was off screen during creation", async () => {
@@ -137,22 +139,15 @@ describe("a match created from the home page", () => {
     serveMatches(games);
     const cache: Cache = new Map();
     const { rerender } = render(renderHome(cache));
-    await listed(games);
+    await waitForInitialList(games);
 
     rerender(renderHome(cache, false));
     await createMatch(user);
-    await waitFor(() =>
-      expect(mockRouterPush).toHaveBeenCalledWith(
-        overviewAddress(NEW_MATCH_ID),
-      ),
-    );
+    await waitForOverviewOpened();
 
     rerender(renderHome(cache));
 
-    expect(await createdMatchLink()).toHaveAttribute(
-      "href",
-      overviewAddress(NEW_MATCH_ID),
-    );
+    await expectCreatedMatchListed();
   });
 
   it("opens the overview and closes the drawer when reading the list again fails, and lists the match on return", async () => {
@@ -161,15 +156,11 @@ describe("a match created from the home page", () => {
     const list = serveMatches(games);
     const cache: Cache = new Map();
     const { rerender } = render(renderHome(cache));
-    await listed(games);
+    await waitForInitialList(games);
 
-    list.failReads = true;
+    list.isReadFailing = true;
     await createMatch(user);
-    await waitFor(() =>
-      expect(mockRouterPush).toHaveBeenCalledWith(
-        overviewAddress(NEW_MATCH_ID),
-      ),
-    );
+    await waitForOverviewOpened();
     await settleReads();
 
     await waitFor(() =>
@@ -179,23 +170,20 @@ describe("a match created from the home page", () => {
       "哎呀，發球掛網！",
     );
 
-    list.failReads = false;
+    list.isReadFailing = false;
     rerender(renderHome(cache, false));
     rerender(renderHome(cache));
 
-    expect(await createdMatchLink()).toHaveAttribute(
-      "href",
-      overviewAddress(NEW_MATCH_ID),
-    );
+    await expectCreatedMatchListed();
   });
 
   it("leaves the list as it was when creating the match fails", async () => {
     const user = userEvent.setup();
     const games = [createGameSummary({ id: "game-1" })];
     const list = serveMatches(games);
-    list.failCreate = true;
+    list.isCreateFailing = true;
     render(renderHome(new Map()));
-    await listed(games);
+    await waitForInitialList(games);
 
     await createMatch(user);
     await screen.findByRole("alert");
