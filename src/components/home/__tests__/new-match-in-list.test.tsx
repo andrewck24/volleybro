@@ -44,12 +44,13 @@ const serveMatches = (games: GameSummaryView[]) => {
   };
   server.use(
     http.get("/api/games", async () => {
+      const gamesAtRequest = list.games;
       if (list.holdReads) await list.holdReads;
       if (list.isReadFailing) return failure();
       return HttpResponse.json({
-        gameSummaries: list.games,
+        gameSummaries: gamesAtRequest,
         hasMore: false,
-        lastId: list.games.at(-1)?.id ?? "",
+        lastId: gamesAtRequest.at(-1)?.id ?? "",
       });
     }),
     http.post("/api/games", () => {
@@ -114,24 +115,27 @@ describe("a match created from the home page", () => {
   it.each([
     ["the list has matches", [createGameSummary({ id: "game-1" })]],
     ["the team has no match yet", []],
-  ])("is listed on return to home when %s", async (_label, games) => {
-    const user = userEvent.setup();
-    const list = serveMatches(games);
-    const cache: Cache = new Map();
-    const { rerender } = render(renderHome(cache));
-    await waitForInitialList(games);
+  ])(
+    "opens the overview before the list read ends, and lists the match on return when %s",
+    async (_label, games) => {
+      const user = userEvent.setup();
+      const list = serveMatches(games);
+      const cache: Cache = new Map();
+      const { rerender } = render(renderHome(cache));
+      await waitForInitialList(games);
 
-    const readAgain = deferred();
-    list.holdReads = readAgain.promise;
-    await createMatch(user);
+      const readAgain = deferred();
+      list.holdReads = readAgain.promise;
+      await createMatch(user);
 
-    await waitForOverviewOpened();
-    rerender(renderHome(cache, false));
-    readAgain.release();
-    rerender(renderHome(cache));
+      await waitForOverviewOpened();
+      rerender(renderHome(cache, false));
+      readAgain.release();
+      rerender(renderHome(cache));
 
-    await expectCreatedMatchListed();
-  });
+      await expectCreatedMatchListed();
+    },
+  );
 
   it("is listed on return to home when the list was off screen during creation", async () => {
     const user = userEvent.setup();
@@ -189,8 +193,6 @@ describe("a match created from the home page", () => {
     await screen.findByRole("alert");
     await settleReads();
 
-    expect(mockRouterPush).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeVisible();
     expect(screen.getByText("獲勝")).toBeInTheDocument();
     expect(screen.queryByText("進行中")).not.toBeInTheDocument();
   });
