@@ -62,14 +62,15 @@ export const holdBackEntry = (onBack: () => boolean) => {
 };
 
 const leaveFor = (navigate: () => void) => {
-  releaseHeldEntry?.();
-  dropGuardEntry(navigate);
+  if (!releaseHeldEntry) return dropGuardEntry(navigate);
+  releaseHeldEntry();
+  afterTraversal(navigate);
 };
 
-export const useDropAbandonedGuardEntry = (isPageReady: boolean) => {
+export const useDropAbandonedGuardEntry = () => {
   useEffect(() => {
-    if (isPageReady && !releaseHeldEntry) dropGuardEntry(() => {});
-  }, [isPageReady]);
+    if (!releaseHeldEntry) dropGuardEntry(() => {});
+  }, []);
 };
 
 const previousPath = () => {

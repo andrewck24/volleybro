@@ -123,6 +123,31 @@ describe("the guard entry", () => {
     expect(window.location.pathname).toBe("/before");
   });
 
+  it("asks again at the next Back after the recorder stays", async () => {
+    const { result } = renderGuard(true);
+    await goBack();
+    act(() => result.current.cancelLeave());
+
+    await goBack();
+
+    expect(result.current.confirming).toBe(true);
+    expect(window.location.pathname).toBe("/guarded");
+  });
+
+  it("leaves nothing when turned on and off again before its removal has finished", async () => {
+    const { rerender } = renderGuard(true);
+    const removed = nextPop();
+    rerender({ active: false });
+    rerender({ active: true });
+    rerender({ active: false });
+    await act(() => removed);
+    await guardEntryGone();
+
+    await goBack();
+
+    expect(window.location.pathname).toBe("/before");
+  });
+
   it("does not undo a navigation that already left it", () => {
     const { unmount } = renderGuard(true);
     window.history.pushState(null, "", "/next");

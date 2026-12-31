@@ -111,7 +111,7 @@ const RecordingPage = ({
   const { isOn: isPreselecting } = useCausePreselection();
   const { retry, discard } = usePendingWritesContext();
   const tip = useScoreTip(isSetInProgress && !isEnteringRally);
-  useDropAbandonedGuardEntry(true);
+  useDropAbandonedGuardEntry();
 
   useClearReopenedCompletion(gameId, setIndex, isSetInProgress);
 

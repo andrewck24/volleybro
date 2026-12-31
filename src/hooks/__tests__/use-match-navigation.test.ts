@@ -76,8 +76,12 @@ describe("opening the overview", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("adds the overview when another page came before", () => {
-    stubPreviousEntries()("/home", RECORDING);
+  it.each([
+    ["another page", "/home"],
+    ["the overview of another match", "/game/game-2"],
+    ["another page of the same match", "/game/game-1/sets/0/entry"],
+  ])("adds the overview when %s came before", (_, previous) => {
+    stubPreviousEntries()(previous, "/game/game-1/sets/1/entry");
     const back = vi.spyOn(window.history, "back");
 
     navigation().openOverview("game-1");
@@ -156,17 +160,18 @@ describe("while Back is guarded", () => {
   it("navigates once when removing the entry never arrives", () => {
     openHistory(OVERVIEW);
     guard();
-    vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     const { openRecording } = navigation();
     vi.useFakeTimers();
 
     act(() => openRecording("game-1", 0));
     expect(push).not.toHaveBeenCalled();
 
-    act(() => vi.runOnlyPendingTimers());
+    act(() => vi.runAllTimers());
     act(() => window.dispatchEvent(new PopStateEvent("popstate")));
 
     expect(push).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
     window.history.replaceState(null, "");
   });
 });

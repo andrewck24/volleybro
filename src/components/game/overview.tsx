@@ -12,7 +12,7 @@ import { errorInsteadOf } from "@/lib/api/read-error";
 
 const GameOverview = ({ gameId }: { gameId: string }) => {
   const { game, error, isLoading, mutate } = useGame(gameId);
-  useDropAbandonedGuardEntry(!isLoading && Boolean(game));
+  useDropAbandonedGuardEntry();
   const readError = errorInsteadOf(game, error);
   if (readError)
     return <ReadErrorPage errors={[readError]} onRetry={() => mutate()} />;
