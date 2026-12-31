@@ -85,7 +85,7 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
         );
       })}
       <Separator content="以上為正式比賽 12 + 2 人名單" />
-      <div className="flex h-10 w-full items-center gap-2 px-2">
+      <div className="flex min-h-10 w-full flex-wrap items-center gap-x-2 px-2">
         <h3 className="text-lg font-medium text-muted-foreground">
           未入選名單
         </h3>

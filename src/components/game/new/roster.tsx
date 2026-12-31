@@ -146,7 +146,7 @@ const RosterFields = ({
           </Button>
         )}
       />
-      <div className="flex items-center gap-2 pt-2">
+      <div className="flex flex-wrap items-center gap-x-2 pt-2">
         <h3 className="text-body-list font-medium">從球隊加入</h3>
         {isFull && <BenchFullNotice id={benchFullId} />}
       </div>
