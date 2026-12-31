@@ -34,10 +34,6 @@ const isOnGuardEntry = () => window.history.state?.[GUARD] === true;
 const dropGuardEntry = (then: () => void) =>
   afterTraversal(() => (isOnGuardEntry() ? goBack(then) : then()));
 
-const dropAbandonedGuardEntry = () => {
-  if (!releaseHeldEntry) dropGuardEntry(() => {});
-};
-
 export const holdBackEntry = (onBack: () => boolean) => {
   let isReleased = false;
   let isListening = false;
@@ -70,6 +66,12 @@ const leaveFor = (navigate: () => void) => {
   dropGuardEntry(navigate);
 };
 
+export const useDropAbandonedGuardEntry = (isPageReady: boolean) => {
+  useEffect(() => {
+    if (isPageReady && !releaseHeldEntry) dropGuardEntry(() => {});
+  }, [isPageReady]);
+};
+
 const previousPath = () => {
   const { navigation } = window;
   const index = navigation?.currentEntry?.index ?? 0;
@@ -79,7 +81,6 @@ const previousPath = () => {
 
 export const useMatchNavigation = () => {
   const router = useRouter();
-  useEffect(dropAbandonedGuardEntry, []);
 
   return {
     openOverview: (gameId: string) =>

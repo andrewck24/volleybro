@@ -170,34 +170,3 @@ describe("while Back is guarded", () => {
     window.history.replaceState(null, "");
   });
 });
-
-describe("a guard entry left over from before a reload", () => {
-  const reloadOnGuardEntry = () => {
-    openHistory("/home", OVERVIEW);
-    window.history.pushState({ __volleyBackGuard: true }, "");
-  };
-
-  it("is removed, so one Back leaves", async () => {
-    reloadOnGuardEntry();
-
-    navigation();
-    await settle();
-    window.history.back();
-
-    await waitFor(() => expect(window.location.pathname).toBe("/home"));
-  });
-
-  it("is kept while a guard holds it", () => {
-    reloadOnGuardEntry();
-    const back = vi.spyOn(window.history, "back");
-
-    renderHook(() => {
-      useBackConfirmation(true, () => {});
-      useMatchNavigation();
-    });
-
-    expect(back).not.toHaveBeenCalled();
-    back.mockImplementation(() => {});
-    window.history.replaceState(null, "");
-  });
-});

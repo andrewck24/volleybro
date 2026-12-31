@@ -37,6 +37,7 @@ import { useCausePreselection } from "@/hooks/use-cause-preselection";
 import { useClearReopenedCompletion } from "@/hooks/use-clear-reopened-completion";
 import { useGame } from "@/hooks/use-data";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
+import { useDropAbandonedGuardEntry } from "@/hooks/use-match-navigation";
 import { usePendingWritesContext } from "@/hooks/use-pending-writes";
 import { useScoreTip } from "@/hooks/use-score-tip";
 import { errorInsteadOf, isMissing } from "@/lib/api/read-error";
@@ -110,6 +111,7 @@ const RecordingPage = ({
   const { isOn: isPreselecting } = useCausePreselection();
   const { retry, discard } = usePendingWritesContext();
   const tip = useScoreTip(isSetInProgress && !isEnteringRally);
+  useDropAbandonedGuardEntry(true);
 
   useClearReopenedCompletion(gameId, setIndex, isSetInProgress);
 
