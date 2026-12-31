@@ -9,7 +9,6 @@ import {
   ConflictQuestion,
   ResultQuestion,
 } from "@/components/game/settings/setting-question";
-import { type EditorControls } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
   deriveSetsWon,
@@ -24,7 +23,7 @@ import {
   type MatchResultRequest,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import type { SaveReports } from "@/hooks/use-reported-save";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
   describeResultChange,
@@ -42,14 +41,13 @@ const OUTCOMES = ["home", "draw", "away"] as const;
 
 export const MatchResultEditor = ({
   gameId,
-  controls: { isSaving, setIsSaving, close },
-  route,
-  onSaved,
-}: {
+  isSaving,
+  onUnchanged,
+  ...reports
+}: SaveReports & {
   gameId: string;
-  controls: EditorControls;
-  route?: ResultRoute;
-  onSaved: () => void;
+  isSaving: boolean;
+  onUnchanged: () => void;
 }) => {
   const { game, savedGame } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -66,13 +64,8 @@ export const MatchResultEditor = ({
     gameId,
     url: `/api/games/${gameId}/result`,
     expectationOf: matchResultExpectation,
-    route,
-    onSavingChange: setIsSaving,
     onSettled: () => setPending(null),
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
   if (!game) return null;
 
@@ -167,7 +160,7 @@ export const MatchResultEditor = ({
       submitRef={submitRef}
       onSubmit={() =>
         !isPreview
-          ? close()
+          ? onUnchanged()
           : request({ winner: choice, sets: [...chosenSets, ...endedUnsent] })
       }
     >

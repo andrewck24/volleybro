@@ -16,7 +16,8 @@ import {
 } from "@/components/ui/drawer";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGame } from "@/hooks/use-data";
-import type { ResultRoute } from "@/hooks/use-follow-result";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { gameActions } from "@/lib/features/game/game-slice";
 import { getSetScores } from "@/lib/features/game/helpers";
 import { useAppDispatch } from "@/lib/redux/hooks";
@@ -29,23 +30,16 @@ export const SetSummaryDrawer = ({
   open,
   onOpenChange,
   finalFocus,
-  onReopened,
 }: {
   gameId: string;
   setIndex: number;
   open: boolean;
   onOpenChange: () => void;
   finalFocus: RefObject<HTMLButtonElement | null>;
-  onReopened: () => void;
 }) => (
   <Drawer open={open} onOpenChange={onOpenChange}>
     <LargeDrawerContent bottomSpacing={24} finalFocus={finalFocus}>
-      <SetSummaryContent
-        key={setIndex}
-        gameId={gameId}
-        setIndex={setIndex}
-        onReopened={onReopened}
-      />
+      <SetSummaryContent key={setIndex} gameId={gameId} setIndex={setIndex} />
     </LargeDrawerContent>
   </Drawer>
 );
@@ -53,21 +47,27 @@ export const SetSummaryDrawer = ({
 const SetSummaryContent = ({
   gameId,
   setIndex,
-  onReopened,
 }: {
   gameId: string;
   setIndex: number;
-  onReopened: () => void;
 }) => {
   const dispatch = useAppDispatch();
+  const { openRecording } = useMatchNavigation();
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
-  const route: ResultRoute = {
-    page: "overview",
-    setIndex,
-    onLeave: onReopened,
-  };
   const scores = game && getSetScores(game, setIndex);
+
+  const openReopenedSet: SavedHandler = (change) => {
+    if (!change?.opened.includes(setIndex)) return;
+    openRecording(gameId, setIndex);
+    return "leaving";
+  };
+
+  const handleSettingSaved: SavedHandler = (change) => {
+    const outcome = openReopenedSet(change);
+    if (outcome !== "leaving") setIsSaved(true);
+    return outcome;
+  };
 
   const fixEntry = (entryId: string) => {
     if (!game) return;
@@ -120,12 +120,12 @@ const SetSummaryContent = ({
           <SetSettings
             gameId={gameId}
             setIndex={setIndex}
-            route={route}
-            onSaved={() => setIsSaved(true)}
+            onSaved={handleSettingSaved}
+            onLineupTargetSaved={openReopenedSet}
           />
         </TabsContent>
       </Tabs>
-      <EntriesEditDialog gameId={gameId} route={route} />
+      <EntriesEditDialog gameId={gameId} onSaved={openReopenedSet} />
     </>
   );
 };

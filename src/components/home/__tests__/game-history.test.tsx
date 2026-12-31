@@ -88,6 +88,9 @@ describe("the games list", () => {
     expect(won).toHaveTextContent("獲勝");
     expect(lost).toHaveTextContent("落敗");
     expect(open).toHaveTextContent("進行中");
+    expect(won).toHaveAttribute("href", "/game/game-1");
+    expect(lost).toHaveAttribute("href", "/game/game-2");
+    expect(open).toHaveAttribute("href", "/game/game-3");
   });
 
   it("keeps both teams' set scores in one scroll area per match", async () => {

@@ -1,14 +1,13 @@
 import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { useGame } from "@/hooks/use-data";
-import { useFollowResult, type ResultRoute } from "@/hooks/use-follow-result";
+import { useReportedSave, type SaveReports } from "@/hooks/use-reported-save";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
 import {
   withKnownEntries,
   type ResultChange,
-  type ResultDestination,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useState } from "react";
@@ -20,18 +19,13 @@ export const useResultCommand = <Expected, Requested>({
   gameId,
   url,
   expectationOf,
-  route,
-  onSavingChange,
   onSettled,
-  onSaved,
-}: {
+  ...reports
+}: SaveReports & {
   gameId: string;
   url: string;
   expectationOf: (game: GameView) => Expected;
-  route?: ResultRoute;
-  onSavingChange: (isSaving: boolean) => void;
   onSettled: () => void;
-  onSaved: (destination: ResultDestination) => void;
 }) => {
   const { savedGame, mutate } = useGame(gameId);
   const { toast } = useToast();
@@ -43,7 +37,7 @@ export const useResultCommand = <Expected, Requested>({
     requested: Requested;
   } | null>(null);
 
-  const follow = useFollowResult({ route, onSavingChange, onSettled, onSaved });
+  const report = useReportedSave({ ...reports, onSettled });
 
   const save = async (requested: Requested) => {
     try {
@@ -84,7 +78,7 @@ export const useResultCommand = <Expected, Requested>({
   };
 
   const send = (requested: Requested, change: ResultChange) =>
-    follow(change, () => save(requested));
+    report(change, () => save(requested));
 
   return { conflict, send, dismiss: () => setConflict(null) };
 };
