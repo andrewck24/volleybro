@@ -31,9 +31,9 @@ export const OptionButton = ({
       }
       onClick={disabledReason ? undefined : onClick}
       className={cn(
-        "grid h-auto min-h-12 grid-cols-[0.75rem_minmax(0,1fr)_0.75rem] gap-0 px-1 whitespace-normal",
+        "grid h-auto min-h-12 grid-cols-[1rem_minmax(0,1fr)_1rem] gap-0.5 border border-transparent px-0.5 whitespace-normal",
         disabledReason &&
-          "border border-dashed border-muted-foreground bg-card text-muted-foreground inset-ring-0",
+          "border-dashed border-muted-foreground bg-card text-muted-foreground inset-ring-0",
         className,
       )}
     >
@@ -45,7 +45,7 @@ export const OptionButton = ({
   if (!disabledReason) return button;
   return (
     <>
-      <span id={reasonId} className="sr-only">
+      <span id={reasonId} hidden>
         {disabledReason}
       </span>
       <Popover>
