@@ -1,0 +1,11 @@
+import { RiInformationLine } from "react-icons/ri";
+
+export const BenchFullNotice = ({ id }: { id: string }) => (
+  <p
+    id={id}
+    className="flex items-center gap-1 text-sm font-normal whitespace-nowrap text-muted-foreground"
+  >
+    <RiInformationLine aria-hidden />
+    已達替補人數上限
+  </p>
+);

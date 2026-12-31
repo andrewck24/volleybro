@@ -105,8 +105,10 @@ export const LineupOptions = ({
                 <ItemMedia variant="image">
                   <ItemAvatar alt={player?.name} fallback={<RiUserLine />} />
                 </ItemMedia>
-                <ItemContent>
-                  <ItemTitle className="h-6">{player?.name}</ItemTitle>
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="block h-6 w-full truncate">
+                    {player?.name}
+                  </ItemTitle>
                   <ItemDescription className="h-6">
                     {player?.number != null && `#${player.number}`}
                   </ItemDescription>
@@ -134,8 +136,10 @@ export const LineupOptions = ({
               <ItemMedia variant="image">
                 <ItemAvatar alt={player?.name} fallback={<RiUserLine />} />
               </ItemMedia>
-              <ItemContent>
-                <ItemTitle className="h-6">{player?.name}</ItemTitle>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="block h-6 w-full truncate">
+                  {player?.name}
+                </ItemTitle>
                 <ItemDescription className="h-6">
                   {player?.number != null && `#${player.number}`}
                 </ItemDescription>

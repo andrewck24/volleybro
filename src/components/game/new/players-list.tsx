@@ -25,7 +25,9 @@ export const PlayersList = ({
       {players.map((player) => (
         <Item key={player.id} role="listitem">
           <ItemContent className="min-w-0">
-            <ItemTitle className="wrap-anywhere">{player.name}</ItemTitle>
+            <ItemTitle className="block w-full truncate">
+              {player.name}
+            </ItemTitle>
             <ItemDescription>
               {player.number != null && `#${player.number}`}
             </ItemDescription>

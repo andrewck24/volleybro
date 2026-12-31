@@ -628,3 +628,53 @@ it("fills the first empty libero slot", async () => {
     ]),
   );
 });
+
+it("blocks adding to a full bench only while no starter is being replaced", async () => {
+  const bench = ["b1", "b2", "b3", "b4", "b5", "b6"];
+  const lineup: LineupView = {
+    options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
+    starting: [empty, empty, empty, empty, empty, empty],
+    liberos: [],
+    substitutes: bench.map((id) => ({ id })),
+  };
+  const team = createTeam({ lineups: [lineup] });
+  answerTeamRequests({ teams: [team] });
+  server.use(
+    http.get(`/api/teams/${team.id}/players`, () =>
+      HttpResponse.json([
+        ...bench.map((id) => createPlayer({ id, name: id })),
+        createPlayer({ id: "spare", name: "Spare" }),
+      ]),
+    ),
+  );
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  await screen.findByText("Spare");
+  await user.click(screen.getAllByRole("button", { name: "調整" })[0]!);
+  const spare = () => screen.getByRole("button", { name: /Spare/ });
+  expect(spare()).toBeDisabled();
+  expect(spare()).toHaveAccessibleDescription("已達替補人數上限");
+  expect(screen.getByText("已達替補人數上限")).toBeVisible();
+
+  const startingSlot = () =>
+    screen.getAllByText((_text, card) => card?.textContent === "", {
+      selector: "[data-player-card]",
+    })[1]!;
+  await user.click(startingSlot());
+  expect(spare()).toBeEnabled();
+  expect(screen.queryByText("已達替補人數上限")).not.toBeInTheDocument();
+
+  await user.click(startingSlot());
+  await user.click(screen.getAllByRole("button", { name: "調整" })[0]!);
+  expect(spare()).toBeDisabled();
+
+  await user.click(screen.getByRole("button", { name: /b1/ }));
+  expect(spare()).toBeEnabled();
+  expect(screen.queryByText("已達替補人數上限")).not.toBeInTheDocument();
+});

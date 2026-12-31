@@ -2,7 +2,7 @@
 import { DraftRow } from "@/components/game/new/draft-row";
 import { DraftQuestion } from "@/components/game/new/draft-question";
 import { PlayersList } from "@/components/game/new/players-list";
-import { OptionButton } from "@/components/game/option-button";
+import { BenchFullNotice } from "@/components/team/bench-full-notice";
 import { Button } from "@/components/ui/button";
 import {
   SegmentedPicker,
@@ -18,7 +18,7 @@ import {
   withLineupPlayerRemoved,
 } from "@/lib/features/team/lineup";
 import type { PlayerView } from "@/lib/features/team/types";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 export type RosterDraft = { index: number; lineup?: Lineup };
 
@@ -69,6 +69,7 @@ const RosterFields = ({
   players: PlayerView[];
 }) => {
   const [pendingIndex, setPendingIndex] = useState<number>();
+  const benchFullId = useId();
   const base = matchLineup(lineups[draft.index], players) ?? EMPTY_LINEUP;
   const lineup = matchLineup(draft.lineup, players) ?? base;
   const included = playersInLineup(lineup, players);
@@ -145,18 +146,23 @@ const RosterFields = ({
           </Button>
         )}
       />
-      <h3 className="pt-2 text-body-list font-medium">從球隊加入</h3>
+      <div className="flex items-center gap-2 pt-2">
+        <h3 className="text-body-list font-medium">從球隊加入</h3>
+        {isFull && <BenchFullNotice id={benchFullId} />}
+      </div>
       <PlayersList
         players={remaining}
         action={(player) => (
-          <OptionButton
+          <Button
+            type="button"
             variant="outline"
             aria-label={`加入 ${player.name}`}
-            disabledReason={isFull ? "已達替補人數上限" : undefined}
+            aria-describedby={isFull ? benchFullId : undefined}
+            disabled={isFull}
             onClick={() => handleAdd(player.id)}
           >
             加入
-          </OptionButton>
+          </Button>
         )}
       />
       <DraftQuestion
