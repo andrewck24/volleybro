@@ -13,6 +13,7 @@ import { getTeamsStats } from "@/lib/features/game/helpers/queries/team-stats.he
 import {
   describeResultChange,
   getSetScores,
+  isSetRecordable,
   matchStateOf,
   resultLabel,
   formatOf,
@@ -60,6 +61,7 @@ export {
   playerlessCausesOf,
   rallyOfDraft,
   getSetScores,
+  isSetRecordable,
   matchStateOf,
   resultLabel,
   WINNER_LABELS,

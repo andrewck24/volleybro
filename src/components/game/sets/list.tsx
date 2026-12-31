@@ -22,22 +22,22 @@ import {
 } from "@/components/ui/item";
 import {
   deriveGameResults,
-  isManuallyEnded,
   isSetEndedEarly,
   toScoredSet,
 } from "@/entities/game";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { usePageWindow } from "@/hooks/use-page-window";
 import { gameActions } from "@/lib/features/game/game-slice";
 import {
   getSetScores,
+  isSetRecordable,
   matchStateOf,
   WINNER_LABELS,
 } from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   RiAddLine,
@@ -49,7 +49,7 @@ import {
 
 export const SetsList = ({ game }: { game: GameView }) => {
   const gameId = game.id;
-  const router = useRouter();
+  const { openRecording } = useMatchNavigation();
   const dispatch = useAppDispatch();
   const loadSetLineup = useLoadSetLineup(gameId);
   const pending = useAppSelector((state) => state.pendingWrites.pending);
@@ -68,7 +68,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
         <ul className="-mx-4 divide-y divide-border border-y">
           {game.sets.map((set, index) => {
             const result = results[index];
-            const finished = !!result || isManuallyEnded(match.result);
+            const finished = !isSetRecordable(game, index);
             const status = result
               ? WINNER_LABELS[result.winner]
               : finished
@@ -94,7 +94,7 @@ export const SetsList = ({ game }: { game: GameView }) => {
                       aria-label={`第 ${index + 1} 局 ${status}${end} ${home}：${away}${unsent}`}
                       onClick={(event) => {
                         if (!finished) {
-                          router.push(`/game/${gameId}/sets/${index}/entry`);
+                          openRecording(gameId, index);
                           return;
                         }
                         dispatch(gameActions.closeEntryEdit());
@@ -219,9 +219,6 @@ export const SetsList = ({ game }: { game: GameView }) => {
         open={summary.isOpen}
         onOpenChange={summary.close}
         finalFocus={rowOpener}
-        onReopened={() =>
-          router.push(`/game/${gameId}/sets/${selectedSet}/entry`)
-        }
       />
     </div>
   );

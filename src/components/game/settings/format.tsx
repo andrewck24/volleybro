@@ -3,12 +3,10 @@ import { SettingEditor } from "@/components/custom/setting-editor";
 import { Choice, ChoiceGroup } from "@/components/game/settings/choice-group";
 import { PointsField } from "@/components/game/settings/points-field";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
-import {
-  SettingRow,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { SettingRow } from "@/components/game/settings/setting-row";
 import { isMaxSetsBelowStarted, NEW_PLAYING_FORMAT } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { SavedHandler, SaveReports } from "@/hooks/use-reported-save";
 import {
   matchFormatOf,
   MATCH_FORMATS,
@@ -129,15 +127,16 @@ export const FormatRow = ({
   onSaved,
 }: {
   game: GameView;
-  onSaved: () => void;
+  onSaved: SavedHandler;
 }) => (
-  <SettingRow label={LABEL} value={describe(formatOf(game))}>
-    {(controls) => (
+  <SettingRow label={LABEL} value={describe(formatOf(game))} onSaved={onSaved}>
+    {({ isSaving, setIsSaving, reportSaved }) => (
       <SavedEditor
         gameId={game.id}
         stored={formatOf(game)}
-        controls={controls}
-        onSaved={onSaved}
+        isSaving={isSaving}
+        onSavingChange={setIsSaving}
+        onSaved={reportSaved}
       />
     )}
   </SettingRow>
@@ -146,13 +145,12 @@ export const FormatRow = ({
 const SavedEditor = ({
   gameId,
   stored,
-  controls: { isSaving, setIsSaving, close },
-  onSaved,
-}: {
+  isSaving,
+  ...reports
+}: SaveReports & {
   gameId: string;
   stored: Format;
-  controls: EditorControls;
-  onSaved: () => void;
+  isSaving: boolean;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -163,11 +161,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "FORMAT_CHANGED",
     apply: withFormat,
-    onSavingChange: setIsSaving,
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
 
   return (
@@ -175,7 +169,7 @@ const SavedEditor = ({
       title={LABEL}
       description={DESCRIPTION}
       isValid={draft.value !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !change.question}
       submitRef={submitRef}
       onSubmit={() => change.submit(draft.value!)}
     >
@@ -183,6 +177,7 @@ const SavedEditor = ({
       <SettingQuestion
         setting={LABEL}
         game={game}
+        isSaving={isSaving}
         change={change}
         describe={describe}
         returnFocusTo={submitRef}

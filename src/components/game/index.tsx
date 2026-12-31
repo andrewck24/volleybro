@@ -279,12 +279,7 @@ const Interval = ({
           新的一局
         </NewSetButton>
         <Dialog open={isNewSetOpen} onOpenChange={setIsNewSetOpen}>
-          <SetOptions
-            gameId={gameId}
-            setIndex={newSetIndex}
-            isNewSet
-            replaceOnStart
-          />
+          <SetOptions gameId={gameId} setIndex={newSetIndex} isNewSet />
         </Dialog>
         {isMatchOpen && (
           <Button

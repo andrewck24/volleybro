@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useState, type RefObject } from "react";
 
 export type GameSheet = "stats" | "settings";
@@ -56,7 +57,7 @@ export const GameSheets = ({
     </Dialog>
     <Dialog open={sheet === "settings"} onOpenChange={onClose}>
       <DialogContent size="lg" finalFocus={openers.settings}>
-        <SettingsSheet gameId={gameId} setIndex={setIndex} />
+        <SettingsSheet gameId={gameId} setIndex={setIndex} onClose={onClose} />
       </DialogContent>
     </Dialog>
   </>
@@ -65,13 +66,24 @@ export const GameSheets = ({
 const SettingsSheet = ({
   gameId,
   setIndex,
+  onClose,
 }: {
   gameId: string;
   setIndex: number;
+  onClose: () => void;
 }) => {
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
-  const onSaved = () => setIsSaved(true);
+
+  const closeOnSetChange: SavedHandler = (change) => {
+    if (!change) return;
+    if ([...change.opened, ...change.ended].includes(setIndex)) onClose();
+  };
+
+  const handleSaved: SavedHandler = (change) => {
+    setIsSaved(true);
+    closeOnSetChange(change);
+  };
 
   return (
     <>
@@ -84,11 +96,12 @@ const SettingsSheet = ({
           <SetSettings
             gameId={gameId}
             setIndex={setIndex}
-            onSaved={onSaved}
+            onSaved={handleSaved}
+            onLineupTargetSaved={closeOnSetChange}
             showSummary
           />
         </SettingsSection>
-        {game && <MatchSettings game={game} onSaved={onSaved} />}
+        {game && <MatchSettings game={game} onSaved={handleSaved} />}
       </SettingsTabs>
     </>
   );

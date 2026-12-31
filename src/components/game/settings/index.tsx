@@ -16,6 +16,7 @@ import {
   isManuallyEnded,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useSaveMatchInfo } from "@/hooks/use-save-match-info";
 import { useLoadSetLineup } from "@/hooks/use-load-set-lineup";
 import {
@@ -31,11 +32,13 @@ export const SetSettings = ({
   gameId,
   setIndex,
   onSaved,
+  onLineupTargetSaved,
   showSummary = false,
 }: {
   gameId: string;
   setIndex: number;
-  onSaved: () => void;
+  onSaved: SavedHandler;
+  onLineupTargetSaved: SavedHandler;
   showSummary?: boolean;
 }) => {
   const { game } = useGame(gameId);
@@ -66,6 +69,7 @@ export const SetSettings = ({
               gameId={gameId}
               setIndex={setIndex}
               isNewSet={false}
+              onTargetSaved={onLineupTargetSaved}
               isSaving={isSaving}
               onSavingChange={setIsSaving}
             />
@@ -79,13 +83,16 @@ export const SetSettings = ({
               : "提前結束並選擇勝負"
           }
           isDestructive={!result}
+          onSaved={onSaved}
         >
-          {(controls) => (
+          {({ isSaving, setIsSaving, reportSaved, close }) => (
             <SetResultEditor
               gameId={gameId}
               setIndex={setIndex}
-              controls={controls}
-              onSaved={onSaved}
+              isSaving={isSaving}
+              onSavingChange={setIsSaving}
+              onSaved={reportSaved}
+              onUnchanged={close}
             />
           )}
         </SettingRow>
@@ -99,9 +106,9 @@ export const MatchSettings = ({
   onSaved,
 }: {
   game: GameView;
-  onSaved: () => void;
+  onSaved: SavedHandler;
 }) => {
-  const saveMatchInfo = useSaveMatchInfo(game.id, onSaved);
+  const saveMatchInfo = useSaveMatchInfo(game.id, () => onSaved(null));
   const match = matchStateOf(game);
   const setsWon = deriveSetsWon(game.sets);
 
@@ -133,12 +140,15 @@ export const MatchSettings = ({
                 : `目前${setsWon.home > setsWon.away ? "獲勝" : "落敗"} ${setsWon.home}：${setsWon.away}`
           }
           isDestructive={!match.isOver}
+          onSaved={onSaved}
         >
-          {(controls) => (
+          {({ isSaving, setIsSaving, reportSaved, close }) => (
             <MatchResultEditor
               gameId={game.id}
-              controls={controls}
-              onSaved={onSaved}
+              isSaving={isSaving}
+              onSavingChange={setIsSaving}
+              onSaved={reportSaved}
+              onUnchanged={close}
             />
           )}
         </SettingRow>

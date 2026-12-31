@@ -1,4 +1,3 @@
-import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
 import { UnconfirmedSetDialog } from "@/components/game/unconfirmed-set-dialog";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import type { GameView } from "@/lib/features/game/types";
@@ -48,7 +47,9 @@ const leaveAlert = () =>
 
 describe("UnconfirmedSetDialog dismissal", () => {
   beforeEach(async () => {
-    await new Promise<void>((resolve) => afterBackConfirmation(resolve));
+    await waitFor(() =>
+      expect(window.history.state?.__volleyBackGuard).not.toBe(true),
+    );
     push.mockClear();
   });
 

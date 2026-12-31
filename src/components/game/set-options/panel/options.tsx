@@ -30,7 +30,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { newSetConfirmation, type NewSetConfirmation } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
-import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
+import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import { fromLineupDraft, withKnownEntries } from "@/lib/features/game/helpers";
@@ -45,7 +45,6 @@ import {
 } from "@/lib/features/game/types";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { useAppSelector } from "@/lib/redux/hooks";
-import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { RiArrowRightLine, RiSaveLine, RiUserLine } from "react-icons/ri";
@@ -55,7 +54,6 @@ export const Options = ({
   gameId,
   setIndex,
   newSetTargetScore,
-  replaceOnStart,
   targetScoreRow,
   confirmed,
   onConfirmedChange,
@@ -65,14 +63,13 @@ export const Options = ({
   gameId: string;
   setIndex: number;
   newSetTargetScore: number | null;
-  replaceOnStart: boolean;
   targetScoreRow: ReactNode;
   confirmed: NewSetConfirmation | undefined;
   onConfirmedChange: (confirmed: NewSetConfirmation) => void;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const isNewSet = newSetTargetScore !== null;
-  const router = useRouter();
+  const { openRecording } = useMatchNavigation();
   const { toast } = useToast();
   const { lineups } = useAppSelector((state) => state.lineup);
   const { hasPairedReplacePosition } = useReplacePosition();
@@ -108,14 +105,7 @@ export const Options = ({
         revalidate: false,
       });
       if (!isNewSet) toast({ title: "成功", description: "本局設定已儲存" });
-      if (isNewSet) {
-        const destination = `/game/${gameId}/sets/${setIndex}/entry`;
-        afterBackConfirmation(() =>
-          replaceOnStart
-            ? router.replace(destination)
-            : router.push(destination),
-        );
-      }
+      if (isNewSet) openRecording(gameId, setIndex);
     } catch (error) {
       if (
         error instanceof ApiClientError &&

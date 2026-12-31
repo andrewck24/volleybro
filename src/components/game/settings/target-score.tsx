@@ -1,13 +1,11 @@
 "use client";
 import { SettingEditor } from "@/components/custom/setting-editor";
 import { PointsField } from "@/components/game/settings/points-field";
-import {
-  SettingRow,
-  type EditorControls,
-} from "@/components/game/settings/setting-row";
+import { SettingRow } from "@/components/game/settings/setting-row";
 import { SettingQuestion } from "@/components/game/settings/setting-question";
 import { deriveGameResults } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { SavedHandler, SaveReports } from "@/hooks/use-reported-save";
 import { usePointsDraft } from "@/hooks/use-points-draft";
 import { useSettingChange } from "@/hooks/use-setting-change";
 import {
@@ -78,7 +76,7 @@ export const TargetScoreRow = ({
 }: {
   gameId: string;
   setIndex: number;
-  onSaved: () => void;
+  onSaved: SavedHandler;
 }) => {
   const { game } = useGame(gameId);
   const stored = game?.sets[setIndex]?.targetScore ?? null;
@@ -87,14 +85,16 @@ export const TargetScoreRow = ({
     <SettingRow
       label={LABEL}
       value={stored === null ? "尚未設定" : `${stored} 分`}
+      onSaved={onSaved}
     >
-      {(controls) => (
+      {({ isSaving, setIsSaving, reportSaved }) => (
         <SavedEditor
           gameId={gameId}
           setIndex={setIndex}
           stored={stored}
-          controls={controls}
-          onSaved={onSaved}
+          isSaving={isSaving}
+          onSavingChange={setIsSaving}
+          onSaved={reportSaved}
         />
       )}
     </SettingRow>
@@ -105,14 +105,13 @@ const SavedEditor = ({
   gameId,
   setIndex,
   stored,
-  controls: { isSaving, setIsSaving, close },
-  onSaved,
-}: {
+  isSaving,
+  ...reports
+}: SaveReports & {
   gameId: string;
   setIndex: number;
   stored: number | null;
-  controls: EditorControls;
-  onSaved: () => void;
+  isSaving: boolean;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
@@ -123,11 +122,7 @@ const SavedEditor = ({
     stored,
     conflictReason: "TARGET_SCORE_CHANGED",
     apply: (game, value) => withTargetScore(game, setIndex, value),
-    onSavingChange: setIsSaving,
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    ...reports,
   });
   const warning =
     game && points.value !== null && endingOf(game, setIndex, points.value);
@@ -137,7 +132,7 @@ const SavedEditor = ({
       title={titleOf(setIndex)}
       description={RULE}
       isValid={points.value !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !change.question}
       submitRef={submitRef}
       onSubmit={() => change.submit(points.value!)}
     >
@@ -152,6 +147,7 @@ const SavedEditor = ({
       <SettingQuestion
         setting={LABEL}
         game={game}
+        isSaving={isSaving}
         change={change}
         describe={(points) => `${points} 分`}
         returnFocusTo={submitRef}

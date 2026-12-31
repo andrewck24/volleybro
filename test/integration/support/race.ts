@@ -23,3 +23,13 @@ export const beforeNextGuardedWrite = (
     };
   });
 };
+
+export const beforeNextBulkWrite = (write: () => Promise<unknown>) => {
+  const original = GameModel.bulkWrite.bind(GameModel);
+  return vi
+    .spyOn(GameModel, "bulkWrite")
+    .mockImplementationOnce(async (...args) => {
+      await write();
+      return original(...args);
+    });
+};

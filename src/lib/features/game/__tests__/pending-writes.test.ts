@@ -1,4 +1,9 @@
 import { EntryType } from "@/entities/game";
+import { ralliesTo, rallyTo } from "@test/support/fixtures/rallies";
+import {
+  createScoredGame,
+  createScoredSet,
+} from "@test/support/fixtures/scored-game";
 import { currentLineups } from "@test/support/fixtures/lineup-writes";
 import {
   applyFlushedEntries,
@@ -428,5 +433,31 @@ describe("queued substitutions", () => {
     const merged = applyFlushedEntries(game(), 0, confirmed as never);
 
     expect(onCourt(merged)).toEqual(["p2"]);
+  });
+});
+
+describe("applyFlushedEntries in a match ended by hand", () => {
+  const manual = { winner: "home", endedBy: "manual" };
+  const flushed = (entries: object[]) =>
+    applyFlushedEntries(
+      {
+        ...createScoredGame(createScoredSet(25, 23, { win: true })),
+        result: manual,
+      } as unknown as GameView,
+      0,
+      entries as never,
+    );
+
+  it("opens the match when the last rally went to the other side", () => {
+    expect(flushed(ralliesTo(25, 23).with(-1, rallyTo(23, 25)))).toMatchObject({
+      result: null,
+      sets: [{ result: null }],
+    });
+  });
+
+  it("leaves the match over when the answer holds a late rally of another device", () => {
+    expect(flushed([...ralliesTo(25, 23), rallyTo(24, 25)])!.result).toEqual(
+      manual,
+    );
   });
 });

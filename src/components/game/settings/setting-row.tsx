@@ -13,13 +13,15 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { useEditorViewport } from "@/hooks/use-editor-viewport";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { cn } from "@/lib/utils";
 import { useState, type ReactNode } from "react";
 import { RiArrowRightSLine } from "react-icons/ri";
 
-export type EditorControls = {
+type EditorControls = {
   isSaving: boolean;
   setIsSaving: (isSaving: boolean) => void;
+  reportSaved: SavedHandler;
   close: () => void;
 };
 
@@ -28,6 +30,7 @@ export const SettingRow = ({
   value,
   onOpen,
   onCloseRequest,
+  onSaved,
   fitVisibleViewport = false,
   isDestructive = false,
   children,
@@ -36,6 +39,7 @@ export const SettingRow = ({
   value: ReactNode;
   onOpen?: () => void;
   onCloseRequest?: () => boolean;
+  onSaved?: SavedHandler;
   fitVisibleViewport?: boolean;
   isDestructive?: boolean;
   children: (controls: EditorControls) => ReactNode;
@@ -54,6 +58,14 @@ export const SettingRow = ({
     }
     if (open) onOpen?.();
     setIsOpen(open);
+  };
+
+  const close = () => setIsOpen(false);
+
+  const reportSaved: SavedHandler = (change) => {
+    const outcome = onSaved?.(change);
+    if (outcome !== "leaving") close();
+    return outcome;
   };
 
   return (
@@ -95,7 +107,7 @@ export const SettingRow = ({
         }
         style={viewport && { ...viewport, transitionProperty: "none" }}
       >
-        {children({ isSaving, setIsSaving, close: () => setIsOpen(false) })}
+        {children({ isSaving, setIsSaving, reportSaved, close })}
       </DialogContent>
     </Dialog>
   );

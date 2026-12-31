@@ -1,5 +1,4 @@
 import Game from "@/components/game";
-import { afterBackConfirmation } from "@/hooks/use-back-confirmation";
 import {
   createScoredGame,
   createScoredSet,
@@ -12,10 +11,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
-beforeEach(async () => {
-  await new Promise<void>((resolve) => afterBackConfirmation(resolve));
-  push.mockClear();
-});
+beforeEach(() => push.mockClear());
 
 it.each(["recording", "between sets"])(
   "opens the match overview from %s",

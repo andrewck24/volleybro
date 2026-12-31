@@ -11,18 +11,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useGame } from "@/hooks/use-data";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useState } from "react";
 
 export const SetOptions = ({
   gameId,
   setIndex,
   isNewSet,
-  replaceOnStart = false,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
-  replaceOnStart?: boolean;
 }) => {
   return (
     <DialogContent size="lg">
@@ -30,7 +29,6 @@ export const SetOptions = ({
         gameId={gameId}
         setIndex={setIndex}
         isNewSet={isNewSet}
-        replaceOnStart={replaceOnStart}
       />
     </DialogContent>
   );
@@ -40,19 +38,25 @@ export const SetOptionsSheet = ({
   gameId,
   setIndex,
   isNewSet,
-  replaceOnStart = false,
+  onTargetSaved,
   isSaving = false,
   onSavingChange,
 }: {
   gameId: string;
   setIndex: number;
   isNewSet: boolean;
-  replaceOnStart?: boolean;
+  onTargetSaved?: SavedHandler;
   isSaving?: boolean;
   onSavingChange?: (isSaving: boolean) => void;
 }) => {
   const { game } = useGame(gameId);
   const [isSaved, setIsSaved] = useState(false);
+
+  const handleTargetSaved: SavedHandler = (change) => {
+    const outcome = onTargetSaved?.(change);
+    if (outcome !== "leaving") setIsSaved(true);
+    return outcome;
+  };
 
   return (
     <>
@@ -71,8 +75,7 @@ export const SetOptionsSheet = ({
           gameId={gameId}
           setIndex={setIndex}
           isNewSet={isNewSet}
-          replaceOnStart={replaceOnStart}
-          onSaved={() => setIsSaved(true)}
+          onSaved={handleTargetSaved}
           onSavingChange={onSavingChange}
         />
       </DialogBody>

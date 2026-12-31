@@ -2,7 +2,6 @@ import {
   EntryType,
   isHomeServingAtEntry,
   deriveSetPhase,
-  isManuallyEnded,
   lineupAtEntry,
   rowOfCourtPosition,
   scoreAfter,
@@ -16,6 +15,7 @@ import {
   canClearCause,
   draftOfRally,
   draftSides,
+  isSetRecordable,
   preselectedCauseOf,
 } from "@/lib/features/game/helpers";
 import type {
@@ -68,7 +68,7 @@ const initialize: CaseReducer<
   const { game, setIndex } = action.payload;
   const set = game.sets[setIndex];
   const entryIndex = set?.entries?.length || 0;
-  const { isSetInProgress, isSetPoint } = deriveSetPhase(set, entryIndex);
+  const { isSetPoint } = deriveSetPhase(set, entryIndex);
   const isServing = isHomeServingAtEntry(set, entryIndex);
   const isSameSet = state.id === game.id && state.setIndex === setIndex;
   state.id = game.id;
@@ -77,7 +77,7 @@ const initialize: CaseReducer<
     scores: scoreAt(set?.entries, entryIndex),
     entryIndex,
     isServing,
-    isSetInProgress: isSetInProgress && !isManuallyEnded(game.result),
+    isSetInProgress: isSetRecordable(game, setIndex),
     isSetPoint,
     panel: state.general.status.panel,
   };

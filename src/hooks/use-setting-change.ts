@@ -1,5 +1,7 @@
 import { useToast } from "@/components/ui/use-toast";
+import { isManuallyEnded } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import { useReportedSave, type SaveReports } from "@/hooks/use-reported-save";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
 import {
@@ -20,24 +22,24 @@ export const useSettingChange = <T>({
   stored,
   conflictReason,
   apply,
-  onSavingChange,
-  onSaved,
-}: {
+  ...reports
+}: SaveReports & {
   gameId: string;
   url: string;
   stored: T | null;
   conflictReason: string;
   apply: (game: GameView, value: T) => GameView;
-  onSavingChange: (isSaving: boolean) => void;
-  onSaved: () => void;
 }) => {
   const { game, mutate } = useGame(gameId);
   const { toast } = useToast();
   const [expected, setExpected] = useState(stored);
   const [question, setQuestion] = useState<Question<T> | null>(null);
 
-  const send = async (requested: T) => {
-    onSavingChange(true);
+  const settle = () =>
+    setQuestion((asked) => (asked?.kind === "result" ? null : asked));
+  const report = useReportedSave({ ...reports, onSettled: settle });
+
+  const save = async (requested: T) => {
     try {
       const saved = await apiClient<GameView>(url, {
         method: "PUT",
@@ -47,27 +49,31 @@ export const useSettingChange = <T>({
       void mutate((known) => withKnownEntries(saved, known), {
         revalidate: false,
       });
-      onSaved();
+      return true;
     } catch (error) {
       if (error instanceof ApiClientError && error.reason === conflictReason) {
         const current = error.current as T;
         void mutate((known) => known && apply(known, current), {
-          revalidate: false,
+          revalidate:
+            isManuallyEnded(game?.result) ||
+            game?.sets.some(({ result }) => isManuallyEnded(result)),
         });
         setExpected(current);
         setQuestion({ kind: "conflict", requested, current });
-        return;
+        return false;
       }
       showErrorToast(error, toast);
-    } finally {
-      onSavingChange(false);
+      return false;
     }
   };
+
+  const send = (requested: T, change: ResultChange | null) =>
+    report(change, () => save(requested));
 
   const submit = (requested: T) => {
     const change = game && describeResultChange(game, apply(game, requested));
     if (change) setQuestion({ kind: "result", requested, change });
-    else void send(requested);
+    else void send(requested, null);
   };
 
   return { question, submit, send, dismiss: () => setQuestion(null) };

@@ -88,14 +88,14 @@ describe("CreateForm", () => {
       ),
     );
     expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.queryByText("球員已新增")).not.toBeInTheDocument();
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
   });
 
   it("opens the new player from the window without a success toast", async () => {
     const onCreated = vi.fn();
     await setup({ onCreated });
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith("player-1"));
-    expect(screen.queryByText("球員已新增")).not.toBeInTheDocument();
+    expect(screen.queryByText("成功")).not.toBeInTheDocument();
   });
 
   it("offers the role field only once an email makes it an invitation", async () => {

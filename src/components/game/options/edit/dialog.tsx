@@ -4,15 +4,16 @@ import { EntriesEdit, type SendState } from "@/components/game/options/edit";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";
 import { useEditingGuard } from "@/hooks/use-editing-guard";
+import type { SavedHandler } from "@/hooks/use-reported-save";
 import { useAppSelector } from "@/lib/redux/hooks";
 import { useRef, useState } from "react";
 
 export const EntriesEditDialog = ({
   gameId,
-  onReopened,
+  onSaved,
 }: {
   gameId: string;
-  onReopened?: () => void;
+  onSaved?: SavedHandler;
 }) => {
   const isEditing = useAppSelector((state) =>
     Boolean(state.game.editing.entryDraft.id),
@@ -22,8 +23,10 @@ export const EntriesEditDialog = ({
   const [guardsBack, setGuardsBack] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const isUnsaved = send === "unsaved" || send === "signed-out";
-  const { confirming, confirmLeave, cancelLeave, leaveWith } =
-    useBackConfirmation(guardsBack, leaveEditing);
+  const { confirming, confirmLeave, cancelLeave } = useBackConfirmation(
+    guardsBack,
+    leaveEditing,
+  );
 
   const changeSend = (next: SendState) => {
     setSend(next);
@@ -72,7 +75,7 @@ export const EntriesEditDialog = ({
           gameId={gameId}
           writing={writing}
           onSendChange={changeSend}
-          onReopened={onReopened && (() => leaveWith(onReopened))}
+          onSaved={onSaved}
         />
         <DraftQuestion
           open={send !== "sending" && (isClosing || confirming)}

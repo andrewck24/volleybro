@@ -1,10 +1,14 @@
 import { useToast } from "@/components/ui/use-toast";
 import { GameReason } from "@/entities/errors";
 import { useGame } from "@/hooks/use-data";
+import { useReportedSave, type SaveReports } from "@/hooks/use-reported-save";
 import { apiClient, ApiClientError } from "@/lib/api/api-client";
 import { ERROR_MESSAGES } from "@/lib/api/error-messages";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
-import { withKnownEntries } from "@/lib/features/game/helpers";
+import {
+  withKnownEntries,
+  type ResultChange,
+} from "@/lib/features/game/helpers";
 import type { GameView } from "@/lib/features/game/types";
 import { useState } from "react";
 
@@ -15,14 +19,13 @@ export const useResultCommand = <Expected, Requested>({
   gameId,
   url,
   expectationOf,
-  onSavingChange,
-  onSaved,
-}: {
+  onSettled,
+  ...reports
+}: SaveReports & {
   gameId: string;
   url: string;
   expectationOf: (game: GameView) => Expected;
-  onSavingChange: (isSaving: boolean) => void;
-  onSaved: () => void;
+  onSettled: () => void;
 }) => {
   const { savedGame, mutate } = useGame(gameId);
   const { toast } = useToast();
@@ -34,8 +37,9 @@ export const useResultCommand = <Expected, Requested>({
     requested: Requested;
   } | null>(null);
 
-  const send = async (requested: Requested) => {
-    onSavingChange(true);
+  const report = useReportedSave({ ...reports, onSettled });
+
+  const save = async (requested: Requested) => {
     try {
       const saved = await apiClient<GameView>(url, {
         method: "PUT",
@@ -45,7 +49,7 @@ export const useResultCommand = <Expected, Requested>({
       void mutate((known) => withKnownEntries(saved, known), {
         revalidate: false,
       });
-      onSaved();
+      return true;
     } catch (error) {
       const reason = error instanceof ApiClientError ? error.reason : null;
       if (
@@ -57,7 +61,7 @@ export const useResultCommand = <Expected, Requested>({
           setExpected(expectationOf(current));
           if (reason === GameReason.RESULT_CHANGED) {
             setConflict({ current, requested });
-            return;
+            return false;
           }
         }
       }
@@ -69,10 +73,12 @@ export const useResultCommand = <Expected, Requested>({
         }),
         variant: "error",
       });
-    } finally {
-      onSavingChange(false);
+      return false;
     }
   };
+
+  const send = (requested: Requested, change: ResultChange) =>
+    report(change, () => save(requested));
 
   return { conflict, send, dismiss: () => setConflict(null) };
 };

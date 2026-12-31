@@ -9,7 +9,6 @@ import {
   ConflictQuestion,
   ResultQuestion,
 } from "@/components/game/settings/setting-question";
-import { type EditorControls } from "@/components/game/settings/setting-row";
 import {
   deriveGameResults,
   isManuallyEnded,
@@ -21,6 +20,7 @@ import {
   type SetResultRequest,
 } from "@/entities/game";
 import { useGame } from "@/hooks/use-data";
+import type { SaveReports } from "@/hooks/use-reported-save";
 import { useResultCommand } from "@/hooks/use-result-command";
 import {
   describeResultChange,
@@ -28,6 +28,7 @@ import {
   getTeamNames,
   resultLabel,
   WINNER_LABELS,
+  type ResultChange,
 } from "@/lib/features/game/helpers";
 import { useRef, useState } from "react";
 
@@ -36,19 +37,21 @@ const SIDES = ["home", "away"] as const;
 export const SetResultEditor = ({
   gameId,
   setIndex,
-  controls: { isSaving, setIsSaving, close },
-  onSaved,
-}: {
+  isSaving,
+  onUnchanged,
+  ...reports
+}: SaveReports & {
   gameId: string;
   setIndex: number;
-  controls: EditorControls;
-  onSaved: () => void;
+  isSaving: boolean;
+  onUnchanged: () => void;
 }) => {
   const { game } = useGame(gameId);
   const submitRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<TeamSide | null>(null);
   const [pending, setPending] = useState<{
     requested: SetResultRequest;
+    change: ResultChange;
   } | null>(null);
   const { conflict, send, dismiss } = useResultCommand<
     SetResultExpectation,
@@ -57,11 +60,8 @@ export const SetResultEditor = ({
     gameId,
     url: `/api/games/${gameId}/sets/result?si=${setIndex}`,
     expectationOf: (game) => setResultExpectation(game, setIndex),
-    onSavingChange: setIsSaving,
-    onSaved: () => {
-      close();
-      onSaved();
-    },
+    onSettled: () => setPending(null),
+    ...reports,
   });
   const set = game?.sets[setIndex];
   if (!game || !set) return null;
@@ -79,16 +79,24 @@ export const SetResultEditor = ({
     ? deriveGameResults(applySetResult(game, setIndex, null)).sets[setIndex]
     : null;
 
-  const request = (requested: SetResultRequest) => setPending({ requested });
+  const request = (requested: SetResultRequest) =>
+    setPending({
+      requested,
+      change: describeResultChange(
+        game,
+        applySetResult(game, setIndex, requested),
+        { setIndex },
+      ),
+    });
 
   return (
     <SettingEditor
       title={title}
       description={`${name}的勝負`}
       isValid={choice !== null}
-      isSaving={isSaving}
+      isSaving={isSaving && !pending}
       submitRef={submitRef}
-      onSubmit={() => (isPreview || !saved ? request(choice) : close())}
+      onSubmit={() => (isPreview || !saved ? request(choice) : onUnchanged())}
     >
       <div className="flex flex-col gap-4">
         <ResultBox
@@ -123,18 +131,12 @@ export const SetResultEditor = ({
       </div>
       {pending && (
         <ResultQuestion
-          change={describeResultChange(
-            game,
-            applySetResult(game, setIndex, pending.requested),
-            { setIndex },
-          )}
+          change={pending.change}
+          isLoading={isSaving}
           teams={teams}
           returnFocusTo={submitRef}
           onCancel={() => setPending(null)}
-          onConfirm={() => {
-            setPending(null);
-            void send(pending.requested);
-          }}
+          onConfirm={() => void send(pending.requested, pending.change)}
         />
       )}
       {conflict && (

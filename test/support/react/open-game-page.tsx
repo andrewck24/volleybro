@@ -44,6 +44,9 @@ export const openRecordingPage = (
     options,
   );
 
+export const querySettingsSheet = () =>
+  screen.queryByRole("dialog", { name: "比賽設定", hidden: true });
+
 export const openOverviewPage = (game: ScoredGame) =>
   openWhenReady(<GameOverview gameId="game-1" />, game, () =>
     screen.findByRole("button", { name: /^新增一局/ }),

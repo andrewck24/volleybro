@@ -14,15 +14,17 @@ import { server } from "@test/support/msw/server";
 import {
   openRecordingPage,
   openOverviewPage,
+  querySettingsSheet,
 } from "@test/support/react/open-game-page";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { byScore } from "@test/support/fixtures/results";
 
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   usePathname: () => "/game/game-1",
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, back: vi.fn() }),
 }));
 
 const withTarget = (
@@ -151,6 +153,58 @@ describe("editing a set's target score", () => {
     expect(puts).toHaveLength(0);
   });
 
+  it("says 已儲存 only in the lineup window when the target is changed there", async () => {
+    const game = createScoredGame(createScoredSet(13, 9));
+    answerTarget(() => HttpResponse.json(withTarget(game, 0, 21, null)));
+    const { user } = await openRecordingPage(game);
+    await user.click(screen.getByRole("button", { name: "比賽設定" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+    );
+    await user.click(await targetRow());
+    await typeCustom(user, "21");
+    await user.click(done());
+
+    const lineup = await screen.findByRole("dialog", { name: "第 1 局設定" });
+    expect(await within(lineup).findByText("已儲存")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(lineup).not.toBeInTheDocument());
+    expect(settings()).toBeVisible();
+    expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
+  });
+
+  it("closes the sheet when a target changed in the lineup window ends the set", async () => {
+    const game = createScoredGame(createScoredSet(21, 13));
+    answerTarget(() => HttpResponse.json(withTarget(game, 0, 21, true)));
+    const { user } = await openRecordingPage(game);
+    await user.click(screen.getByRole("button", { name: "比賽設定" }));
+    await user.click(
+      await screen.findByRole("button", { name: /^先發陣容與發球權/ }),
+    );
+    await user.click(await targetRow());
+    await typeCustom(user, "21");
+    await user.click(done());
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "結束第 1 局",
+      }),
+    );
+
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "新的一局" })).toBeVisible();
+  });
+
+  it("sends an unchanged target on 完成 and closes", async () => {
+    const game = createScoredGame(createScoredSet(13, 9));
+    const puts = answerTarget(() => HttpResponse.json(game));
+    const { user } = await openRecordingPage(game);
+    await openEditor(user);
+    await user.click(done());
+
+    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    expect(puts).toEqual([{ si: "0", body: { expected: 25, requested: 25 } }]);
+  });
+
   it("discards the input on 取消", async () => {
     const puts = answerTarget(() => HttpResponse.json(base));
     const { user } = await openRecordingPage(
@@ -166,7 +220,7 @@ describe("editing a set's target score", () => {
     expect(puts).toHaveLength(0);
   });
 
-  it("asks before a target ends the set, and stays on the list when the page moves to the interval", async () => {
+  it("asks before a target ends the set, then closes the sheet and shows the between-sets screen", async () => {
     const game = createScoredGame(createScoredSet(23, 10));
     const puts = answerTarget(() =>
       HttpResponse.json(withTarget(game, 0, 21, true)),
@@ -194,17 +248,40 @@ describe("editing a set's target score", () => {
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "結束第 1 局" }));
 
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
-    expect(
-      within(settings()).getByText("第 1 局 · 獲勝 23：10"),
-    ).toBeInTheDocument();
-    await user.keyboard("{Escape}");
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(editor()).not.toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "新的一局" }),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "比賽設定" })).toHaveFocus(),
     );
+  });
+
+  it("closes the sheet after a target ends the set and its match", async () => {
+    const game = createScoredGame(
+      createScoredSet(25, 10, { win: true }),
+      createScoredSet(23, 10),
+    );
+    const bestOfThree = {
+      ...game,
+      info: { ...game.info, format: { ...game.info.format, maxSets: 3 } },
+    };
+    answerTarget(() =>
+      HttpResponse.json({
+        ...withTarget(bestOfThree, 1, 21, true),
+        result: byScore(true),
+      }),
+    );
+    const { user } = await openRecordingPage(bestOfThree, 1);
+    await openEditor(user);
+
+    await typeCustom(user, "21");
+    await user.click(done());
+    await user.click(screen.getByRole("button", { name: "結束比賽" }));
+
+    await waitFor(() => expect(querySettingsSheet()).not.toBeInTheDocument());
+    expect(editor(1)).not.toBeInTheDocument();
   });
 
   it("closes only the question on Escape and keeps the input", async () => {
@@ -246,9 +323,6 @@ describe("editing a set's target score", () => {
     await user.click(screen.getByRole("button", { name: "25 分" }));
     await user.click(done());
     await user.click(screen.getByRole("button", { name: "恢復第 1 局" }));
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    await user.keyboard("{Escape}");
     expect(await screen.findByTestId("recording-controls")).toBeInTheDocument();
     await waitFor(() =>
       expect(
@@ -552,16 +626,10 @@ describe("the target score of other sets", () => {
       within(question).getByRole("button", { name: "恢復比賽" }),
     );
 
-    await waitFor(() => expect(editor()).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/game/game-1/sets/0/entry"),
+    );
     expect(puts).toEqual([{ si: "0", body: { expected: 21, requested: 25 } }]);
-    expect(
-      within(screen.getByRole("dialog", { name: /^第 1 局 ·/ })).getByText(
-        "已儲存",
-      ),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /^先發陣容與發球權/ }));
-    expect(screen.queryByText("已儲存")).not.toBeInTheDocument();
   });
 
   it("starts a set with the chosen target, which survives a look at a player", async () => {
@@ -596,6 +664,9 @@ describe("the target score of other sets", () => {
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toMatchObject({ targetScore: 21 });
     expect(targetPuts).toHaveLength(0);
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/game/game-1/sets/1/entry"),
+    );
   });
 });
 
@@ -678,6 +749,24 @@ describe("editing the match format", () => {
     );
     expect(within(settings()).getByText("已儲存")).toBeInTheDocument();
     expect(await targetRow()).toHaveAccessibleName("目標分數 25 分");
+  });
+
+  it("sends an unchanged format on 完成 and closes", async () => {
+    const game = withFormat(
+      createScoredGame(createScoredSet(13, 9)),
+      bestOf(3),
+    );
+    const puts = answerFormat(() => HttpResponse.json(game));
+    const { user } = await openRecordingPage(game);
+    await openFormat(user);
+    await user.click(done());
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("dialog", { name: "賽制" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(puts).toEqual([{ expected: bestOf(3), requested: bestOf(3) }]);
   });
 
   it("asks for a deciding-set target only when the format has a deciding set", async () => {
