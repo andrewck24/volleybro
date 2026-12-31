@@ -157,13 +157,20 @@ describe("while Back is guarded", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("navigates once when removing the entry never arrives", () => {
+  it.each([
+    ["while the guard is up", true],
+    ["just after the guard ended", false],
+  ])("goes back and navigates once when removal stalls %s", (_, isHeld) => {
     openHistory(OVERVIEW);
-    guard();
+    const { rerender } = renderHook(
+      ({ active }) => useBackConfirmation(active, () => {}),
+      { initialProps: { active: true } },
+    );
     const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
     const { openRecording } = navigation();
     vi.useFakeTimers();
 
+    if (!isHeld) rerender({ active: false });
     act(() => openRecording("game-1", 0));
     expect(push).not.toHaveBeenCalled();
 
@@ -172,6 +179,5 @@ describe("while Back is guarded", () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(back).toHaveBeenCalledTimes(1);
-    window.history.replaceState(null, "");
   });
 });

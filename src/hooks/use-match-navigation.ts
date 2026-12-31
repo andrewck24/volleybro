@@ -13,12 +13,23 @@ const afterTraversal = (run: () => void) => {
   else run();
 };
 
+const isOnGuardEntry = () => window.history.state?.[GUARD] === true;
+
+const forgetGuardEntry = () => {
+  if (isOnGuardEntry())
+    window.history.replaceState(
+      { ...window.history.state, [GUARD]: false },
+      "",
+    );
+};
+
 const goBack = (then: (hasArrived: boolean) => void) => {
   const settle = (hasArrived: boolean) => {
     window.removeEventListener("popstate", handlePop);
     clearTimeout(timeout);
     const queued = waiting!;
     waiting = undefined;
+    if (!hasArrived) forgetGuardEntry();
     then(hasArrived);
     queued.forEach(afterTraversal);
   };
@@ -28,8 +39,6 @@ const goBack = (then: (hasArrived: boolean) => void) => {
   const timeout = setTimeout(() => settle(false), TRAVERSAL_TIMEOUT_MS);
   window.history.back();
 };
-
-const isOnGuardEntry = () => window.history.state?.[GUARD] === true;
 
 const dropGuardEntry = (then: () => void) =>
   afterTraversal(() => (isOnGuardEntry() ? goBack(then) : then()));
@@ -62,9 +71,8 @@ export const holdBackEntry = (onBack: () => boolean) => {
 };
 
 const leaveFor = (navigate: () => void) => {
-  if (!releaseHeldEntry) return dropGuardEntry(navigate);
-  releaseHeldEntry();
-  afterTraversal(navigate);
+  releaseHeldEntry?.();
+  dropGuardEntry(navigate);
 };
 
 export const useDropAbandonedGuardEntry = () => {
