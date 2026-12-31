@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/components/ui/use-toast";
 import { PlayerRole } from "@/entities/player";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useLeavePageWarning } from "@/hooks/use-leave-page-warning";
@@ -51,7 +50,6 @@ export function CreateForm({
   onCreated,
 }: CreateFormProps) {
   const router = useRouter();
-  const { toast } = useToast();
   const { mutate } = useSWRConfig();
 
   const [submitError, setSubmitError] = useState<ErrorMessage>();
@@ -87,7 +85,6 @@ export function CreateForm({
           body: JSON.stringify(data),
         },
       );
-      toast({ title: "成功", description: "球員已新增" });
       mutate(`/api/teams/${teamId}/players`);
       clearDraft();
       if (onCreated) {
