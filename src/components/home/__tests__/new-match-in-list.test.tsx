@@ -155,11 +155,12 @@ describe("a match created from the home page", () => {
     );
   });
 
-  it("opens the overview and closes the drawer when reading the list again fails", async () => {
+  it("opens the overview and closes the drawer when reading the list again fails, and lists the match on return", async () => {
     const user = userEvent.setup();
     const games = [createGameSummary({ id: "game-1" })];
     const list = serveMatches(games);
-    render(renderHome(new Map()));
+    const cache: Cache = new Map();
+    const { rerender } = render(renderHome(cache));
     await listed(games);
 
     list.failReads = true;
@@ -173,6 +174,18 @@ describe("a match created from the home page", () => {
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "哎呀，發球掛網！",
+    );
+
+    list.failReads = false;
+    rerender(renderHome(cache, false));
+    rerender(renderHome(cache));
+
+    expect(await createdMatchLink()).toHaveAttribute(
+      "href",
+      overviewAddress(NEW_MATCH_ID),
     );
   });
 
