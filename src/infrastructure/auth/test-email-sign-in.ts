@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
-export const TEST_SITE_ORIGIN = "https://volleybro-test.vercel.app";
+const TEST_SITE_ORIGIN = "https://volleybro-test.vercel.app";
 const TEST_SITE_HOST = "volleybro-test.vercel.app";
 const TEST_SITE_DB = "test";
 
