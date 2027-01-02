@@ -7,7 +7,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
   createFixture,
   createFixtureAuth,
-} from "../test/signed-in/session-fixture.ts";
+} from "../test/signed-in/support/session-fixture.ts";
 import { freePort } from "./free-port.ts";
 
 function waitForExit(child: ChildProcess) {
@@ -54,9 +54,10 @@ async function main() {
     const baseURL = `http://127.0.0.1:${port}`;
     const secret = randomBytes(32).toString("base64url");
     const auth = createFixtureAuth(client.db(), baseURL, secret);
-    const [owner, outsider] = await Promise.all([
+    const [owner, outsider, recorder] = await Promise.all([
       createFixture(auth, "owner@example.invalid", "Synthetic owner"),
       createFixture(auth, "outsider@example.invalid", "Synthetic outsider"),
+      createFixture(auth, "recorder@example.invalid", "Synthetic recorder"),
     ]);
 
     const env = Object.fromEntries(
@@ -108,6 +109,7 @@ async function main() {
           SIGNED_IN_BASE_URL: baseURL,
           SIGNED_IN_OWNER: JSON.stringify(owner),
           SIGNED_IN_OUTSIDER: JSON.stringify(outsider),
+          SIGNED_IN_RECORDER: JSON.stringify(recorder),
         },
         stdio: "inherit",
       },

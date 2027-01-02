@@ -2,12 +2,14 @@
 import { substituteLimit } from "@/lib/features/team/lineup";
 import { PanelContent } from "@/components/custom/panel";
 import { PickerRow } from "@/components/custom/picker-row";
+import { BenchFullNotice } from "@/components/team/bench-full-notice";
 import { Button } from "@/components/ui/button";
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import { LineupOptionMode, type PlayerView } from "@/lib/features/team/types";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { useId } from "react";
 import { RiArrowLeftSLine, RiUserFollowLine, RiUserLine } from "react-icons/ri";
 
 interface SubstitutesProps {
@@ -24,6 +26,8 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
   const limit = substituteLimit(liberoCount);
   const isSubstituteFull = substituteCount >= limit;
   const isEditingStarting = status.editingMember.index != null;
+  const isAddingBlocked = isSubstituteFull && !isEditingStarting;
+  const benchFullId = useId();
 
   const handleSubstituteClick = (player: PlayerView, index: number) => {
     if (isEditingStarting) {
@@ -47,7 +51,7 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
           list: "",
         }),
       );
-    } else if (!isSubstituteFull) {
+    } else {
       dispatch(lineupActions.addSubstitutePlayer(player.id));
     }
   };
@@ -75,11 +79,18 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
             icon={<RiUserFollowLine className="size-6" />}
             code={player.number}
             label={player.name}
+            truncate
             onClick={() => handleSubstituteClick(player, index)}
           />
         );
       })}
       <Separator content="以上為正式比賽 12 + 2 人名單" />
+      <div className="flex min-h-10 w-full flex-wrap items-center gap-x-2 px-2">
+        <h3 className="text-lg font-medium text-muted-foreground">
+          未入選名單
+        </h3>
+        {isAddingBlocked && <BenchFullNotice id={benchFullId} />}
+      </div>
       {others.map((player) => {
         return (
           <PickerRow
@@ -87,6 +98,9 @@ export const Substitutes = ({ players, others }: SubstitutesProps) => {
             icon={<RiUserLine className="size-6" />}
             code={player.number}
             label={player.name}
+            truncate
+            disabled={isAddingBlocked}
+            describedBy={isAddingBlocked ? benchFullId : undefined}
             onClick={() => handleOtherClick(player)}
           />
         );

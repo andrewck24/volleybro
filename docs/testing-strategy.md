@@ -128,6 +128,6 @@ Place shared test code under `test/support/`, import it as `@test/support/...`, 
 
 A helper starts inside the test file that needs it. When a second test file needs the same one, move it into the matching test support directory and keep a single implementation. Check that directory before writing any helper.
 
-`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only tests that use a database import it, including script tests. Shared Node script test code goes under `scripts/__tests__/support/`, imported by relative path.
+`test/setup/` wires Vitest and no test imports it. `test/integration/support/` needs the database driver, so only tests that use a database import it, including script tests. `test/signed-in/support/` holds the helpers of the signed-in browser test. Shared Node script test code goes under `scripts/__tests__/support/`, imported by relative path.
 
 A mock belongs in a setup file only when _every_ test in that project needs it to run at all, such as browser API stubs and database connection setup, never business-logic fakes. A mock whose return value changes between tests stays inline in the test file.
