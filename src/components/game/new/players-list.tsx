@@ -24,8 +24,10 @@ export const PlayersList = ({
     <ItemGroup className="flex flex-col">
       {players.map((player) => (
         <Item key={player.id} role="listitem">
-          <ItemContent className="min-w-0">
-            <ItemTitle className="wrap-anywhere">{player.name}</ItemTitle>
+          <ItemContent className="min-w-[min(6rem,100%)]">
+            <ItemTitle className="block w-full truncate">
+              {player.name}
+            </ItemTitle>
             <ItemDescription>
               {player.number != null && `#${player.number}`}
             </ItemDescription>
