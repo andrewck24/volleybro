@@ -6,6 +6,8 @@ import {
 } from "@playwright/test";
 import { signedInUser } from "./support/signed-in-user";
 
+const SUMMARY_DEDUPING_INTERVAL_MS = 2000;
+
 async function body<T>(response: APIResponse | Response): Promise<T> {
   expect(response.ok(), `${response.url()} ${response.status()}`).toBe(true);
   return response.json();
@@ -91,7 +93,9 @@ test("after the list deduplication interval, home shows the recorded score and m
   const scoredSet = page.getByRole("button", { name: "第 1 局 進行中 1：0" });
   await expect(scoredSet).toBeVisible();
 
-  await page.waitForTimeout(Math.max(0, lastListRead + 2000 - Date.now()));
+  await page.waitForTimeout(
+    Math.max(0, lastListRead + SUMMARY_DEDUPING_INTERVAL_MS - Date.now()),
+  );
   await page.getByRole("button", { name: "回到首頁" }).click();
   const listed = page.getByRole("link", { name: /Synthetic recorders/ });
   await expect(listed).toHaveAttribute("href", overview);
@@ -118,7 +122,9 @@ test("after the list deduplication interval, home shows the recorded score and m
     .getByRole("dialog", { name: "比賽設定" })
     .getByRole("button", { name: "關閉" })
     .click();
-  await page.waitForTimeout(Math.max(0, lastListRead + 2000 - Date.now()));
+  await page.waitForTimeout(
+    Math.max(0, lastListRead + SUMMARY_DEDUPING_INTERVAL_MS - Date.now()),
+  );
   await page.getByRole("button", { name: "回到首頁" }).click();
   await expect(listed).toHaveAccessibleName(/獲勝/);
 });
