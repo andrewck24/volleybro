@@ -1,7 +1,12 @@
-import { expect, test, type APIResponse } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIResponse,
+  type Response,
+} from "@playwright/test";
 import { signedInUser } from "./signed-in-user";
 
-async function body<T>(response: APIResponse): Promise<T> {
+async function body<T>(response: APIResponse | Response): Promise<T> {
   expect(response.ok(), `${response.url()} ${response.status()}`).toBe(true);
   return response.json();
 }
