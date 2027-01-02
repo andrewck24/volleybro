@@ -83,7 +83,7 @@ When work must wait or move to another session, push the branch and keep one wor
 3. Run `pre-pr-review`: one Standards reviewer and one Spec reviewer. Add another only for a check these two cannot do.
 4. Classify and fix the findings, rerun the affected checks and `pnpm verify:all`, and review again by the table below until neither axis has a blocking finding. Whoever implemented applies the fixes the review spelled out; the rest go to one fresh subagent in a batch.
 5. When the change alters tests or program behavior, audit the tests once, as [Test audit](.agents/skills/pre-pr-review/SKILL.md#test-audit) in `pre-pr-review` says. Documents, pure renames and releases are exempt. Classify and fix its findings as in step 4.
-6. An agent that did not write the code checks user-visible behavior in the real interface. After a later fix, check only what it affects. Docs and tooling are exempt. If the interface cannot be reached, write `not verified` and why in the pull request, and leave it to the developer at G2.
+6. An agent that did not write the code checks user-visible behavior in the real interface, and puts the result in `## Evidence` of the pull request. After a later fix, check only what it affects. Docs and tooling are exempt. Leave to the developer only what no agent can check, such as behavior that needs a real phone, and write it as `not verified`, with the reason.
 
 | Finding      | Meaning                                                                                                                                                                                                                                          | Action                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
@@ -130,7 +130,7 @@ Check each screenshot against [Detail and alignment](DESIGN.md#detail-and-alignm
 
 A large diff needs a Code Tour. Its input, `.scratch/artifact/code-tour.json`, and its rules are described by `pnpm artifact code-tour build --help`. Fetch `origin/main`, run `pnpm artifact code-tour build`, and after pushing the reviewed head run `pnpm artifact code-tour publish <PR>`.
 
-When the developer needs to test, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
+For what step 6 of the Pre-PR gate leaves to the developer, deploy the head to [`volleybro-test`](docs/release-runbook.md#test-project-deployment) and give the URL, the head and the steps; do not hand out an app preview.
 
 Give each remaining risk an issue, reusing an existing owner. Check CI for the exact head, then ask for G2. The developer accepts by saying so or by merging. A new commit cancels an earlier acceptance, unless it only merges `main` and needs no review by the table above. That merge commit then becomes the reviewed head.
 
