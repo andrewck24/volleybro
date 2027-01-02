@@ -53,7 +53,6 @@ export const SUPPORTING_FEATURES: Feature[] = [
 export const LINKS = {
   author: "https://www.linkedin.com/in/li-wei-tseng-andrew/",
   github: "https://github.com/andrewck24/volleybro",
-  feedback: "https://github.com/andrewck24/volleybro/discussions",
 };
 
 export const rallyLabel = (rally: Rally) => {

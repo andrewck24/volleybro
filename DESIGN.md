@@ -281,14 +281,14 @@ The large Drawer sheet is `calc(100dvh - var(--safe-area-inset-top))` tall, so i
 
 ### Surfaces and stacking
 
-| Situation                                                     | Surface                                    |
-| ------------------------------------------------------------- | ------------------------------------------ |
-| A decision to confirm, or a notice that blocks                | `AlertDialog`                              |
-| A form (new game excepted), a sheet or a detail               | `Dialog`                                   |
-| One setting of a sheet                                        | Setting editor, a `Dialog` above the sheet |
-| Team switcher, theme picker, new game and the rally summaries | Bottom `Drawer`                            |
-| A choice for one field, or a short status detail              | `Select` or `Popover`                      |
-| An outcome not shown in place                                 | Toast                                      |
+| Situation                                                     | Surface                                            |
+| ------------------------------------------------------------- | -------------------------------------------------- |
+| A decision to confirm, or a notice that blocks                | `AlertDialog`                                      |
+| A form (new game excepted), a sheet or a detail               | `Dialog`                                           |
+| One setting of a page or sheet                                | Setting editor, a `Dialog` above its page or sheet |
+| Team switcher, theme picker, new game and the rally summaries | Bottom `Drawer`                                    |
+| A choice for one field, or a short status detail              | `Select` or `Popover`                              |
+| An outcome not shown in place                                 | Toast                                              |
 
 Modal surfaces stack in the order they open, and closing one uncovers the one beneath: a setting editor above its sheet and its question above the editor, the rally edit dialog above the summary it was opened from, and a discard confirmation above its form. A popover or select opens above the dialog that holds it, the expanded recording summary covers the recording controls, and a toast sits above everything.
 
@@ -367,12 +367,12 @@ Glass belongs only to floating header, back and close controls; other icon actio
 
 - **Confirmation** (`AlertDialog`): no header controls; a left-aligned title and description; it closes only through its footer actions or when its task completes (a setting editor's question also on `Esc`), with Cancel on the leading side of a row (bottom of a stack) and the default action trailing (top of a stack). On phones two buttons share one row at equal width; the footer stacks them only when one label does not fit half the row on one line, or when there are three or more. A destructive action uses the `outline-destructive` button and never the filled primary: it takes the same base variant as Cancel with destructive text, named `<cancel variant>-destructive` (Cancel is `outline`, so the two match except for the text color).
 - **Form** (`Dialog`): the page header's three areas, close leading and the title centered, with the primary action in `DialogFooter`.
-- **Setting editor** (`Dialog` above the sheet that holds its row): the fields represented by that row, with a text 取消 leading, the title centered and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a colored score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked, and a draw says 和局 with no side tinted.
+- **Setting editor** (`Dialog` above the page or sheet that holds its row): the fields represented by that row, with a text 取消 leading, the title centered and a text 完成 trailing in `primary-text`, and no footer. Its question before a change to a result is a Confirmation that shows result cards: the winning half has a tinted panel, an underline and a colored score, `primary` when we win and `destructive` when the opponent wins, with 勝方 for screen readers; a set in progress is unmarked, and a draw says 和局 with no side tinted.
 - **Result screen** (a setting editor): its top box states the winner with a 2px border, `primary` when we win, `destructive` when the opponent wins and `muted-foreground` for 和局. A choice that differs from the stored result is a preview: the border is dashed and the box says 預覽，尚未儲存, so neither the color nor the line style is the only sign. Rows that end a set or a match show their label in `destructive-text`.
 
 The new match window asks before it closes a layer with unsaved input, except 賽制. 繼續編輯 keeps that layer and its draft open.
 
-A dialog that carries an action closes only after the action succeeds; the question of a setting editor also closes when the save fails, and the editor under it keeps the input. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it and shows 已儲存 in the sheet's header, or closes the sheet too when the change ends or opens the set on the recording page. A question that leads to another page stays visible and busy until that page has opened.
+A dialog that carries an action closes only after the action succeeds; the question of a setting editor also closes when the save fails, and the editor under it keeps the input. Only its body scrolls, so the header stays in view, and a later step of a multi-step dialog puts back in the leading area. A setting editor cannot be closed while it saves; a saved change closes it; a sheet shows 已儲存 in its header, or closes too when the change ends or opens the set on the recording page. A question that leads to another page stays visible and busy until that page has opened.
 
 ### Item-first data surfaces
 
