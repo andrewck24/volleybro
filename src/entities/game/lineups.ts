@@ -136,6 +136,8 @@ type CourtPlayer = SetLineupPlayer & {
 
 const COURT_POSITIONS = 6;
 
+const MANUAL_LIBERO_REPLACE_MODE = 0;
+
 export type CourtRow = "front" | "back";
 
 export const rowOfCourtPosition = (courtPosition: number): CourtRow =>
@@ -188,6 +190,9 @@ export function lineupAtEntry(
     set,
     set.entries.slice(0, entryIndex),
   );
+
+  if (options.liberoReplaceMode === MANUAL_LIBERO_REPLACE_MODE)
+    return { starting, liberos };
 
   const replacedAt = starting.findIndex(
     (player, index) =>

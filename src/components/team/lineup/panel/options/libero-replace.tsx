@@ -87,7 +87,7 @@ export const LiberoReplaceTrigger = () => {
           <RiQuestionLine />
           <AlertTitle>手動替換自由球員</AlertTitle>
           <AlertDescription>
-            記錄比賽過程中不會隨著輪轉自動替換自由球員，仍可以手動替換。
+            記錄比賽過程中不會隨著輪轉自動替換自由球員。
           </AlertDescription>
         </Alert>
       ) : (
