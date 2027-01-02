@@ -1,21 +1,13 @@
 import { expect, test } from "@playwright/test";
-import type { createFixture } from "./session-fixture";
-
-type Fixture = Awaited<ReturnType<typeof createFixture>>;
-
-function fixture(name: "OWNER" | "OUTSIDER"): Fixture {
-  const input = process.env[`SIGNED_IN_${name}`];
-  if (!input) throw new Error("Run this suite through `pnpm test:signed-in`");
-  return JSON.parse(input) as Fixture;
-}
+import { signedInUser } from "./signed-in-user";
 
 test("a visitor is refused, an owner keeps a new team, and another user cannot read or change it", async ({
   browser,
   request,
   baseURL,
 }) => {
-  const owner = fixture("OWNER");
-  const outsider = fixture("OUTSIDER");
+  const owner = signedInUser("OWNER");
+  const outsider = signedInUser("OUTSIDER");
   const anonymousWrite = await request.post("/api/teams", {
     data: { name: "Denied" },
   });
