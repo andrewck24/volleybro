@@ -15,6 +15,8 @@ export type LineupPlayer = {
   sub?: { id: string | null; entryIndex: { in?: number; out?: number } };
 };
 
+export const MANUAL_LIBERO_REPLACE_MODE = 0;
+
 export type Lineup = {
   options: {
     liberoReplaceMode: 0 | 1 | 2;

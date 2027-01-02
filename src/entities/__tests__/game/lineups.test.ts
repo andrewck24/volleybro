@@ -130,6 +130,40 @@ describe("lineupAtEntry", () => {
     expect(ids(starting)).toEqual(["l1", "p2", "p3", "p4", "p5", "p6"]);
   });
 
+  it.each([
+    ["serves", true],
+    ["receives", false],
+  ])(
+    "replaces nobody in manual mode while the home side %s",
+    (_side, isServing) => {
+      const set = setOf({
+        liberoReplaceMode: 0,
+        liberoReplacePosition: Position.MB,
+      });
+
+      const { starting, liberos } = lineupAtEntry(set, 0, isServing);
+
+      expect(ids(starting)).toEqual(["p1", "p2", "p3", "p4", "p5", "p6"]);
+      expect(ids(liberos)).toEqual(["l1"]);
+    },
+  );
+
+  it("keeps replacing automatically for a team with two liberos", () => {
+    const set = setOf({
+      liberoReplaceMode: 2,
+      liberoReplacePosition: Position.MB,
+      liberos: [
+        { gamePlayerId: "l1", position: Position.L },
+        { gamePlayerId: "s2", position: Position.L },
+      ],
+    });
+
+    const { starting, liberos } = lineupAtEntry(set, 0, true);
+
+    expect(ids(starting)).toEqual(["p1", "p2", "p3", "p4", "l1", "p6"]);
+    expect(ids(liberos)).toEqual(["p5", "s2"]);
+  });
+
   const cameOn: Swap[] = [[12, "s1", "p2"]];
   const wentBack: Swap[] = [
     [11, "s1", "p2"],

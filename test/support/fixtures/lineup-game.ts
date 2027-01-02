@@ -53,6 +53,7 @@ export const createLineupGame = ({
   entries = [],
   swaps = [],
   liberoReplacePosition = Position.NONE,
+  liberoReplaceMode = liberoReplacePosition === Position.NONE ? 0 : 1,
   serve = "home",
   numberless = [],
 }: {
@@ -65,6 +66,7 @@ export const createLineupGame = ({
     | Position.OH
     | Position.MB
     | Position.OP;
+  liberoReplaceMode?: 0 | 1 | 2;
   serve?: "home" | "away";
   numberless?: string[];
 } = {}) => {
@@ -72,7 +74,7 @@ export const createLineupGame = ({
   const [firstSet] = base.sets;
   const startingLineups = {
     home: {
-      options: { liberoReplaceMode: 0 as const, liberoReplacePosition },
+      options: { liberoReplaceMode, liberoReplacePosition },
       starting: defaultPositions.map((position, i) => ({
         gamePlayerId: `p${i + 1}`,
         position,

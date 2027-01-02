@@ -31,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { MANUAL_LIBERO_REPLACE_MODE } from "@/entities/team";
 import { useReplacePosition } from "@/lib/features/team/hooks/use-replace-position";
 import { lineupActions } from "@/lib/features/team/lineup-slice";
 import {
@@ -73,7 +74,11 @@ export const LiberoReplaceTrigger = () => {
           <Item variant="outline" render={<button type="button" />}>
             <ItemTitle>替換模式</ItemTitle>
             <ItemContent className="text-primary-text">
-              {REPLACE_MODE_LABELS[liberoReplaceMode === 0 ? 0 : 1]}{" "}
+              {
+                REPLACE_MODE_LABELS[
+                  liberoReplaceMode === MANUAL_LIBERO_REPLACE_MODE ? 0 : 1
+                ]
+              }{" "}
               {liberoReplaceMode ? liberoReplacePosition : ""}
             </ItemContent>
             <ItemActions>
@@ -82,12 +87,12 @@ export const LiberoReplaceTrigger = () => {
           </Item>
         }
       />
-      {liberoReplaceMode === 0 ? (
+      {liberoReplaceMode === MANUAL_LIBERO_REPLACE_MODE ? (
         <Alert>
           <RiQuestionLine />
           <AlertTitle>手動替換自由球員</AlertTitle>
           <AlertDescription>
-            記錄比賽過程中不會隨著輪轉自動替換自由球員，仍可以手動替換。
+            記錄比賽過程中不會隨著輪轉自動替換自由球員。
           </AlertDescription>
         </Alert>
       ) : (

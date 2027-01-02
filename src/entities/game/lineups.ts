@@ -1,5 +1,5 @@
 import { ValidationError, GameReason } from "@/entities/errors";
-import type { Lineup } from "@/entities/team";
+import { MANUAL_LIBERO_REPLACE_MODE, type Lineup } from "@/entities/team";
 import { deriveSetStats } from "./statistics";
 import {
   EntryType,
@@ -188,6 +188,9 @@ export function lineupAtEntry(
     set,
     set.entries.slice(0, entryIndex),
   );
+
+  if (options.liberoReplaceMode === MANUAL_LIBERO_REPLACE_MODE)
+    return { starting, liberos };
 
   const replacedAt = starting.findIndex(
     (player, index) =>
