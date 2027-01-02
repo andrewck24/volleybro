@@ -1,3 +1,4 @@
+import { MANUAL_LIBERO_REPLACE_MODE } from "@/entities/team";
 import { useAppSelector } from "@/lib/redux/hooks";
 
 export const useReplacePosition = () => {
@@ -7,7 +8,7 @@ export const useReplacePosition = () => {
   const liberoReplaceMode = lineup?.options.liberoReplaceMode;
   const liberoReplacePosition = lineup?.options.liberoReplacePosition;
   const hasPairedReplacePosition = Boolean(
-    liberoReplaceMode === 0 ||
+    liberoReplaceMode === MANUAL_LIBERO_REPLACE_MODE ||
     (liberoReplacePosition === "OP"
       ? lineup?.starting.some((player) => player.id && player.position === "OP")
       : lineup?.starting.some((player, index) => {

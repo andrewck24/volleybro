@@ -1,5 +1,5 @@
 import { ValidationError, GameReason } from "@/entities/errors";
-import type { Lineup } from "@/entities/team";
+import { MANUAL_LIBERO_REPLACE_MODE, type Lineup } from "@/entities/team";
 import { deriveSetStats } from "./statistics";
 import {
   EntryType,
@@ -135,8 +135,6 @@ type CourtPlayer = SetLineupPlayer & {
 };
 
 const COURT_POSITIONS = 6;
-
-const MANUAL_LIBERO_REPLACE_MODE = 0;
 
 export type CourtRow = "front" | "back";
 

@@ -428,6 +428,42 @@ it("shows the stored libero replacement choice each time the dialog opens", asyn
   expect(storedPosition).toHaveTextContent("OH");
 });
 
+it("applies the manual libero mode when it is confirmed", async () => {
+  const team = createTeam({
+    lineups: [
+      {
+        options: {
+          liberoReplaceMode: 1,
+          liberoReplacePosition: Position.MB,
+        },
+        starting: [empty, empty, empty, empty, empty, empty],
+        liberos: [],
+        substitutes: [],
+      },
+    ],
+  });
+  answerTeamRequests({ teams: [team] });
+  const user = userEvent.setup();
+  render(
+    <Provider store={makeStore()}>
+      <SwrIsolation>
+        <Lineup teamId={team.id} />
+      </SwrIsolation>
+    </Provider>,
+  );
+  const trigger = await screen.findByRole("button", { name: /替換模式/ });
+  await user.click(trigger);
+  const dialog = await screen.findByRole("dialog", {
+    name: "自由球員替換模式",
+  });
+  await user.click(within(dialog).getAllByRole("combobox")[0]!);
+  await user.click(await screen.findByRole("option", { name: "手動替換" }));
+  await user.click(within(dialog).getByRole("button", { name: "確定" }));
+
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(trigger).toHaveTextContent("手動替換");
+});
+
 describe("when a read has failed but the data is cached", () => {
   const lineupWith = (...ids: string[]): LineupView => ({
     options: { liberoReplaceMode: 0, liberoReplacePosition: Position.NONE },
