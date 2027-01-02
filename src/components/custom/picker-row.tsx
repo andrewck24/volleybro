@@ -1,4 +1,5 @@
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 
 export const PickerRow = ({
   code,
@@ -6,6 +7,8 @@ export const PickerRow = ({
   icon,
   pressed,
   disabled,
+  describedBy,
+  truncate,
   onClick,
 }: {
   code?: React.ReactNode;
@@ -13,6 +16,8 @@ export const PickerRow = ({
   icon?: React.ReactNode;
   pressed?: boolean;
   disabled?: boolean;
+  describedBy?: string;
+  truncate?: boolean;
   onClick: () => void;
 }) => (
   <Item
@@ -22,6 +27,7 @@ export const PickerRow = ({
         type="button"
         aria-pressed={pressed}
         disabled={disabled}
+        aria-describedby={describedBy}
         onClick={onClick}
       />
     }
@@ -30,8 +36,10 @@ export const PickerRow = ({
     <ItemMedia className="basis-8 justify-end text-xl font-semibold">
       {code || " "}
     </ItemMedia>
-    <ItemContent>
-      <ItemTitle className="text-xl">{label}</ItemTitle>
+    <ItemContent className={truncate ? "min-w-[min(6rem,100%)]" : "min-w-0"}>
+      <ItemTitle className={cn("text-xl", truncate && "block w-full truncate")}>
+        {label}
+      </ItemTitle>
     </ItemContent>
   </Item>
 );
