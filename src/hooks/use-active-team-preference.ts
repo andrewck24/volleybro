@@ -22,5 +22,6 @@ export const useActiveTeamPreference = (userId?: string) => {
   return {
     preference: owner && teamId ? { userId: owner, teamId } : null,
     save: storage.save,
+    discard: storage.discard,
   };
 };
