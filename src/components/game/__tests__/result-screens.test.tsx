@@ -228,7 +228,11 @@ describe("ending a match", () => {
     await user.click(done());
     await user.click(confirmation().getByRole("button", { name: "結束比賽" }));
 
-    expect(await screen.findAllByText(/結果尚未儲存/)).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText(
+        "結果尚未儲存，你的選擇還保留著。連上網路後再按一次完成即可。",
+      ),
+    ).not.toHaveLength(0);
     expect(screen.getByRole("button", { name: "和局" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -259,6 +263,125 @@ describe("ending a match", () => {
     await waitFor(() =>
       expect(puts.map((put) => put.requested)).toEqual([null]),
     );
+  });
+});
+
+describe("a result that is not saved", () => {
+  it.each([
+    {
+      button: "恢復本局",
+      message: "結果尚未儲存。連上網路後，請再按一次「恢復本局」。",
+      game: createScoredGame(ended(createScoredSet(12, 8), "home")),
+      path: "/sets/result",
+      open: openRecordingPage,
+      row: /^本局結果/,
+      confirm: "恢復第 1 局",
+    },
+    {
+      button: "改回依比分判定",
+      message: "結果尚未儲存。連上網路後，請再按一次「改回依比分判定」。",
+      game: createScoredGame(ended(createScoredSet(25, 20), "away")),
+      path: "/sets/result",
+      open: openRecordingPage,
+      row: /^本局結果/,
+      confirm: "更改本局結果",
+    },
+    {
+      button: "恢復比賽",
+      message: "結果尚未儲存。連上網路後，請再按一次「恢復比賽」。",
+      game: withMatch(createScoredGame(createScoredSet(20, 15)), {
+        winner: "draw",
+        endedBy: "manual",
+      }),
+      path: "/result",
+      open: openOverviewPage,
+      row: /^比賽結果/,
+      confirm: "恢復比賽",
+    },
+    {
+      button: "改回依局數判定",
+      message: "結果尚未儲存。連上網路後，請再按一次「改回依局數判定」。",
+      game: withMatch(
+        createScoredGame(
+          createScoredSet(25, 20, { win: true }),
+          createScoredSet(25, 20, { win: true }),
+          createScoredSet(25, 20, { win: true }),
+        ),
+        { winner: "away", endedBy: "manual" },
+      ),
+      path: "/result",
+      open: openOverviewPage,
+      row: /^比賽結果/,
+      confirm: "更改比賽結果",
+    },
+  ])(
+    "asks for $button again, which then sends it",
+    async ({ button, message, game, path, open, row, confirm }) => {
+      const puts = capture(path, () =>
+        puts.length === 1 ? HttpResponse.error() : HttpResponse.json(game),
+      );
+      const { user } = await open(game);
+      await openSettingsRow(user, row);
+      const question = { name: /？$/ };
+      const pressAndConfirm = async () => {
+        await press(user, button);
+        await user.click(
+          within(screen.getByRole("alertdialog", question)).getByRole(
+            "button",
+            { name: confirm },
+          ),
+        );
+      };
+
+      await pressAndConfirm();
+      expect(await screen.findAllByText(message)).not.toHaveLength(0);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("alertdialog", question),
+        ).not.toBeInTheDocument(),
+      );
+      await pressAndConfirm();
+
+      await waitFor(() =>
+        expect(puts.map((put) => put.requested)).toEqual([null, null]),
+      );
+    },
+  );
+
+  it("asks for 完成 when a chosen set winner is not saved", async () => {
+    capture("/sets/result", () => HttpResponse.error());
+    const { user } = await openRecordingPage(
+      createScoredGame(createScoredSet(20, 15)),
+    );
+    await openSettingsRow(user, /^結束本局/);
+    await user.click(done());
+    await user.click(
+      confirmation().getByRole("button", { name: "結束第 1 局" }),
+    );
+
+    expect(
+      await screen.findAllByText(
+        "結果尚未儲存，你的選擇還保留著。連上網路後再按一次完成即可。",
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it("does not ask to reconnect when the server refuses an undo", async () => {
+    capture("/sets/result", () => new HttpResponse(null, { status: 500 }));
+    const { user } = await openRecordingPage(
+      createScoredGame(ended(createScoredSet(12, 8), "home")),
+    );
+    await openSettingsRow(user, /^本局結果/);
+    await press(user, "恢復本局");
+    await user.click(
+      confirmation().getByRole("button", { name: "恢復第 1 局" }),
+    );
+
+    expect(await screen.findAllByRole("alertdialog")).not.toHaveLength(0);
+    await waitFor(() =>
+      expect(screen.queryByText("恢復第 1 局")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/連上網路後/)).not.toBeInTheDocument();
   });
 });
 
