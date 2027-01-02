@@ -12,7 +12,7 @@ Choose a tier by the dependencies the test actually touches, and use its file su
 
 A flow across several components that needs no real backend is a unit test, in its own file named after the behavior.
 
-End-to-end tests cover critical paths only, and direct HTTP against a deployed backend counts as one. Outside the production smoke suite, a browser test is for a fault that can appear only where the page, the session, the API and the database meet.
+End-to-end tests cover critical paths only, and direct HTTP against a deployed backend counts as end-to-end. Outside the production smoke suite, a browser test is for a fault that can appear only where the page, the session, the API and the database meet.
 
 Tag `@smoke` only on the production smoke subset, which stays read-only and uses its shared team and existing real session ([contract](release-contract.md#post-promotion-acceptance)).
 
@@ -114,7 +114,7 @@ Storybook is for visual review, not interaction testing:
 
 ## Test Support Code
 
-Place shared test code under `test/support/`, import it as `@test/support/...`, and group helpers by what they do.
+Place shared test code under `test/support/`, import it as `@test/support/...`, and group helpers by what they do; `gates.ts` (`deferred`) and `pending-writes.ts` (`exhaustPendingWriteRetries`) sit at its root.
 
 | Directory   | Holds                                                   |
 | ----------- | ------------------------------------------------------- |
