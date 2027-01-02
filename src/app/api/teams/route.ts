@@ -22,7 +22,6 @@ export const POST = withErrorHandler(async (request: NextRequest) => {
     name,
     nickname,
     userId: session.user.id,
-    userName: session.user.name,
   });
 
   return NextResponse.json(team, { status: 201 });

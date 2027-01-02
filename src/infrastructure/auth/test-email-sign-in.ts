@@ -35,23 +35,33 @@ export const getTestDatabaseEmailSignInConfig = (
 export const testEmailSignInOptions = (
   databaseName: string,
   env: Partial<NodeJS.ProcessEnv> = process.env,
-): Pick<BetterAuthOptions, "emailAndPassword" | "hooks"> => {
+): Pick<BetterAuthOptions, "emailAndPassword" | "plugins"> => {
   const config = getTestDatabaseEmailSignInConfig(databaseName, env);
   if (!config) return {};
   return {
     emailAndPassword: { enabled: true, disableSignUp: true },
-    hooks: {
-      before: createAuthMiddleware(async (ctx) => {
-        const email: unknown = ctx.body?.email;
-        if (
-          ctx.path === "/sign-in/email" &&
-          (typeof email !== "string" || email.toLowerCase() !== config.email)
-        )
-          throw new APIError("UNAUTHORIZED", {
-            code: "INVALID_EMAIL_OR_PASSWORD",
-            message: "Invalid email or password",
-          });
-      }),
-    },
+    plugins: [
+      {
+        id: "test-email-sign-in",
+        hooks: {
+          before: [
+            {
+              matcher: (ctx) => ctx.path === "/sign-in/email",
+              handler: createAuthMiddleware(async (ctx) => {
+                const email: unknown = ctx.body?.email;
+                if (
+                  typeof email !== "string" ||
+                  email.toLowerCase() !== config.email
+                )
+                  throw new APIError("UNAUTHORIZED", {
+                    code: "INVALID_EMAIL_OR_PASSWORD",
+                    message: "Invalid email or password",
+                  });
+              }),
+            },
+          ],
+        },
+      },
+    ],
   };
 };

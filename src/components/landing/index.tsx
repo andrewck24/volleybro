@@ -1,3 +1,4 @@
+import { FEEDBACK_URL } from "@/lib/links";
 import { LogoType } from "@/components/brand";
 import { CTAButton } from "@/components/landing/cta-button";
 import { RALLY_BEAT_MS, SEED_COUNT } from "@/components/landing/demo-data";
@@ -260,7 +261,7 @@ const Footer = () => (
             GitHub
           </a>
           <a
-            href={LINKS.feedback}
+            href={FEEDBACK_URL}
             target="_blank"
             rel="noreferrer"
             className="underline-offset-4 hover:underline"

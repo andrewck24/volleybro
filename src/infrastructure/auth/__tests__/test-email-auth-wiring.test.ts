@@ -31,22 +31,22 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-const connectFixture = async (databaseName: string) => {
-  const store = { users: [], sessions: [], accounts: [], verification: [] };
-  adapter = memoryAdapter(store);
-  const client = { db: () => ({ databaseName }) };
-  connect.mockResolvedValue({ getClient: () => client } as never);
-  const fixture = betterAuth({
+const signUpFixture = (name: string, email: string) =>
+  betterAuth({
     ...authModels,
     baseURL: origin,
     secret: process.env.BETTER_AUTH_SECRET,
     database: adapter,
     emailAndPassword: { enabled: true, autoSignIn: false },
     logger: { disabled: true },
-  });
-  await fixture.api.signUpEmail({
-    body: { name: "Synthetic fixture", email, password },
-  });
+  }).api.signUpEmail({ body: { name, email, password } });
+
+const connectFixture = async (databaseName: string) => {
+  const store = { users: [], sessions: [], accounts: [], verification: [] };
+  adapter = memoryAdapter(store);
+  const client = { db: () => ({ databaseName }) };
+  connect.mockResolvedValue({ getClient: () => client } as never);
+  await signUpFixture("Synthetic fixture", email);
   return store;
 };
 
@@ -54,14 +54,32 @@ const post = (
   auth: { handler: (request: Request) => Promise<Response> },
   path: string,
   body: unknown,
+  cookie = "",
 ) =>
   auth.handler(
     new Request(`${origin}/api/auth/${path}`, {
       method: "POST",
-      headers: { Origin: origin, "Content-Type": "application/json" },
+      headers: { Origin: origin, "Content-Type": "application/json", cookie },
       body: JSON.stringify(body),
     }),
   );
+
+const sessionCookie = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+
+const signIn = async () => {
+  const store = await connectFixture("test");
+  const { auth } = await import("@/infrastructure/auth/auth");
+  const response = await post(auth, "sign-in/email", { email, password });
+  const cookie = sessionCookie(response);
+  const [user] = store.users as unknown as [
+    { id: string; name: string; image?: string },
+  ];
+  return { store, auth, cookie, user };
+};
 
 describe("test sign-in wiring", () => {
   it("checks the connected database before exposing the form and authenticates the configured fixture through the app handler", async () => {
@@ -72,12 +90,8 @@ describe("test sign-in wiring", () => {
     const response = await post(auth, "sign-in/email", { email, password });
     expect(response.status).toBe(200);
     expect(store.sessions).toHaveLength(1);
-    const cookies = response.headers
-      .getSetCookie()
-      .map((value) => value.split(";")[0])
-      .join("; ");
     const session = await auth.api.getSession({
-      headers: new Headers({ cookie: cookies }),
+      headers: new Headers({ cookie: sessionCookie(response) }),
     });
     expect(session?.user.email).toBe(email);
     const refused = await post(auth, "sign-up/email", {
@@ -88,6 +102,52 @@ describe("test sign-in wiring", () => {
     expect(refused.status).toBe(400);
     expect(store.users).toHaveLength(1);
     expect(store.sessions).toHaveLength(1);
+  });
+
+  it("saves a valid name change of the signed-in account", async () => {
+    const { auth, cookie, user } = await signIn();
+    const response = await post(
+      auth,
+      "update-user",
+      { userId: user.id, name: "  Renamed fixture  " },
+      cookie,
+    );
+    expect(response.status).toBe(200);
+    expect(user.name).toBe("Renamed fixture");
+  });
+
+  it("refuses an account change that names another account", async () => {
+    const { auth, cookie, user } = await signIn();
+    const response = await post(
+      auth,
+      "update-user",
+      { userId: "another-account", name: "Renamed fixture" },
+      cookie,
+    );
+    expect(response.status).toBe(401);
+    expect(user.name).toBe("Synthetic fixture");
+  });
+
+  it("refuses an image on an account change", async () => {
+    const { auth, cookie, user } = await signIn();
+    const response = await post(
+      auth,
+      "update-user",
+      { userId: user.id, image: "https://example.invalid/picture.png" },
+      cookie,
+    );
+    expect(response.status).toBe(400);
+    expect(user.image).toBeFalsy();
+  });
+
+  it("refuses another account's valid password", async () => {
+    const store = await connectFixture("test");
+    const other = { email: "other@example.invalid", password };
+    await signUpFixture("Other fixture", other.email);
+    const { auth } = await import("@/infrastructure/auth/auth");
+    const response = await post(auth, "sign-in/email", other);
+    expect(response.status).toBe(401);
+    expect(store.sessions).toHaveLength(0);
   });
 
   it.each(["production", "sandbox"])(
