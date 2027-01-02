@@ -50,6 +50,7 @@ test("a match created from home is listed there without a reload, and keeps its 
 
   await page.goto("/home");
   await expect(page.getByText("沒有比賽")).toBeVisible();
+  const loadedDocument = await page.evaluateHandle(() => document);
 
   await page.getByRole("button", { name: "新增比賽" }).click();
   const [created] = await Promise.all([
@@ -85,6 +86,7 @@ test("a match created from home is listed there without a reload, and keeps its 
   await page.getByRole("button", { name: "回到首頁" }).click();
   const listed = page.getByRole("link", { name: /Synthetic recorders/ });
   await expect(listed).toHaveAttribute("href", overview);
+  expect(await loadedDocument.evaluate((held) => held === document)).toBe(true);
 
   await page.reload();
   await listed.click();
