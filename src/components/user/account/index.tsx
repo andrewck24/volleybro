@@ -95,6 +95,10 @@ export function Account({ userId }: { userId: string }) {
       return;
     }
     if (!normalized) return;
+    if (!isConfirmed) {
+      setNotice(ERROR_MESSAGES.SESSION_EXPIRED);
+      return;
+    }
     if (!navigator.onLine) {
       setNotice(OFFLINE_NOTICE);
       return;

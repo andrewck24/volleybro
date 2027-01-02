@@ -232,7 +232,17 @@ const switchableSession = () => {
   };
 };
 
-async function editThenRereadAsAnotherAccount() {
+const signInElsewhere = (accountId: string) =>
+  act(() => {
+    const marker = crypto.randomUUID();
+    localStorage.setItem("active-team-sign-in", marker);
+    localStorage.setItem("active-team-account", `${marker}:${accountId}`);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "active-team-sign-in" }),
+    );
+  });
+
+async function editName() {
   const session = switchableSession();
   const user = userEvent.setup();
   render(
@@ -247,10 +257,16 @@ async function editThenRereadAsAnotherAccount() {
   const dialog = screen.getByRole("dialog", { name: "姓名" });
   const input = within(dialog).getByLabelText("姓名");
   await user.type(input, "新");
-  session.signInAs("2");
+  return { session, user, dialog, input };
+}
+
+async function editThenRereadAsAnotherAccount() {
+  const editing = await editName();
+  editing.session.signInAs("2");
+  signInElsewhere("2");
   fireEvent.click(screen.getByText("reread"));
   await screen.findByRole("link", { name: "另一人", hidden: true });
-  return { session, user, dialog, input };
+  return editing;
 }
 
 it("keeps the draft when the server refuses a save after the account changes", async () => {
@@ -271,6 +287,17 @@ it("does not put the saved name on another account's cached details", async () =
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
   expect(session.names["1"]).toBe("原本新");
   expect(screen.getByRole("link", { name: "另一人" })).toBeVisible();
+});
+
+it("keeps the draft and stores nothing after the same account signs in again", async () => {
+  const { session, user, dialog, input } = await editName();
+  signInElsewhere("1");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  const notice = await screen.findByRole("alertdialog", { name: "登入逾期" });
+  expect(notice).toHaveTextContent("請重新登入");
+  await user.click(within(notice).getByRole("button", { name: "知道了" }));
+  expect(input).toHaveValue("原本新");
+  expect(session.names["1"]).toBe("原本");
 });
 
 it("keeps the draft on unauthorized save without dispatching a redirect event", async () => {
