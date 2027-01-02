@@ -6,4 +6,4 @@
 
 #### Infrastructure
 
-- Update the app's libraries, including sign-in and the database driver, to newer minor and patch releases
+- Include upstream bug fixes from newer minor and patch releases of the sign-in, database and form libraries
