@@ -74,7 +74,7 @@ test("a match created from home is listed there without a reload, and keeps its 
         new URL(response.url()).pathname.startsWith(`/api/games/${id}/`) &&
         response.request().method() === "PUT",
     ),
-    page.getByRole("img", { name: "送出" }).click(),
+    page.getByRole("dialog", { name: "逐球紀錄" }).getByText("發球").click(),
   ]);
   expect(saved.ok()).toBe(true);
 
