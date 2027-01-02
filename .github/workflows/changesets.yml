@@ -47,7 +47,7 @@ jobs:
       # Version phase only: when changesets are pending, open/refresh the
       # "release: update versions" PR (bump + CHANGELOG + changeset deletions).
       # A human reviews and merges it — the changesets-recommended gate.
-      - uses: changesets/action@v2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         id: changesets
         with:
           github-token: ${{ secrets.RELEASE_TOKEN }}
