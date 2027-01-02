@@ -7,7 +7,7 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
   createFixture,
   createFixtureAuth,
-} from "../test/signed-in/session-fixture.ts";
+} from "../test/signed-in/support/session-fixture.ts";
 import { freePort } from "./free-port.ts";
 
 function waitForExit(child: ChildProcess) {

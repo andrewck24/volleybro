@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signedInUser } from "./signed-in-user";
+import { signedInUser } from "./support/signed-in-user";
 
 test("a visitor is refused, an owner keeps a new team, and another user cannot read or change it", async ({
   browser,

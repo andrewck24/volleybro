@@ -4,7 +4,7 @@ import {
   type APIResponse,
   type Response,
 } from "@playwright/test";
-import { signedInUser } from "./signed-in-user";
+import { signedInUser } from "./support/signed-in-user";
 
 async function body<T>(response: APIResponse | Response): Promise<T> {
   expect(response.ok(), `${response.url()} ${response.status()}`).toBe(true);
