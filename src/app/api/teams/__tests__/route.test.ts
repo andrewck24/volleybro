@@ -92,7 +92,6 @@ describe("POST /api/teams", () => {
       name: "RyuJin",
       nickname: "RYUJIN",
       userId: SESSION.user.id,
-      userName: SESSION.user.name,
     });
   });
 });

@@ -8,6 +8,12 @@ import {
   testEmailSignInOptions,
 } from "@/infrastructure/auth/test-email-sign-in";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
+import { personName } from "@/shared/person-name";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
 const authOptions = {
@@ -29,8 +35,51 @@ const authOptions = {
       clientSecret: process.env.AUTH_GOOGLE_SECRET as string,
     },
   },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user") {
+        const session = await getSessionFromCtx(ctx, {
+          disableCookieCache: true,
+          disableRefresh: true,
+        });
+        if (
+          !session?.user ||
+          !ctx.body ||
+          typeof ctx.body !== "object" ||
+          ctx.body.userId !== session.user.id
+        ) {
+          throw new APIError("UNAUTHORIZED", {
+            code: "UNAUTHORIZED",
+            reason: "SESSION_REQUIRED",
+            message: "Session required",
+          });
+        }
+        delete ctx.body.userId;
+        if ("image" in ctx.body) {
+          throw new APIError("BAD_REQUEST", {
+            code: "VALIDATION",
+            reason: "INVALID_INPUT",
+            message: "Invalid input",
+          });
+        }
+      }
+    }),
+  },
   databaseHooks: {
     user: {
+      update: {
+        before: async (data) => {
+          if (data.name === undefined) return;
+          const name = personName(data.name);
+          if (name === null)
+            throw new APIError("BAD_REQUEST", {
+              code: "VALIDATION",
+              reason: "INVALID_INPUT",
+              message: "Invalid input",
+            });
+          return { data: { ...data, name } };
+        },
+      },
       create: {
         after: async (user) => {
           console.log(`[Better Auth Hook] User created: ${user.id}`);
