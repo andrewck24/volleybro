@@ -1,24 +1,9 @@
 import { GameHistory } from "@/components/home/game-history";
-import { createGame } from "@test/support/fixtures/entities";
+import { createGameSummary } from "@test/support/fixtures/game-summaries";
 import { server } from "@test/support/msw/server";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-
-const summary = (
-  id: string,
-  isEarly: boolean,
-  winner: "home" | "away" | "draw",
-) => ({
-  id,
-  isEarly,
-  result: { winner, endedBy: "manual" },
-  info: createGame().info,
-  teams: {
-    home: { id: "team-1", name: "home", sets: 1, scores: [12] },
-    away: { id: "team-2", name: "away", sets: 1, scores: [8] },
-  },
-});
 
 beforeAll(() => {
   window.IntersectionObserver = class {
@@ -33,8 +18,12 @@ describe("the games list", () => {
       http.get("/api/games", () =>
         HttpResponse.json({
           gameSummaries: [
-            summary("game-1", true, "draw"),
-            summary("game-2", false, "home"),
+            createGameSummary({
+              id: "game-1",
+              isEarly: true,
+              result: { winner: "draw", endedBy: "manual" },
+            }),
+            createGameSummary({ id: "game-2" }),
           ],
           hasMore: false,
           lastId: "game-2",
@@ -63,9 +52,12 @@ describe("the games list", () => {
       http.get("/api/games", () =>
         HttpResponse.json({
           gameSummaries: [
-            summary("game-1", false, "home"),
-            summary("game-2", false, "away"),
-            { ...summary("game-3", false, "home"), result: null },
+            createGameSummary({ id: "game-1" }),
+            createGameSummary({
+              id: "game-2",
+              result: { winner: "away", endedBy: "manual" },
+            }),
+            createGameSummary({ id: "game-3", result: null }),
           ],
           hasMore: false,
           lastId: "game-3",
@@ -97,7 +89,7 @@ describe("the games list", () => {
     server.use(
       http.get("/api/games", () =>
         HttpResponse.json({
-          gameSummaries: [summary("game-1", false, "home")],
+          gameSummaries: [createGameSummary({ id: "game-1" })],
           hasMore: false,
           lastId: "game-1",
         }),

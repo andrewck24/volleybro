@@ -401,6 +401,12 @@ export const useUpdateGameSummaryInfo = () => {
   };
 };
 
+export const useRefreshGameSummaries = () => {
+  const { mutate } = useSWRConfig();
+  return (teamId: string) =>
+    mutate(serializeInfinite(gameSummariesKey(teamId)));
+};
+
 export const useGameSummaries = (teamId: string | undefined) => {
   const { data, error, isLoading, isValidating, mutate, size, setSize } =
     useSWRInfinite<GameSummaryPage>(
