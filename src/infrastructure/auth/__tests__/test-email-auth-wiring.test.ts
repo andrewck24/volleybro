@@ -31,22 +31,22 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
-const connectFixture = async (databaseName: string) => {
-  const store = { users: [], sessions: [], accounts: [], verification: [] };
-  adapter = memoryAdapter(store);
-  const client = { db: () => ({ databaseName }) };
-  connect.mockResolvedValue({ getClient: () => client } as never);
-  const fixture = betterAuth({
+const signUpFixture = (name: string, email: string) =>
+  betterAuth({
     ...authModels,
     baseURL: origin,
     secret: process.env.BETTER_AUTH_SECRET,
     database: adapter,
     emailAndPassword: { enabled: true, autoSignIn: false },
     logger: { disabled: true },
-  });
-  await fixture.api.signUpEmail({
-    body: { name: "Synthetic fixture", email, password },
-  });
+  }).api.signUpEmail({ body: { name, email, password } });
+
+const connectFixture = async (databaseName: string) => {
+  const store = { users: [], sessions: [], accounts: [], verification: [] };
+  adapter = memoryAdapter(store);
+  const client = { db: () => ({ databaseName }) };
+  connect.mockResolvedValue({ getClient: () => client } as never);
+  await signUpFixture("Synthetic fixture", email);
   return store;
 };
 
@@ -143,14 +143,7 @@ describe("test sign-in wiring", () => {
   it("refuses another account's valid password", async () => {
     const store = await connectFixture("test");
     const other = { email: "other@example.invalid", password };
-    await betterAuth({
-      ...authModels,
-      baseURL: origin,
-      secret: process.env.BETTER_AUTH_SECRET,
-      database: adapter,
-      emailAndPassword: { enabled: true, autoSignIn: false },
-      logger: { disabled: true },
-    }).api.signUpEmail({ body: { name: "Other fixture", ...other } });
+    await signUpFixture("Other fixture", other.email);
     const { auth } = await import("@/infrastructure/auth/auth");
     const response = await post(auth, "sign-in/email", other);
     expect(response.status).toBe(401);
