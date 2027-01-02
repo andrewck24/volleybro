@@ -24,7 +24,11 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { useToast } from "@/components/ui/use-toast";
-import { useTeam, useTeamPlayers } from "@/hooks/use-data";
+import {
+  useRefreshGameSummaries,
+  useTeam,
+  useTeamPlayers,
+} from "@/hooks/use-data";
 import { useMatchNavigation } from "@/hooks/use-match-navigation";
 import { apiClient } from "@/lib/api/api-client";
 import { showErrorToast } from "@/lib/api/error-toast";
@@ -48,6 +52,7 @@ export const NewGameForm = ({
   const { openOverview } = useMatchNavigation();
   const { toast } = useToast();
   const { mutate } = useSWRConfig();
+  const refreshGameSummaries = useRefreshGameSummaries();
   const [isOpen, setIsOpen] = useState(false);
   const [isAsking, setIsAsking] = useState(false);
   const activeTeamId = isOpen ? (teamId ?? "") : "";
@@ -114,6 +119,7 @@ export const NewGameForm = ({
         ),
       });
       await mutate(`/api/games/${game.id}`, game, false);
+      void refreshGameSummaries(teamId);
       setIsOpen(false);
       openOverview(game.id);
     } catch (err) {
