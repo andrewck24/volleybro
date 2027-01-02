@@ -1,5 +1,6 @@
 "use client";
 import { AuthSheet } from "@/components/auth/sheet";
+import { TestEmailForm } from "@/components/auth/sign-in/test-email-form";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { clearApiCache } from "@/lib/api-cache";
@@ -36,11 +37,17 @@ const SignInError = ({ hasFailed }: { hasFailed: boolean }) => {
   );
 };
 
-const SignInForm = () => {
+const SignInForm = ({
+  hasTestEmailSignIn = false,
+}: {
+  hasTestEmailSignIn?: boolean;
+}) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+  const [isEmailSubmitting, setIsEmailSubmitting] = useState(false);
 
   const handleGoogleSignIn = async () => {
+    if (isEmailSubmitting) return;
     setIsSubmitting(true);
     setHasFailed(false);
     try {
@@ -70,10 +77,19 @@ const SignInForm = () => {
         className={GOOGLE_BRAND_BUTTON}
         onClick={handleGoogleSignIn}
         loading={isSubmitting}
+        disabled={isEmailSubmitting}
       >
         <FcGoogle />
         使用 Google 帳戶登入
       </Button>
+      {process.env.NEXT_PUBLIC_TEST_EMAIL_SIGN_IN === "true" &&
+        hasTestEmailSignIn && (
+          <TestEmailForm
+            isSubmitting={isEmailSubmitting}
+            isDisabled={isSubmitting || isEmailSubmitting}
+            onSubmitting={setIsEmailSubmitting}
+          />
+        )}
       <p className="text-sm text-pretty text-muted-foreground">
         登入即表示您同意服務條款與隱私權政策。
       </p>

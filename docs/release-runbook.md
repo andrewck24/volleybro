@@ -49,9 +49,17 @@ The session secret is a bearer credential for the test account only: a read-only
 2. Perform the re-login procedure above to create and store a new session. Confirm the old cookie now fails `get-session`.
 3. Rotate the production `BETTER_AUTH_SECRET` only when the signing secret itself may be exposed, since cookie signatures could then be forged for any user. Rotation signs every user out and needs a production redeploy, so treat it as an incident and not as routine cleanup.
 
+## Test site password sign-in
+
+The cloud agent can use the test site's ordinary email/password sign-in without handing over a browser session. Google sign-in remains available. Email/password registration is disabled on the deployed site, and the sign-in option is enabled only if the build opts in, the Vercel project's production alias is `volleybro-test.vercel.app`, Better Auth's configured origin is that test site, and the connected database is named `test`. The server accepts only the dedicated configured test email. The formal project never opts in.
+
+Before activation, the owner verifies the test database credential is limited to the `test` database and that the test and production auth secrets differ. The dedicated account was created by the owner through Better Auth on a trusted computer; the temporary provisioning command and its test were removed after successful live sign-in. If the account must be replaced, use an owner-reviewed, scoped provisioning procedure (the original reviewed implementation is retained in Git history). Choose a new dedicated address with no existing account or pending invitation. Do not use a production credential or send the password through chat, GitHub, a broker, or a log. Use a supported password vault or secure browser sign-in for the dedicated account.
+
+Only after the owner approves activation, configure `NEXT_PUBLIC_TEST_EMAIL_SIGN_IN=true` and the same `TEST_SITE_USER_EMAIL` in the **test** project's Production target, confirm Vercel's project system variables are exposed, and deploy the reviewed candidate. Do not set these in the formal project. Test the ordinary sign-in UI and wrong-password rejection using the dedicated account without printing any session data. Test Google remains available on the test deployment; a formal release affecting auth still requires the existing manual production Google acceptance gate. Verify a fresh browser can sign in through the supported credential flow and disclose any owner approval requirement. Do not remove the legacy session workflow until the replacement and scheduled testing are accepted.
+
 ## Test site session
 
-A cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the session of a test account. [`test-site-session.yml`](../.github/workflows/test-site-session.yml) hands it over encrypted: the agent posts, as the repository owner, a comment on the issue it was told to use, with `/test-site-session` as the first line and the PEM certificate below it. No keepalive runs, so the session ends after 7 days without use; the workflow then reports that `get-session` did not return the test account.
+Legacy temporary handover, retained until the password sign-in replacement is verified: a cloud agent signs in to [`volleybro-test`](#test-project-deployment) with the session of a test account. [`test-site-session.yml`](../.github/workflows/test-site-session.yml) hands it over encrypted: the agent posts, as the repository owner, a comment on the issue it was told to use, with `/test-site-session` as the first line and the PEM certificate below it. No keepalive runs, so the session ends after 7 days without use; the workflow then reports that `get-session` did not return the test account.
 
 Create or replace the secrets:
 

@@ -191,3 +191,103 @@ describe("SignInForm OAuth errors", () => {
     expect(document.body).not.toHaveTextContent("error_description");
   });
 });
+
+describe("test-only email sign-in", () => {
+  const signInEmail = "*/api/auth/sign-in/email";
+
+  beforeEach(() => vi.stubEnv("NEXT_PUBLIC_TEST_EMAIL_SIGN_IN", "true"));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps the email form hidden unless the server confirms eligibility", () => {
+    render(<SignInForm />);
+    expect(screen.queryByLabelText("電子郵件")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Google/i })).toBeVisible();
+  });
+
+  it("keeps the email form hidden in a disabled build", () => {
+    vi.stubEnv("NEXT_PUBLIC_TEST_EMAIL_SIGN_IN", "false");
+    render(<SignInForm hasTestEmailSignIn />);
+    expect(screen.queryByLabelText("電子郵件")).not.toBeInTheDocument();
+  });
+
+  it("offers ordinary test-account input without offering registration", () => {
+    render(<SignInForm hasTestEmailSignIn />);
+    expect(screen.getByLabelText("電子郵件")).toHaveAttribute(
+      "autocomplete",
+      "username",
+    );
+    expect(screen.getByLabelText("密碼")).toHaveAttribute(
+      "autocomplete",
+      "current-password",
+    );
+    expect(
+      screen.getByRole("button", { name: "使用測試帳號登入" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /Google/i })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /註冊/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("submits the fixture to standard email sign-in with the Home callback after clearing cached answers", async () => {
+    stubCacheStorage("apis", "static-image-assets");
+    const { promise, release } = deferred();
+    let body: unknown;
+    let cacheKeys: string[] | undefined;
+    server.use(
+      http.post(signInEmail, async ({ request }) => {
+        body = await request.json();
+        cacheKeys = await caches.keys();
+        release();
+        return HttpResponse.json({ redirect: false, url: null });
+      }),
+    );
+    render(<SignInForm hasTestEmailSignIn />);
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText("電子郵件"),
+      "fixture@example.invalid",
+    );
+    await user.type(screen.getByLabelText("密碼"), "fixture-only-password");
+    await user.click(screen.getByRole("button", { name: "使用測試帳號登入" }));
+    await promise;
+    expect(body).toMatchObject({
+      email: "fixture@example.invalid",
+      password: "fixture-only-password",
+      callbackURL: "/home",
+    });
+    expect(cacheKeys).toEqual(["static-image-assets"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("disables both sign-in choices while submitting and reports rejected credentials", async () => {
+    const { promise, release } = deferred();
+    server.use(
+      http.post(signInEmail, async () => {
+        await promise;
+        return HttpResponse.json(
+          { message: "Invalid email or password" },
+          { status: 401 },
+        );
+      }),
+    );
+    render(<SignInForm hasTestEmailSignIn />);
+
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText("電子郵件"),
+      "fixture@example.invalid",
+    );
+    await user.type(screen.getByLabelText("密碼"), "fixture-only-password");
+    const button = screen.getByRole("button", { name: "使用測試帳號登入" });
+    await user.click(button);
+    expect(button).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Google/i })).toBeDisabled();
+
+    release();
+    expect(await screen.findByRole("alert")).toHaveTextContent("登入失敗");
+    expect(button).toBeEnabled();
+    expect(screen.getByRole("button", { name: /Google/i })).toBeEnabled();
+  });
+});
