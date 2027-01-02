@@ -1,5 +1,49 @@
 # VolleyBro CHANGELOG
 
+## [0.24.0](https://github.com/andrewck24/volleybro/compare/v0.23.0...v0.24.0) 2027-01-02
+
+### Added
+
+#### Account
+
+- View the sign-in email and change the account name from 帳號. 關於此 App shows the version and a feedback link.
+
+### Changed
+
+#### Record
+
+- Change the side that won the last rally of a finished set; the score and the results follow, a set that is no longer over opens its recording page, and later sets are left as they were. This edit needs a connection: when it cannot be saved, the app says so and keeps every choice
+- Open the next set from the between-sets screen in place of the previous set, so one back leads to the match overview
+- Show no success message after a new set starts, since its recording page already shows it
+
+#### Team
+
+- Show no success message after a player is added, since the page of the new player opens
+
+### Fixed
+
+#### Record
+
+- Show the court and the preview of an entry opened for editing when the score had already decided the set before it
+- Lead the arrow of the recording page and the between-sets screen to the overview of the same match, and name it 比賽總覽 for screen readers
+- Need no extra back after a set result is saved, a failed edit is saved or dropped, or 恢復本局 reopens a set
+- Show the current match score and result on returning to the home page
+- Show a match created from the home page in the match list when the user returns there, without a reload, including the first match of a team
+- Open the recording page of a finished set when a higher target or 恢復本局 opens it again from the match overview, as a changed last rally already does
+- Resume a match ended by hand when a higher target or a changed last rally opens one of its sets again, so that the set can be recorded
+- Open a set ended or decided by hand when its target is raised, unless its score already decides it at the new target
+- Keep the rally drawer of the recording page in its place, below a closing window, when a set opens again
+- Close the settings on the recording page by themselves when a change ends or opens the set, and show the between-sets screen or go on recording
+- Match the installed iPhone app's status bar to the recording header without changing the gaps between recording controls
+
+#### Team
+
+- Update the active team immediately after leaving, or show the welcome guide when no joined team remains
+
+#### UI
+
+- Make text inside separators readable in light and dark modes
+
 ## [0.23.0](https://github.com/andrewck24/volleybro/compare/v0.22.0...v0.23.0) 2026-12-30
 
 ### Added
