@@ -508,7 +508,8 @@ describe("editing the roster for this match", () => {
     const user = await openRoster();
     const add = () => screen.getByRole("button", { name: "加入 選手 10" });
     expect(add()).toBeDisabled();
-    expect(add()).toHaveTextContent("已達替補人數上限");
+    expect(add()).toHaveAccessibleDescription("已達替補人數上限");
+    expect(screen.getByText("已達替補人數上限")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "移除 選手 2" }));
     expect(add()).toBeDisabled();
     for (const player of [4, 5, 6, 7, 8, 9]) {
@@ -521,6 +522,29 @@ describe("editing the roster for this match", () => {
     expect(add()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "移除 選手 5" }));
     expect(add()).toBeEnabled();
+    expect(screen.queryByText("已達替補人數上限")).not.toBeInTheDocument();
+  });
+
+  it("does not add a player to a full roster", async () => {
+    setLineup({
+      ...lineup,
+      substitutes: teamPlayers.slice(3, 9).map(({ id }) => ({ id })),
+    });
+    const user = await openRoster();
+    await user.click(screen.getByRole("button", { name: "加入 選手 10" }));
+    await finish(user);
+    await user.click(screen.getByRole("button", { name: "建立比賽" }));
+    await waitFor(() =>
+      expect(createBody).toMatchObject({
+        teams: {
+          home: {
+            lineup: {
+              substitutes: teamPlayers.slice(3, 9).map(({ id }) => ({ id })),
+            },
+          },
+        },
+      }),
+    );
   });
 
   it("switches an untouched lineup directly and asks before dropping local edits", async () => {
