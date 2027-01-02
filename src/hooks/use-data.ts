@@ -59,7 +59,6 @@ const SWR_CONFIG = {
     errorRetryInterval: 5000,
   },
   INFINITE: {
-    dedupingInterval: 2 * 60 * 1000,
     focusThrottleInterval: 3 * 60 * 1000,
     errorRetryInterval: 5000,
   },
@@ -406,12 +405,6 @@ export const useUpdateGameSummaryInfo = () => {
       ) ?? [],
     );
   };
-};
-
-export const useRefreshGameSummaries = () => {
-  const { mutate } = useSWRConfig();
-  return (teamId: string) =>
-    mutate(serializeInfinite(gameSummariesKey(teamId)));
 };
 
 export const useGameSummaries = (teamId: string | undefined) => {

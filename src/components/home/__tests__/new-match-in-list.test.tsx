@@ -154,7 +154,7 @@ describe("a match created from the home page", () => {
     await expectCreatedMatchListed();
   });
 
-  it("opens the overview and closes the drawer when reading the list again fails, and lists the match on return", async () => {
+  it("lists the match after a failed read on return is retried", async () => {
     const user = userEvent.setup();
     const games = [createGameSummary({ id: "game-1" })];
     const list = serveMatches(games);
@@ -162,14 +162,14 @@ describe("a match created from the home page", () => {
     const { rerender } = render(renderHome(cache));
     await waitForInitialList(games);
 
-    list.isReadFailing = true;
     await createMatch(user);
     await waitForOverviewOpened();
-    await settleReads();
-
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    rerender(renderHome(cache, false));
+    list.isReadFailing = true;
+    rerender(renderHome(cache));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "哎呀，發球掛網！",
     );

@@ -11,11 +11,19 @@ async function body<T>(response: APIResponse | Response): Promise<T> {
   return response.json();
 }
 
-test("a match created from home is listed there without a reload, and keeps its rally after one", async ({
+test("after the list deduplication interval, home shows the recorded score and match result", async ({
   context,
   page,
 }) => {
   await context.addCookies(signedInUser("RECORDER").cookies);
+  let lastListRead = 0;
+  page.on("response", (response) => {
+    if (
+      new URL(response.url()).pathname === "/api/games" &&
+      response.request().method() === "GET"
+    )
+      lastListRead = Date.now();
+  });
 
   const team = await body<{ id: string }>(
     await context.request.post("/api/teams", {
@@ -83,12 +91,34 @@ test("a match created from home is listed there without a reload, and keeps its 
   const scoredSet = page.getByRole("button", { name: "第 1 局 進行中 1：0" });
   await expect(scoredSet).toBeVisible();
 
+  await page.waitForTimeout(Math.max(0, lastListRead + 2000 - Date.now()));
   await page.getByRole("button", { name: "回到首頁" }).click();
   const listed = page.getByRole("link", { name: /Synthetic recorders/ });
   await expect(listed).toHaveAttribute("href", overview);
   expect(await loadedDocument.evaluate((held) => held === document)).toBe(true);
+  await expect(listed).toHaveAccessibleName(
+    /Synthetic recorders.*對手.*0.*0.*1.*0/,
+  );
 
   await page.reload();
+  await expect(listed).toHaveAccessibleName(
+    /Synthetic recorders.*對手.*0.*0.*1.*0/,
+  );
   await listed.click();
   await expect(scoredSet).toBeVisible();
+  await page.getByRole("button", { name: "比賽設定" }).click();
+  await page.getByRole("button", { name: /^結束比賽/ }).click();
+  await page.getByRole("button", { name: "完成" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "結束比賽" })
+    .click();
+  await expect(page.getByRole("alertdialog")).not.toBeVisible();
+  await page
+    .getByRole("dialog", { name: "比賽設定" })
+    .getByRole("button", { name: "關閉" })
+    .click();
+  await page.waitForTimeout(Math.max(0, lastListRead + 2000 - Date.now()));
+  await page.getByRole("button", { name: "回到首頁" }).click();
+  await expect(listed).toHaveAccessibleName(/獲勝/);
 });
