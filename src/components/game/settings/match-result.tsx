@@ -105,6 +105,7 @@ export const MatchResultEditor = ({
       ? [`第 ${i + 1} 局`]
       : [],
   );
+  const undoLabel = undone?.isOver ? "改回依局數判定" : "恢復比賽";
 
   const request = (requested: MatchResultRequest) =>
     setPending({
@@ -198,7 +199,7 @@ export const MatchResultEditor = ({
         </p>
         {undone && (
           <UndoButton
-            label={undone.isOver ? "改回依局數判定" : "恢復比賽"}
+            label={undoLabel}
             hint={
               undone.isOver
                 ? `改由局數決定，判定為「${WINNER_LABELS[undone.result!.winner]}」。`
@@ -220,7 +221,11 @@ export const MatchResultEditor = ({
           onConfirm={() => {
             if (pending.requested)
               pinChoice(pending.requested.winner, pending.requested.sets);
-            void send(pending.requested, pending.change);
+            void send(
+              pending.requested,
+              pending.change,
+              pending.requested === null ? undoLabel : undefined,
+            );
           }}
         />
       )}

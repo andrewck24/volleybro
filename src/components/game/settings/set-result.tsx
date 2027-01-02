@@ -78,6 +78,7 @@ export const SetResultEditor = ({
   const undone = isManuallyEnded(saved)
     ? deriveGameResults(applySetResult(game, setIndex, null)).sets[setIndex]
     : null;
+  const undoLabel = undone ? "改回依比分判定" : "恢復本局";
 
   const request = (requested: SetResultRequest) =>
     setPending({
@@ -119,7 +120,7 @@ export const SetResultEditor = ({
         </p>
         {isManuallyEnded(saved) && (
           <UndoButton
-            label={undone ? "改回依比分判定" : `恢復本局`}
+            label={undoLabel}
             hint={
               undone
                 ? `改由比分決定勝負，${home}：${away} 判定由${teams[undone.winner]}獲勝。`
@@ -136,7 +137,13 @@ export const SetResultEditor = ({
           teams={teams}
           returnFocusTo={submitRef}
           onCancel={() => setPending(null)}
-          onConfirm={() => void send(pending.requested, pending.change)}
+          onConfirm={() =>
+            void send(
+              pending.requested,
+              pending.change,
+              pending.requested === null ? undoLabel : undefined,
+            )
+          }
         />
       )}
       {conflict && (

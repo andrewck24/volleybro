@@ -15,6 +15,9 @@ import { useState } from "react";
 const NOT_SAVED =
   "結果尚未儲存，你的選擇還保留著。連上網路後再按一次完成即可。";
 
+const notSavedByButton = (button: string) =>
+  `結果尚未儲存。連上網路後，請再按一次「${button}」。`;
+
 export const useResultCommand = <Expected, Requested>({
   gameId,
   url,
@@ -39,7 +42,7 @@ export const useResultCommand = <Expected, Requested>({
 
   const report = useReportedSave({ ...reports, onSettled });
 
-  const save = async (requested: Requested) => {
+  const save = async (requested: Requested, button?: string) => {
     try {
       const saved = await apiClient<GameView>(url, {
         method: "PUT",
@@ -69,7 +72,7 @@ export const useResultCommand = <Expected, Requested>({
       toast({
         ...display,
         ...(display === ERROR_MESSAGES.CONNECTION_ERROR && {
-          description: NOT_SAVED,
+          description: button ? notSavedByButton(button) : NOT_SAVED,
         }),
         variant: "error",
       });
@@ -77,8 +80,8 @@ export const useResultCommand = <Expected, Requested>({
     }
   };
 
-  const send = (requested: Requested, change: ResultChange) =>
-    report(change, () => save(requested));
+  const send = (requested: Requested, change: ResultChange, button?: string) =>
+    report(change, () => save(requested, button));
 
   return { conflict, send, dismiss: () => setConflict(null) };
 };
