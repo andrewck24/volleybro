@@ -1,5 +1,5 @@
 "use client";
-import { DraftQuestion } from "@/components/game/new/draft-question";
+import { DraftQuestion } from "@/components/custom/draft-question";
 import { EntriesEdit, type SendState } from "@/components/game/options/edit";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useBackConfirmation } from "@/hooks/use-back-confirmation";

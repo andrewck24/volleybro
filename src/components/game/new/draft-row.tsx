@@ -1,5 +1,5 @@
 import { SettingEditor } from "@/components/custom/setting-editor";
-import { DraftQuestion } from "@/components/game/new/draft-question";
+import { DraftQuestion } from "@/components/custom/draft-question";
 import { SettingRow } from "@/components/game/settings/setting-row";
 import { useState, type ReactNode } from "react";
 

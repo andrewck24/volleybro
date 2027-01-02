@@ -1,6 +1,6 @@
 "use client";
 import { DraftRow } from "@/components/game/new/draft-row";
-import { DraftQuestion } from "@/components/game/new/draft-question";
+import { DraftQuestion } from "@/components/custom/draft-question";
 import { PlayersList } from "@/components/game/new/players-list";
 import { BenchFullNotice } from "@/components/team/bench-full-notice";
 import { Button } from "@/components/ui/button";
