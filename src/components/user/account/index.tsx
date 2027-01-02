@@ -1,5 +1,6 @@
 "use client";
 
+import { DraftQuestion } from "@/components/custom/draft-question";
 import { ErrorPage } from "@/components/custom/error/error-page";
 import { ReadErrorPage } from "@/components/custom/error/read-error-page";
 import { SettingEditor } from "@/components/custom/setting-editor";
@@ -13,7 +14,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -217,37 +217,18 @@ export function Account({ userId }: { userId: string }) {
               </p>
             )}
           </SettingEditor>
-          <AlertDialog
+          <DraftQuestion
             open={asking}
+            title="要捨棄這次修改嗎？"
+            description="這次修改尚未儲存。"
+            action="捨棄修改"
             canCloseWithEscape
-            onOpenChange={(open) => !open && setAsking(false)}
-          >
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle className="text-left">
-                  要捨棄這次修改嗎？
-                </AlertDialogTitle>
-              </AlertDialogHeader>
-              <AlertDialogBody>
-                <AlertDialogDescription>
-                  這次修改尚未儲存。
-                </AlertDialogDescription>
-              </AlertDialogBody>
-              <AlertDialogFooter>
-                <AlertDialogCancel>繼續編輯</AlertDialogCancel>
-                <Button
-                  type="button"
-                  variant="outline-destructive"
-                  onClick={() => {
-                    setAsking(false);
-                    window.close();
-                  }}
-                >
-                  捨棄修改
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            onCancel={() => setAsking(false)}
+            onConfirm={() => {
+              setAsking(false);
+              window.close();
+            }}
+          />
         </DialogContent>
       </Dialog>
       <AlertDialog

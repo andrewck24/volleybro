@@ -1,6 +1,6 @@
 "use client";
 import { LargeDrawerContent } from "@/components/game/large-drawer";
-import { DraftQuestion } from "@/components/game/new/draft-question";
+import { DraftQuestion } from "@/components/custom/draft-question";
 import {
   MatchDetailsRows,
   TeamNamesRow,
