@@ -30,7 +30,7 @@ const Separator = ({
     />
     {content && (
       <>
-        <span className="px-2 text-sm text-muted">{content}</span>
+        <span className="px-2 text-sm text-muted-foreground">{content}</span>
         <div
           className={cn(
             "flex-1 shrink-0 bg-border",

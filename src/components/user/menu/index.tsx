@@ -11,14 +11,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DarkMode } from "@/components/user/menu/dark-mode";
 import { useUser } from "@/hooks/use-data";
 import Link from "next/link";
-import { RiSettings4Line, RiUserLine } from "react-icons/ri";
+import { RiInformationLine, RiUserLine } from "react-icons/ri";
 
 const Menu = ({ className }: { className?: string }) => {
   const { user } = useUser();
 
   return (
     <Card className={className}>
-      <Item render={<button type="button" />}>
+      <Item render={user ? <Link href={`/user/${user.id}`} /> : <div />}>
         <ItemMedia>
           <ItemAvatar
             className="size-6"
@@ -27,9 +27,13 @@ const Menu = ({ className }: { className?: string }) => {
             fallback={<RiUserLine />}
           />
         </ItemMedia>
-        <ItemContent>
-          <ItemTitle>
-            {!user ? <Skeleton className="h-6 w-64" /> : user?.name}
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full min-w-0">
+            {!user ? (
+              <Skeleton className="h-6 w-64" />
+            ) : (
+              <span className="block min-w-0 truncate">{user.name}</span>
+            )}
           </ItemTitle>
         </ItemContent>
       </Item>
@@ -38,15 +42,15 @@ const Menu = ({ className }: { className?: string }) => {
           <ItemTitle>查看邀請</ItemTitle>
         </ItemContent>
       </Item>
-      <Item variant="muted" render={<button type="button" />}>
+      <DarkMode />
+      <Item variant="muted" render={<Link href="/user/about" />}>
         <ItemMedia>
-          <RiSettings4Line />
+          <RiInformationLine />
         </ItemMedia>
         <ItemContent>
-          <ItemTitle>設定</ItemTitle>
+          <ItemTitle>關於此 App</ItemTitle>
         </ItemContent>
       </Item>
-      <DarkMode />
     </Card>
   );
 };
