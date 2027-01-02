@@ -1,10 +1,18 @@
 import { Account } from "@/components/user/account";
+import { useUser } from "@/hooks/use-data";
 import AccountPage from "@/app/(tabs)/@user/user/[userId]/page";
 import Menu from "@/components/user/menu";
 import { SwrIsolation } from "@test/support/react/swr-isolation";
 import { deferred } from "@test/support/gates";
 import { server } from "@test/support/msw/server";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 
@@ -189,40 +197,80 @@ it("asks before discarding a changed name", async () => {
   await waitFor(() => expect(dialog).not.toBeInTheDocument());
 });
 
-it("keeps the draft and sends nothing if the account changes while editing", async () => {
-  let updates = 0;
+function RereadAccount() {
+  const { mutate } = useUser();
+  return <button onClick={() => void mutate()}>reread</button>;
+}
+
+const switchableSession = () => {
+  const names: Record<string, string> = { "1": "原本", "2": "另一人" };
+  let sessionId = "1";
   server.use(
     http.get("/api/users", () =>
-      HttpResponse.json({ id: "1", name: "原本", email: "test@example.com" }),
+      HttpResponse.json({
+        id: sessionId,
+        name: names[sessionId],
+        email: "test@example.com",
+      }),
     ),
-    http.post("/api/auth/update-user", () => {
-      updates++;
+    http.post("/api/auth/update-user", async ({ request }) => {
+      const body = (await request.json()) as { name: string; userId: string };
+      if (body.userId !== sessionId)
+        return HttpResponse.json(
+          { code: "UNAUTHORIZED", reason: "SESSION_REQUIRED" },
+          { status: 401 },
+        );
+      names[sessionId] = body.name;
       return HttpResponse.json({ status: true });
     }),
   );
+  return {
+    names,
+    signInAs: (id: string) => {
+      sessionId = id;
+    },
+  };
+};
+
+async function editThenRereadAsAnotherAccount() {
+  const session = switchableSession();
   const user = userEvent.setup();
   render(
     <SwrIsolation>
+      <RereadAccount />
+      <Menu />
       <Account userId="1" />
     </SwrIsolation>,
   );
-  await screen.findByText("原本");
+  await screen.findByRole("link", { name: "原本" });
   await user.click(screen.getByRole("button", { name: /姓名/ }));
   const dialog = screen.getByRole("dialog", { name: "姓名" });
   const input = within(dialog).getByLabelText("姓名");
   await user.type(input, "新");
-  const marker = crypto.randomUUID();
-  localStorage.setItem("active-team-sign-in", marker);
-  localStorage.setItem("active-team-account", `${marker}:1`);
-  window.dispatchEvent(
-    new StorageEvent("storage", { key: "active-team-sign-in" }),
-  );
+  session.signInAs("2");
+  fireEvent.click(screen.getByText("reread"));
+  await screen.findByRole("link", { name: "另一人", hidden: true });
+  return { session, user, dialog, input };
+}
+
+it("keeps the draft when the server refuses a save after the account changes", async () => {
+  const { session, user, dialog, input } =
+    await editThenRereadAsAnotherAccount();
   await user.click(within(dialog).getByRole("button", { name: "完成" }));
-  const notice = screen.getByRole("alertdialog", { name: "登入逾期" });
+  const notice = await screen.findByRole("alertdialog", { name: "登入逾期" });
   expect(notice).toHaveTextContent("請重新登入");
   await user.click(within(notice).getByRole("button", { name: "知道了" }));
   expect(input).toHaveValue("原本新");
-  expect(updates).toBe(0);
+  expect(session.names).toEqual({ "1": "原本", "2": "另一人" });
+});
+
+it("does not put the saved name on another account's cached details", async () => {
+  const { session, user, dialog } = await editThenRereadAsAnotherAccount();
+  session.signInAs("1");
+  await user.click(within(dialog).getByRole("button", { name: "完成" }));
+  await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  expect(session.names["1"]).toBe("原本新");
+  expect(screen.getByRole("link", { name: "另一人" })).toBeVisible();
 });
 
 it("keeps the draft on unauthorized save without dispatching a redirect event", async () => {

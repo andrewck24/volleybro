@@ -55,18 +55,13 @@ const authOptions = {
           });
         }
         delete ctx.body.userId;
-      }
-      if (
-        ctx.path === "/update-user" &&
-        ctx.body &&
-        typeof ctx.body === "object" &&
-        "image" in ctx.body
-      ) {
-        throw new APIError("BAD_REQUEST", {
-          code: "VALIDATION",
-          reason: "INVALID_INPUT",
-          message: "Invalid input",
-        });
+        if ("image" in ctx.body) {
+          throw new APIError("BAD_REQUEST", {
+            code: "VALIDATION",
+            reason: "INVALID_INPUT",
+            message: "Invalid input",
+          });
+        }
       }
     }),
   },

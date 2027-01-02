@@ -35,10 +35,14 @@ import { usePageWindow } from "@/hooks/use-page-window";
 import { ERROR_MESSAGES, type ErrorMessage } from "@/lib/api/error-messages";
 import { apiClient } from "@/lib/api/api-client";
 import { resolveErrorDisplay } from "@/lib/api/error-toast";
-import { localStorageActiveTeamPreference } from "@/lib/features/team/active-team-preference-storage";
 import { personName } from "@/shared/person-name";
 import { useId, useRef, useState } from "react";
 import { RiUserLine } from "react-icons/ri";
+
+const OFFLINE_NOTICE: ErrorMessage = {
+  title: "尚未儲存",
+  description: "目前沒有網路，連線後才能儲存",
+};
 
 export function Account({ userId }: { userId: string }) {
   const { user, signInMarker, error: readError, mutate } = useUser();
@@ -56,10 +60,6 @@ export function Account({ userId }: { userId: string }) {
   const { popup, viewport } = useEditorViewport(window.isOpen);
   const [draft, setDraft] = useState("");
   const [initial, setInitial] = useState("");
-  const [openedFor, setOpenedFor] = useState<{
-    id: string;
-    marker: string;
-  } | null>(null);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<ErrorMessage | null>(null);
@@ -68,15 +68,10 @@ export function Account({ userId }: { userId: string }) {
   const validation = !draft.trim() ? "請輸入姓名" : "姓名最多 40 個字";
 
   function open() {
-    if (
-      !user ||
-      typeof signInMarker !== "string" ||
-      localStorageActiveTeamPreference.readSignInMarker() !== signInMarker
-    ) {
+    if (!user || !isConfirmed) {
       setNotice(ERROR_MESSAGES.SESSION_EXPIRED);
       return;
     }
-    setOpenedFor({ id: user.id, marker: signInMarker });
     setInitial(user.name);
     setDraft(user.name);
     window.open();
@@ -100,21 +95,8 @@ export function Account({ userId }: { userId: string }) {
       return;
     }
     if (!normalized) return;
-    if (
-      !openedFor ||
-      openedFor.id !== user?.id ||
-      openedFor.id !== userId ||
-      openedFor.marker !== signInMarker ||
-      openedFor.marker !== localStorageActiveTeamPreference.readSignInMarker()
-    ) {
-      setNotice(ERROR_MESSAGES.SESSION_EXPIRED);
-      return;
-    }
     if (!navigator.onLine) {
-      setNotice({
-        title: "尚未儲存",
-        description: "目前沒有網路，連線後才能儲存",
-      });
+      setNotice(OFFLINE_NOTICE);
       return;
     }
     setSaving(true);
@@ -131,7 +113,7 @@ export function Account({ userId }: { userId: string }) {
       );
       await mutate(
         (current) =>
-          current && current.user.id === user?.id
+          current && current.user.id === userId
             ? { ...current, user: { ...current.user, name: normalized } }
             : current,
         { revalidate: false },
@@ -139,11 +121,7 @@ export function Account({ userId }: { userId: string }) {
       window.close();
       void fetch("/api/users").catch(() => {});
     } catch (err) {
-      setNotice(
-        navigator.onLine
-          ? resolveErrorDisplay(err)
-          : { title: "尚未儲存", description: "目前沒有網路，連線後才能儲存" },
-      );
+      setNotice(navigator.onLine ? resolveErrorDisplay(err) : OFFLINE_NOTICE);
     } finally {
       setSaving(false);
     }
