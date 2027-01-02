@@ -1,6 +1,7 @@
 "use client";
 import { InlineReadErrorVisibility } from "@/components/custom/error/read-error-context";
 import { NavigationBar } from "@/components/layout/nav";
+import { tabRoutes } from "@/components/layout/remembered-tab-routes";
 import { useActiveTeamId } from "@/hooks/use-data";
 import { SPRING_OVERFLOW_PX } from "@/hooks/use-pull-to-refresh";
 import { parentPageOf } from "@/lib/parent-page";
@@ -30,7 +31,6 @@ function getTabRoot(tab: Tab, teamId?: string): string {
   return tab === "team" && teamId ? `/team/${teamId}` : `/${tab}`;
 }
 
-const tabRoutes: Partial<Record<Tab, string>> = {};
 const scrollPositions = new Map<string, number>();
 
 type ShownPages = {
@@ -65,7 +65,7 @@ function routeOfTab(
   tab: Tab,
   teamId?: string,
 ): string {
-  const route = routes[tab];
+  const route = tab === "team" ? tabRoutes.team : routes[tab];
   return route && route !== "/team" ? route : getTabRoot(tab, teamId);
 }
 
@@ -113,8 +113,8 @@ export const TabContainer = ({
   }
 
   useLayoutEffect(() => {
-    Object.assign(tabRoutes, shown.routes);
-  }, [shown.routes]);
+    tabRoutes[pathTab] = pathname;
+  }, [pathTab, pathname]);
 
   useLayoutEffect(() => {
     const { tab, path, isNew } = shown.arrival;
